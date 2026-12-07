@@ -1,11 +1,13 @@
 //! Mac-side engine: identity, paired devices, the command bus with Focus, and the connection
 //! supervisor that finds phones, pairs, dials, and serves one session at a time.
 
+mod ask;
 mod audit;
 mod store;
 
+use ask::{AskApprover, Asker};
 use audit::FileAudit;
-use pocketdesk_app::{App, ApprovalRequest, Approver, BoxFuture, Grant, Principal, Tier};
+use pocketdesk_app::{App, Grant, Principal, Tier};
 use pocketdesk_focus::FocusModule;
 use pocketdesk_protocol::AckError;
 use pocketdesk_session::pair::{hex, host_pair, Invite, PendingInvite};
@@ -29,23 +31,19 @@ pub use store::Device;
 pub struct HostConfig {
     /// Where identity, devices, saved state and the audit log live.
     pub dir: PathBuf,
-    pub approver: Box<dyn Approver>,
+    /// Ask the person at the Mac (via `HostEvent`s answered with `resolve`); `false` refuses approvals and accepts pairing.
+    pub interactive: bool,
     /// Phone listener port to reach through `adb forward`; `None` turns USB off.
     pub android_usb_port: Option<u16>,
-}
-
-/// Refuses every approval; the safe default until the native dialog is wired in.
-pub struct DenyAll;
-
-impl Approver for DenyAll {
-    fn approve<'a>(&'a self, _: &'a ApprovalRequest) -> BoxFuture<'a, bool> {
-        Box::pin(async { false })
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HostEvent {
     Paired(Device),
+    /// A phone wants to pair; answer with `resolve(id, ...)`.
+    PairRequested { id: u64, device: String, fp: String },
+    /// A command above the granted tiers needs a yes or no; answer with `resolve(id, ...)`.
+    ApprovalRequested { id: u64, device: String, module: String, action: String },
     Connected(String),
     Disconnected(String),
     Error(String),
@@ -63,7 +61,8 @@ struct Inner {
     identity: Identity,
     dir: PathBuf,
     app: Arc<AsyncMutex<App>>,
-    devices: Mutex<Vec<Device>>,
+    devices: Arc<Mutex<Vec<Device>>>,
+    asker: Arc<Asker>,
     invite: Mutex<Option<PendingInvite>>,
     candidates: Mutex<HashMap<SocketAddr, Candidate>>,
     events: mpsc::UnboundedSender<HostEvent>,
@@ -103,8 +102,9 @@ impl HostApp for SharedApp {
     }
 }
 
+/// `deleteTask` is High: granted by name so the bus asks the person instead of refusing outright.
 fn device_grant() -> Grant {
-    Grant::tiers([Tier::Read, Tier::Low])
+    Grant::tiers([Tier::Read, Tier::Low]).command("focus", "deleteTask")
 }
 
 impl Inner {
@@ -143,24 +143,27 @@ impl HostEngine {
         let devices = store::load_devices(&cfg.dir);
 
         let audit = Arc::new(FileAudit::open(&cfg.dir.join("audit.jsonl"))?);
-        let (mut app, updates) = App::new(cfg.approver, audit);
+        let devices = Arc::new(Mutex::new(devices));
+        let (events, rx) = mpsc::unbounded_channel();
+        let asker = Asker::new(events.clone(), devices.clone(), cfg.interactive);
+        let (mut app, updates) = App::new(Box::new(AskApprover(asker.clone())), audit);
         let mut focus = FocusModule::new(Arc::new(now_ms));
         if let Some(saved) = store::read_json(&cfg.dir.join("focus.json")) {
             focus.restore(&saved);
         }
         app.register(Box::new(focus));
-        for d in &devices {
+        for d in devices.lock().unwrap().iter() {
             app.grants.set(Principal::Device(hex(&d.fp)), device_grant());
         }
         let app = Arc::new(AsyncMutex::new(app));
 
-        let (events, rx) = mpsc::unbounded_channel();
         let inner = Arc::new(Inner {
             host_id,
             identity,
             dir: cfg.dir,
             app: app.clone(),
-            devices: Mutex::new(devices),
+            devices,
+            asker,
             invite: Mutex::new(None),
             candidates: Mutex::new(HashMap::new()),
             events,
@@ -205,6 +208,11 @@ impl HostEngine {
         self.inner.save_devices();
         self.inner.app.lock().await.grants.revoke(&Principal::Device(hex(fp)));
         self.inner.revoke.send_modify(|g| *g += 1);
+    }
+
+    /// Answers a `PairRequested` or `ApprovalRequested` event.
+    pub fn resolve(&self, id: u64, answer: bool) {
+        self.inner.asker.resolve(id, answer);
     }
 
     /// Runs a command as the local user (the host's own UI).
@@ -331,9 +339,15 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
         let Ok(tcp) = lan::dial(addr).await else { continue };
         // The phone is not known yet; the proof binds its fingerprint instead.
         let Ok((stream, phone_fp)) = tls::connect(tcp, &inner.identity, Trust::Any).await else { continue };
+        let label = cand.id.clone().unwrap_or_else(|| hex(&phone_fp)[..8].to_string());
+        // Declining ends the invite: the token is not put back.
+        if !inner.asker.confirm_pairing(&label, &hex(&phone_fp)).await {
+            inner.emit(HostEvent::Error("pairing declined".into()));
+            return false;
+        }
         match host_pair(stream, &mut pending, &phone_fp).await {
             Ok(()) => {
-                let id = cand.id.unwrap_or_else(|| hex(&phone_fp)[..8].to_string());
+                let id = label;
                 let device = Device { id: id.clone(), name: id, fp: phone_fp };
                 inner.devices.lock().unwrap().push(device.clone());
                 inner.save_devices();

@@ -627,6 +627,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "pocketdesk-host-ffi"
+version = "0.1.0"
+dependencies = [
+ "pocketdesk-host",
+ "pocketdesk-session",
+ "serde_json",
+ "tokio",
+ "uniffi",
+]
+
+[[package]]
 name = "pocketdesk-mcp"
 version = "0.1.0"
 dependencies = [
