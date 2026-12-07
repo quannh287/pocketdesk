@@ -65,8 +65,8 @@ struct PocketTodoView: View {
                 }
             }
             HStack(spacing: 10) {
-                Image(systemName: "plus").foregroundStyle(Color.fg3)
-                TextField("Thêm task…", text: $draft)
+                Image(systemName: "plus").foregroundStyle(Color.fg2)
+                TextField("", text: $draft, prompt: Text("Thêm task…").foregroundStyle(Color.fg2))
                     .font(.app(14)).foregroundStyle(Color.fg).focused($fieldFocused)
                     .accessibilityIdentifier("tasks.add.field")
                     .submitLabel(.done).onSubmit(add)

@@ -77,8 +77,8 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
             TextField(
                 draft, { draft = it }, Modifier.fillMaxWidth().tid("tasks.add.field", "Thêm task"), singleLine = true,
                 textStyle = t(14f), shape = RoundedCornerShape(12.dp),
-                placeholder = { Text("Thêm task…", style = t(14f, color = C.fg3)) },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(20.dp), tint = C.fg3) },
+                placeholder = { Text("Thêm task…", style = t(14f, color = C.fg2)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(20.dp), tint = C.fg2) },
                 trailingIcon = { if (draft.isNotEmpty()) TextButton({ add() }, Modifier.tid("tasks.add.submit", "Thêm")) { Text("Thêm", style = t(13f, FontWeight.SemiBold, C.amber)) } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
                 colors = TextFieldDefaults.colors(focusedContainerColor = C.raise, unfocusedContainerColor = C.raise,
