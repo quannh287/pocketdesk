@@ -1,0 +1,8 @@
+[package]
+name = "focusdesk-transport-usb-android"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+focusdesk-session = { path = "../session" }

@@ -1,0 +1,9 @@
+[package]
+name = "focusdesk-app"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+focusdesk-protocol = { path = "../protocol" }
+focusdesk-focus = { path = "../focus" }
