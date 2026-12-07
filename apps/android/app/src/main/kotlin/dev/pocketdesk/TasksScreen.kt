@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -153,7 +154,7 @@ private fun StartPill(on: Boolean, pomodoro: Boolean, modifier: Modifier, go: ()
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("▶", style = t(11f, color = line))
+        Icon(painterResource(R.drawable.ic_play_arrow), null, Modifier.size(20.dp), tint = line)
         Text(if (pomodoro) "25:00" else "0:00↑", style = t(13f, FontWeight.SemiBold, text))
     }
 }
