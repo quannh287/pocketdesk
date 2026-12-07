@@ -6,3 +6,8 @@ HANDOFF.md
 
 # Rust
 core/target/
+
+# Android
+.gradle/
+local.properties
+apps/android/**/jniLibs/
