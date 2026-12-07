@@ -80,10 +80,8 @@ final class Store {
             tasks = Store.sample
             selected = [4821, 4790]
             pomodoros = [4821: 3, 4790: 1, 4811: 1]
-            syncedAt = .now
-            return  // no ADO call: the demo run is for UI work and screenshots
-        }
-        if let data = defaults.data(forKey: Self.cacheKey), let cached = try? JSONDecoder().decode([WorkItem].self, from: data) {
+            syncedAt = .now  // refresh() is a no-op in demo, so no ADO call
+        } else if let data = defaults.data(forKey: Self.cacheKey), let cached = try? JSONDecoder().decode([WorkItem].self, from: data) {
             tasks = cached
         }
         Task { [weak self] in

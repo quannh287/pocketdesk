@@ -19,76 +19,35 @@ private func hours(_ h: Double) -> String { h.formatted(.number.precision(.fract
 struct TaskListView: View {
     @Environment(Store.self) private var state
     @Environment(\.openWindow) private var openWindow
+    @State private var isWide = false
 
     var body: some View {
-        @Bindable var state = state
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "\(state.tasks.first?.sprint ?? "") · \(state.syncedAt.map { "Synced " + $0.formatted(date: .omitted, time: .shortened) } ?? "Chưa đồng bộ")")
-                    .font(.app(11)).tracking(1.2).textCase(.uppercase)
-                    .foregroundStyle(Color.fg2)
-                Text("Task của tôi").font(.app(26, .semibold)).foregroundStyle(Color.fg)
-            }
-
-            if let error = state.error {
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.amber)
-                    Text(error).font(.app(11.5)).foregroundStyle(Color.fg2).multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                    SettingsLink { Text("Settings").font(.app(11.5)) }.buttonStyle(.plain).foregroundStyle(Color.amber)
-                }
-                .padding(10).background(Color.raise, in: .rect(cornerRadius: 10))
-            }
-
-            ModeTabs(mode: $state.mode)
-
-            Text(state.mode == .pomodoro ? "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" : "Đếm lên, dừng khi bạn muốn")
-                .font(.app(11.5)).foregroundStyle(Color.fg2)
-
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(state.roots) { root in
-                        let kids = state.children(of: root.id)
-                        if kids.isEmpty {
-                            TaskRow(task: root)
-                        } else {
-                            ParentRow(task: root, kids: kids)
-                            if !state.collapsed.contains(root.id) {
-                                VStack(spacing: 2) { ForEach(kids) { TaskRow(task: $0, isChild: true) } }
-                                    .padding(.leading, 26)
-                                    .overlay(alignment: .leading) {
-                                        Rectangle().fill(Color.fg3.opacity(0.6)).frame(width: 1)
-                                            .padding(.leading, 19).padding(.vertical, 4)
-                                    }
-                                    .transition(.opacity.combined(with: .move(edge: .top)))
-                            }
-                        }
+        Group {
+            if isWide {
+                HStack(alignment: .top, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 14) { header; errorBanner; taskList }
+                        .padding(28).frame(maxWidth: .infinity)
+                    Rectangle().fill(Color.white.opacity(0.07)).frame(width: 1)
+                    VStack(alignment: .leading, spacing: 14) {
+                        ModeTabs(mode: Bindable(state).mode)
+                        modeHint
+                        SessionPreview()
+                        startButton
                     }
+                    .padding(28).frame(width: 360)
+                    .background(Color.ink.opacity(0.35))
                 }
-            }
-            .scrollIndicators(.never)
-
-            Button {
-                state.start()
-                openWindow(id: "focus")
-            } label: {
-                HStack {
-                    Text(state.selected.isEmpty ? "Chọn ít nhất 1 task" : "Bắt đầu focus").fontWeight(.semibold)
-                    Spacer()
-                    if !state.selected.isEmpty {
-                        Text(verbatim: "\(state.selected.count) task · \(state.mode == .pomodoro ? "25:00" : "00:00 ↑")")
-                            .font(.app(12)).opacity(0.65)
-                    }
+            } else {
+                VStack(alignment: .leading, spacing: 14) {
+                    header; errorBanner
+                    ModeTabs(mode: Bindable(state).mode)
+                    modeHint; taskList; startButton
                 }
-                .padding(.vertical, 6).padding(.horizontal, 4)
-                .frame(maxWidth: .infinity)
+                .padding(20)
             }
-            .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black)
-            .controlSize(.extraLarge)
-            .disabled(state.selected.isEmpty)
         }
-        .padding(20)
         .frame(minWidth: 340, minHeight: 520)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 760 } action: { isWide = $0 }
         .background(Color.graphite)
         .preferredColorScheme(.dark)
         .toolbar {
@@ -96,9 +55,125 @@ struct TaskListView: View {
                 .disabled(state.isSyncing)
         }
         .onAppear {
-            if ProcessInfo.processInfo.environment["FOCUS_DEMO"] != nil { state.start(); openWindow(id: "focus") }
+            if ProcessInfo.processInfo.environment["FOCUS_DEMO"] != nil {
+                // mid-session so screenshots show a finished round and a partly traced ring
+                state.start(); state.round = 2; state.seconds = 9 * 60
+                openWindow(id: "focus")
+            }
         }
         .task { await state.refresh() }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: "\(state.tasks.first?.sprint ?? "") · \(state.syncedAt.map { "Synced " + $0.formatted(date: .omitted, time: .shortened) } ?? "Chưa đồng bộ")")
+                .font(.app(11)).tracking(1.2).textCase(.uppercase)
+                .foregroundStyle(Color.fg2)
+            Text("Task của tôi").font(.app(26, .semibold)).foregroundStyle(Color.fg)
+        }
+    }
+
+    @ViewBuilder private var errorBanner: some View {
+        if let error = state.error {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.amber)
+                Text(error).font(.app(11.5)).foregroundStyle(Color.fg2).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                SettingsLink { Text("Settings").font(.app(11.5)) }.buttonStyle(.plain).foregroundStyle(Color.amber)
+            }
+            .padding(10).background(Color.raise, in: .rect(cornerRadius: 10))
+        }
+    }
+
+    private var modeHint: some View {
+        Text(state.mode == .pomodoro ? "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" : "Đếm lên, dừng khi bạn muốn")
+            .font(.app(11.5)).foregroundStyle(Color.fg2)
+    }
+
+    private var taskList: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 2) {
+                ForEach(state.roots) { root in
+                    let kids = state.children(of: root.id)
+                    if kids.isEmpty {
+                        TaskRow(task: root)
+                    } else {
+                        ParentRow(task: root, kids: kids)
+                        if !state.collapsed.contains(root.id) {
+                            VStack(spacing: 2) { ForEach(kids) { TaskRow(task: $0, isChild: true) } }
+                                .padding(.leading, 26)
+                                .overlay(alignment: .leading) {
+                                    Rectangle().fill(Color.fg3.opacity(0.6)).frame(width: 1)
+                                        .padding(.leading, 19).padding(.vertical, 4)
+                                }
+                                .transition(.opacity.combined(with: .move(edge: .top)))
+                        }
+                    }
+                }
+            }
+        }
+        .scrollIndicators(.never)
+    }
+
+    private var startButton: some View {
+        Button {
+            state.start()
+            openWindow(id: "focus")
+        } label: {
+            HStack {
+                Text(state.selected.isEmpty ? "Chọn ít nhất 1 task" : "Bắt đầu focus").fontWeight(.semibold)
+                Spacer()
+                if !state.selected.isEmpty {
+                    Text(verbatim: "\(state.selected.count) task · \(state.mode == .pomodoro ? "25:00" : "00:00 ↑")")
+                        .font(.app(12)).opacity(0.65)
+                }
+            }
+            .padding(.vertical, 6).padding(.horizontal, 4)
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black)
+        .controlSize(.extraLarge)
+        .disabled(state.selected.isEmpty)
+    }
+}
+
+/// Wide-layout side panel: what the next focus session will contain, in the focus screen's grouping.
+struct SessionPreview: View {
+    @Environment(Store.self) private var state
+
+    var body: some View {
+        let groups = state.focusGroups
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: "Phiên tới · \(state.focusTasks.count) task · \(hours(state.focusTasks.reduce(0) { $0 + $1.completedWork }))")
+                .font(.app(11)).tracking(1.2).textCase(.uppercase).foregroundStyle(Color.fg3)
+            if groups.isEmpty {
+                Text("Chọn task bên trái để đưa vào phiên focus.")
+                    .font(.app(12.5)).foregroundStyle(Color.fg3)
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(groups) { group in
+                        VStack(alignment: .leading, spacing: 6) {
+                            if let parent = group.parent {
+                                Text(verbatim: parent.title).font(.app(11.5)).foregroundStyle(Color.fg2).lineLimit(1)
+                            }
+                            ForEach(group.items) { item in
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text(verbatim: group.parent == nil ? "·" : item.id == group.items.last?.id ? "└─" : "├─")
+                                        .foregroundStyle(Color.fg3)
+                                    Text(verbatim: item.title).foregroundStyle(Color.fg).lineLimit(2)
+                                    Spacer(minLength: 0)
+                                    Text(verbatim: "#\(item.id)").foregroundStyle(Color.fg3)
+                                }
+                                .font(.app(12.5))
+                            }
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.never)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 }
 
@@ -240,8 +315,9 @@ struct FocusView: View {
     var body: some View {
         GeometryReader { geo in
             let landscape = geo.size.width >= geo.size.height
-            // u ≈ 1% of the short side, so the layout scales with whatever display the window lands on
-            let u = (landscape ? geo.size.height : geo.size.width) / 100
+            // u ≈ 1% of the short side, capped so "25:00" (~102u wide) still fits the clock column on 4:3 tablets
+            let clockWidth = landscape ? geo.size.width * 0.62 : geo.size.width
+            let u = min((landscape ? geo.size.height : geo.size.width) / 100, clockWidth / 115)
             let layout = landscape ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
             layout {
                 taskColumn(u)
@@ -307,14 +383,7 @@ struct FocusView: View {
                 .onTapGesture { state.isRunning.toggle() }
 
             if state.mode == .pomodoro {
-                HStack(spacing: 1.6 * u) {
-                    ForEach(1...4, id: \.self) { i in
-                        Circle()
-                            .fill(i < state.round ? Color.fg : .clear)
-                            .strokeBorder(i < state.round ? Color.fg : Color.fg3, lineWidth: 1)
-                            .frame(width: 1.6 * u, height: 1.6 * u)
-                    }
-                }
+                RoundDots(u: u)
             }
 
             Group {
@@ -341,6 +410,7 @@ struct FocusView: View {
                         dismissWindow(id: "focus")
                     }
                 }
+                .font(.app(max(12, 3.2 * u), .medium))
                 .buttonStyle(.glass)
                 .controlSize(.large)
                 .focusEffectDisabled()
@@ -356,6 +426,41 @@ struct FocusView: View {
             }
             .font(label(u)).foregroundStyle(Color.fg3)
             .padding(.top, 6 * u).padding(.trailing, 5 * u)
+        }
+    }
+}
+
+/// Pomodoro rounds: finished rounds fill in, the current one traces its elapsed focus time as a ring.
+struct RoundDots: View {
+    @Environment(Store.self) private var state
+    let u: CGFloat
+
+    var body: some View {
+        let size = max(10, 1.8 * u)
+        let line = max(1, 0.25 * u)
+        let progress = state.phase == .focus ? 1 - Double(state.seconds) / Double(25 * 60) : 1
+        HStack(spacing: 1.6 * u) {
+            ForEach(1...4, id: \.self) { i in
+                let finished = i < state.round
+                let current = i == state.round
+                ZStack {
+                    Circle().strokeBorder(Color.fg3, lineWidth: line)
+                    Circle().fill(Color.fg).scaleEffect(finished ? 1 : 0.001)
+                    if current {
+                        Circle()
+                            .inset(by: line / 2)
+                            .trim(from: 0, to: progress)
+                            .stroke(Color.amber, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .animation(.linear(duration: 1), value: progress)
+                        Circle().fill(Color.amber).frame(width: size * 0.3, height: size * 0.3)
+                            .phaseAnimator([1.0, 0.4]) { dot, k in dot.opacity(state.isRunning ? k : 0.4) } animation: { _ in .easeInOut(duration: 1.2) }
+                    }
+                }
+                .frame(width: size, height: size)
+                .scaleEffect(current ? 1.25 : 1)
+                .animation(.spring(duration: 0.5, bounce: 0.45), value: state.round)
+            }
         }
     }
 }
@@ -397,6 +502,7 @@ struct FocusRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .focusEffectDisabled()
         .contextMenu { TaskActions() }
     }
 }

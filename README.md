@@ -2,12 +2,18 @@
 
 App macOS (SwiftUI, macOS 26) hiển thị task Azure DevOps của sprint hiện tại và chạy Pomodoro/Timer. Màn focus chạy trên một điện thoại Android được dùng làm màn hình phụ cho Mac.
 
-| Focus Desk (màn Mac) | Đang focus (màn Android) |
+| Focus Desk · cửa sổ hẹp (mobile) | Focus Desk · cửa sổ rộng (tablet/desktop) |
 |---|---|
-| <img src="docs/screenshots/focus-desk.png" width="330"> | <img src="docs/screenshots/focus.png" width="600"> |
+| <img src="docs/screenshots/focus-desk.png" width="250"> | <img src="docs/screenshots/focus-desk-wide.png" width="560"> |
+
+| Đang focus (màn Android) |
+|---|
+| <img src="docs/screenshots/focus.png" width="600"> |
 
 - **Màn Focus Desk:** danh sách task 2 cấp (PBI/Bug → Task), chọn task, chọn mode Pomodoro / Timer.
-- **Màn đang focus:** nền đen AMOLED, đồng hồ cỡ lớn, cây task đang focus.
+- **Layout theo chiều rộng:** cửa sổ dưới 760pt dùng một cột (mobile); từ 760pt chia hai cột — cây task bên trái, panel mode + "Phiên tới" + nút bắt đầu bên phải.
+- **Màn đang focus:** nền đen AMOLED, đồng hồ cỡ lớn, cây task đang focus. Tự xoay ngang/dọc; cỡ chữ theo cạnh ngắn nhưng bị chặn để đồng hồ vừa cột ở màn 4:3.
+- **Vòng Pomodoro:** vòng đã xong lấp đầy, vòng hiện tại vẽ dần viền amber theo thời gian đã focus.
 - **Design:** bảng màu Lumen, font duy nhất JetBrains Mono (OFL, kèm trong `Sources/FocusDesk/Resources`), Liquid Glass có sẵn của macOS.
 
 ## Trạng thái
@@ -18,8 +24,12 @@ Sync từ ADO đã chạy: WIQL `AssignedTo = @Me` + `@CurrentIteration`, kéo t
 
 ```sh
 swift run                  # màn Focus Desk
-FOCUS_DEMO=1 swift run     # dữ liệu mẫu, mở thẳng màn đang focus, không gọi ADO
+FOCUS_DEMO=1 swift run     # dữ liệu mẫu, mở thẳng màn đang focus (vòng 2, còn 9 phút), không gọi ADO
 swift test
 ```
 
 Lần đầu mở Settings (⌘,) và điền organization, project, team (tuỳ chọn) và một Personal Access Token có quyền **Work Items (Read & write)**. PAT được lưu trong Keychain.
+
+## Cảm ơn
+
+Cảm ơn [OpenDisplay](https://github.com/peetzweg/opendisplay) của Philip Poloczek và các contributor: wire protocol công khai ([PROTOCOL.md](https://github.com/peetzweg/opendisplay/blob/main/PROTOCOL.md)) và cách chia vai "điện thoại listen, Mac dial" là nguồn cảm hứng chính cho thiết kế màn phụ của dự án này. Không có dòng code nào được sao chép; xem [docs/cross-platform-core-decision.md](docs/cross-platform-core-decision.md).

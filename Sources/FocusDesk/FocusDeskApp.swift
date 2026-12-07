@@ -14,7 +14,7 @@ struct FocusDeskApp: App {
         Window("Focus Desk", id: "tasks") {
             TaskListView().environment(store)
         }
-        .defaultSize(width: 380, height: 720)
+        .defaultSize(width: 1040, height: 720)
 
         Window("Focus", id: "focus") {
             FocusView().environment(store)
