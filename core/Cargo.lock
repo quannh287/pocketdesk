@@ -590,10 +590,13 @@ version = "0.1.0"
 name = "pocketdesk-ffi"
 version = "0.1.0"
 dependencies = [
+ "pocketdesk-app",
  "pocketdesk-client",
+ "pocketdesk-focus",
  "pocketdesk-protocol",
  "pocketdesk-session",
  "serde_json",
+ "tempfile",
  "tokio",
  "uniffi",
 ]

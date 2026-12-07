@@ -9,6 +9,9 @@ use std::sync::Arc;
 
 uniffi::setup_scaffolding!();
 
+mod local;
+pub use local::{start_local, LocalEngine};
+
 #[derive(Debug, uniffi::Error)]
 pub enum FfiError {
     Failed { reason: String },
