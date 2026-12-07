@@ -10,6 +10,7 @@ struct PTask: Codable, Identifiable, Hashable, Sendable {
     var state: String
     var priority: Int
     var parentId: Int?
+    var rev: Int?
 
     var isDone: Bool { ["Done", "Closed", "Removed"].contains(state) }
 }

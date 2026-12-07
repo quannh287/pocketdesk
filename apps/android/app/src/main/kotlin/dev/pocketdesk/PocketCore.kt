@@ -86,7 +86,7 @@ class PocketCore(private val app: Application) : ClientListener {
                 }
             }
             is ClientEvent.Snapshot -> if (event.module == "focus") client?.snapshot("focus")?.let { _focus.value = FocusState.parse(it.stateJson) }
-            is ClientEvent.Ack -> if (!event.ok) _toast.value = when (event.error) { "denied" -> "Mac từ chối lệnh"; else -> "Lỗi: ${event.error}" }
+            is ClientEvent.Ack -> if (!event.ok) _toast.value = when (event.error) { "denied" -> "Mac từ chối lệnh"; "conflict" -> "Task vừa đổi ở máy khác, xem lại rồi thử lại"; else -> "Lỗi: ${event.error}" }
             is ClientEvent.Paired -> saveHost(event.host)
             is ClientEvent.Error -> { Log.w("Pocketdesk", event.message); _toast.value = event.message }
         }

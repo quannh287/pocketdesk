@@ -7,7 +7,8 @@
       "state": "New",
       "priority": 2,
       "completedWork": 0.0,
-      "iteration": "KAI\\Sprint 42"
+      "iteration": "KAI\\Sprint 42",
+      "rev": 0
     },
     {
       "id": 11,
@@ -17,7 +18,8 @@
       "priority": 3,
       "completedWork": 0.0,
       "iteration": "KAI\\Sprint 42",
-      "parentId": 99
+      "parentId": 99,
+      "rev": 0
     },
     {
       "id": 10,
@@ -27,7 +29,8 @@
       "priority": 2,
       "completedWork": 0.0,
       "iteration": "KAI\\Sprint 42",
-      "parentId": 99
+      "parentId": 99,
+      "rev": 0
     },
     {
       "id": 50,
@@ -36,7 +39,8 @@
       "state": "New",
       "priority": 1,
       "completedWork": 0.0,
-      "iteration": "KAI\\Sprint 42"
+      "iteration": "KAI\\Sprint 42",
+      "rev": 0
     },
     {
       "id": 7,
@@ -46,7 +50,8 @@
       "priority": 2,
       "completedWork": 0.0,
       "iteration": "KAI\\Sprint 42",
-      "parentId": 404
+      "parentId": 404,
+      "rev": 0
     }
   ],
   "selected": [

@@ -71,6 +71,18 @@ fn priority_arg(v: &Value) -> Result<u32, AckError> {
     v.as_u64().filter(|p| (1..=4).contains(p)).map(|p| p as u32).ok_or(AckError::BadArgs)
 }
 
+/// Refuses a write based on an old copy of the task; `rev` is optional for local callers.
+fn check_rev(t: &WorkItem, args: &Value) -> Result<(), AckError> {
+    match args.get("rev") {
+        None | Some(Value::Null) => Ok(()),
+        Some(v) => match v.as_u64() {
+            Some(r) if r == t.rev => Ok(()),
+            Some(_) => Err(AckError::Conflict),
+            None => Err(AckError::BadArgs),
+        },
+    }
+}
+
 fn task_id(args: &Value, key: &str) -> Result<u64, AckError> {
     args.get(key).and_then(Value::as_u64).ok_or(AckError::BadArgs)
 }
@@ -260,6 +272,7 @@ impl FocusModule {
                     completed_work: 0.0,
                     iteration: String::new(),
                     parent_id,
+                    rev: 0,
                 });
                 self.next_id += 1;
                 Ok(true)
@@ -272,6 +285,7 @@ impl FocusModule {
                     return Err(AckError::BadArgs);
                 }
                 let t = self.tasks.iter_mut().find(|t| t.id == id).ok_or(AckError::Unknown)?;
+                check_rev(t, args)?;
                 let before = t.clone();
                 if let Some(title) = title {
                     t.title = title;
@@ -279,17 +293,23 @@ impl FocusModule {
                 if let Some(p) = priority {
                     t.priority = p;
                 }
-                Ok(*t != before)
+                let changed = *t != before;
+                if changed {
+                    t.rev += 1;
+                }
+                Ok(changed)
             }
             "completeTask" => {
                 let id = task_id(args, "taskId")?;
                 let on = args.get("on").and_then(Value::as_bool).ok_or(AckError::BadArgs)?;
                 let t = self.tasks.iter_mut().find(|t| t.id == id).ok_or(AckError::Unknown)?;
+                check_rev(t, args)?;
                 let state = if on { "Done" } else { "New" };
                 if t.state == state {
                     return Ok(false);
                 }
                 t.state = state.into();
+                t.rev += 1;
                 if on {
                     self.forget(id);
                 }
@@ -297,9 +317,8 @@ impl FocusModule {
             }
             "deleteTask" => {
                 let id = task_id(args, "taskId")?;
-                if !self.tasks.iter().any(|t| t.id == id) {
-                    return Err(AckError::Unknown);
-                }
+                let t = self.tasks.iter().find(|t| t.id == id).ok_or(AckError::Unknown)?;
+                check_rev(t, args)?;
                 let gone: Vec<u64> =
                     self.tasks.iter().filter(|t| t.id == id || t.parent_id == Some(id)).map(|t| t.id).collect();
                 self.tasks.retain(|t| !gone.contains(&t.id));

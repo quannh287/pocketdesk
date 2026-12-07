@@ -13,6 +13,9 @@ pub struct WorkItem {
     pub iteration: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent_id: Option<u64>,
+    /// Bumped on every edit; a client sends the one it saw so stale writes are refused.
+    #[serde(default)]
+    pub rev: u64,
 }
 
 impl WorkItem {

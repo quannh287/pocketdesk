@@ -2,7 +2,7 @@ package dev.pocketdesk
 
 import org.json.JSONObject
 
-data class PTask(val id: Int, val title: String, val type: String, val state: String, val priority: Int, val parentId: Int?) {
+data class PTask(val id: Int, val title: String, val type: String, val state: String, val priority: Int, val parentId: Int?, val rev: Long = 0) {
     val isDone get() = state in setOf("Done", "Closed", "Removed")
 }
 
@@ -54,7 +54,7 @@ data class FocusState(
                 (0 until a.length()).map {
                     val t = a.getJSONObject(it)
                     PTask(t.getInt("id"), t.getString("title"), t.optString("type"), t.optString("state"), t.optInt("priority", 2),
-                        if (t.isNull("parentId")) null else t.optInt("parentId"))
+                        if (t.isNull("parentId")) null else t.optInt("parentId"), t.optLong("rev"))
                 }
             }.orEmpty()
             val pom = o.optJSONObject("pomodoros")?.let { p -> p.keys().asSequence().associate { it.toInt() to p.getInt(it) } }.orEmpty()

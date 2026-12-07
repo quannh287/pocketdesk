@@ -23,6 +23,8 @@ pub enum AckError {
     Unknown,
     BadArgs,
     Failed,
+    /// The target changed since the client last saw it (its `rev` is stale).
+    Conflict,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

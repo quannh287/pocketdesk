@@ -15,6 +15,7 @@ fn item(id: u64, state: &str, priority: u32, parent: Option<u64>) -> WorkItem {
         completed_work: 0.0,
         iteration: "KAI\\Sprint 42".into(),
         parent_id: parent,
+        rev: 0,
     }
 }
 
@@ -264,4 +265,22 @@ async fn save_and_restore_round_trip() {
     run(&mut b, "addTask", json!({"title": "three"})).await.unwrap();
     assert_eq!(state(&b)["tasks"][2]["id"], json!(3));
     assert!(!b.restore(&json!({"nope": 1})));
+}
+
+#[tokio::test]
+async fn a_write_based_on_a_stale_rev_is_refused() {
+    let (_, mut m) = module();
+    run(&mut m, "editTask", json!({"taskId": 50, "title": "mac", "rev": 0})).await.unwrap();
+    let rev = state(&m)["tasks"].as_array().unwrap().iter().find(|t| t["id"] == 50).unwrap()["rev"].clone();
+    assert_eq!(rev, json!(1));
+    for (action, args) in [
+        ("editTask", json!({"taskId": 50, "title": "phone", "rev": 0})),
+        ("completeTask", json!({"taskId": 50, "on": true, "rev": 0})),
+        ("deleteTask", json!({"taskId": 50, "rev": 0})),
+    ] {
+        assert_eq!(run(&mut m, action, args).await, Err(AckError::Conflict), "{action}");
+    }
+    assert_eq!(run(&mut m, "editTask", json!({"taskId": 50, "rev": "1", "title": "x"})).await, Err(AckError::BadArgs));
+    run(&mut m, "completeTask", json!({"taskId": 50, "on": true, "rev": 1})).await.unwrap();
+    run(&mut m, "editTask", json!({"taskId": 50, "title": "no rev, local caller"})).await.unwrap();
 }
