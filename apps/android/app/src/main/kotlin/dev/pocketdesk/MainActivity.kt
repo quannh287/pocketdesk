@@ -7,6 +7,12 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,14 +50,25 @@ class MainActivity : ComponentActivity() {
             }
             LaunchedEffect(toast) { toast?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.toastShown() } }
 
-            Box(Modifier.fillMaxSize().background(C.graphite).semantics { testTagsAsResourceId = true }.tid("screen." + when {
+            val screen = when {
                 link == Link.Unpaired -> "pair"; focusing -> "focus"; settings -> "settings"; else -> "tasks"
-            }, state = "link=${link.name}")) {
-                when {
-                    link == Link.Unpaired -> SettingsScreen(vm, close = null)
-                    focusing -> FocusScreen(vm)
-                    settings -> SettingsScreen(vm) { settings = false }
-                    else -> TasksScreen(vm) { settings = true }
+            }
+            Box(Modifier.fillMaxSize().background(C.graphite).semantics { testTagsAsResourceId = true }.tid("screen.$screen", state = "link=${link.name}")) {
+                // Material "fade through": old screen fades out, new one fades in while scaling up slightly.
+                AnimatedContent(
+                    screen,
+                    transitionSpec = {
+                        (fadeIn(tween(210, 90, Motion.enter)) + scaleIn(tween(210, 90, Motion.enter), 0.92f))
+                            .togetherWith(fadeOut(tween(90, easing = Motion.exit)))
+                    },
+                    label = "screen",
+                ) { s ->
+                    when (s) {
+                        "pair" -> SettingsScreen(vm, close = null)
+                        "focus" -> FocusScreen(vm)
+                        "settings" -> SettingsScreen(vm) { settings = false }
+                        else -> TasksScreen(vm) { settings = true }
+                    }
                 }
             }
         } }

@@ -1,5 +1,14 @@
 package dev.pocketdesk
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,13 +88,13 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
         } else LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             for (root in f.roots) {
                 val kids = f.children(root.id)
-                if (kids.isEmpty()) item(key = root.id) { TaskRow(root, f, false, { menuFor = it }, vm) }
+                if (kids.isEmpty()) item(key = root.id) { TaskRow(root, f, false, { menuFor = it }, vm, Modifier.animateItem()) }
                 else {
                     item(key = root.id) {
-                        ParentRow(root, kids, f, root.id !in collapsed, vm,
+                        ParentRow(root, kids, f, root.id !in collapsed, vm, Modifier.animateItem(),
                             toggle = { collapsed = if (root.id in collapsed) collapsed - root.id else collapsed + root.id }, menu = { menuFor = it })
                     }
-                    if (root.id !in collapsed) for (k in kids) item(key = k.id) { TaskRow(k, f, true, { menuFor = it }, vm) }
+                    if (root.id !in collapsed) for (k in kids) item(key = k.id) { TaskRow(k, f, true, { menuFor = it }, vm, Modifier.animateItem()) }
                 }
             }
             if (f.doneTasks.isNotEmpty()) {
@@ -173,12 +182,13 @@ private fun Meta(task: PTask, f: FocusState, parent: Boolean) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TaskRow(task: PTask, f: FocusState, child: Boolean, menu: (PTask) -> Unit, vm: PocketCore) {
+private fun TaskRow(task: PTask, f: FocusState, child: Boolean, menu: (PTask) -> Unit, vm: PocketCore, modifier: Modifier = Modifier) {
     val on = task.id in f.selected
+    val bg by animateColorAsState(if (on) C.raise else Color.Transparent, tween(Motion.SHORT), label = "rowBg")
     Row(
-        Modifier.tid("tasks.row.${task.id}", task.title, if (on) "selected" else "not selected").fillMaxWidth().padding(start = if (child) 26.dp else 0.dp).padding(vertical = 1.dp)
+        modifier.tid("tasks.row.${task.id}", task.title, if (on) "selected" else "not selected").fillMaxWidth().padding(start = if (child) 26.dp else 0.dp).padding(vertical = 1.dp)
             .then(if (child) Modifier.drawBehind { drawLine(C.fg3.copy(alpha = 0.6f), Offset(-7.dp.toPx(), 0f), Offset(-7.dp.toPx(), size.height), 1.dp.toPx()) } else Modifier)
-            .clip(RoundedCornerShape(12.dp)).background(if (on) C.raise else androidx.compose.ui.graphics.Color.Transparent)
+            .clip(RoundedCornerShape(12.dp)).background(bg)
             .combinedClickable(onClick = { vm.send("toggleSelected", mapOf("taskId" to task.id)) }, onLongClick = { menu(task) })
             .padding(if (child) 8.dp else 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -193,9 +203,10 @@ private fun TaskRow(task: PTask, f: FocusState, child: Boolean, menu: (PTask) ->
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ParentRow(task: PTask, kids: List<PTask>, f: FocusState, open: Boolean, vm: PocketCore, toggle: () -> Unit, menu: (PTask) -> Unit) {
+private fun ParentRow(task: PTask, kids: List<PTask>, f: FocusState, open: Boolean, vm: PocketCore, modifier: Modifier, toggle: () -> Unit, menu: (PTask) -> Unit) {
     val picked = kids.count { it.id in f.selected }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 14.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    val turn by animateFloatAsState(if (open) 0f else -90f, tween(Motion.MEDIUM, easing = Motion.enter), label = "chevron")
+    Row(modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 14.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.weight(1f).tid("tasks.group.${task.id}", task.title, "$picked/${kids.size} selected").combinedClickable(onClick = { vm.send("toggleGroup", mapOf("groupId" to task.id)) }, onLongClick = { menu(task) }),
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Check(when (picked) { 0 -> CheckValue.Off; kids.size -> CheckValue.On; else -> CheckValue.Mixed })
@@ -207,20 +218,25 @@ private fun ParentRow(task: PTask, kids: List<PTask>, f: FocusState, open: Boole
                 }
             }
         }
-        Text(if (open) "⌄" else "›", style = t(16f, color = C.fg2), modifier = Modifier.tid("tasks.group.${task.id}.toggle", "Thu gọn", if (open) "expanded" else "collapsed").clickable(onClick = toggle).padding(horizontal = 8.dp))
+        Text("⌄", style = t(16f, color = C.fg2), modifier = Modifier.graphicsLayer { rotationZ = turn }.tid("tasks.group.${task.id}.toggle", "Thu gọn", if (open) "expanded" else "collapsed").clickable(onClick = toggle).padding(horizontal = 8.dp))
     }
 }
 
 @Composable
 fun LinkBanner(link: Link) {
-    val (text, color) = when (link) {
-        Link.Waiting -> "Đang chờ Mac…" to C.fg2
-        Link.Lost -> "Mất kết nối · timer vẫn đếm theo mốc cuối" to C.amber
-        else -> return
-    }
-    Row(Modifier.tid("link.banner", text, link.name).fillMaxWidth().background(C.raise).padding(horizontal = 20.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(color))
-        Text(text, style = t(12f, FontWeight.Medium, color))
+    // Keep the last text while the banner collapses, so it does not flip to another message mid-exit.
+    var shown by remember { mutableStateOf(Link.Waiting) }
+    if (link == Link.Waiting || link == Link.Lost) shown = link
+    val (text, color) = if (shown == Link.Lost) "Mất kết nối · timer vẫn đếm theo mốc cuối" to C.amber else "Đang chờ Mac…" to C.fg2
+    AnimatedVisibility(
+        link == Link.Waiting || link == Link.Lost,
+        enter = expandVertically(tween(Motion.MEDIUM, easing = Motion.enter)) + fadeIn(tween(Motion.MEDIUM)),
+        exit = shrinkVertically(tween(Motion.SHORT, easing = Motion.exit)) + fadeOut(tween(Motion.SHORT)),
+    ) {
+        Row(Modifier.tid("link.banner", text, link.name).fillMaxWidth().background(C.raise).padding(horizontal = 20.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(color))
+            Text(text, style = t(12f, FontWeight.Medium, color))
+        }
     }
 }

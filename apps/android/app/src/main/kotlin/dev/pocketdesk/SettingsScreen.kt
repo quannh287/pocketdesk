@@ -2,6 +2,13 @@ package dev.pocketdesk
 
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -33,14 +40,23 @@ fun SettingsScreen(vm: PocketCore, close: (() -> Unit)?) {
             if (close != null) Text(if (page == "home") "Xong" else "‹ Quay lại", style = t(14f, FontWeight.SemiBold, C.amber),
                 modifier = Modifier.tid(if (page == "home") "settings.close" else "settings.back", if (page == "home") "Xong" else "Quay lại").clickable { if (page == "home") close() else page = "home" }.padding(8.dp))
         }
-        when (page) {
+        AnimatedContent(
+            page,
+            transitionSpec = {
+                val forward = targetState != "home"
+                val dx: (Int) -> Int = { if (forward) it / 4 else -it / 4 }
+                (slideInHorizontally(tween(Motion.MEDIUM, easing = Motion.enter), dx) + fadeIn(tween(Motion.MEDIUM, 60)))
+                    .togetherWith(slideOutHorizontally(tween(Motion.SHORT, easing = Motion.exit)) { -dx(it) } + fadeOut(tween(Motion.SHORT)))
+            },
+            label = "settingsPage",
+        ) { p -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { when (p) {
             "home" -> {
                 Row(id = "settings.host", icon = "▭", title = "Host đã ghép", sub = if (host != null) "Mac · ${link.name}" else "Chưa ghép") { page = "host" }
                 Row(id = "settings.pair", icon = "▦", title = "Ghép với Mac mới", sub = "Dán lời mời từ Mac") { page = "pair" }
             }
             "host" -> HostPage(vm)
             else -> PairPage(vm) { page = "home"; close?.invoke() }
-        }
+        } } }
     }
 }
 

@@ -1,5 +1,16 @@
 package dev.pocketdesk
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,12 +45,17 @@ enum class CheckValue { Off, On, Mixed }
 @Composable
 fun Check(value: CheckValue, size: Dp = 18.dp) {
     val filled = value != CheckValue.Off
-    Box(
-        Modifier.size(size).clip(CircleShape).background(if (filled) C.fg else Color.Transparent)
-            .border(1.5.dp, if (filled) C.fg else C.fg3, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (filled) Text(if (value == CheckValue.On) "✓" else "–", style = t(size.value * 0.6f, FontWeight.Bold, C.ink))
+    val fill by animateColorAsState(if (filled) C.fg else Color.Transparent, tween(Motion.SHORT), label = "checkFill")
+    val edge by animateColorAsState(if (filled) C.fg else C.fg3, tween(Motion.SHORT), label = "checkEdge")
+    Box(Modifier.size(size).clip(CircleShape).background(fill).border(1.5.dp, edge, CircleShape), contentAlignment = Alignment.Center) {
+        AnimatedContent(
+            value,
+            transitionSpec = {
+                (scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), 0.4f) + fadeIn(tween(90)))
+                    .togetherWith(scaleOut(tween(90), 0.4f) + fadeOut(tween(90)))
+            },
+            label = "checkMark",
+        ) { v -> if (v != CheckValue.Off) Text(if (v == CheckValue.On) "✓" else "–", style = t(size.value * 0.6f, FontWeight.Bold, C.ink)) }
     }
 }
 

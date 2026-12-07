@@ -1,5 +1,6 @@
 package dev.pocketdesk
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -54,3 +55,11 @@ private val typography = Typography().let {
 /** Material 3 carrying the Lumen tokens, so stock Material components pick them up (DESIGN.md). */
 @Composable
 fun PocketTheme(content: @Composable () -> Unit) = MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+
+/** Material 3 motion: emphasized-decelerate for entering, emphasized-accelerate for leaving. */
+object Motion {
+    val enter = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+    val exit = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+    const val SHORT = 200
+    const val MEDIUM = 300
+}

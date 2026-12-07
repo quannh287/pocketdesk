@@ -1,5 +1,18 @@
 package dev.pocketdesk
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,10 +73,13 @@ fun FocusScreen(vm: PocketCore) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((3 * u).dp)) {
                     Text(modeLabel(f).uppercase(), style = t(sp(maxOf(9f, 3.4f * u)), color = C.fg), modifier = Modifier.tid("focus.mode"))
                     val ms = if (f.isPomodoro) f.remaining(nowHost) else f.elapsed(nowHost)
-                    Text(clock(ms, f.isPomodoro), style = t(sp(34 * u), FontWeight.ExtraLight, if (f.isRunning) C.fg else C.fg3),
-                        modifier = Modifier.tid("focus.clock", clock(ms, f.isPomodoro), if (f.isRunning) "running" else "paused").clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {
-                            vm.send(if (f.isRunning) "pause" else "resume")
-                        })
+                    AnimatedClock(
+                        clock(ms, f.isPomodoro), f.isPomodoro, sp(34 * u), f.isRunning,
+                        Modifier.tid("focus.clock", clock(ms, f.isPomodoro), if (f.isRunning) "running" else "paused")
+                            .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {
+                                vm.send(if (f.isRunning) "pause" else "resume")
+                            },
+                    )
                     if (f.isPomodoro) RoundDots(f, u, nowHost)
                     val cur = f.current
                     Row(horizontalArrangement = Arrangement.spacedBy((1.4f * u).dp), modifier = Modifier.padding(horizontal = (6 * u).dp)) {
@@ -104,7 +120,8 @@ private fun FocusRow(task: PTask, f: FocusState, u: Float, child: Boolean, last:
     val titleSize = maxOf(11f, 4.6f * u)
     val pad = 1.6f * u
     val cell = titleSize * 0.6f
-    val color = if (isCurrent) C.fg else if (isDone) C.fg3.copy(alpha = 0.6f) else C.fg3
+    val target = if (isCurrent) C.fg else if (isDone) C.fg3.copy(alpha = 0.6f) else C.fg3
+    val color by animateColorAsState(target, tween(Motion.MEDIUM), label = "focusRow")
     Column(
         Modifier.tid("focus.task.${task.id}", task.title, if (isCurrent) "current" else if (isDone) "done" else "queued").fillMaxWidth()
             .drawBehind {
@@ -123,20 +140,44 @@ private fun FocusRow(task: PTask, f: FocusState, u: Float, child: Boolean, last:
     }
 }
 
+/** Each digit slides in the direction the clock moves, so the change reads as time passing. */
+@Composable
+private fun AnimatedClock(text: String, countingDown: Boolean, size: TextUnit, running: Boolean, modifier: Modifier) {
+    val color by animateColorAsState(if (running) C.fg else C.fg3, tween(Motion.MEDIUM), label = "clockColor")
+    Row(modifier) {
+        text.forEachIndexed { i, ch ->
+            key(i) {
+                AnimatedContent(
+                    ch,
+                    transitionSpec = {
+                        val dir = if (countingDown) 1 else -1
+                        (slideInVertically(tween(Motion.MEDIUM, easing = Motion.enter)) { -it / 3 * dir } + fadeIn(tween(Motion.MEDIUM)))
+                            .togetherWith(slideOutVertically(tween(Motion.SHORT, easing = Motion.exit)) { it / 3 * dir } + fadeOut(tween(Motion.SHORT)))
+                    },
+                    label = "digit$i",
+                ) { c -> Text(c.toString(), style = t(size, FontWeight.ExtraLight, color)) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun RoundDots(f: FocusState, u: Float, nowHost: Long) {
     val size = maxOf(10f, 1.8f * u).dp
     val line = maxOf(1f, 0.25f * u).dp
     val remaining = f.remaining(nowHost)
-    val progress = if (f.phase == "focus" && f.totalMs > 0) 1f - remaining.toFloat() / f.totalMs else 1f
+    val target = if (f.phase == "focus" && f.totalMs > 0) 1f - remaining.toFloat() / f.totalMs else 1f
+    val progress by animateFloatAsState(target.coerceIn(0f, 1f), tween(250), label = "roundProgress")
     Row(horizontalArrangement = Arrangement.spacedBy((1.6f * u).dp)) {
         for (i in 1..4) {
             val finished = i < f.round; val current = i == f.round
-            Box(Modifier.size(size).drawBehind {
+            val fillScale by animateFloatAsState(if (finished) 1f else 0f, spring(Spring.DampingRatioMediumBouncy), label = "dotFill$i")
+            val grow by animateFloatAsState(if (current) 1.25f else 1f, spring(Spring.DampingRatioMediumBouncy), label = "dotGrow$i")
+            Box(Modifier.size(size).graphicsLayer { scaleX = grow; scaleY = grow }.drawBehind {
                 drawCircle(C.fg3, style = Stroke(line.toPx()))
-                if (finished) drawCircle(C.fg)
+                if (fillScale > 0f) drawCircle(C.fg, radius = this.size.minDimension / 2 * fillScale)
                 if (current) {
-                    drawArc(C.amber, -90f, 360f * progress.coerceIn(0f, 1f), false, style = Stroke(line.toPx(), cap = StrokeCap.Round))
+                    drawArc(C.amber, -90f, 360f * progress, false, style = Stroke(line.toPx(), cap = StrokeCap.Round))
                     drawCircle(C.amber, radius = this.size.minDimension * 0.15f)
                 }
             })
