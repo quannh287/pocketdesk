@@ -12,9 +12,12 @@ use std::time::Duration;
 pub use client::{run_client, ClientInfo};
 pub use host::{Host, HostApp};
 
-/// Silence beyond this closes the stream (docs/protocol.md, Keepalive).
-pub const SILENCE: Duration = Duration::from_secs(5);
-pub const PING_EVERY: Duration = Duration::from_secs(2);
+/// Silence beyond this closes the stream (docs/protocol.md, Keepalive); also bounds how late a silently dropped link is noticed.
+pub const SILENCE: Duration = Duration::from_secs(30);
+/// Each ping wakes the phone's Wi-Fi out of power save, so it stays sparse.
+pub const PING_EVERY: Duration = Duration::from_secs(10);
+/// Wait for each handshake or pairing reply; a peer that is there answers at once.
+pub const HANDSHAKE: Duration = Duration::from_secs(5);
 
 #[derive(Debug)]
 pub enum Error {

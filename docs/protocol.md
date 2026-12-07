@@ -64,8 +64,9 @@
 
 ## Keepalive
 
-- **Mỗi bên gửi gì đó ít nhất mỗi ~5 giây;** client gửi `ping` mỗi 2 giây, host trả `pong`.
-- **Im lặng quá 5 giây** thì đóng luồng.
+- **Client gửi `ping` mỗi 10 giây,** host trả `pong`. Thưa để Wi-Fi của điện thoại được ở chế độ tiết kiệm pin.
+- **Im lặng quá 30 giây** thì đóng luồng; link rớt im lặng (không có RST) được phát hiện chậm nhất sau chừng ấy.
+- **Handshake và ghép cặp:** mỗi bước chờ trả lời tối đa 5 giây.
 
 ## Giới hạn
 

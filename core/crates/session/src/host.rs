@@ -1,5 +1,5 @@
 use crate::conn::Conn;
-use crate::{now_ms, Error, SILENCE};
+use crate::{now_ms, Error, HANDSHAKE, SILENCE};
 use pocketdesk_protocol::{AckError, Message, PV};
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
@@ -71,7 +71,7 @@ impl<A: HostApp> Host<A> {
     {
         self.sent.clear();
         let mut conn = Conn::new(io);
-        let first = timeout(SILENCE, conn.recv())
+        let first = timeout(HANDSHAKE, conn.recv())
             .await
             .map_err(|_| Error::Timeout)??;
         let Message::Hello {

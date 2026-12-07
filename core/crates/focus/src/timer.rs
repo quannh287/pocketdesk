@@ -143,6 +143,13 @@ impl Timer {
         true
     }
 
+    /// When `tick` next changes something; only a running Pomodoro has a deadline.
+    pub fn next_tick(&self) -> Option<i64> {
+        (self.running && self.mode == Mode::Pomodoro)
+            .then_some(self.ends_at)
+            .flatten()
+    }
+
     pub fn tick(&mut self, now: i64) -> Tick {
         let due =
             self.running && self.mode == Mode::Pomodoro && self.ends_at.is_some_and(|e| now >= e);

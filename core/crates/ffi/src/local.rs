@@ -6,8 +6,7 @@ use pocketdesk_focus::FocusModule;
 use serde_json::Value;
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, Weak};
-use std::time::Duration;
+use std::sync::{Arc, Condvar, Mutex};
 use tokio::runtime::Runtime;
 use tokio::sync::mpsc::UnboundedReceiver;
 
@@ -38,6 +37,13 @@ struct Local {
     dir: PathBuf,
     saved: HashMap<String, u64>,
     listener: Arc<dyn ClientListener>,
+    stopped: bool,
+}
+
+/// The ticker waits on `wake`; commands and drop notify it so it recomputes its deadline.
+struct Shared {
+    local: Mutex<Local>,
+    wake: Condvar,
 }
 
 impl Local {
@@ -76,7 +82,14 @@ impl Local {
 
 #[derive(uniffi::Object)]
 pub struct LocalEngine {
-    inner: Arc<Mutex<Local>>,
+    inner: Arc<Shared>,
+}
+
+impl Drop for LocalEngine {
+    fn drop(&mut self) {
+        self.inner.local.lock().unwrap().stopped = true;
+        self.inner.wake.notify_one();
+    }
 }
 
 #[uniffi::export]
@@ -106,6 +119,7 @@ pub fn start_local(
         dir,
         saved: HashMap::new(),
         listener,
+        stopped: false,
     };
     // What was just loaded is already on disk.
     local.saved = local
@@ -114,22 +128,33 @@ pub fn start_local(
         .into_iter()
         .map(|(n, rev, _)| (n, rev))
         .collect();
-    let inner = Arc::new(Mutex::new(local));
-    spawn_ticker(Arc::downgrade(&inner));
+    let inner = Arc::new(Shared {
+        local: Mutex::new(local),
+        wake: Condvar::new(),
+    });
+    spawn_ticker(inner.clone());
     Ok(Arc::new(LocalEngine { inner }))
 }
 
-/// Advances timers once a second; stops when the engine is dropped.
-fn spawn_ticker(inner: Weak<Mutex<Local>>) {
-    std::thread::spawn(move || loop {
-        std::thread::sleep(Duration::from_secs(1));
-        let Some(inner) = inner.upgrade() else { return };
-        let (events, listener) = {
-            let mut l = inner.lock().unwrap();
+/// Sleeps until the next timer deadline (or a command), never on a fixed beat; stops when the engine is dropped.
+fn spawn_ticker(sh: Arc<Shared>) {
+    std::thread::spawn(move || {
+        let mut l = sh.local.lock().unwrap();
+        while !l.stopped {
             l.app.tick(now_ms());
-            (l.settle(), l.listener.clone())
-        };
-        events.into_iter().for_each(|e| listener.on_event(e));
+            let (events, listener) = (l.settle(), l.listener.clone());
+            drop(l);
+            // Listeners read `snapshot` back, which locks again.
+            events.into_iter().for_each(|e| listener.on_event(e));
+            l = sh.local.lock().unwrap();
+            if l.stopped {
+                break;
+            }
+            l = match l.app.next_wake(now_ms()) {
+                Some(d) => sh.wake.wait_timeout(l, d).unwrap().0,
+                None => sh.wake.wait(l).unwrap(),
+            };
+        }
     });
 }
 
@@ -141,17 +166,18 @@ impl LocalEngine {
             return Some("badArgs".into());
         };
         let (res, events, listener) = {
-            let mut l = self.inner.lock().unwrap();
+            let mut l = self.inner.local.lock().unwrap();
             let Local { app, rt, .. } = &mut *l;
             let res = rt.block_on(app.dispatch(&Principal::LocalUser, &module, &action, &args));
             (res, l.settle(), l.listener.clone())
         };
+        self.inner.wake.notify_one();
         events.into_iter().for_each(|e| listener.on_event(e));
         res.err().map(ack_name)
     }
 
     pub fn snapshot(&self, module: String) -> Option<MirrorRecord> {
-        let l = self.inner.lock().unwrap();
+        let l = self.inner.local.lock().unwrap();
         l.app.snapshot(&module).map(|(rev, state)| MirrorRecord {
             rev,
             host_now: now_ms(),
@@ -163,7 +189,7 @@ impl LocalEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex as StdMutex;
+    use std::sync::{Mutex as StdMutex, Weak};
 
     /// Reads the snapshot back inside the callback, like the Android app.
     struct Events(StdMutex<Vec<String>>, StdMutex<Option<Weak<LocalEngine>>>);

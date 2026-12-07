@@ -17,6 +17,7 @@
 - **Tasks trên Mac:** cây task 2 cấp, tick để chọn vào phiên, inspector bên phải để sửa (tên, ghi chú, ước lượng, ưu tiên, parent), ⌘N thêm, ⌘⌫ xoá rồi ⌘Z hoàn tác. Cùng danh sách với điện thoại đã ghép.
 - **Màn đang focus:** nền đen AMOLED, đồng hồ cỡ lớn, cây task đang focus. Tự xoay ngang/dọc; cỡ chữ theo cạnh ngắn nhưng bị chặn để đồng hồ vừa cột ở màn 4:3.
 - **Vòng Pomodoro:** vòng đã xong lấp đầy, vòng hiện tại vẽ dần viền amber theo thời gian đã focus.
+- **Báo hết pha:** điện thoại nhận thông báo của hệ điều hành khi hết phiên focus hoặc giờ nghỉ, kể cả khi app ở nền; lõi chỉ thức theo deadline nên đứng yên gần như không tốn pin.
 - **Design:** bảng màu Lumen, font duy nhất JetBrains Mono (OFL, kèm trong `apps/macos/Sources/FocusDesk/Resources`), Liquid Glass có sẵn của macOS.
 
 ## Trạng thái

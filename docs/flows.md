@@ -12,7 +12,7 @@ Mọi flow là đề xuất thiết kế, chưa duyệt. Message ở [protocol.m
   |<---- welcome {pv,min,hostId} -----------|
   |<---- snapshot {module,rev,hostNow,state}|  // đầy đủ mỗi khi (re)connect
   | (hiển thị, timer tự đếm)                |
-  |---- ping {t} mỗi 2s ------------------->|
+  |---- ping {t} mỗi 10s ------------------>|
   |<---- pong {t,mt} -----------------------|
 ```
 
@@ -52,7 +52,7 @@ Mọi flow là đề xuất thiết kế, chưa duyệt. Message ở [protocol.m
 
 ## 4. Mất kết nối
 
-- **Phát hiện:** im lặng quá 5 giây ở một phía thì đóng luồng.
+- **Phát hiện:** im lặng quá 30 giây ở một phía thì đóng luồng (đứt TCP thật thì biết ngay).
 - **Điện thoại:** giữ giao diện cuối, làm mờ, timer đếm theo mốc cuối; không dial (là listener).
 - **Host:** thử lại sau ~1 giây, timeout 5 giây mỗi lần; sau 10 giây không được thì báo "mất kết nối" và giảm tần suất thử (vẫn quét Bonjour/USB).
 - **Kết nối lại:** chạy từ `hello`; lệnh chưa có `ack` gửi lại cùng `id`.
@@ -120,7 +120,7 @@ Client agent --stdio MCP--> deskctl mcp --IPC cục bộ--> Host: app
 
 - **Mở app:** vào thẳng danh sách nguồn `Điện thoại`; không có màn ghép cặp chặn ở đầu.
 - **Lệnh:** UI gửi cùng `Command` như với Mac, nhưng vào `LocalEngine` ngay trên máy (`Principal::LocalUser`, không cần xác nhận); lưu `focus.json` trong thư mục riêng của app.
-- **Đồng hồ:** `LocalEngine` tự tick mỗi giây; đồng hồ của task trên điện thoại chạy trên điện thoại.
+- **Đồng hồ:** `LocalEngine` chỉ thức lúc pha Pomodoro hết (tối đa mỗi 30 giây, vì đồng hồ đơn điệu dừng khi máy ngủ) hoặc khi có lệnh; UI tự đếm từ `endsAt`. Hết pha thì hệ điều hành báo (Android `AlarmManager`, iOS `UNNotificationRequest`), app không cần thức ở nền.
 - **Chọn nguồn:** Cài đặt › Nguồn dữ liệu. Chọn `Mac` khi chưa ghép thì mở trang ghép cặp; ghép xong tự chọn `Mac`, quên Mac thì quay về `Điện thoại`.
 - **Không gộp:** đổi nguồn chỉ đổi danh sách đang hiện; task của hai nguồn không bao giờ trộn.
 

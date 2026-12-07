@@ -8,6 +8,8 @@ use tokio::sync::mpsc;
 use tokio::time::timeout;
 
 pub const APPROVAL_TIMEOUT: Duration = Duration::from_secs(30);
+/// Monotonic clocks stop while a phone or Mac sleeps, so a long wait would fire late by the sleep's length.
+pub const MAX_NAP: Duration = Duration::from_secs(30);
 
 pub struct ApprovalRequest {
     pub principal: Principal,
@@ -76,6 +78,12 @@ impl App {
                 let _ = self.changed.send(name.clone());
             }
         }
+    }
+
+    /// How long the ticker may sleep: until the earliest module deadline (capped by `MAX_NAP`), or `None` for until woken.
+    pub fn next_wake(&self, now_ms: i64) -> Option<Duration> {
+        let due = self.modules.values().filter_map(|m| m.next_tick()).min()?;
+        Some(Duration::from_millis(due.saturating_sub(now_ms).max(0) as u64).min(MAX_NAP))
     }
 
     /// The single entry point for side effects: lookup, authorize, approve, run, audit.

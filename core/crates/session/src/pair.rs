@@ -2,7 +2,7 @@
 
 use crate::conn::Conn;
 use crate::tls::Fp;
-use crate::{now_ms, Error, SILENCE};
+use crate::{now_ms, Error, HANDSHAKE};
 use hmac::{Hmac, Mac};
 use pocketdesk_protocol::Message;
 use serde_json::{json, Value};
@@ -132,7 +132,7 @@ where
     T: AsyncRead + AsyncWrite + Send + 'static,
 {
     let mut conn = Conn::new(io);
-    let Message::Pair { proof } = timeout(SILENCE, conn.recv())
+    let Message::Pair { proof } = timeout(HANDSHAKE, conn.recv())
         .await
         .map_err(|_| Error::Timeout)??
     else {

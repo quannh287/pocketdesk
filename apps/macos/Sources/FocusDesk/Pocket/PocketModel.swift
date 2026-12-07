@@ -17,7 +17,7 @@ final class PocketModel {
 
     var link: Link
     var host: HostInfo
-    var focus: FocusSnapshot
+    var focus: FocusSnapshot { didSet { TimerAlarm.sync(focus, hostNow: hostNow()) } }
     var hostOffsetMs: Int64 = 0
     /// Commands waiting for a human on the Mac, like "deleteTask:5".
     var awaitingHost: Set<String> = []
@@ -27,6 +27,8 @@ final class PocketModel {
         self.link = link
         self.host = host
         self.focus = focus
+        TimerAlarm.requestPermission()
+        TimerAlarm.sync(focus, hostNow: hostNow())
     }
 
     var canSend: Bool { link == .connected }

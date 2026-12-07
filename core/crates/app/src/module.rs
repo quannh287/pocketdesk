@@ -17,9 +17,13 @@ pub trait Module: Send + Sync {
     fn persisted(&self) -> Option<Value> {
         None
     }
-    /// Time-driven changes (timer ended). Returns true if state changed; the host calls it about once a second.
+    /// Time-driven changes (timer ended). Returns true if state changed; called at `next_tick` or after any change.
     fn tick(&mut self, _now_ms: i64) -> bool {
         false
+    }
+    /// Epoch ms when `tick` next has work; `None` lets the host sleep until a command arrives.
+    fn next_tick(&self) -> Option<i64> {
+        None
     }
     fn command<'a>(
         &'a mut self,
