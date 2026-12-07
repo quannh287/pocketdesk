@@ -65,5 +65,6 @@
   "elapsedMs": 0,
   "round": 1,
   "pomodoros": {},
-  "syncedAt": 900
+  "syncedAt": 900,
+  "totalMs": 1500000
 }

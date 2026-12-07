@@ -18,7 +18,8 @@
 ## Tiến độ
 
 - **Xong:** khung `core/`; `protocol`; `session` (handshake, keepalive, resync, lệnh idempotent, TLS 1.3 ghim vân tay, ghép cặp); `app` (Command bus, `Principal`, `Grants`, phê duyệt, kiểm toán); `focus` (task, nhóm, Pomodoro/Timer, cài `Module`).
-- **Kế tiếp:** `ado`, `transport-lan`, `ffi`, USB, `vault`, `control`, `mcp`/`cli`.
+- **Tạm bỏ:** `ado` ([ADR 0008](adr/0008-local-todo-instead-of-ado-sync.md)); Focus có todo list cục bộ.
+- **Kế tiếp:** `transport-lan`, `ffi`, USB, `vault`, `control`, `mcp`/`cli`.
 
 ## Quy tắc xuyên suốt
 

@@ -20,6 +20,10 @@ impl WorkItem {
         ["Active", "In Progress", "Doing", "Committed"].contains(&self.state.as_str())
     }
 
+    pub fn is_done(&self) -> bool {
+        ["Done", "Closed", "Removed"].contains(&self.state.as_str())
+    }
+
     /// Last segment of the iteration path, e.g. `KAI\Sprint 42` -> `Sprint 42`.
     pub fn sprint(&self) -> &str {
         self.iteration.rsplit('\\').next().unwrap_or("")

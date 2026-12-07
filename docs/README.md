@@ -20,6 +20,7 @@
 - [0004 — Bảo mật: ghép cặp, TLS, bí mật nằm ở host](adr/0004-security-pairing-and-secrets.md)
 - [0005 — Phiên bản hệ điều hành tối thiểu](adr/0005-minimum-os-versions.md)
 - [0006 — Agent điều khiển app qua MCP, mọi tác nhân qua một bề mặt lệnh có phân quyền](adr/0006-agent-control-surface.md)
+- [0008 — Todo list cục bộ thay cho đồng bộ ADO](adr/0008-local-todo-instead-of-ado-sync.md)
 
 ## Quy ước
 

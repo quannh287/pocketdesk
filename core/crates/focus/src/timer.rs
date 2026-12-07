@@ -74,6 +74,11 @@ impl Default for Timer {
 }
 
 impl Timer {
+    /// Length of the current phase for the progress ring; 0 for the open-ended stopwatch.
+    pub fn total_ms(&self) -> i64 {
+        if self.mode == Mode::Pomodoro { self.phase.len_ms() } else { 0 }
+    }
+
     /// Changing mode mid-session is refused (returns false); same mode is a no-op.
     pub fn set_mode(&mut self, mode: Mode) -> bool {
         !self.focusing && {

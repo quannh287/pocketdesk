@@ -39,7 +39,7 @@ pub fn focus_groups<'a>(tasks: &'a [WorkItem], selected: &BTreeSet<u64>) -> Vec<
             let kids = children_of(tasks, root.id);
             let leaf = kids.is_empty();
             let pool = if leaf { vec![root] } else { kids };
-            let items: Vec<_> = pool.into_iter().filter(|t| selected.contains(&t.id)).collect();
+            let items: Vec<_> = pool.into_iter().filter(|t| selected.contains(&t.id) && !t.is_done()).collect();
             (!items.is_empty()).then(|| FocusGroup { id: root.id, parent: (!leaf).then_some(root), items })
         })
         .collect()

@@ -188,3 +188,80 @@ async fn through_the_command_bus_grants_decide() {
     assert_eq!(rx.try_recv().as_deref(), Ok("focus"));
     assert_eq!(app.snapshot("focus").unwrap().1["selected"], json!([50]));
 }
+
+#[tokio::test]
+async fn todo_add_edit_complete_delete() {
+    let (_, c) = clock();
+    let mut m = FocusModule::new(c);
+    run(&mut m, "addTask", json!({"title": "  write docs  "})).await.unwrap();
+    run(&mut m, "addTask", json!({"title": "outline", "parentId": 1, "priority": 1})).await.unwrap();
+    let s = state(&m);
+    assert_eq!(s["tasks"][0]["title"], "write docs");
+    assert_eq!((s["tasks"][1]["id"].clone(), s["tasks"][1]["parentId"].clone(), s["tasks"][1]["priority"].clone()), (json!(2), json!(1), json!(1)));
+
+    run(&mut m, "editTask", json!({"taskId": 2, "title": "outline v2", "priority": 3})).await.unwrap();
+    assert_eq!(state(&m)["tasks"][1]["title"], "outline v2");
+
+    run(&mut m, "toggleGroup", json!({"groupId": 1})).await.unwrap();
+    run(&mut m, "startFocus", Value::Null).await.unwrap();
+    assert_eq!(m.current_id(), Some(2));
+    run(&mut m, "completeTask", json!({"taskId": 2, "on": true})).await.unwrap();
+    let s = state(&m);
+    assert_eq!((s["tasks"][1]["state"].clone(), s["selected"].clone(), s["currentId"].clone()), (json!("Done"), json!([]), Value::Null));
+    run(&mut m, "completeTask", json!({"taskId": 2, "on": false})).await.unwrap();
+    assert_eq!(state(&m)["tasks"][1]["state"], "New");
+
+    run(&mut m, "deleteTask", json!({"taskId": 1})).await.unwrap();
+    assert_eq!(state(&m)["tasks"], json!([]), "children go with the parent");
+}
+
+#[tokio::test]
+async fn todo_validation_leaves_state_alone() {
+    let (_, c) = clock();
+    let mut m = FocusModule::new(c);
+    let rev = m.snapshot().0;
+    for (a, args, err) in [
+        ("addTask", json!({}), AckError::BadArgs),
+        ("addTask", json!({"title": "   "}), AckError::BadArgs),
+        ("addTask", json!({"title": "x", "priority": 9}), AckError::BadArgs),
+        ("addTask", json!({"title": "x", "parentId": 77}), AckError::Unknown),
+        ("editTask", json!({"taskId": 1}), AckError::BadArgs),
+        ("editTask", json!({"taskId": 1, "title": "y"}), AckError::Unknown),
+        ("completeTask", json!({"taskId": 1}), AckError::BadArgs),
+        ("deleteTask", json!({"taskId": 1}), AckError::Unknown),
+    ] {
+        assert_eq!(run(&mut m, a, args).await, Err(err), "{a}");
+    }
+    assert_eq!(m.snapshot().0, rev);
+    assert_eq!(m.tier("deleteTask"), Some(Tier::High));
+    assert_eq!(m.tier("addTask"), Some(Tier::Low));
+}
+
+#[tokio::test]
+async fn deleting_the_current_task_moves_on_and_new_ids_do_not_collide() {
+    let (_, mut m) = module();
+    run(&mut m, "toggleGroup", json!({"groupId": 99})).await.unwrap();
+    run(&mut m, "startFocus", Value::Null).await.unwrap();
+    run(&mut m, "deleteTask", json!({"taskId": 11})).await.unwrap();
+    assert_eq!(m.current_id(), Some(10));
+    run(&mut m, "addTask", json!({"title": "new"})).await.unwrap();
+    assert_eq!(state(&m)["tasks"].as_array().unwrap().last().unwrap()["id"], json!(100), "a new id never collides with an applied one");
+}
+
+#[tokio::test]
+async fn save_and_restore_round_trip() {
+    let (_, c) = clock();
+    let mut a = FocusModule::new(c.clone());
+    run(&mut a, "addTask", json!({"title": "one"})).await.unwrap();
+    run(&mut a, "addTask", json!({"title": "two"})).await.unwrap();
+    run(&mut a, "toggleSelected", json!({"taskId": 2})).await.unwrap();
+    let saved = a.persisted();
+
+    let mut b = FocusModule::new(c);
+    assert!(b.restore(&saved));
+    assert_eq!(state(&b)["tasks"], state(&a)["tasks"]);
+    assert_eq!(state(&b)["selected"], json!([2]));
+    run(&mut b, "addTask", json!({"title": "three"})).await.unwrap();
+    assert_eq!(state(&b)["tasks"][2]["id"], json!(3));
+    assert!(!b.restore(&json!({"nope": 1})));
+}

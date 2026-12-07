@@ -1,7 +1,7 @@
 use crate::{focus_tasks, toggle_group, Mode, Tick, Timer, WorkItem};
 use pocketdesk_app::{BoxFuture, Module, Tier};
 use pocketdesk_protocol::AckError;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -12,6 +12,7 @@ pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
 pub struct FocusModule {
     clock: Clock,
     rev: u64,
+    next_id: u64,
     tasks: Vec<WorkItem>,
     selected: BTreeSet<u64>,
     current_id: Option<u64>,
@@ -37,11 +38,37 @@ struct View<'a> {
     started_at: Option<i64>,
     remaining_ms: i64,
     elapsed_ms: i64,
+    total_ms: i64,
     round: u32,
     pomodoros: &'a BTreeMap<u64, u32>,
     synced_at: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: &'a Option<String>,
+}
+
+/// What survives a restart; the timer and the current session do not.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Persisted {
+    tasks: Vec<WorkItem>,
+    next_id: u64,
+    selected: BTreeSet<u64>,
+    pomodoros: BTreeMap<u64, u32>,
+}
+
+/// `Ok(None)` when absent; a present title must be a non-blank string.
+fn title_arg(args: &Value) -> Result<Option<String>, AckError> {
+    match args.get("title") {
+        None => Ok(None),
+        Some(v) => match v.as_str().map(str::trim) {
+            Some(t) if !t.is_empty() => Ok(Some(t.to_string())),
+            _ => Err(AckError::BadArgs),
+        },
+    }
+}
+
+fn priority_arg(v: &Value) -> Result<u32, AckError> {
+    v.as_u64().filter(|p| (1..=4).contains(p)).map(|p| p as u32).ok_or(AckError::BadArgs)
 }
 
 fn task_id(args: &Value, key: &str) -> Result<u64, AckError> {
@@ -53,6 +80,7 @@ impl FocusModule {
         FocusModule {
             clock,
             rev: 1,
+            next_id: 1,
             tasks: vec![],
             selected: BTreeSet::new(),
             current_id: None,
@@ -75,6 +103,7 @@ impl FocusModule {
     /// Replaces the task list after a sync; keeps selection and current task where still valid.
     pub fn apply(&mut self, items: Vec<WorkItem>) {
         let ids: BTreeSet<u64> = items.iter().map(|t| t.id).collect();
+        self.next_id = self.next_id.max(items.iter().map(|t| t.id).max().unwrap_or(0) + 1);
         self.tasks = items;
         self.selected.retain(|id| ids.contains(id));
         if self.current_id.is_some_and(|id| !ids.contains(&id)) {
@@ -92,6 +121,39 @@ impl FocusModule {
     pub fn set_error(&mut self, message: impl Into<String>) {
         self.error = Some(message.into());
         self.rev += 1;
+    }
+
+    pub fn persisted(&self) -> Value {
+        let p = Persisted {
+            tasks: self.tasks.clone(),
+            next_id: self.next_id,
+            selected: self.selected.clone(),
+            pomodoros: self.pomodoros.clone(),
+        };
+        serde_json::to_value(p).unwrap_or(Value::Null)
+    }
+
+    /// Loads saved state; returns false (and changes nothing) if `v` is not a valid save.
+    pub fn restore(&mut self, v: &Value) -> bool {
+        let Ok(p) = serde_json::from_value::<Persisted>(v.clone()) else {
+            return false;
+        };
+        let top = p.tasks.iter().map(|t| t.id).max().unwrap_or(0) + 1;
+        self.next_id = p.next_id.max(top);
+        self.selected = p.selected;
+        self.pomodoros = p.pomodoros;
+        self.tasks = p.tasks;
+        self.rev += 1;
+        true
+    }
+
+    /// Drops a task from the session (selection, done, current) after it is deleted or completed.
+    fn forget(&mut self, id: u64) {
+        self.selected.remove(&id);
+        self.done.remove(&id);
+        if self.current_id == Some(id) {
+            self.current_id = self.first_focus_task();
+        }
     }
 
     pub fn tasks(&self) -> &[WorkItem] {
@@ -173,6 +235,80 @@ impl FocusModule {
                 toggle_group(&self.tasks, &mut self.selected, id);
                 Ok(before != self.selected)
             }
+            "addTask" => {
+                let title = title_arg(args)?.ok_or(AckError::BadArgs)?;
+                let parent_id = match args.get("parentId") {
+                    None | Some(Value::Null) => None,
+                    Some(v) => {
+                        let p = v.as_u64().ok_or(AckError::BadArgs)?;
+                        if !self.tasks.iter().any(|t| t.id == p) {
+                            return Err(AckError::Unknown);
+                        }
+                        Some(p)
+                    }
+                };
+                let priority = match args.get("priority") {
+                    None | Some(Value::Null) => 2,
+                    Some(v) => priority_arg(v)?,
+                };
+                self.tasks.push(WorkItem {
+                    id: self.next_id,
+                    title,
+                    kind: "Task".into(),
+                    state: "New".into(),
+                    priority,
+                    completed_work: 0.0,
+                    iteration: String::new(),
+                    parent_id,
+                });
+                self.next_id += 1;
+                Ok(true)
+            }
+            "editTask" => {
+                let id = task_id(args, "taskId")?;
+                let title = title_arg(args)?;
+                let priority = args.get("priority").map(priority_arg).transpose()?;
+                if title.is_none() && priority.is_none() {
+                    return Err(AckError::BadArgs);
+                }
+                let t = self.tasks.iter_mut().find(|t| t.id == id).ok_or(AckError::Unknown)?;
+                let before = t.clone();
+                if let Some(title) = title {
+                    t.title = title;
+                }
+                if let Some(p) = priority {
+                    t.priority = p;
+                }
+                Ok(*t != before)
+            }
+            "completeTask" => {
+                let id = task_id(args, "taskId")?;
+                let on = args.get("on").and_then(Value::as_bool).ok_or(AckError::BadArgs)?;
+                let t = self.tasks.iter_mut().find(|t| t.id == id).ok_or(AckError::Unknown)?;
+                let state = if on { "Done" } else { "New" };
+                if t.state == state {
+                    return Ok(false);
+                }
+                t.state = state.into();
+                if on {
+                    self.forget(id);
+                }
+                Ok(true)
+            }
+            "deleteTask" => {
+                let id = task_id(args, "taskId")?;
+                if !self.tasks.iter().any(|t| t.id == id) {
+                    return Err(AckError::Unknown);
+                }
+                let gone: Vec<u64> =
+                    self.tasks.iter().filter(|t| t.id == id || t.parent_id == Some(id)).map(|t| t.id).collect();
+                self.tasks.retain(|t| !gone.contains(&t.id));
+                for g in gone {
+                    self.pomodoros.remove(&g);
+                    self.forget(g);
+                }
+                Ok(true)
+            }
             _ => Err(AckError::Unknown),
         }
     }
@@ -198,6 +334,7 @@ impl Module for FocusModule {
             started_at: t.started_at,
             remaining_ms: t.remaining_ms,
             elapsed_ms: t.elapsed_ms,
+            total_ms: t.total_ms(),
             round: t.round,
             pomodoros: &self.pomodoros,
             synced_at: self.synced_at,
@@ -207,11 +344,12 @@ impl Module for FocusModule {
     }
 
     fn tier(&self, action: &str) -> Option<Tier> {
-        matches!(
-            action,
-            "selectMode" | "startFocus" | "stopFocus" | "pause" | "resume" | "selectTask" | "taskDone" | "toggleSelected" | "toggleGroup"
-        )
-        .then_some(Tier::Low)
+        match action {
+            "deleteTask" => Some(Tier::High),
+            "selectMode" | "startFocus" | "stopFocus" | "pause" | "resume" | "selectTask" | "taskDone"
+            | "toggleSelected" | "toggleGroup" | "addTask" | "editTask" | "completeTask" => Some(Tier::Low),
+            _ => None,
+        }
     }
 
     fn tick(&mut self, now_ms: i64) -> bool {
