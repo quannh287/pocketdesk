@@ -73,6 +73,14 @@ struct UpdateRequiredView: View {
 }
 
 enum PocketFormat {
+    static let pomodoroHours = 25.0 / 60
+
+    /// Hours as "25m" or "1h05".
+    static func duration(_ hours: Double) -> String {
+        let m = Int((hours * 60).rounded())
+        return m < 60 ? "\(m)m" : String(format: "%dh%02d", m / 60, m % 60)
+    }
+
     /// `mm:ss`, rounded up so a countdown never shows 00:00 early.
     static func clock(_ ms: Int64, countingDown: Bool) -> String {
         let s = countingDown ? Int((Double(ms) / 1000).rounded(.up)) : Int(ms / 1000)

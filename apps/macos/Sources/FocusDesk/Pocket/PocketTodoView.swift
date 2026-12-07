@@ -4,13 +4,22 @@ import SwiftUI
 struct PocketTodoView: View {
     @Environment(PocketModel.self) private var model
     let showHost: () -> Void
-    @State private var draft = ""
     @State private var collapsed: Set<Int> = []
-    @State private var editing: PTask?
+    /// One sheet for add (`task == nil`) and edit: two `.sheet` modifiers on one view do not both present.
+    struct Sheet: Identifiable { let task: PTask?; var id: Int { task?.id ?? -1 } }
+    // POCKET_TAB=add|edit opens the sheet for screenshots, like the other design-review scenarios.
+    @State private var sheet: Sheet? = Self.demoSheet()
+
+    private static func demoSheet() -> Sheet? {
+        switch ProcessInfo.processInfo.environment["POCKET_TAB"] {
+        case "add": Sheet(task: nil)
+        case "edit": Sheet(task: PocketModel.sampleTasks()[2])
+        default: nil
+        }
+    }
     @State private var addingChildTo: PTask?
     @State private var childDraft = ""
     @State private var showsDone = false
-    @FocusState private var fieldFocused: Bool
 
     @State private var startTick = 0
 
@@ -25,8 +34,9 @@ struct PocketTodoView: View {
         }
         .animation(.snappy, value: model.focus.tasks.isEmpty)
         .background(Color.graphite)
-        .overlay(alignment: .bottomTrailing) { startPill }
-        .sheet(item: $editing) { EditSheet(task: $0).environment(model).presentationDetents([.height(300)]) }
+        .overlay(alignment: .bottomLeading) { startPill }
+        .overlay(alignment: .bottomTrailing) { addButton }
+        .sheet(item: $sheet) { EditSheet(task: $0.task).environment(model) }
         .alert("Thêm task con", isPresented: Binding(get: { addingChildTo != nil }, set: { if !$0 { addingChildTo = nil } })) {
             TextField("Tên task", text: $childDraft).accessibilityIdentifier("dialog.field")
             Button("Thêm") {
@@ -65,18 +75,6 @@ struct PocketTodoView: View {
                     .buttonStyle(.plain).accessibilityLabel("Cài đặt").accessibilityIdentifier("tasks.settings")
                 }
             }
-            HStack(spacing: 10) {
-                Image(systemName: "plus").foregroundStyle(Color.fg2)
-                TextField("", text: $draft, prompt: Text("Thêm task…").foregroundStyle(Color.fg2))
-                    .font(.app(14)).foregroundStyle(Color.fg).focused($fieldFocused)
-                    .accessibilityIdentifier("tasks.add.field")
-                    .submitLabel(.done).onSubmit(add)
-                if !draft.isEmpty {
-                    Button("Thêm", action: add).font(.app(13, .semibold)).foregroundStyle(Color.accent).accessibilityIdentifier("tasks.add.submit")
-                }
-            }
-            .padding(.horizontal, 14).padding(.vertical, 12)
-            .background(Color.raise, in: .rect(cornerRadius: 12))
             PocketModeTabs()
             Text(model.focus.isPomodoro ? "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" : "Đếm lên, dừng khi bạn muốn")
                 .font(.app(11.5)).foregroundStyle(Color.fg2)
@@ -84,21 +82,13 @@ struct PocketTodoView: View {
         .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 6)
     }
 
-    private func add() {
-        let t = draft.trimmingCharacters(in: .whitespaces)
-        guard !t.isEmpty else { return }
-        model.send("addTask", ["title": t])
-        draft = ""
-    }
-
     private var empty: some View {
         VStack(spacing: 10) {
             Image(systemName: "checklist").font(.system(size: 38, weight: .light)).foregroundStyle(Color.fg3)
             Text("Chưa có task nào").font(.app(15, .medium)).foregroundStyle(Color.fg2)
-            Text("Gõ vào ô phía trên để thêm việc đầu tiên.").font(.app(12)).foregroundStyle(Color.fg3)
+            Text("Bấm + để thêm, hoặc lấy task từ Mac.").font(.app(12)).foregroundStyle(Color.fg3)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onTapGesture { fieldFocused = true }
     }
 
     private var list: some View {
@@ -155,6 +145,10 @@ struct PocketTodoView: View {
             Text(verbatim: t.state).foregroundStyle(t.state == "Active" ? Color.fg : Color.fg2)
             Text(verbatim: "P\(t.priority)")
             if let n = model.focus.pomodoros[String(t.id)], n > 0 { Text(verbatim: String(repeating: "●", count: min(n, 8))) }
+            let worked = t.completedWork ?? 0
+            if worked > 0 || t.estimate != nil {
+                Text(verbatim: PocketFormat.duration(worked) + (t.estimate.map { " / " + PocketFormat.duration($0) } ?? ""))
+            }
         }
         .font(.app(11)).foregroundStyle(Color.fg2).lineLimit(1)
     }
@@ -227,8 +221,24 @@ struct PocketTodoView: View {
         .swipeActions(edge: .leading) {
             Button { model.send("completeTask", ["taskId": task.id, "on": true, "rev": task.rev ?? 0]) } label: { Label("Xong", systemImage: "checkmark") }.tint(Color.positive)
         }
-        .swipeActions(edge: .trailing) { deleteButton(task) }
+        .swipeActions(edge: .trailing) {
+            deleteButton(task)
+            Button { sheet = Sheet(task: task) } label: { Label("Sửa", systemImage: "pencil") }.tint(Color.accent)
+        }
         .contextMenu { menu(task) }
+    }
+
+    // Tasks mostly come from sources (ADR 0009); manual entry is one button, not a permanent field.
+    private var addButton: some View {
+        Button { sheet = Sheet(task: nil) } label: {
+            Image(systemName: "plus").font(.system(size: 22, weight: .semibold)).foregroundStyle(Color.onAccent)
+                .frame(width: 56, height: 56).background(Color.accent, in: .circle)
+                .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+        }
+        .buttonStyle(PillPress())
+        .padding(.trailing, 20).padding(.bottom, 8)
+        .disabled(!model.canSend)
+        .accessibilityIdentifier("tasks.add").accessibilityLabel("Thêm task")
     }
 
     private func deleteButton(_ task: PTask) -> some View {
@@ -236,7 +246,7 @@ struct PocketTodoView: View {
     }
 
     @ViewBuilder private func menu(_ task: PTask) -> some View {
-        Button("Sửa", systemImage: "pencil") { editing = task }.accessibilityIdentifier("tasks.menu.edit")
+        Button("Sửa", systemImage: "pencil") { sheet = Sheet(task: task) }.accessibilityIdentifier("tasks.menu.edit")
         Button("Thêm task con", systemImage: "text.badge.plus") { addingChildTo = task }.accessibilityIdentifier("tasks.menu.addChild")
         Button("Hoàn thành", systemImage: "checkmark.circle") { model.send("completeTask", ["taskId": task.id, "on": true, "rev": task.rev ?? 0]) }.accessibilityIdentifier("tasks.menu.complete")
         Button("Xoá (Mac xác nhận)", systemImage: "trash", role: .destructive) { model.send("deleteTask", ["taskId": task.id, "rev": task.rev ?? 0]) }
@@ -258,7 +268,7 @@ struct PocketTodoView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: startTick)
         .disabled(!enabled)
         .animation(.easeOut(duration: 0.2), value: enabled)
-        .padding(.trailing, 20).padding(.bottom, 14)
+        .padding(.leading, 20).padding(.bottom, 14)
         .accessibilityIdentifier("tasks.start").accessibilityLabel("Bắt đầu focus")
     }
 }
@@ -269,35 +279,65 @@ private struct PillPress: ButtonStyle {
     }
 }
 
+/// Adds a task (`task == nil`) or edits one; a native Form like Settings.
 struct EditSheet: View {
     @Environment(PocketModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    let task: PTask
+    let task: PTask?
     @State private var title = ""
+    @State private var notes = ""
     @State private var priority = 2
+    @State private var pomodoros = 0
+    @FocusState private var titleFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Sửa task").font(.app(18, .semibold)).foregroundStyle(Color.fg)
-            TextField("Tên task", text: $title).accessibilityIdentifier("dialog.field").font(.app(15)).padding(12).background(Color.raise, in: .rect(cornerRadius: 12))
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Ưu tiên").font(.app(11)).tracking(1.2).textCase(.uppercase).foregroundStyle(Color.fg3)
-                Picker("Ưu tiên", selection: $priority) { ForEach(1...4, id: \.self) { Text(verbatim: "P\($0)").tag($0) } }.pickerStyle(.segmented)
-            }
-            HStack {
-                Button("Huỷ") { dismiss() }.foregroundStyle(Color.fg2).accessibilityIdentifier("dialog.cancel")
-                Spacer()
-                Button("Lưu") {
-                    model.send("editTask", ["taskId": task.id, "title": title, "priority": priority, "rev": task.rev ?? 0]); dismiss()
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Tên task", text: $title).focused($titleFocused).accessibilityIdentifier("edit.title")
+                    TextField("Ghi chú", text: $notes, axis: .vertical).lineLimit(3...6).accessibilityIdentifier("edit.notes")
                 }
-                .font(.app(14, .semibold)).foregroundStyle(Color.accent).disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
-                .accessibilityIdentifier("dialog.confirm")
+                Section("Ưu tiên") {
+                    Picker("Ưu tiên", selection: $priority) { ForEach(1...4, id: \.self) { Text(verbatim: "P\($0)").tag($0) } }
+                        .pickerStyle(.segmented).accessibilityIdentifier("edit.priority")
+                }
+                Section {
+                    Stepper(value: $pomodoros, in: 0...99) {
+                        LabeledContent("Ước lượng", value: pomodoros == 0 ? "Chưa đặt" : "\(pomodoros) pomodoro · \(PocketFormat.duration(Double(pomodoros) * PocketFormat.pomodoroHours))")
+                    }
+                    .accessibilityIdentifier("edit.estimate")
+                    if let task { LabeledContent("Đã làm", value: PocketFormat.duration(task.completedWork ?? 0)) }
+                }
+            }
+            .font(.app(15))
+            .foregroundStyle(Color.fg)
+            .scrollContentBackground(.hidden)
+            .background(Color.graphite)
+            .navigationTitle(task == nil ? "Thêm task" : "Sửa task").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Huỷ") { dismiss() }.accessibilityIdentifier("dialog.cancel") }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(task == nil ? "Thêm" : "Lưu", action: save).tint(Color.accent)
+                        .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty).accessibilityIdentifier("dialog.confirm")
+                }
             }
         }
-        .padding(24)
-        .background(Color.graphite)
+        .presentationDetents([.medium, .large])
         .preferredColorScheme(.app)
-        .onAppear { title = task.title; priority = task.priority }
+        .onAppear {
+            title = task?.title ?? ""; notes = task?.notes ?? ""; priority = task?.priority ?? 2
+            pomodoros = Int(((task?.estimate ?? 0) / PocketFormat.pomodoroHours).rounded())
+        }
+        // Focusing in onAppear cancels the sheet when it presents at launch.
+        .task { if task == nil { try? await Task.sleep(for: .milliseconds(400)); titleFocused = true } }
+    }
+
+    private func save() {
+        var args: [String: Any] = ["title": title.trimmingCharacters(in: .whitespaces), "notes": notes.trimmingCharacters(in: .whitespacesAndNewlines),
+                                   "priority": priority, "estimate": pomodoros == 0 ? NSNull() : Double(pomodoros) * PocketFormat.pomodoroHours]
+        if let task { args["taskId"] = task.id; args["rev"] = task.rev ?? 0 }
+        model.send(task == nil ? "addTask" : "editTask", args)
+        dismiss()
     }
 }
 #endif
