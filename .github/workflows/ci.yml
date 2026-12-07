@@ -75,8 +75,6 @@ jobs:
       - run: cargo install cargo-ndk --locked
       - name: Build core + regenerate bindings
         run: scripts/android-core.sh
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
       - name: Committed bindings are up to date
         run: git diff --exit-code -- apps/android/app/src/main/kotlin/uniffi
       - name: Unit tests + debug APK
