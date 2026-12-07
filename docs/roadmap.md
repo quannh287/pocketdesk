@@ -14,6 +14,14 @@
 8b. **Module `control`:** `SystemControl` native cho macOS trước (âm lượng, media), phân tầng rủi ro, màn điều khiển trên client; lệnh tầng cao (khoá, ngủ) sau khi có luồng xác nhận trên host.
 9. **Host Windows** (WinUI 3 + C#), rồi **host Linux** (GTK4).
 10. **Agent:** `mcp` + `cli`, quyền theo agent, phê duyệt, lease, job.
+11. **Cứng hoá bảo mật (cổng trước khi phát hành):** không phát hành bản nào nhận lệnh từ điện thoại ngoài máy dev khi phase này chưa xong. Nguồn: so sánh với Sanad, Remote Terminal, Oripane ([references](references.md)).
+    - **Ghép cặp:** host hiện hộp xác nhận native (tên thiết bị + vài ký tự đầu vân tay) trước khi ghim `phoneFp`; thêm hạn token, chống phát lại và quy tắc thu hồi vào [ADR 0004](adr/0004-security-pairing-and-secrets.md); nhờ người ngoài review `proof`.
+    - **Phiên:** chốt hạn phiên, thu hồi từ host (ngắt thiết bị đang nối) và chính sách nhiều điện thoại: từ chối máy thứ hai hay cho chiếm phiên rồi báo máy cũ.
+    - **Chương trình cùng user:** threat model cho IPC cục bộ và MCP; xác thực người gọi, kiểm `Origin`/`Host` (chống CSRF, WebSocket hijacking, DNS rebinding), giới hạn quyền đọc Keychain ([ADR 0006](adr/0006-agent-control-surface.md)).
+    - **Lệnh `control`:** danh sách từ chối cứng ở host (không phụ thuộc quyền đã cấp); mỗi lệnh mới phải có tầng trước khi thêm; clipboard (nếu có) bật riêng từng chiều, mặc định tắt.
+    - **Truy cập từ xa:** transport qua Tailscale cùng mutual TLS; không relay đám mây ([ADR 0003](adr/0003-connection-roles-and-transports.md)).
+    - **Kiểm chứng:** test cho từ chối lệnh vượt tầng, token hết hạn/phát lại, thiết bị bị thu hồi; thư viện TLS/QR trên mobile đã thử ghim chứng chỉ tự ký.
+    - **Công khai:** `SECURITY.md` và bật private vulnerability reporting trên GitHub; README ghi rõ thiết kế ghép cặp đã review hay chưa.
 
 ## Tiến độ
 

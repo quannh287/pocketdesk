@@ -1,0 +1,360 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0FE65837FC4302E4546DD42C /* FocusDeskApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C12891B9BD779B1ABF4EA9E1 /* FocusDeskApp.swift */; };
+		250F60668BBA95D6C2CE8A30 /* PocketTodoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 401C7510EB16D4012589F851 /* PocketTodoView.swift */; };
+		3C58E6FE1E01E19DECE8024D /* JetBrainsMono.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2CA1C1294AF88D5869B3C178 /* JetBrainsMono.ttf */; };
+		40A55B39FDB5B64374B0C856 /* PocketHostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFF7B03712BA8CB77E15F3F0 /* PocketHostView.swift */; };
+		5D6F742FE9B717E13B45D06A /* PocketModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E99A281BFBB512C3CEA5DC0F /* PocketModel.swift */; };
+		6179334F8532C409DF240BA5 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16DCE58023E94AB10F87A69C /* Store.swift */; };
+		6896D184C97AE5232628F1D8 /* Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = 113F6D51553065AA6FA904C9 /* Views.swift */; };
+		8674249957D515D1AF2222AF /* ADO.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFE319F16BA44461C25829CF /* ADO.swift */; };
+		8D773B4564DF5BC28CFB338F /* PocketRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF1A832268F36556D0DD1B08 /* PocketRoot.swift */; };
+		B5E251B9B0EAAED73CF66BE5 /* PocketFocusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C79CF5DE6B551189DC43C95B /* PocketFocusView.swift */; };
+		F95011F75B8D0767133DB1F0 /* PairView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E300C403D504BAD30E0C3665 /* PairView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		113F6D51553065AA6FA904C9 /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
+		16DCE58023E94AB10F87A69C /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		2CA1C1294AF88D5869B3C178 /* JetBrainsMono.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = JetBrainsMono.ttf; sourceTree = "<group>"; };
+		401C7510EB16D4012589F851 /* PocketTodoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketTodoView.swift; sourceTree = "<group>"; };
+		62132B4C2663E12AE1415F0D /* Pocketdesk.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Pocketdesk.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C12891B9BD779B1ABF4EA9E1 /* FocusDeskApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusDeskApp.swift; sourceTree = "<group>"; };
+		C79CF5DE6B551189DC43C95B /* PocketFocusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketFocusView.swift; sourceTree = "<group>"; };
+		CFE319F16BA44461C25829CF /* ADO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADO.swift; sourceTree = "<group>"; };
+		DF1A832268F36556D0DD1B08 /* PocketRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketRoot.swift; sourceTree = "<group>"; };
+		DFF7B03712BA8CB77E15F3F0 /* PocketHostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketHostView.swift; sourceTree = "<group>"; };
+		E300C403D504BAD30E0C3665 /* PairView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairView.swift; sourceTree = "<group>"; };
+		E99A281BFBB512C3CEA5DC0F /* PocketModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketModel.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		3293A0E71937EC441697AF16 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				62132B4C2663E12AE1415F0D /* Pocketdesk.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		3E23243734F8A9A455112627 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				2CA1C1294AF88D5869B3C178 /* JetBrainsMono.ttf */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		BB287961AB9E68529B47A4A5 /* FocusDesk */ = {
+			isa = PBXGroup;
+			children = (
+				CFE319F16BA44461C25829CF /* ADO.swift */,
+				C12891B9BD779B1ABF4EA9E1 /* FocusDeskApp.swift */,
+				16DCE58023E94AB10F87A69C /* Store.swift */,
+				113F6D51553065AA6FA904C9 /* Views.swift */,
+				D7871DA11A3DF155D35FD3D8 /* Pocket */,
+				3E23243734F8A9A455112627 /* Resources */,
+			);
+			name = FocusDesk;
+			path = ../../Sources/FocusDesk;
+			sourceTree = "<group>";
+		};
+		CDCB3F13690DB72938AE703D = {
+			isa = PBXGroup;
+			children = (
+				BB287961AB9E68529B47A4A5 /* FocusDesk */,
+				3293A0E71937EC441697AF16 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D7871DA11A3DF155D35FD3D8 /* Pocket */ = {
+			isa = PBXGroup;
+			children = (
+				E300C403D504BAD30E0C3665 /* PairView.swift */,
+				C79CF5DE6B551189DC43C95B /* PocketFocusView.swift */,
+				DFF7B03712BA8CB77E15F3F0 /* PocketHostView.swift */,
+				E99A281BFBB512C3CEA5DC0F /* PocketModel.swift */,
+				DF1A832268F36556D0DD1B08 /* PocketRoot.swift */,
+				401C7510EB16D4012589F851 /* PocketTodoView.swift */,
+			);
+			path = Pocket;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		192E7DEAB4FFFCB341FB5744 /* Pocketdesk */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B45BF2222F97BEC0B1BE239B /* Build configuration list for PBXNativeTarget "Pocketdesk" */;
+			buildPhases = (
+				6300EC7062A936F31C322611 /* Sources */,
+				74C0DD3191EE7E64F7EC3C7A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Pocketdesk;
+			packageProductDependencies = (
+			);
+			productName = Pocketdesk;
+			productReference = 62132B4C2663E12AE1415F0D /* Pocketdesk.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F84DDEA6DD32E24ED0D79057 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 1CE3BDDE7CDFA9B5211C7D96 /* Build configuration list for PBXProject "Pocketdesk" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = CDCB3F13690DB72938AE703D;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 3293A0E71937EC441697AF16 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				192E7DEAB4FFFCB341FB5744 /* Pocketdesk */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		74C0DD3191EE7E64F7EC3C7A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3C58E6FE1E01E19DECE8024D /* JetBrainsMono.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		6300EC7062A936F31C322611 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8674249957D515D1AF2222AF /* ADO.swift in Sources */,
+				0FE65837FC4302E4546DD42C /* FocusDeskApp.swift in Sources */,
+				F95011F75B8D0767133DB1F0 /* PairView.swift in Sources */,
+				B5E251B9B0EAAED73CF66BE5 /* PocketFocusView.swift in Sources */,
+				40A55B39FDB5B64374B0C856 /* PocketHostView.swift in Sources */,
+				5D6F742FE9B717E13B45D06A /* PocketModel.swift in Sources */,
+				8D773B4564DF5BC28CFB338F /* PocketRoot.swift in Sources */,
+				250F60668BBA95D6C2CE8A30 /* PocketTodoView.swift in Sources */,
+				6179334F8532C409DF240BA5 /* Store.swift in Sources */,
+				6896D184C97AE5232628F1D8 /* Views.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		1FDF8637CFCB96A6548B0CFA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Pocketdesk;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Pocketdesk kết nối với Mac của bạn trong mạng nội bộ.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.pocketdesk.app;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B5A38FB8DEB8646E151E03B0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Pocketdesk;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Pocketdesk kết nối với Mac của bạn trong mạng nội bộ.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.pocketdesk.app;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		F397E8EB85A73CADC6B07C84 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		F4F1A9AE073920925063AD23 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1CE3BDDE7CDFA9B5211C7D96 /* Build configuration list for PBXProject "Pocketdesk" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F4F1A9AE073920925063AD23 /* Debug */,
+				F397E8EB85A73CADC6B07C84 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B45BF2222F97BEC0B1BE239B /* Build configuration list for PBXNativeTarget "Pocketdesk" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1FDF8637CFCB96A6548B0CFA /* Debug */,
+				B5A38FB8DEB8646E151E03B0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = F84DDEA6DD32E24ED0D79057 /* Project object */;
+}

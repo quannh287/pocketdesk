@@ -542,7 +542,13 @@ extension Font {
     }
 
     static func registerAppFont() {
-        guard let url = Bundle.module.url(forResource: "JetBrainsMono", withExtension: "ttf", subdirectory: "Resources") else {
+        #if SWIFT_PACKAGE
+        let bundle = Bundle.module
+        #else
+        let bundle = Bundle.main
+        #endif
+        guard let url = bundle.url(forResource: "JetBrainsMono", withExtension: "ttf", subdirectory: "Resources")
+            ?? bundle.url(forResource: "JetBrainsMono", withExtension: "ttf") else {
             return log.error("JetBrainsMono.ttf missing from bundle")
         }
         CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)

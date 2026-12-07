@@ -27,12 +27,8 @@ struct FocusDeskApp: App {
 
         Settings { SettingsView().environment(store) }
         #else
-        // iOS has one window: the focus screen covers the picker while a session runs
-        WindowGroup {
-            NavigationStack { TaskListView() }
-                .fullScreenCover(isPresented: $store.isFocusing) { FocusView().environment(store) }
-                .environment(store)
-        }
+        // iPhone app: a thin client of the Mac (docs/adr/0002); it no longer talks to ADO itself
+        WindowGroup { PocketRoot() }
         #endif
     }
 }

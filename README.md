@@ -22,6 +22,19 @@
 
 Sync từ ADO đã chạy: WIQL `AssignedTo = @Me` + `@CurrentIteration`, kéo thêm PBI cha để dựng cây, cache lại để mở offline, tự làm mới mỗi 5 phút. Ghi ngược lên ADO (`Completed Work`, `State`) và offline queue thì chưa.
 
+## Bảo mật
+
+Thiết kế ở [ADR 0004](docs/adr/0004-security-pairing-and-secrets.md); lõi Rust đã cài phần lớn, **chưa có ai review độc lập** nên đừng dùng cho dữ liệu nhạy cảm thật.
+
+- **Mã hoá và xác thực hai chiều:** TLS 1.3 mutual trên mọi transport (kể cả USB), chứng chỉ tự ký ghim vân tay SHA-256.
+- **Ghép cặp một lần:** host hiện QR, điện thoại quét; token dùng một lần có hạn, chứng minh bằng HMAC.
+- **Bí mật chỉ ở host:** nằm trong Keychain; điện thoại chỉ thấy bản che. Xem giá trị thật cần host xác nhận và chỉ hiện trong thời gian ngắn.
+- **Phân tầng lệnh:** đọc, thấp, cao, tối cao; quyền cấp theo thiết bị, mặc định tắt; tầng cao trở lên cần xác nhận trên host mỗi lần.
+- **Host có quyền từ chối** mọi lệnh và ghi nhật ký kiểm toán (thiết bị, lệnh, kết quả, thời điểm); thu hồi thiết bị ở host bất kỳ lúc nào.
+- **Chưa làm:** host duyệt thiết bị lúc ghép cặp, thu hồi phiên đang nối, chống CSRF/DNS rebinding cho IPC cục bộ; xem bước 11 của [roadmap](docs/roadmap.md).
+
+Báo lỗi bảo mật: dùng GitHub private vulnerability reporting, đừng mở issue công khai.
+
 ## Chạy
 
 ```sh
