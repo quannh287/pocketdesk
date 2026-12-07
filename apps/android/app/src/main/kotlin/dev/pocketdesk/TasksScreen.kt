@@ -130,8 +130,12 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
             }
             if (f.doneTasks.isNotEmpty()) {
                 item {
-                    Text((if (showsDone) "▾ " else "▸ ") + "Đã xong · ${f.doneTasks.size}".uppercase(), style = t(11f, color = C.fg3),
-                        modifier = Modifier.tid("tasks.done.toggle", "Đã xong", if (showsDone) "expanded" else "collapsed").clickable { showsDone = !showsDone }.padding(12.dp))
+                    val turn by animateFloatAsState(if (showsDone) 0f else -90f, tween(Motion.MEDIUM, easing = Motion.enter), label = "doneChevron")
+                    Row(Modifier.tid("tasks.done.toggle", "Đã xong", if (showsDone) "expanded" else "collapsed").clickable { showsDone = !showsDone }.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.size(16.dp).graphicsLayer { rotationZ = turn }, tint = C.fg3)
+                        Text("Đã xong · ${f.doneTasks.size}".uppercase(), style = t(11f, color = C.fg3))
+                    }
                 }
                 if (showsDone) items(f.doneTasks.size) { i ->
                     val d = f.doneTasks[i]
@@ -182,7 +186,8 @@ private fun StartPill(on: Boolean, pomodoro: Boolean, modifier: Modifier, go: ()
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(painterResource(R.drawable.ic_play_arrow), null, Modifier.size(20.dp), tint = line)
-        Text(if (pomodoro) "25:00" else "0:00↑", style = t(13f, FontWeight.SemiBold, text))
+        Text(if (pomodoro) "25:00" else "0:00", style = t(13f, FontWeight.SemiBold, text))
+        if (!pomodoro) Icon(painterResource(R.drawable.ic_arrow_upward), null, Modifier.size(14.dp).offset(x = (-4).dp), tint = text)
     }
 }
 
@@ -210,7 +215,7 @@ private fun Meta(task: PTask, f: FocusState, parent: Boolean) {
         Text("#${task.id}", style = t(11f, color = C.fg2))
         Text(task.state, style = t(11f, color = if (task.state == "Active") C.fg else C.fg2))
         Text("P${task.priority}", style = t(11f, color = C.fg2))
-        f.pomodoros[task.id]?.takeIf { it > 0 }?.let { Text("●".repeat(minOf(it, 8)), style = t(11f, color = C.fg2)) }
+        f.pomodoros[task.id]?.takeIf { it > 0 }?.let { n -> Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(minOf(n, 8)) { Box(Modifier.size(5.dp).clip(CircleShape).background(C.fg2)) } } }
         if (Math.round(task.completedWork * 60) > 0 || task.estimate != null)
             Text(duration(task.completedWork) + (task.estimate?.let { " / ${duration(it)}" } ?: ""), style = t(11f, color = C.fg2), modifier = Modifier.tid("tasks.row.${task.id}.time"))
     }
@@ -373,7 +378,7 @@ private fun ParentRow(task: PTask, kids: List<PTask>, f: FocusState, open: Boole
                 }
             }
         }
-        Text("⌄", style = t(16f, color = C.fg2), modifier = Modifier.graphicsLayer { rotationZ = turn }.tid("tasks.group.${task.id}.toggle", "Thu gọn", if (open) "expanded" else "collapsed").clickable(onClick = toggle).padding(horizontal = 8.dp))
+        Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.tid("tasks.group.${task.id}.toggle", "Thu gọn", if (open) "expanded" else "collapsed").clip(CircleShape).clickable(onClick = toggle).padding(6.dp).size(20.dp).graphicsLayer { rotationZ = turn }, tint = C.fg2)
     }
 }
 

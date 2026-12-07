@@ -135,7 +135,11 @@ private fun HostPage(vm: PocketCore) {
         if (h == null) Text("Chưa ghép với Mac nào.", style = t(13f, color = C.fg2))
         else {
             Text("Mac", style = t(16f, FontWeight.SemiBold))
-            Text(when (link) { Link.Connected -> "● Đã kết nối"; Link.Lost -> "● Mất kết nối"; else -> "● Đang chờ Mac" }, style = t(12f, color = if (link == Link.Connected) C.positive else C.accent))
+            val status = if (link == Link.Connected) C.positive else C.accent
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(status))
+                Text(when (link) { Link.Connected -> "Đã kết nối"; Link.Lost -> "Mất kết nối"; else -> "Đang chờ Mac" }, style = t(12f, color = status))
+            }
             Detail("Host id", h.hostId)
             Detail("Vân tay", h.fp.joinToString("") { "%02x".format(it) }.take(16) + "…")
             Detail("Cổng", PocketCore.PORT.toString())
