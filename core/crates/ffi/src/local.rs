@@ -12,7 +12,9 @@ use tokio::runtime::Runtime;
 use tokio::sync::mpsc::UnboundedReceiver;
 
 fn now_ms() -> i64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
 }
 
 /// Only `LocalUser` dispatches here, and it never needs approval.
@@ -53,14 +55,21 @@ impl Local {
             }
             let path = self.dir.join(format!("{name}.json"));
             let tmp = path.with_extension("tmp");
-            match std::fs::write(&tmp, value.to_string()).and_then(|_| std::fs::rename(&tmp, &path)) {
+            match std::fs::write(&tmp, value.to_string()).and_then(|_| std::fs::rename(&tmp, &path))
+            {
                 Ok(()) => {
                     self.saved.insert(name, rev);
                 }
-                Err(e) => out.push(ClientEvent::Error { message: format!("Không lưu được {name}: {e}") }),
+                Err(e) => out.push(ClientEvent::Error {
+                    message: format!("Không lưu được {name}: {e}"),
+                }),
             }
         }
-        out.extend(names.into_iter().map(|module| ClientEvent::Snapshot { module }));
+        out.extend(
+            names
+                .into_iter()
+                .map(|module| ClientEvent::Snapshot { module }),
+        );
         out
     }
 }
@@ -71,19 +80,40 @@ pub struct LocalEngine {
 }
 
 #[uniffi::export]
-pub fn start_local(dir: String, listener: Arc<dyn ClientListener>) -> Result<Arc<LocalEngine>, crate::FfiError> {
+pub fn start_local(
+    dir: String,
+    listener: Arc<dyn ClientListener>,
+) -> Result<Arc<LocalEngine>, crate::FfiError> {
     let dir = PathBuf::from(dir);
     std::fs::create_dir_all(&dir).map_err(crate::fail)?;
     let (mut app, changed) = App::new(Box::new(NoApprover), Arc::new(NoAudit));
     let mut focus = FocusModule::new(Arc::new(now_ms));
-    if let Some(saved) = std::fs::read(dir.join("focus.json")).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
+    if let Some(saved) = std::fs::read(dir.join("focus.json"))
+        .ok()
+        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+    {
         focus.restore(&saved);
     }
     app.register(Box::new(focus));
-    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(crate::fail)?;
-    let mut local = Local { app, changed, rt, dir, saved: HashMap::new(), listener };
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(crate::fail)?;
+    let mut local = Local {
+        app,
+        changed,
+        rt,
+        dir,
+        saved: HashMap::new(),
+        listener,
+    };
     // What was just loaded is already on disk.
-    local.saved = local.app.persisted().into_iter().map(|(n, rev, _)| (n, rev)).collect();
+    local.saved = local
+        .app
+        .persisted()
+        .into_iter()
+        .map(|(n, rev, _)| (n, rev))
+        .collect();
     let inner = Arc::new(Mutex::new(local));
     spawn_ticker(Arc::downgrade(&inner));
     Ok(Arc::new(LocalEngine { inner }))
@@ -107,7 +137,9 @@ fn spawn_ticker(inner: Weak<Mutex<Local>>) {
 impl LocalEngine {
     /// Runs a command at once; returns the ack error name (`badArgs`, `conflict`, ...) or nothing on success.
     pub fn send(&self, module: String, action: String, args_json: String) -> Option<String> {
-        let Ok(args) = serde_json::from_str::<Value>(&args_json) else { return Some("badArgs".into()) };
+        let Ok(args) = serde_json::from_str::<Value>(&args_json) else {
+            return Some("badArgs".into());
+        };
         let (res, events, listener) = {
             let mut l = self.inner.lock().unwrap();
             let Local { app, rt, .. } = &mut *l;
@@ -120,7 +152,11 @@ impl LocalEngine {
 
     pub fn snapshot(&self, module: String) -> Option<MirrorRecord> {
         let l = self.inner.lock().unwrap();
-        l.app.snapshot(&module).map(|(rev, state)| MirrorRecord { rev, host_now: now_ms(), state_json: state.to_string() })
+        l.app.snapshot(&module).map(|(rev, state)| MirrorRecord {
+            rev,
+            host_now: now_ms(),
+            state_json: state.to_string(),
+        })
     }
 }
 
@@ -143,7 +179,8 @@ mod tests {
     }
 
     fn tasks(e: &LocalEngine) -> Vec<Value> {
-        let s: Value = serde_json::from_str(&e.snapshot("focus".into()).unwrap().state_json).unwrap();
+        let s: Value =
+            serde_json::from_str(&e.snapshot("focus".into()).unwrap().state_json).unwrap();
         s["tasks"].as_array().unwrap().clone()
     }
 
@@ -154,11 +191,35 @@ mod tests {
         let events = Arc::new(Events(StdMutex::new(vec![]), StdMutex::new(None)));
         let e = start_local(path.clone(), events.clone()).unwrap();
         *events.1.lock().unwrap() = Some(Arc::downgrade(&e));
-        assert_eq!(e.send("focus".into(), "addTask".into(), r#"{"title":"viết ADR"}"#.into()), None);
-        assert_eq!(e.send("focus".into(), "editTask".into(), r#"{"taskId":1,"title":"x","rev":5}"#.into()), Some("conflict".into()));
-        assert_eq!(e.send("focus".into(), "nope".into(), "{}".into()), Some("unknown".into()));
-        assert_eq!(e.send("focus".into(), "addTask".into(), "not json".into()), Some("badArgs".into()));
-        assert_eq!(events.0.lock().unwrap().as_slice(), ["focus"], "only the successful command is announced");
+        assert_eq!(
+            e.send(
+                "focus".into(),
+                "addTask".into(),
+                r#"{"title":"viết ADR"}"#.into()
+            ),
+            None
+        );
+        assert_eq!(
+            e.send(
+                "focus".into(),
+                "editTask".into(),
+                r#"{"taskId":1,"title":"x","rev":5}"#.into()
+            ),
+            Some("conflict".into())
+        );
+        assert_eq!(
+            e.send("focus".into(), "nope".into(), "{}".into()),
+            Some("unknown".into())
+        );
+        assert_eq!(
+            e.send("focus".into(), "addTask".into(), "not json".into()),
+            Some("badArgs".into())
+        );
+        assert_eq!(
+            events.0.lock().unwrap().as_slice(),
+            ["focus"],
+            "only the successful command is announced"
+        );
         drop(e);
 
         let again = start_local(path, events).unwrap();

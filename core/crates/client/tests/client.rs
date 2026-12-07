@@ -18,7 +18,12 @@ struct Counter {
 
 impl HostApp for Counter {
     fn snapshot(&self, m: &str) -> Option<(u64, Value)> {
-        (m == "focus").then(|| (1 + self.applied.load(Ordering::SeqCst) as u64, json!({"n": self.applied.load(Ordering::SeqCst)})))
+        (m == "focus").then(|| {
+            (
+                1 + self.applied.load(Ordering::SeqCst) as u64,
+                json!({"n": self.applied.load(Ordering::SeqCst)}),
+            )
+        })
     }
     async fn command(&mut self, _: &str, _: &str, _: &str, _: &Value) -> Result<(), AckError> {
         if self.hang {
@@ -41,7 +46,11 @@ fn config(phone: &Identity, host: Option<PairedHost>, invite: Option<Invite>) ->
     ClientConfig {
         id: "phone-1".into(),
         name: "Pixel".into(),
-        panel: Panel { w: 1, h: 1, scale: 1.0 },
+        panel: Panel {
+            w: 1,
+            h: 1,
+            scale: 1.0,
+        },
         features: vec!["focus".into()],
         identity: phone.clone(),
         port: 0,
@@ -53,15 +62,33 @@ fn config(phone: &Identity, host: Option<PairedHost>, invite: Option<Invite>) ->
 /// A phone already paired with `host`.
 async fn paired_rig() -> Rig {
     let (host, phone) = (Identity::generate().unwrap(), Identity::generate().unwrap());
-    let paired = PairedHost { host_id: "h1".into(), fp: host.fp() };
-    let (engine, events) = ClientEngine::start(config(&phone, Some(paired), None)).await.unwrap();
+    let paired = PairedHost {
+        host_id: "h1".into(),
+        fp: host.fp(),
+    };
+    let (engine, events) = ClientEngine::start(config(&phone, Some(paired), None))
+        .await
+        .unwrap();
     let port = engine.port();
-    Rig { host, phone, engine, events, port }
+    Rig {
+        host,
+        phone,
+        engine,
+        events,
+        port,
+    }
 }
 
-async fn dial_tls(r: &Rig, me: &Identity) -> Result<tokio_rustls::TlsStream<tokio::net::TcpStream>, pocketdesk_session::Error> {
-    let tcp = tokio::net::TcpStream::connect(("127.0.0.1", r.port)).await.unwrap();
-    tls::connect(tcp, me, Trust::Only(vec![r.phone.fp()])).await.map(|(s, _)| s)
+async fn dial_tls(
+    r: &Rig,
+    me: &Identity,
+) -> Result<tokio_rustls::TlsStream<tokio::net::TcpStream>, pocketdesk_session::Error> {
+    let tcp = tokio::net::TcpStream::connect(("127.0.0.1", r.port))
+        .await
+        .unwrap();
+    tls::connect(tcp, me, Trust::Only(vec![r.phone.fp()]))
+        .await
+        .map(|(s, _)| s)
 }
 
 async fn next(r: &mut Rig, want: impl Fn(&Event) -> bool) -> Event {
@@ -78,22 +105,43 @@ async fn next(r: &mut Rig, want: impl Fn(&Event) -> bool) -> Event {
 }
 
 fn host_app(applied: &Arc<AtomicU32>, hang: bool) -> Host<Counter> {
-    Host::new(Counter { applied: applied.clone(), hang }, "h1", "Mac")
+    Host::new(
+        Counter {
+            applied: applied.clone(),
+            hang,
+        },
+        "h1",
+        "Mac",
+    )
 }
 
 #[tokio::test]
 async fn pairing_then_a_normal_session_with_commands_and_mirror() {
     let (host, phone) = (Identity::generate().unwrap(), Identity::generate().unwrap());
     let invite = Invite::new("h1", host.fp());
-    let (engine, events) = ClientEngine::start(config(&phone, None, Some(invite.clone()))).await.unwrap();
-    let mut r = Rig { host: host.clone(), phone: phone.clone(), port: engine.port(), engine, events };
+    let (engine, events) = ClientEngine::start(config(&phone, None, Some(invite.clone())))
+        .await
+        .unwrap();
+    let mut r = Rig {
+        host: host.clone(),
+        phone: phone.clone(),
+        port: engine.port(),
+        engine,
+        events,
+    };
 
     // Host dials in pairing mode: it does not know the phone yet.
-    let tcp = tokio::net::TcpStream::connect(("127.0.0.1", r.port)).await.unwrap();
+    let tcp = tokio::net::TcpStream::connect(("127.0.0.1", r.port))
+        .await
+        .unwrap();
     let (tls_stream, phone_fp) = tls::connect(tcp, &host, Trust::Any).await.unwrap();
     assert_eq!(phone_fp, phone.fp());
-    host_pair(tls_stream, &mut PendingInvite::new(invite), &phone_fp).await.unwrap();
-    let Event::Paired(p) = next(&mut r, |e| matches!(e, Event::Paired(_))).await else { unreachable!() };
+    host_pair(tls_stream, &mut PendingInvite::new(invite), &phone_fp)
+        .await
+        .unwrap();
+    let Event::Paired(p) = next(&mut r, |e| matches!(e, Event::Paired(_))).await else {
+        unreachable!()
+    };
     assert_eq!(p.fp, host.fp());
 
     // Normal session now: pinned both ways.
@@ -108,7 +156,10 @@ async fn pairing_then_a_normal_session_with_commands_and_mirror() {
     assert_eq!(r.engine.snapshot("focus").unwrap().rev, 1);
 
     let id = r.engine.send("focus", "inc", Value::Null);
-    let Event::Ack { cmd_id, ok, .. } = next(&mut r, |e| matches!(e, Event::Ack { .. })).await else { unreachable!() };
+    let Event::Ack { cmd_id, ok, .. } = next(&mut r, |e| matches!(e, Event::Ack { .. })).await
+    else {
+        unreachable!()
+    };
     assert_eq!((cmd_id, ok), (id, true));
     next(&mut r, |e| matches!(e, Event::Snapshot { .. })).await;
     assert_eq!(r.engine.snapshot("focus").unwrap().rev, 2);
@@ -137,7 +188,10 @@ async fn an_unacked_command_is_replayed_with_the_same_id_after_a_cut() {
     let (_tx2, mut updates2) = unbounded_channel();
     let io = dial_tls(&r, &r.host.clone()).await.unwrap();
     tokio::spawn(async move { h.serve(io, "phone", &mut updates2).await });
-    let Event::Ack { cmd_id, ok, .. } = next(&mut r, |e| matches!(e, Event::Ack { .. })).await else { unreachable!() };
+    let Event::Ack { cmd_id, ok, .. } = next(&mut r, |e| matches!(e, Event::Ack { .. })).await
+    else {
+        unreachable!()
+    };
     assert_eq!((cmd_id, ok), (id, true));
     assert_eq!(applied.load(Ordering::SeqCst), 1);
 }
@@ -158,9 +212,14 @@ async fn a_stranger_is_turned_away_and_a_live_session_survives() {
         let _ = tokio::io::AsyncReadExt::read(&mut s, &mut [0u8; 1]).await;
     }
     tokio::time::sleep(Duration::from_millis(200)).await;
-    assert!(!session.is_finished(), "a failed handshake must not kick the live session");
+    assert!(
+        !session.is_finished(),
+        "a failed handshake must not kick the live session"
+    );
     let id = r.engine.send("focus", "inc", Value::Null);
-    let Event::Ack { cmd_id, .. } = next(&mut r, |e| matches!(e, Event::Ack { .. })).await else { unreachable!() };
+    let Event::Ack { cmd_id, .. } = next(&mut r, |e| matches!(e, Event::Ack { .. })).await else {
+        unreachable!()
+    };
     assert_eq!(cmd_id, id);
 }
 
@@ -179,7 +238,10 @@ async fn a_new_connection_from_the_host_replaces_the_old_one() {
     let io = dial_tls(&r, &r.host.clone()).await.unwrap();
     tokio::spawn(async move { h2.serve(io, "phone", &mut u2).await });
     next(&mut r, |e| *e == Event::Connection(ConnState::Connected)).await;
-    assert!(timeout(Duration::from_secs(5), first).await.is_ok(), "the old session must end");
+    assert!(
+        timeout(Duration::from_secs(5), first).await.is_ok(),
+        "the old session must end"
+    );
 }
 
 #[tokio::test]
@@ -193,7 +255,10 @@ async fn forgetting_the_host_stops_new_sessions() {
         tokio::spawn(async move { h.serve(io, "phone", &mut u).await });
     }
     tokio::time::sleep(Duration::from_millis(300)).await;
-    assert!(r.events.try_recv().is_ok_and(|e| e == Event::Connection(ConnState::Waiting)));
+    assert!(r
+        .events
+        .try_recv()
+        .is_ok_and(|e| e == Event::Connection(ConnState::Waiting)));
     while let Ok(e) = r.events.try_recv() {
         assert_ne!(e, Event::Connection(ConnState::Connected));
     }

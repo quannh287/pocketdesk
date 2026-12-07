@@ -14,7 +14,11 @@ impl<T: AsyncRead + AsyncWrite + Send + 'static> Conn<T> {
     pub fn new(io: T) -> Self {
         let (r, w) = split(io);
         let (tx, rx) = mpsc::channel(32);
-        Conn { w, rx, reader: tokio::spawn(read_loop(r, tx)) }
+        Conn {
+            w,
+            rx,
+            reader: tokio::spawn(read_loop(r, tx)),
+        }
     }
 
     pub async fn send(&mut self, m: &Message) -> Result<(), Error> {

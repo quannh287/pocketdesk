@@ -9,7 +9,14 @@ impl HostApp for App {
         App::snapshot(self, module)
     }
 
-    async fn command(&mut self, peer: &str, module: &str, action: &str, args: &Value) -> Result<(), AckError> {
-        self.dispatch(&Principal::Device(peer.into()), module, action, args).await
+    async fn command(
+        &mut self,
+        peer: &str,
+        module: &str,
+        action: &str,
+        args: &Value,
+    ) -> Result<(), AckError> {
+        self.dispatch(&Principal::Device(peer.into()), module, action, args)
+            .await
     }
 }

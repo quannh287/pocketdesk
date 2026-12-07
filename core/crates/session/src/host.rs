@@ -44,7 +44,14 @@ pub struct Host<A> {
 
 impl<A: HostApp> Host<A> {
     pub fn new(app: A, host_id: impl Into<String>, name: impl Into<String>) -> Self {
-        Host { app, host_id: host_id.into(), name: name.into(), min: PV, acks: VecDeque::new(), sent: HashMap::new() }
+        Host {
+            app,
+            host_id: host_id.into(),
+            name: name.into(),
+            min: PV,
+            acks: VecDeque::new(),
+            sent: HashMap::new(),
+        }
     }
 
     /// Raises the minimum client `pv` accepted; older clients get `updateRequired`.
@@ -64,8 +71,13 @@ impl<A: HostApp> Host<A> {
     {
         self.sent.clear();
         let mut conn = Conn::new(io);
-        let first = timeout(SILENCE, conn.recv()).await.map_err(|_| Error::Timeout)??;
-        let Message::Hello { pv, mut features, .. } = first else {
+        let first = timeout(SILENCE, conn.recv())
+            .await
+            .map_err(|_| Error::Timeout)??;
+        let Message::Hello {
+            pv, mut features, ..
+        } = first
+        else {
             return Err(Error::Handshake("expected hello"));
         };
         conn.send(&Message::Welcome {
@@ -76,7 +88,10 @@ impl<A: HostApp> Host<A> {
         })
         .await?;
         if pv < self.min {
-            conn.send(&Message::UpdateRequired { message: "update the app".into() }).await?;
+            conn.send(&Message::UpdateRequired {
+                message: "update the app".into(),
+            })
+            .await?;
             return Err(Error::UpdateRequired);
         }
         for m in features.clone() {
@@ -149,7 +164,11 @@ impl<A: HostApp> Host<A> {
                 }
             }
         };
-        let ack = Message::Ack { cmd_id: c.id.clone(), ok: res.is_ok(), error: res.err() };
+        let ack = Message::Ack {
+            cmd_id: c.id.clone(),
+            ok: res.is_ok(),
+            error: res.err(),
+        };
         if self.acks.len() == ACK_CACHE {
             self.acks.pop_front();
         }
@@ -174,7 +193,13 @@ impl<A: HostApp> Host<A> {
                 return Ok(());
             }
             self.sent.insert(module.to_string(), rev);
-            conn.send(&Message::Snapshot { module: module.into(), rev, host_now: now_ms(), state }).await?;
+            conn.send(&Message::Snapshot {
+                module: module.into(),
+                rev,
+                host_now: now_ms(),
+                state,
+            })
+            .await?;
         }
         Ok(())
     }

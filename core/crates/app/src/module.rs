@@ -21,5 +21,9 @@ pub trait Module: Send + Sync {
     fn tick(&mut self, _now_ms: i64) -> bool {
         false
     }
-    fn command<'a>(&'a mut self, action: &'a str, args: &'a Value) -> BoxFuture<'a, Result<(), AckError>>;
+    fn command<'a>(
+        &'a mut self,
+        action: &'a str,
+        args: &'a Value,
+    ) -> BoxFuture<'a, Result<(), AckError>>;
 }

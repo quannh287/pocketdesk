@@ -25,7 +25,10 @@ pub struct Grant {
 
 impl Grant {
     pub fn tiers(t: impl IntoIterator<Item = Tier>) -> Self {
-        Grant { tiers: t.into_iter().collect(), ..Default::default() }
+        Grant {
+            tiers: t.into_iter().collect(),
+            ..Default::default()
+        }
     }
 
     pub fn command(mut self, module: &str, action: &str) -> Self {
@@ -52,7 +55,9 @@ impl Grants {
             return true;
         }
         self.0.get(p).is_some_and(|g| {
-            g.tiers.contains(&tier) || g.commands.contains(&(module.to_string(), action.to_string()))
+            g.tiers.contains(&tier)
+                || g.commands
+                    .contains(&(module.to_string(), action.to_string()))
         })
     }
 }

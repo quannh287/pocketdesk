@@ -21,8 +21,18 @@ pub(crate) struct Asker {
 }
 
 impl Asker {
-    pub fn new(events: mpsc::UnboundedSender<HostEvent>, devices: Arc<Mutex<Vec<Device>>>, interactive: bool) -> Arc<Asker> {
-        Arc::new(Asker { events, devices, pending: Mutex::default(), next: AtomicU64::new(1), interactive })
+    pub fn new(
+        events: mpsc::UnboundedSender<HostEvent>,
+        devices: Arc<Mutex<Vec<Device>>>,
+        interactive: bool,
+    ) -> Arc<Asker> {
+        Arc::new(Asker {
+            events,
+            devices,
+            pending: Mutex::default(),
+            next: AtomicU64::new(1),
+            interactive,
+        })
     }
 
     pub fn resolve(&self, id: u64, answer: bool) {
@@ -48,14 +58,23 @@ impl Asker {
         if !self.interactive {
             return true;
         }
-        self.ask(Duration::from_secs(60), |id| HostEvent::PairRequested { id, device: device.into(), fp: fp.into() }).await
+        self.ask(Duration::from_secs(60), |id| HostEvent::PairRequested {
+            id,
+            device: device.into(),
+            fp: fp.into(),
+        })
+        .await
     }
 
     fn device_name(&self, who: &Principal) -> String {
         match who {
-            Principal::Device(fp) => {
-                self.devices.lock().unwrap().iter().find(|d| hex(&d.fp) == *fp).map_or_else(|| fp[..8.min(fp.len())].to_string(), |d| d.name.clone())
-            }
+            Principal::Device(fp) => self
+                .devices
+                .lock()
+                .unwrap()
+                .iter()
+                .find(|d| hex(&d.fp) == *fp)
+                .map_or_else(|| fp[..8.min(fp.len())].to_string(), |d| d.name.clone()),
             Principal::Agent(a) => a.clone(),
             Principal::LocalUser => "local".into(),
         }
@@ -73,12 +92,15 @@ impl Approver for AskApprover {
             let device = self.0.device_name(&req.principal);
             // Slightly under the bus's own timeout so a late answer never lands on a dropped request.
             self.0
-                .ask(pocketdesk_app::APPROVAL_TIMEOUT - Duration::from_secs(1), |id| HostEvent::ApprovalRequested {
-                    id,
-                    device,
-                    module: req.module.clone(),
-                    action: req.action.clone(),
-                })
+                .ask(
+                    pocketdesk_app::APPROVAL_TIMEOUT - Duration::from_secs(1),
+                    |id| HostEvent::ApprovalRequested {
+                        id,
+                        device,
+                        module: req.module.clone(),
+                        action: req.action.clone(),
+                    },
+                )
                 .await
         })
     }

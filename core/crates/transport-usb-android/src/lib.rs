@@ -40,7 +40,10 @@ pub fn parse_forwards(out: &str, remote: u16) -> HashMap<String, u16> {
             let mut it = l.split_whitespace();
             let (serial, local, rem) = (it.next()?, it.next()?, it.next()?);
             (rem == format!("tcp:{remote}")).then_some(())?;
-            Some((serial.to_string(), local.strip_prefix("tcp:")?.parse().ok()?))
+            Some((
+                serial.to_string(),
+                local.strip_prefix("tcp:")?.parse().ok()?,
+            ))
         })
         .collect()
 }
@@ -52,22 +55,33 @@ pub struct Adb {
 impl Adb {
     /// `adb` from PATH, else `$ANDROID_HOME/platform-tools/adb`.
     pub fn locate() -> Adb {
-        let sdk = std::env::var("ANDROID_HOME").ok().map(|h| PathBuf::from(h).join("platform-tools/adb")).filter(|p| p.exists());
-        Adb { bin: sdk.unwrap_or_else(|| PathBuf::from("adb")) }
+        let sdk = std::env::var("ANDROID_HOME")
+            .ok()
+            .map(|h| PathBuf::from(h).join("platform-tools/adb"))
+            .filter(|p| p.exists());
+        Adb {
+            bin: sdk.unwrap_or_else(|| PathBuf::from("adb")),
+        }
     }
 
     async fn run(&self, args: &[&str]) -> io::Result<String> {
         // Bounded: a hung adb server must not stall the watcher.
         let out = timeout(
             Duration::from_secs(10),
-            Command::new(&self.bin).args(args).stdin(Stdio::null()).kill_on_drop(true).output(),
+            Command::new(&self.bin)
+                .args(args)
+                .stdin(Stdio::null())
+                .kill_on_drop(true)
+                .output(),
         )
         .await
         .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "adb timed out"))??;
         if out.status.success() {
             Ok(String::from_utf8_lossy(&out.stdout).into_owned())
         } else {
-            Err(io::Error::other(String::from_utf8_lossy(&out.stderr).trim().to_string()))
+            Err(io::Error::other(
+                String::from_utf8_lossy(&out.stderr).trim().to_string(),
+            ))
         }
     }
 
@@ -76,13 +90,20 @@ impl Adb {
     }
 
     pub async fn forwards(&self, remote: u16) -> io::Result<HashMap<String, u16>> {
-        Ok(parse_forwards(&self.run(&["forward", "--list"]).await?, remote))
+        Ok(parse_forwards(
+            &self.run(&["forward", "--list"]).await?,
+            remote,
+        ))
     }
 
     /// Lets adb pick the local port (`tcp:0`) and returns it.
     pub async fn forward(&self, serial: &str, remote: u16) -> io::Result<u16> {
-        let out = self.run(&["-s", serial, "forward", "tcp:0", &format!("tcp:{remote}")]).await?;
-        out.trim().parse().map_err(|_| io::Error::other(format!("unexpected adb output: {out:?}")))
+        let out = self
+            .run(&["-s", serial, "forward", "tcp:0", &format!("tcp:{remote}")])
+            .await?;
+        out.trim()
+            .parse()
+            .map_err(|_| io::Error::other(format!("unexpected adb output: {out:?}")))
     }
 }
 
@@ -96,7 +117,12 @@ pub async fn watch(adb: Adb, remote_port: u16, events: mpsc::UnboundedSender<Usb
             Ok(serials) => {
                 complained = false;
                 let forwards = adb.forwards(remote_port).await.unwrap_or_default();
-                for gone in known.keys().filter(|s| !serials.contains(s)).cloned().collect::<Vec<_>>() {
+                for gone in known
+                    .keys()
+                    .filter(|s| !serials.contains(s))
+                    .cloned()
+                    .collect::<Vec<_>>()
+                {
                     known.remove(&gone);
                     if events.send(UsbEvent::Down { serial: gone }).is_err() {
                         return;
@@ -111,10 +137,15 @@ pub async fn watch(adb: Adb, remote_port: u16, events: mpsc::UnboundedSender<Usb
                     let ev = match port {
                         Ok(p) if known.get(&serial) != Some(&p) => {
                             known.insert(serial.clone(), p);
-                            Some(UsbEvent::Up { serial, addr: SocketAddr::from((Ipv4Addr::LOCALHOST, p)) })
+                            Some(UsbEvent::Up {
+                                serial,
+                                addr: SocketAddr::from((Ipv4Addr::LOCALHOST, p)),
+                            })
                         }
                         Ok(_) => None,
-                        Err(e) => Some(UsbEvent::Error(format!("adb forward for {serial} failed: {e}"))),
+                        Err(e) => Some(UsbEvent::Error(format!(
+                            "adb forward for {serial} failed: {e}"
+                        ))),
                     };
                     if ev.is_some_and(|e| events.send(e).is_err()) {
                         return;
@@ -123,7 +154,10 @@ pub async fn watch(adb: Adb, remote_port: u16, events: mpsc::UnboundedSender<Usb
             }
             Err(e) if !complained => {
                 complained = true;
-                if events.send(UsbEvent::Error(format!("adb unavailable: {e}"))).is_err() {
+                if events
+                    .send(UsbEvent::Error(format!("adb unavailable: {e}")))
+                    .is_err()
+                {
                     return;
                 }
             }

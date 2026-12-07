@@ -63,7 +63,11 @@ fn every_fourth_round_gets_a_long_break() {
     for round in 1..=ROUNDS_BEFORE_LONG {
         now += FOCUS_MS;
         assert_eq!(t.tick(now), Tick::FocusDone);
-        let expect = if round == ROUNDS_BEFORE_LONG { Phase::LongBreak } else { Phase::ShortBreak };
+        let expect = if round == ROUNDS_BEFORE_LONG {
+            Phase::LongBreak
+        } else {
+            Phase::ShortBreak
+        };
         assert_eq!(t.phase, expect, "round {round}");
         now = t.ends_at.unwrap();
         assert_eq!(t.tick(now), Tick::Advanced);

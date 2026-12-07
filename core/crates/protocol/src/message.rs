@@ -28,7 +28,11 @@ pub enum AckError {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum Message {
     // client -> host
     Hello {
@@ -39,7 +43,9 @@ pub enum Message {
         panel: Panel,
         features: Vec<String>,
     },
-    Ping { t: i64 },
+    Ping {
+        t: i64,
+    },
     Sync {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         module: Option<String>,
@@ -51,7 +57,9 @@ pub enum Message {
         #[serde(default)]
         args: Value,
     },
-    Pair { proof: String },
+    Pair {
+        proof: String,
+    },
     Closing,
     // host -> client
     Welcome {
@@ -61,7 +69,10 @@ pub enum Message {
         host_id: String,
         name: String,
     },
-    Pong { t: i64, mt: i64 },
+    Pong {
+        t: i64,
+        mt: i64,
+    },
     Snapshot {
         module: String,
         rev: u64,
@@ -79,8 +90,12 @@ pub enum Message {
         value: String,
         expires_at: i64,
     },
-    PairResult { ok: bool },
-    UpdateRequired { message: String },
+    PairResult {
+        ok: bool,
+    },
+    UpdateRequired {
+        message: String,
+    },
     /// Unknown `type`: ignored by receivers, never an error.
     #[serde(other)]
     Unknown,
