@@ -16,4 +16,4 @@ Design: [ADR 0004](docs/adr/0004-security-pairing-and-secrets.md). The pairing d
 
 ## Supported versions
 
-Only `main`. There are no releases yet.
+Only `main` and the latest release, [v0.1.0-beta](https://github.com/quannh287/pocketdesk/releases/tag/v0.1.0-beta) (pre-release). Phase 11 of the [roadmap](docs/roadmap.md) (security hardening) is not finished, so do not use either for sensitive data.

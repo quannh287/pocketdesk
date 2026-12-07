@@ -1,23 +1,25 @@
-name: Pocketdesk
+name: PocketDesk
 options:
   bundleIdPrefix: dev.pocketdesk
   deploymentTarget:
     iOS: "18.0"
 targets:
-  Pocketdesk:
+  PocketDesk:
     type: application
     platform: iOS
     sources:
-      - path: ../../Sources/FocusDesk
-        excludes: ["Resources/JetBrainsMono-OFL.txt"]
+      - path: Assets.xcassets
+      - path: ../macos/Sources/FocusDesk
+        excludes: ["Resources/JetBrainsMono-OFL.txt", "Resources/AppIcon.png"]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.pocketdesk.app
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
-        INFOPLIST_KEY_CFBundleDisplayName: Pocketdesk
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Pocketdesk kết nối với Mac của bạn trong mạng nội bộ.
+        INFOPLIST_KEY_CFBundleDisplayName: PocketDesk
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: PocketDesk kết nối với Mac của bạn trong mạng nội bộ.

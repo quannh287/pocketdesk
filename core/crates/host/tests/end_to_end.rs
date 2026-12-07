@@ -2,7 +2,7 @@
 //! the host is handed the phone's address directly).
 
 use pocketdesk_client::{ClientConfig, ClientEngine, ConnState, Event, PairedHost};
-use pocketdesk_host::{DenyAll, HostConfig, HostEngine, HostEvent};
+use pocketdesk_host::{HostConfig, HostEngine, HostEvent};
 use pocketdesk_protocol::{AckError, Panel};
 use pocketdesk_session::tls::Identity;
 use serde_json::json;
@@ -22,7 +22,11 @@ fn rand_u64() -> u64 {
 }
 
 async fn host(dir: &std::path::Path) -> (HostEngine, UnboundedReceiver<HostEvent>) {
-    HostEngine::start(HostConfig { dir: dir.to_path_buf(), approver: Box::new(DenyAll) }).await.unwrap()
+    HostEngine::start(HostConfig { dir: dir.to_path_buf(), interactive: false, android_usb_port: None }).await.unwrap()
+}
+
+async fn interactive_host(dir: &std::path::Path) -> (HostEngine, UnboundedReceiver<HostEvent>) {
+    HostEngine::start(HostConfig { dir: dir.to_path_buf(), interactive: true, android_usb_port: None }).await.unwrap()
 }
 
 async fn phone(identity: Identity, host: Option<PairedHost>, invite: Option<pocketdesk_session::pair::Invite>) -> (ClientEngine, UnboundedReceiver<Event>) {
@@ -87,7 +91,7 @@ async fn pair_then_command_deny_persist_reconnect_and_revoke() {
 
     // The audit log saw both attempts and no arguments.
     let audit = std::fs::read_to_string(dir.join("audit.jsonl")).unwrap();
-    assert!(audit.contains("\"outcome\":\"Ok\"") && audit.contains("\"outcome\":\"Denied("), "{audit}");
+    assert!(audit.contains("\"outcome\":\"Ok\"") && audit.contains("\"outcome\":\"Rejected\""), "{audit}");
     assert!(!audit.contains("write plan"));
 
     // State is saved to disk (the saver runs every couple of seconds).
@@ -130,5 +134,71 @@ async fn an_unpaired_phone_is_never_served() {
     while let Ok(e) = hev.try_recv() {
         assert!(!matches!(e, HostEvent::Connected(_)));
     }
+    std::fs::remove_dir_all(dir).ok();
+}
+
+#[tokio::test]
+async fn invite_survives_an_endpoint_that_is_not_ready() {
+    let dir = temp_dir();
+    let (h, mut hev) = host(&dir).await;
+    let invite = h.create_invite();
+
+    // Like a USB forward that is up before the phone has the invite: accepts, then hangs up.
+    let dead = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let dead_port = dead.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        while let Ok((s, _)) = dead.accept().await {
+            drop(s);
+        }
+    });
+    h.add_candidate(addr(dead_port), true);
+    tokio::time::sleep(Duration::from_secs(2)).await;
+
+    let (p, _pev) = phone(Identity::generate().unwrap(), None, Some(invite)).await;
+    h.add_candidate(addr(p.port()), true);
+    until(&mut hev, |e| matches!(e, HostEvent::Paired(_))).await;
+}
+
+#[tokio::test]
+async fn pairing_and_high_tier_commands_wait_for_the_person_at_the_mac() {
+    let dir = temp_dir();
+    let (h, mut hev) = interactive_host(&dir).await;
+    let (p, mut pev) = phone(Identity::generate().unwrap(), None, Some(h.create_invite())).await;
+    h.add_candidate(addr(p.port()), true);
+
+    // Declining the pairing request pairs nothing and ends the invite.
+    let HostEvent::PairRequested { id, .. } = until(&mut hev, |e| matches!(e, HostEvent::PairRequested { .. })).await else { unreachable!() };
+    h.resolve(id, false);
+    until(&mut hev, |e| matches!(e, HostEvent::Error(m) if m.contains("declined"))).await;
+    assert!(h.devices().is_empty());
+
+    // A fresh invite, accepted this time.
+    p.begin_pairing(h.create_invite());
+    let HostEvent::PairRequested { id, .. } = until(&mut hev, |e| matches!(e, HostEvent::PairRequested { .. })).await else { unreachable!() };
+    h.resolve(id, true);
+    until(&mut hev, |e| matches!(e, HostEvent::Paired(_))).await;
+    until(&mut pev, |e| *e == Event::Connection(ConnState::Connected)).await;
+
+    let send_delete = |p: &ClientEngine| {
+        p.send("focus", "addTask", json!({"title": "temp"}));
+        p.send("focus", "deleteTask", json!({"taskId": 1}))
+    };
+
+    // Approved: the task is deleted.
+    let del = send_delete(&p);
+    let HostEvent::ApprovalRequested { id, action, .. } = until(&mut hev, |e| matches!(e, HostEvent::ApprovalRequested { .. })).await else { unreachable!() };
+    assert_eq!(action, "deleteTask");
+    h.resolve(id, true);
+    let Event::Ack { ok, .. } = until(&mut pev, |e| matches!(e, Event::Ack { cmd_id, .. } if *cmd_id == del)).await else { unreachable!() };
+    assert!(ok);
+    assert_eq!(h.snapshot("focus").await.unwrap().1["tasks"].as_array().unwrap().len(), 0);
+
+    // Refused: the task stays and the phone is told "denied".
+    let del = send_delete(&p);
+    let HostEvent::ApprovalRequested { id, .. } = until(&mut hev, |e| matches!(e, HostEvent::ApprovalRequested { .. })).await else { unreachable!() };
+    h.resolve(id, false);
+    let Event::Ack { ok, error, .. } = until(&mut pev, |e| matches!(e, Event::Ack { cmd_id, .. } if *cmd_id == del)).await else { unreachable!() };
+    assert_eq!((ok, error), (false, Some(AckError::Denied)));
+    assert_eq!(h.snapshot("focus").await.unwrap().1["tasks"].as_array().unwrap().len(), 1);
     std::fs::remove_dir_all(dir).ok();
 }

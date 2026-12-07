@@ -1,0 +1,133 @@
+//! UniFFI surface for the Mac host engine. The SwiftUI app calls these; it never touches sockets or TLS.
+
+use pocketdesk_host::{HostConfig, HostEngine, HostEvent as Event};
+use pocketdesk_session::pair::hex;
+use std::sync::Arc;
+
+uniffi::setup_scaffolding!();
+
+#[derive(Debug, uniffi::Error)]
+pub enum HostFfiError {
+    Failed { reason: String },
+}
+
+impl std::fmt::Display for HostFfiError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let HostFfiError::Failed { reason } = self;
+        write!(f, "{reason}")
+    }
+}
+
+fn fail(e: impl std::fmt::Debug) -> HostFfiError {
+    HostFfiError::Failed { reason: format!("{e:?}") }
+}
+
+#[derive(uniffi::Record)]
+pub struct DeviceRecord {
+    pub id: String,
+    pub name: String,
+    /// Hex SHA-256 of the phone's certificate.
+    pub fp: String,
+}
+
+#[derive(uniffi::Enum)]
+pub enum HostEvent {
+    Paired { device: DeviceRecord },
+    PairRequested { id: u64, device: String, fp: String },
+    ApprovalRequested { id: u64, device: String, module: String, action: String },
+    Connected { fp: String },
+    Disconnected { fp: String },
+    Error { message: String },
+}
+
+fn to_ffi(e: Event) -> HostEvent {
+    match e {
+        Event::Paired(d) => HostEvent::Paired { device: DeviceRecord { id: d.id, name: d.name, fp: hex(&d.fp) } },
+        Event::PairRequested { id, device, fp } => HostEvent::PairRequested { id, device, fp },
+        Event::ApprovalRequested { id, device, module, action } => HostEvent::ApprovalRequested { id, device, module, action },
+        Event::Connected(fp) => HostEvent::Connected { fp },
+        Event::Disconnected(fp) => HostEvent::Disconnected { fp },
+        Event::Error(message) => HostEvent::Error { message },
+    }
+}
+
+/// Implemented by the app; called from a background thread.
+#[uniffi::export(with_foreign)]
+pub trait HostListener: Send + Sync {
+    fn on_event(&self, event: HostEvent);
+}
+
+#[derive(uniffi::Record)]
+pub struct HostSettings {
+    pub dir: String,
+    /// Phone listener port to reach through `adb forward`; 0 turns USB off.
+    pub android_usb_port: u16,
+}
+
+#[derive(uniffi::Record)]
+pub struct SnapshotRecord {
+    pub rev: u64,
+    pub state_json: String,
+}
+
+#[derive(uniffi::Object)]
+pub struct PocketHost {
+    engine: HostEngine,
+}
+
+#[uniffi::export(async_runtime = "tokio")]
+pub async fn start_host(settings: HostSettings, listener: Arc<dyn HostListener>) -> Result<Arc<PocketHost>, HostFfiError> {
+    let cfg = HostConfig {
+        dir: settings.dir.into(),
+        interactive: true,
+        android_usb_port: (settings.android_usb_port != 0).then_some(settings.android_usb_port),
+    };
+    let (engine, mut events) = HostEngine::start(cfg).await.map_err(fail)?;
+    tokio::spawn(async move {
+        while let Some(e) = events.recv().await {
+            listener.on_event(to_ffi(e));
+        }
+    });
+    Ok(Arc::new(PocketHost { engine }))
+}
+
+#[uniffi::export(async_runtime = "tokio")]
+impl PocketHost {
+    pub fn host_id(&self) -> String {
+        self.engine.host_id().to_string()
+    }
+
+    /// Opens a 2-minute pairing window and returns the invite JSON to show as a QR code.
+    pub fn create_invite(&self) -> String {
+        self.engine.create_invite().to_json()
+    }
+
+    pub fn devices(&self) -> Vec<DeviceRecord> {
+        self.engine.devices().into_iter().map(|d| DeviceRecord { id: d.id, name: d.name, fp: hex(&d.fp) }).collect()
+    }
+
+    pub async fn forget_device(&self, fp: String) -> Result<(), HostFfiError> {
+        let fp = parse_fp(&fp)?;
+        self.engine.forget_device(&fp).await;
+        Ok(())
+    }
+
+    /// Answers a `PairRequested` or `ApprovalRequested` event.
+    pub fn resolve(&self, id: u64, answer: bool) {
+        self.engine.resolve(id, answer);
+    }
+
+    pub async fn snapshot(&self, module: String) -> Option<SnapshotRecord> {
+        self.engine.snapshot(&module).await.map(|(rev, v)| SnapshotRecord { rev, state_json: v.to_string() })
+    }
+
+    pub async fn local_command(&self, module: String, action: String, args_json: String) -> Result<(), HostFfiError> {
+        let args = serde_json::from_str(&args_json).map_err(fail)?;
+        self.engine.local_command(&module, &action, args).await.map_err(fail)
+    }
+}
+
+fn parse_fp(s: &str) -> Result<pocketdesk_session::tls::Fp, HostFfiError> {
+    let bytes: Vec<u8> = (0..s.len() / 2).map_while(|i| s.get(i * 2..i * 2 + 2).and_then(|h| u8::from_str_radix(h, 16).ok())).collect();
+    bytes.try_into().map_err(|_| HostFfiError::Failed { reason: "fingerprint must be 64 hex characters".into() })
+}

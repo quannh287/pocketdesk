@@ -5,18 +5,18 @@ Desktop admin app you drive from your phone. The first module is Focus (ADO spri
 ## Layout
 
 - `core/` — shared Rust core (workspace `core/crates/*`: protocol, session, app, focus, ado, vault, ...).
-- `Sources/FocusDesk/` — SwiftUI app for macOS 26 (SwiftPM; the directory keeps its old name).
+- `apps/macos/` — SwiftPM package; SwiftUI app for macOS 26 in `Sources/FocusDesk/` (the directory keeps its old name). `apps/ios` builds the phone UI from the same sources.
 - `apps/<platform>/` — native app per platform, READMEs only for now.
 - `docs/` — design docs and ADRs; a changed architectural decision gets a new ADR.
 
 ## Commands
 
-- `swift run` / `swift test` — Swift app; `FOCUS_DEMO=1 swift run` uses sample data and never calls ADO.
+- `cd apps/macos && swift run` / `swift test` — Swift app; `FOCUS_DEMO=1 swift run` uses sample data and never calls ADO.
 - `cd core && cargo test` — Rust core.
 
 ## Conventions
 
 - UI uses the tokens in `DESIGN.md`; do not hard-code new colors.
 - The ADO PAT lives in the Keychain; never log it or write it to a file.
-- For UI changes, run `FOCUS_DEMO=1 swift run` and look at it before reporting done.
+- For UI changes, run `FOCUS_DEMO=1 swift run` in `apps/macos` and look at it before reporting done.
 - Commit with Conventional Commits; no agent attribution.

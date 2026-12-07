@@ -1,0 +1,76 @@
+package dev.pocketdesk
+
+import org.json.JSONObject
+
+data class PTask(val id: Int, val title: String, val type: String, val state: String, val priority: Int, val parentId: Int?) {
+    val isDone get() = state in setOf("Done", "Closed", "Removed")
+}
+
+/** The `focus` module snapshot (docs/protocol.md). */
+data class FocusState(
+    val tasks: List<PTask> = emptyList(),
+    val selected: Set<Int> = emptySet(),
+    val currentId: Int? = null,
+    val done: Set<Int> = emptySet(),
+    val mode: String = "pomodoro",
+    val phase: String = "focus",
+    val isFocusing: Boolean = false,
+    val isRunning: Boolean = false,
+    val endsAt: Long? = null,
+    val startedAt: Long? = null,
+    val remainingMs: Long = 0,
+    val elapsedMs: Long = 0,
+    val totalMs: Long = 0,
+    val round: Int = 1,
+    val pomodoros: Map<Int, Int> = emptyMap(),
+) {
+    val isPomodoro get() = mode == "pomodoro"
+    val openTasks get() = tasks.filter { !it.isDone }
+    val doneTasks get() = tasks.filter { it.isDone }
+    val roots: List<PTask> get() {
+        val ids = openTasks.map { it.id }.toSet()
+        return openTasks.filter { it.parentId == null || it.parentId !in ids }
+    }
+    fun children(id: Int) = openTasks.filter { it.parentId == id }
+    val groups: List<Group> get() = roots.mapNotNull { root ->
+        val kids = children(root.id)
+        val items = (kids.ifEmpty { listOf(root) }).filter { it.id in selected }
+        if (items.isEmpty()) null else Group(root.id, if (kids.isEmpty()) null else root, items)
+    }
+    val focusTasks get() = groups.flatMap { it.items }
+    val current get() = tasks.firstOrNull { it.id == currentId }
+
+    fun remaining(hostNow: Long) = if (isRunning && isPomodoro && endsAt != null) maxOf(0, endsAt - hostNow) else remainingMs
+    fun elapsed(hostNow: Long) = if (isRunning && startedAt != null) maxOf(0, hostNow - startedAt) else elapsedMs
+
+    data class Group(val id: Int, val parent: PTask?, val items: List<PTask>)
+
+    companion object {
+        fun parse(json: String): FocusState {
+            val o = JSONObject(json)
+            fun ints(k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getInt(it) } }.orEmpty()
+            fun long(k: String) = if (o.isNull(k)) null else o.optLong(k)
+            val ts = o.optJSONArray("tasks")?.let { a ->
+                (0 until a.length()).map {
+                    val t = a.getJSONObject(it)
+                    PTask(t.getInt("id"), t.getString("title"), t.optString("type"), t.optString("state"), t.optInt("priority", 2),
+                        if (t.isNull("parentId")) null else t.optInt("parentId"))
+                }
+            }.orEmpty()
+            val pom = o.optJSONObject("pomodoros")?.let { p -> p.keys().asSequence().associate { it.toInt() to p.getInt(it) } }.orEmpty()
+            return FocusState(
+                ts, ints("selected").toSet(), if (o.isNull("currentId")) null else o.optInt("currentId"), ints("done").toSet(),
+                o.optString("mode", "pomodoro"), o.optString("phase", "focus"), o.optBoolean("isFocusing"), o.optBoolean("isRunning"),
+                long("endsAt"), long("startedAt"), o.optLong("remainingMs"), o.optLong("elapsedMs"), o.optLong("totalMs"),
+                o.optInt("round", 1), pom,
+            )
+        }
+    }
+}
+
+enum class Link { Unpaired, Waiting, Connected, Lost, UpdateRequired }
+
+fun clock(ms: Long, countingDown: Boolean): String {
+    val s = if (countingDown) Math.ceil(ms / 1000.0).toLong() else ms / 1000
+    return "%02d:%02d".format(s / 60, s % 60)
+}
