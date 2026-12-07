@@ -11,6 +11,9 @@ struct FocusDeskApp: App {
         #if os(macOS)
         // `swift run` binaries launch as background agents without a Dock icon or windows in front
         NSApplication.shared.setActivationPolicy(.regular)
+        if let url = Bundle.module.url(forResource: "AppIcon", withExtension: "png", subdirectory: "Resources"), let icon = NSImage(contentsOf: url) {
+            NSApplication.shared.applicationIconImage = icon
+        }
         #endif
         Font.registerAppFont()
     }

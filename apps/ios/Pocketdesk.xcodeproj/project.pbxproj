@@ -17,6 +17,7 @@
 		8674249957D515D1AF2222AF /* ADO.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFE319F16BA44461C25829CF /* ADO.swift */; };
 		8D773B4564DF5BC28CFB338F /* PocketRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF1A832268F36556D0DD1B08 /* PocketRoot.swift */; };
 		B5E251B9B0EAAED73CF66BE5 /* PocketFocusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C79CF5DE6B551189DC43C95B /* PocketFocusView.swift */; };
+		D404B6295DD4DDE58A68E385 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 79AB90865E4CAFFEF33D8D0F /* Assets.xcassets */; };
 		F95011F75B8D0767133DB1F0 /* PairView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E300C403D504BAD30E0C3665 /* PairView.swift */; };
 /* End PBXBuildFile section */
 
@@ -26,6 +27,7 @@
 		2CA1C1294AF88D5869B3C178 /* JetBrainsMono.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = JetBrainsMono.ttf; sourceTree = "<group>"; };
 		401C7510EB16D4012589F851 /* PocketTodoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketTodoView.swift; sourceTree = "<group>"; };
 		62132B4C2663E12AE1415F0D /* Pocketdesk.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Pocketdesk.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		79AB90865E4CAFFEF33D8D0F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C12891B9BD779B1ABF4EA9E1 /* FocusDeskApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusDeskApp.swift; sourceTree = "<group>"; };
 		C79CF5DE6B551189DC43C95B /* PocketFocusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketFocusView.swift; sourceTree = "<group>"; };
 		CFE319F16BA44461C25829CF /* ADO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADO.swift; sourceTree = "<group>"; };
@@ -69,6 +71,7 @@
 		CDCB3F13690DB72938AE703D = {
 			isa = PBXGroup;
 			children = (
+				79AB90865E4CAFFEF33D8D0F /* Assets.xcassets */,
 				BB287961AB9E68529B47A4A5 /* FocusDesk */,
 				3293A0E71937EC441697AF16 /* Products */,
 			);
@@ -143,6 +146,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D404B6295DD4DDE58A68E385 /* Assets.xcassets in Resources */,
 				3C58E6FE1E01E19DECE8024D /* JetBrainsMono.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
