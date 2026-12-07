@@ -20,7 +20,7 @@
     - **Phiên:** chốt hạn phiên, thu hồi từ host (ngắt thiết bị đang nối) và chính sách nhiều điện thoại: từ chối máy thứ hai hay cho chiếm phiên rồi báo máy cũ. Có nút "New key" huỷ ghép cặp mọi điện thoại, làm trước kiểu thu hồi từng thiết bị.
     - **Chương trình cùng user:** threat model cho IPC cục bộ và MCP; xác thực người gọi, kiểm `Origin`/`Host` (chống CSRF, WebSocket hijacking, DNS rebinding), giới hạn quyền đọc Keychain ([ADR 0006](adr/0006-agent-control-surface.md)). Nếu có endpoint HTTP cục bộ thì kiểm cả `Sec-Fetch-Site`: trình duyệt bỏ `Origin` với GET khác trang, nên chỉ kiểm `Origin` là chưa đủ.
     - **Host kiểm lại mọi ràng buộc:** nút chặn trên UI điện thoại (đếm ngược trước "Always allow", bấm hai lần cho lệnh rủi ro cao) chỉ là tiện ích; kiểm tra thật nằm ở host.
-    - **Ghi từ điện thoại thật hẹp:** mỗi lần sửa một phần nhỏ (một mục todo), kèm phiên bản và đúng mục điện thoại đã thấy; host từ chối nếu dữ liệu đã đổi.
+    - **Ghi từ điện thoại thật hẹp:** mỗi lần sửa một phần nhỏ (một mục todo), kèm phiên bản và đúng mục điện thoại đã thấy; host từ chối nếu dữ liệu đã đổi. **Đã làm:** `rev` theo từng task, host trả `conflict` ([protocol](protocol.md)).
     - **Lệnh `control`:** danh sách từ chối cứng ở host (không phụ thuộc quyền đã cấp); mỗi lệnh mới phải có tầng trước khi thêm; clipboard (nếu có) bật riêng từng chiều, mặc định tắt.
     - **Truy cập từ xa:** transport qua Tailscale cùng mutual TLS; không relay đám mây ([ADR 0003](adr/0003-connection-roles-and-transports.md)).
     - **Kiểm chứng:** test cho từ chối lệnh vượt tầng, token hết hạn/phát lại, thiết bị bị thu hồi; thư viện TLS/QR trên mobile đã thử ghim chứng chỉ tự ký.
@@ -45,7 +45,7 @@
 - **Bí mật chỉ ở host** từ bước đầu; điện thoại không bao giờ có giá trị thật ngoài `reveal` có hạn.
 - **Swift package ở `apps/macos`** (đã chuyển khỏi gốc repo bằng một commit riêng).
 - **YAGNI:** mỗi crate chỉ tạo khi tới bước dùng nó.
-- **Trạng thái kết nối có một nguồn duy nhất:** badge, menu bar, danh sách thiết bị đều đọc từ đó (PhoneBox #1161: menu báo "đang chờ điện thoại" khi panel vẫn chạy qua Wi-Fi).
+- **Trạng thái kết nối có một nguồn duy nhất:** badge, menu bar, danh sách thiết bị đều đọc từ đó (PhoneBox #1161: menu báo "đang chờ điện thoại" khi panel vẫn chạy qua Wi-Fi). Đã kiểm trên Pixel 6a (2026-12-07): menu bar và cửa sổ Thiết bị khớp nhau qua ngắt/nối; event từ lõi vào Swift đi qua một `AsyncStream` để giữ thứ tự.
 
 ## Câu hỏi mở
 

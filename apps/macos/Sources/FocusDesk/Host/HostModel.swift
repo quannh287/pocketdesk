@@ -30,10 +30,15 @@ final class HostModel {
 
     private func start() async {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PocketDesk")
+        // One reader keeps events in order; a Task per event could apply Disconnected before Connected.
+        let (events, sink) = AsyncStream.makeStream(of: HostEvent.self)
+        Task { [weak self] in
+            for await e in events { self?.handle(e) }
+        }
         do {
             let host = try await startHost(
                 settings: HostSettings(dir: dir.path, androidUsbPort: 47870),
-                listener: Bridge { [weak self] e in Task { @MainActor in self?.handle(e) } }
+                listener: Bridge { sink.yield($0) }
             )
             self.host = host
             devices = host.devices()
