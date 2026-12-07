@@ -18,8 +18,11 @@ private func hours(_ h: Double) -> String { h.formatted(.number.precision(.fract
 
 struct TaskListView: View {
     @Environment(Store.self) private var state
+    #if os(macOS)
     @Environment(\.openWindow) private var openWindow
+    #endif
     @State private var isWide = false
+    @State private var showsSettings = false
 
     var body: some View {
         Group {
@@ -57,11 +60,31 @@ struct TaskListView: View {
         .onAppear {
             if ProcessInfo.processInfo.environment["FOCUS_DEMO"] != nil {
                 // mid-session so screenshots show a finished round and a partly traced ring
-                state.start(); state.round = 2; state.seconds = 9 * 60
-                openWindow(id: "focus")
+                startFocus(); state.round = 2; state.seconds = 9 * 60
             }
         }
         .task { await state.refresh() }
+        #if os(iOS)
+        .toolbar {
+            Button("Settings", systemImage: "gearshape") { showsSettings = true }
+        }
+        .sheet(isPresented: $showsSettings) { NavigationStack { SettingsView() } }
+        #endif
+    }
+
+    private func startFocus() {
+        state.start()
+        #if os(macOS)
+        openWindow(id: "focus")
+        #endif
+    }
+
+    @ViewBuilder private var settingsButton: some View {
+        #if os(macOS)
+        SettingsLink { Text("Settings").font(.app(11.5)) }
+        #else
+        Button { showsSettings = true } label: { Text("Settings").font(.app(11.5)) }
+        #endif
     }
 
     private var header: some View {
@@ -79,7 +102,7 @@ struct TaskListView: View {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.amber)
                 Text(error).font(.app(11.5)).foregroundStyle(Color.fg2).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                SettingsLink { Text("Settings").font(.app(11.5)) }.buttonStyle(.plain).foregroundStyle(Color.amber)
+                settingsButton.buttonStyle(.plain).foregroundStyle(Color.amber)
             }
             .padding(10).background(Color.raise, in: .rect(cornerRadius: 10))
         }
@@ -116,10 +139,7 @@ struct TaskListView: View {
     }
 
     private var startButton: some View {
-        Button {
-            state.start()
-            openWindow(id: "focus")
-        } label: {
+        Button(action: startFocus) {
             HStack {
                 Text(state.selected.isEmpty ? "Chọn ít nhất 1 task" : "Bắt đầu focus").fontWeight(.semibold)
                 Spacer()
@@ -131,7 +151,7 @@ struct TaskListView: View {
             .padding(.vertical, 6).padding(.horizontal, 4)
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black)
+        .glassButton(prominent: true).tint(.white).foregroundStyle(.black)
         .controlSize(.extraLarge)
         .disabled(state.selected.isEmpty)
     }
@@ -310,7 +330,9 @@ struct TaskActions: View {
 
 struct FocusView: View {
     @Environment(Store.self) private var state
+    #if os(macOS)
     @Environment(\.dismissWindow) private var dismissWindow
+    #endif
 
     var body: some View {
         GeometryReader { geo in
@@ -329,6 +351,10 @@ struct FocusView: View {
         }
         .background(Color.ink)
         .preferredColorScheme(.dark)
+        #if os(iOS)
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
+        #endif
     }
 
     private func label(_ u: CGFloat) -> Font { .app(max(9, 3.4 * u)) }
@@ -400,18 +426,20 @@ struct FocusView: View {
             .lineLimit(1)
             .padding(.horizontal, 6 * u)
 
-            GlassEffectContainer {
+            GlassGroup {
                 HStack(spacing: 1.4 * u) {
                     Button(state.isRunning ? "Tạm dừng" : "Tiếp tục") { state.isRunning.toggle() }
                         .keyboardShortcut(.space, modifiers: [])
                     Button("+0.5h") {}
                     Button("Kết thúc") {
                         state.isFocusing = false; state.isRunning = false
+                        #if os(macOS)
                         dismissWindow(id: "focus")
+                        #endif
                     }
                 }
                 .font(.app(max(12, 3.2 * u), .medium))
-                .buttonStyle(.glass)
+                .glassButton()
                 .controlSize(.large)
                 .focusEffectDisabled()
             }
@@ -547,7 +575,7 @@ struct ModeTabs: View {
             }
         }
         .padding(4)
-        .glassEffect(.regular, in: .capsule)
+        .glassCapsule()
     }
 }
 
@@ -594,7 +622,37 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        #if os(macOS)
         .frame(width: 420)
+        #endif
         .onAppear { pat = state.pat }
+    }
+}
+
+// MARK: - Liquid Glass fallbacks (iOS 18 has no glass APIs)
+
+extension View {
+    @ViewBuilder func glassCapsule() -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            glassEffect(.regular, in: .capsule)
+        } else {
+            background(.ultraThinMaterial, in: .capsule)
+        }
+    }
+
+    @ViewBuilder func glassButton(prominent: Bool = false) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            if prominent { buttonStyle(.glassProminent) } else { buttonStyle(.glass) }
+        } else {
+            if prominent { buttonStyle(.borderedProminent) } else { buttonStyle(.bordered) }
+        }
+    }
+}
+
+struct GlassGroup<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if #available(iOS 26, macOS 26, *) { GlassEffectContainer { content } } else { content }
     }
 }

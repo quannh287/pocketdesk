@@ -44,8 +44,8 @@ enum ADOError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured: "Chưa kết nối Azure DevOps. Mở Settings (⌘,)."
-        case .unauthorized: "ADO token hết hạn. Cập nhật PAT trong Settings (⌘,)."
+        case .notConfigured: "Chưa kết nối Azure DevOps. Mở Settings."
+        case .unauthorized: "ADO token hết hạn. Cập nhật PAT trong Settings."
         case .http(let status, let body): "ADO \(status): \(body)"
         case .network(let message): "Mất kết nối: \(message)"
         }
