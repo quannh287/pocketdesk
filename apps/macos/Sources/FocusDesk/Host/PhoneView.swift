@@ -2,123 +2,173 @@
 import SwiftUI
 import PocketHostFFI
 
-/// Devices window: connection state, the pairing invite as a QR code, and revoking phones.
-struct PhoneView: View {
+/// Paired phones: connection state, pairing a new one with a QR invite, and revoking.
+struct DevicesPage: View {
     @Environment(HostModel.self) private var host
+    @State private var picked: String?
+    @State private var forgetting: DeviceRecord?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("PocketDesk").font(.app(11)).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.fg2)
-                    Text("Điện thoại").font(.app(30, .semibold)).foregroundStyle(Color.fg)
-                    HStack(spacing: 8) {
-                        Circle().fill(host.isConnected ? Color.positive : Color.fg3).frame(width: 8, height: 8)
-                        Text(host.isConnected ? "Đang kết nối" : "Chưa có điện thoại nào kết nối")
-                            .font(.app(13)).foregroundStyle(Color.fg2)
-                    }
+        @Bindable var host = host
+        Group {
+            if host.devices.isEmpty {
+                ContentUnavailableView {
+                    Label("Chưa ghép điện thoại", systemImage: "iphone.slash")
+                } description: {
+                    Text("Ghép để xem và điều khiển task của Mac từ điện thoại. Cần cùng Wi-Fi hoặc cáp USB.")
+                } actions: {
+                    Button("Ghép điện thoại") { host.pairing = true }.buttonStyle(.borderedProminent)
                 }
-
-                if let error = host.error {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .font(.app(12)).foregroundStyle(Color.accent)
-                        .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.raise, in: .rect(cornerRadius: 10))
-                }
-
-                section("Thiết bị đã ghép") {
-                    if host.devices.isEmpty {
-                        Text("Chưa ghép điện thoại nào.").font(.app(12.5)).foregroundStyle(Color.fg3)
+            } else {
+                Table(host.devices, selection: $picked) {
+                    TableColumn("Tên") { d in Label(d.name, systemImage: "iphone") }
+                    TableColumn("Trạng thái") { d in
+                        let on = host.connected.contains(d.fp)
+                        Label(on ? "Đang nối" : "Chưa nối", systemImage: "circle.fill")
+                            .labelStyle(StatusDot(color: on ? Color.positive : Color.fg3))
                     }
-                    ForEach(host.devices, id: \.fp) { d in
-                        HStack {
-                            Circle().fill(host.connected.contains(d.fp) ? Color.positive : Color.fg3).frame(width: 7, height: 7)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(d.name).font(.app(14, .medium)).foregroundStyle(Color.fg)
-                                Text(HostModel.groups(d.fp)).font(.app(11)).foregroundStyle(Color.fg3)
-                            }
-                            Spacer()
-                            Button("Quên") { host.forget(d) }.buttonStyle(.plain).foregroundStyle(Color.accent)
+                    .width(min: 100, ideal: 120)
+                    TableColumn("Vân tay") { d in Text(HostModel.groups(d.fp)).font(.body.monospaced()).foregroundStyle(.secondary) }
+                }
+            }
+        }
+        .navigationTitle("Thiết bị")
+        .navigationSubtitle(host.isConnected ? "\(host.connected.count) đang nối" : "Không có thiết bị nào đang nối")
+        .toolbar {
+            Button("Ghép điện thoại", systemImage: "plus") { host.pairing = true }
+        }
+        .inspector(isPresented: .constant(picked != nil)) {
+            if let d = host.devices.first(where: { $0.fp == picked }) {
+                DeviceInspector(device: d) { forgetting = d }.inspectorColumnWidth(min: 240, ideal: 280)
+            }
+        }
+        .sheet(isPresented: $host.pairing) { PairSheet() }
+        .confirmationDialog("Quên “\(forgetting?.name ?? "")”?", isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } })) {
+            Button("Quên thiết bị", role: .destructive) {
+                if let d = forgetting { host.forget(d); picked = nil }
+                forgetting = nil
+            }
+        } message: {
+            Text("Thiết bị bị ngắt ngay và phải ghép lại bằng lời mời mới.")
+        }
+    }
+}
+
+extension DeviceRecord: Identifiable {
+    public var id: String { fp }
+}
+
+private struct StatusDot: LabelStyle {
+    let color: Color
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            configuration.title
+        }
+    }
+}
+
+private struct DeviceInspector: View {
+    @Environment(HostModel.self) private var host
+    let device: DeviceRecord
+    let forget: () -> Void
+
+    var body: some View {
+        Form {
+            Section("Thiết bị") {
+                LabeledContent("Tên", value: device.name)
+                LabeledContent("Trạng thái", value: host.connected.contains(device.fp) ? "Đang nối" : "Chưa nối")
+                LabeledContent("Vân tay") { Text(HostModel.groups(device.fp)).font(.body.monospaced()).textSelection(.enabled) }
+            }
+            // Mirrors `device_grant()` in core/crates/host; editable grants come with the grants UI.
+            Section {
+                LabeledContent("Xem task, trạng thái focus") { Image(systemName: "checkmark").foregroundStyle(Color.positive) }
+                LabeledContent("Thêm, sửa, chọn task, điều khiển timer") { Image(systemName: "checkmark").foregroundStyle(Color.positive) }
+                LabeledContent("Xoá task") { Text("Hỏi trên Mac").foregroundStyle(.secondary) }
+            } header: {
+                Text("Quyền")
+            } footer: {
+                Text("Lệnh rủi ro cao luôn cần bạn bấm Cho phép trên Mac (ADR 0004).")
+            }
+            Section {
+                Button("Quên thiết bị…", role: .destructive, action: forget)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// The invite as a QR code; closes on its own once a phone pairs.
+private struct PairSheet: View {
+    @Environment(HostModel.self) private var host
+    @Environment(\.dismiss) private var dismiss
+    @State private var count = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Ghép điện thoại").font(.title2.bold())
+            if let invite = host.invite {
+                HStack(alignment: .top, spacing: 20) {
+                    if let img = HostModel.qr(invite) {
+                        Image(nsImage: img).interpolation(.none).resizable().frame(width: 200, height: 200)
+                            .padding(8).background(.white, in: .rect(cornerRadius: 10))
+                    }
+                    VStack(alignment: .leading, spacing: 10) {
+                        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                            let left = max(0, Int((host.inviteExpires ?? .now).timeIntervalSince(ctx.date)))
+                            Text(left > 0 ? "Hết hạn sau \(left / 60):" + String(format: "%02d", left % 60) : "Lời mời đã hết hạn")
+                                .font(.headline).foregroundStyle(left > 0 ? Color.accent : .secondary)
                         }
-                        .padding(12).background(Color.raise, in: .rect(cornerRadius: 12))
+                        Text("Điện thoại và Mac cùng Wi-Fi, hoặc nối cáp USB. Mở PocketDesk trên điện thoại, vào Cài đặt › Mac rồi quét mã.")
+                            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Button("Sao chép lời mời", systemImage: "doc.on.doc") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(invite, forType: .string)
+                        }
+                        Button("Tạo lời mời mới", systemImage: "arrow.clockwise") { host.newInvite() }
                     }
-                }
-
-                section("Ghép điện thoại mới") {
-                    if let invite = host.invite {
-                        InviteCard(invite: invite, expires: host.inviteExpires ?? .now)
-                    }
-                    Button(host.invite == nil ? "Tạo lời mời" : "Tạo lời mời mới") { host.newInvite() }
-                        .buttonStyle(.plain).font(.app(13, .semibold)).foregroundStyle(Color.graphite)
-                        .padding(.horizontal, 16).padding(.vertical, 8).background(Color.fg, in: .capsule)
+                    .frame(width: 260, alignment: .leading)
                 }
             }
-            .padding(28)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack {
+                Spacer()
+                Button("Xong") { dismiss() }.keyboardShortcut(.defaultAction)
+            }
         }
-        .frame(minWidth: 460, minHeight: 520)
-        .background(Color.graphite)
-    }
-
-    private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.app(11)).tracking(1.2).textCase(.uppercase).foregroundStyle(Color.fg3)
-            content()
+        .padding(24)
+        .onAppear {
+            count = host.devices.count
+            host.newInvite()
         }
+        .onChange(of: host.devices.count) { _, n in if n > count { dismiss() } }
     }
 }
 
-private struct InviteCard: View {
-    let invite: String
-    let expires: Date
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 16) {
-                if let img = HostModel.qr(invite) {
-                    Image(nsImage: img).interpolation(.none).resizable().frame(width: 200, height: 200)
-                        .padding(8).background(.white, in: .rect(cornerRadius: 10))
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                        let left = max(0, Int(expires.timeIntervalSince(ctx.date)))
-                        Text(left > 0 ? "Hết hạn sau \(left / 60):" + String(format: "%02d", left % 60) : "Lời mời đã hết hạn")
-                            .font(.app(12, .medium)).foregroundStyle(left > 0 ? Color.accent : Color.fg3)
-                    }
-                    Text("Điện thoại và Mac cùng Wi-Fi, hoặc nối cáp USB. Mở PocketDesk trên điện thoại rồi dán lời mời.")
-                        .font(.app(12)).foregroundStyle(Color.fg2)
-                    Button("Sao chép lời mời") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(invite, forType: .string)
-                    }
-                    .buttonStyle(.plain).foregroundStyle(Color.accent).font(.app(12.5, .medium))
-                }
-            }
-        }
-        .padding(14).background(Color.raise, in: .rect(cornerRadius: 12))
-    }
-}
-#endif
-
-#if os(macOS)
 struct PhoneMenu: View {
     @Environment(HostModel.self) private var host
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
+        let f = host.focus
         Text(host.isConnected ? "Điện thoại đang kết nối" : "Chưa có điện thoại kết nối")
-        Divider()
-        Button("Ghép điện thoại mới…") {
-            host.newInvite()
-            openWindow(id: "phone")
-            NSApp.activate()
+        if f.isFocusing {
+            Text(verbatim: "\(f.phaseLabel) · \(f.clockText(now: nowMs()))\(f.isRunning ? "" : " · tạm dừng")")
+            Button("Mở Focus") { open("focus") }
         }
-        Button("Thiết bị…") {
-            openWindow(id: "phone")
-            NSApp.activate()
+        Divider()
+        Button("Mở PocketDesk") { open("main") }
+        Button("Ghép điện thoại…") {
+            host.page = .devices
+            host.pairing = true
+            open("main")
         }
         Divider()
         Button("Thoát PocketDesk") { NSApp.terminate(nil) }
+    }
+
+    private func open(_ id: String) {
+        openWindow(id: id)
+        NSApp.activate()
     }
 }
 #endif

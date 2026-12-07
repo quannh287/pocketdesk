@@ -5,7 +5,6 @@ struct FocusDeskApp: App {
     #if os(iOS)
     @UIApplicationDelegateAdaptor(OrientationDelegate.self) private var orientation
     #endif
-    @State private var store = Store()
     #if os(macOS)
     @State private var host = HostModel()
     #endif
@@ -23,29 +22,31 @@ struct FocusDeskApp: App {
 
     var body: some Scene {
         #if os(macOS)
-        Window("PocketDesk", id: "tasks") {
-            TaskListView().environment(store)
+        Window("PocketDesk", id: "main") {
+            AdminView().environment(host)
         }
-        .defaultSize(width: 1040, height: 720)
+        .defaultSize(width: 1100, height: 700)
+        .commands { TaskCommands() }
 
         Window("Focus", id: "focus") {
-            FocusView().environment(store)
+            FocusView().environment(host)
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 960, height: 440)
-
-        Window("Điện thoại", id: "phone") {
-            PhoneView().environment(host)
-        }
-        .defaultSize(width: 500, height: 600)
+        .defaultLaunchBehavior(.suppressed)
 
         MenuBarExtra {
             PhoneMenu().environment(host)
         } label: {
-            Image(systemName: host.isConnected ? "iphone.radiowaves.left.and.right" : "iphone")
+            Image(systemName: host.focus.isFocusing ? "timer" : host.isConnected ? "iphone.radiowaves.left.and.right" : "iphone")
         }
 
-        Settings { SettingsView().environment(store) }
+        Settings {
+            Form { Section("Giao diện") { ThemePicker() } }
+                .formStyle(.grouped)
+                .frame(width: 420, height: 160)
+                .preferredColorScheme(.app)
+        }
         #else
         // iPhone app: a thin client of the Mac (docs/adr/0002); it no longer talks to ADO itself
         WindowGroup { PocketRoot() }

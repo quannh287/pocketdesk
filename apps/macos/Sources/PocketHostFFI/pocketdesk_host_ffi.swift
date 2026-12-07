@@ -509,6 +509,22 @@ fileprivate struct FfiConverterUInt16: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
+    typealias FfiType = UInt32
+    typealias SwiftType = UInt32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
     typealias FfiType = UInt64
     typealias SwiftType = UInt64
@@ -518,6 +534,22 @@ fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
     }
 
     public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterInt64: FfiConverterPrimitive {
+    typealias FfiType = Int64
+    typealias SwiftType = Int64
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Int64 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Int64, into buf: inout [UInt8]) {
         writeInt(&buf, lower(value))
     }
 }
@@ -804,6 +836,11 @@ public func FfiConverterTypeHostListener_lift(_ handle: UInt64) throws -> HostLi
 public protocol PocketHostProtocol: AnyObject, Sendable {
     
     /**
+     * Newest first.
+     */
+    func audit(limit: UInt32)  -> [AuditRecord]
+    
+    /**
      * Opens a 2-minute pairing window and returns the invite JSON to show as a QR code.
      */
     func createInvite()  -> String
@@ -876,6 +913,19 @@ open class PocketHost: PocketHostProtocol, @unchecked Sendable {
 
     
 
+    
+    /**
+     * Newest first.
+     */
+open func audit(limit: UInt32) -> [AuditRecord]  {
+    return try!  FfiConverterSequenceTypeAuditRecord.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_pocketdesk_host_ffi_fn_method_pockethost_audit(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(limit),uniffiCallStatus
+    )
+})
+}
     
     /**
      * Opens a 2-minute pairing window and returns the invite JSON to show as a QR code.
@@ -1015,6 +1065,84 @@ public func FfiConverterTypePocketHost_lift(_ handle: UInt64) throws -> PocketHo
 }
 
 
+
+
+public struct AuditRecord: Equatable, Hashable {
+    /**
+     * Unix ms.
+     */
+    public var ts: Int64
+    /**
+     * `local`, `device:<fp>` or `agent:<key>`.
+     */
+    public var principal: String
+    public var module: String
+    public var action: String
+    public var outcome: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Unix ms.
+         */ts: Int64, 
+        /**
+         * `local`, `device:<fp>` or `agent:<key>`.
+         */principal: String, module: String, action: String, outcome: String) {
+        self.ts = ts
+        self.principal = principal
+        self.module = module
+        self.action = action
+        self.outcome = outcome
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AuditRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAuditRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AuditRecord {
+        return
+            try AuditRecord(
+                ts: FfiConverterInt64.read(from: &buf), 
+                principal: FfiConverterString.read(from: &buf), 
+                module: FfiConverterString.read(from: &buf), 
+                action: FfiConverterString.read(from: &buf), 
+                outcome: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AuditRecord, into buf: inout [UInt8]) {
+        FfiConverterInt64.write(value.ts, into: &buf)
+        FfiConverterString.write(value.principal, into: &buf)
+        FfiConverterString.write(value.module, into: &buf)
+        FfiConverterString.write(value.action, into: &buf)
+        FfiConverterString.write(value.outcome, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAuditRecord_lift(_ buf: RustBuffer) throws -> AuditRecord {
+    return try FfiConverterTypeAuditRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAuditRecord_lower(_ value: AuditRecord) -> RustBuffer {
+    return FfiConverterTypeAuditRecord.lower(value)
+}
 
 
 public struct DeviceRecord: Equatable, Hashable {
@@ -1210,6 +1338,8 @@ public enum HostEvent: Equatable, Hashable {
     )
     case error(message: String
     )
+    case stateChanged(module: String
+    )
 
 
 
@@ -1247,6 +1377,9 @@ public struct FfiConverterTypeHostEvent: FfiConverterRustBuffer {
         )
         
         case 6: return .error(message: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 7: return .stateChanged(module: try FfiConverterString.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -1290,6 +1423,11 @@ public struct FfiConverterTypeHostEvent: FfiConverterRustBuffer {
         case let .error(message):
             writeInt(&buf, Int32(6))
             FfiConverterString.write(message, into: &buf)
+            
+        
+        case let .stateChanged(module):
+            writeInt(&buf, Int32(7))
+            FfiConverterString.write(module, into: &buf)
             
         }
     }
@@ -1413,6 +1551,31 @@ fileprivate struct FfiConverterOptionTypeSnapshotRecord: FfiConverterRustBuffer 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeAuditRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [AuditRecord]
+
+    public static func write(_ value: [AuditRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAuditRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AuditRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AuditRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAuditRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeDeviceRecord: FfiConverterRustBuffer {
     typealias SwiftType = [DeviceRecord]
 
@@ -1516,6 +1679,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_hostlistener_on_event() != 64824) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_audit() != 52874) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_create_invite() != 31435) {

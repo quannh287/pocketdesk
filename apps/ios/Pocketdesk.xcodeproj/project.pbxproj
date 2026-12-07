@@ -9,13 +9,17 @@
 /* Begin PBXBuildFile section */
 		1CCB1B5DAC6C85D893AD2D97 /* PairView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9604F5643A736F1705B05B1 /* PairView.swift */; };
 		23721F523AE49C6C3569403C /* ADO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DEC95DBF2DEBCA2AA884948 /* ADO.swift */; };
-		26B658F1A60DD074A6C8F14B /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6C9F5B65E75CB8BD249FE7D /* Store.swift */; };
 		34B1ACE7B86AC9738CECB18A /* PocketTodoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 138DFAD85B3F92CCA2DCCC0F /* PocketTodoView.swift */; };
+		5EB3EFA1A5509AB32B7038EE /* HostModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66C8FF280B0FCCB8CDB9D7A5 /* HostModel.swift */; };
 		70399E0FD14DFE21D2DEA9AC /* Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = 891C07024289D80DE4D65A21 /* Views.swift */; };
+		740B8BE2FD9DB6666462E58B /* PhoneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2906964B2F8EB005451646E2 /* PhoneView.swift */; };
 		8861C3ABEEE27EC94E3240A8 /* PocketHostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C94E567C421D639095C72E26 /* PocketHostView.swift */; };
 		8AC30CF7E22829A3E3E455E8 /* PocketFocusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B8CE167DF2E6239DC18BE1A /* PocketFocusView.swift */; };
+		90E22CF7A3CC62FD6B02A2D8 /* FocusWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD76C0ECD2837132DB568CE /* FocusWindow.swift */; };
 		AB1A2EABE06FF2CCB9B2BAEF /* PocketModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B629E572E47A053AD0E8EB4E /* PocketModel.swift */; };
 		AD6B3ADFC583C2D2518B3906 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DE0F8A1E042720474DC72BD0 /* Assets.xcassets */; };
+		B28C8A7FC9A1CB44569D298F /* FocusState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1B87697E63E3872363EA19 /* FocusState.swift */; };
+		C76CAD46B6E47A0C91BA6348 /* AdminView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33BA4604A93267D80A7F87A6 /* AdminView.swift */; };
 		ED400AB54CFD9C2C52B57497 /* JetBrainsMono.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 447D623E3DDA67C075CA7219 /* JetBrainsMono.ttf */; };
 		EFF619C7FD46B32C050F9FCA /* PocketRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0B875EDE6597512210B91C6 /* PocketRoot.swift */; };
 		F50C536C522C8AFA9AC0D410 /* FocusDeskApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 673C518598AF8099071E6088 /* FocusDeskApp.swift */; };
@@ -25,12 +29,16 @@
 		138DFAD85B3F92CCA2DCCC0F /* PocketTodoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketTodoView.swift; sourceTree = "<group>"; };
 		1B8CE167DF2E6239DC18BE1A /* PocketFocusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketFocusView.swift; sourceTree = "<group>"; };
 		1DEC95DBF2DEBCA2AA884948 /* ADO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADO.swift; sourceTree = "<group>"; };
+		2906964B2F8EB005451646E2 /* PhoneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneView.swift; sourceTree = "<group>"; };
+		33BA4604A93267D80A7F87A6 /* AdminView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminView.swift; sourceTree = "<group>"; };
 		447D623E3DDA67C075CA7219 /* JetBrainsMono.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = JetBrainsMono.ttf; sourceTree = "<group>"; };
+		4C1B87697E63E3872363EA19 /* FocusState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusState.swift; sourceTree = "<group>"; };
+		66C8FF280B0FCCB8CDB9D7A5 /* HostModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostModel.swift; sourceTree = "<group>"; };
 		673C518598AF8099071E6088 /* FocusDeskApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusDeskApp.swift; sourceTree = "<group>"; };
 		891C07024289D80DE4D65A21 /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
 		B629E572E47A053AD0E8EB4E /* PocketModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketModel.swift; sourceTree = "<group>"; };
-		C6C9F5B65E75CB8BD249FE7D /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		C94E567C421D639095C72E26 /* PocketHostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketHostView.swift; sourceTree = "<group>"; };
+		CAD76C0ECD2837132DB568CE /* FocusWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusWindow.swift; sourceTree = "<group>"; };
 		DE0F8A1E042720474DC72BD0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E0B875EDE6597512210B91C6 /* PocketRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketRoot.swift; sourceTree = "<group>"; };
 		F802C2B126E891E8C9CB5EB6 /* PocketDesk.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PocketDesk.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -38,6 +46,17 @@
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		05F25A994C4148D80CA824F2 /* Host */ = {
+			isa = PBXGroup;
+			children = (
+				33BA4604A93267D80A7F87A6 /* AdminView.swift */,
+				CAD76C0ECD2837132DB568CE /* FocusWindow.swift */,
+				66C8FF280B0FCCB8CDB9D7A5 /* HostModel.swift */,
+				2906964B2F8EB005451646E2 /* PhoneView.swift */,
+			);
+			path = Host;
+			sourceTree = "<group>";
+		};
 		66B0A9E5BD2B86530993EECE = {
 			isa = PBXGroup;
 			children = (
@@ -81,8 +100,9 @@
 			children = (
 				1DEC95DBF2DEBCA2AA884948 /* ADO.swift */,
 				673C518598AF8099071E6088 /* FocusDeskApp.swift */,
-				C6C9F5B65E75CB8BD249FE7D /* Store.swift */,
+				4C1B87697E63E3872363EA19 /* FocusState.swift */,
 				891C07024289D80DE4D65A21 /* Views.swift */,
+				05F25A994C4148D80CA824F2 /* Host */,
 				CE82EC2B16725480B08C4EC8 /* Pocket */,
 				A6D683C2DDC383AEFCE630F6 /* Resources */,
 			);
@@ -159,14 +179,18 @@
 			buildActionMask = 2147483647;
 			files = (
 				23721F523AE49C6C3569403C /* ADO.swift in Sources */,
+				C76CAD46B6E47A0C91BA6348 /* AdminView.swift in Sources */,
 				F50C536C522C8AFA9AC0D410 /* FocusDeskApp.swift in Sources */,
+				B28C8A7FC9A1CB44569D298F /* FocusState.swift in Sources */,
+				90E22CF7A3CC62FD6B02A2D8 /* FocusWindow.swift in Sources */,
+				5EB3EFA1A5509AB32B7038EE /* HostModel.swift in Sources */,
 				1CCB1B5DAC6C85D893AD2D97 /* PairView.swift in Sources */,
+				740B8BE2FD9DB6666462E58B /* PhoneView.swift in Sources */,
 				8AC30CF7E22829A3E3E455E8 /* PocketFocusView.swift in Sources */,
 				8861C3ABEEE27EC94E3240A8 /* PocketHostView.swift in Sources */,
 				AB1A2EABE06FF2CCB9B2BAEF /* PocketModel.swift in Sources */,
 				EFF619C7FD46B32C050F9FCA /* PocketRoot.swift in Sources */,
 				34B1ACE7B86AC9738CECB18A /* PocketTodoView.swift in Sources */,
-				26B658F1A60DD074A6C8F14B /* Store.swift in Sources */,
 				70399E0FD14DFE21D2DEA9AC /* Views.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

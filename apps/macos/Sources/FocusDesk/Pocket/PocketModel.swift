@@ -2,51 +2,6 @@
 import Foundation
 import Observation
 
-/// Task as it arrives in the `focus` snapshot (docs/protocol.md); extra fields are ignored.
-struct PTask: Codable, Identifiable, Hashable, Sendable {
-    let id: Int
-    var title: String
-    var type: String
-    var state: String
-    var priority: Int
-    var parentId: Int?
-    var rev: Int?
-    var notes: String?
-    /// Hours, like `completedWork` (ADR 0010).
-    var estimate: Double?
-    var completedWork: Double?
-
-    var isDone: Bool { ["Done", "Closed", "Removed"].contains(state) }
-}
-
-/// The `focus` module state, same shape as the host's snapshot.
-struct FocusSnapshot: Codable, Sendable {
-    var tasks: [PTask]
-    var selected: [Int]
-    var currentId: Int?
-    var done: [Int]
-    var mode: String
-    var phase: String
-    var isFocusing: Bool
-    var isRunning: Bool
-    var endsAt: Int64?
-    var startedAt: Int64?
-    var remainingMs: Int64
-    var elapsedMs: Int64
-    var totalMs: Int64
-    var round: Int
-    var pomodoros: [String: Int]
-    var error: String?
-
-    var isPomodoro: Bool { mode == "pomodoro" }
-}
-
-struct FocusGroupView: Identifiable {
-    let id: Int
-    let parent: PTask?
-    let items: [PTask]
-}
-
 struct HostInfo {
     var name: String
     var route: String
@@ -80,36 +35,16 @@ final class PocketModel {
 
     // MARK: Derived
 
-    var openTasks: [PTask] { focus.tasks.filter { !$0.isDone } }
-    var doneTasks: [PTask] { focus.tasks.filter(\.isDone) }
+    var openTasks: [PTask] { focus.openTasks }
+    var doneTasks: [PTask] { focus.doneTasks }
+    var roots: [PTask] { focus.roots }
+    func children(of id: Int) -> [PTask] { focus.children(of: id) }
+    var focusGroups: [FocusGroupView] { focus.focusGroups }
+    var focusTasks: [PTask] { focus.focusTasks }
+    var current: PTask? { focus.current }
 
-    var roots: [PTask] {
-        let ids = Set(openTasks.map(\.id))
-        return openTasks.filter { $0.parentId == nil || !ids.contains($0.parentId!) }
-    }
-
-    func children(of id: Int) -> [PTask] { openTasks.filter { $0.parentId == id } }
-
-    var focusGroups: [FocusGroupView] {
-        roots.compactMap { root in
-            let kids = children(of: root.id)
-            let items = (kids.isEmpty ? [root] : kids).filter { focus.selected.contains($0.id) }
-            return items.isEmpty ? nil : FocusGroupView(id: root.id, parent: kids.isEmpty ? nil : root, items: items)
-        }
-    }
-
-    var focusTasks: [PTask] { focusGroups.flatMap(\.items) }
-    var current: PTask? { focus.tasks.first { $0.id == focus.currentId } }
-
-    func remainingMs(at date: Date) -> Int64 {
-        if focus.isRunning, focus.isPomodoro, let ends = focus.endsAt { return max(0, ends - hostNow(date)) }
-        return focus.remainingMs
-    }
-
-    func elapsedMs(at date: Date) -> Int64 {
-        if focus.isRunning, let start = focus.startedAt { return max(0, hostNow(date) - start) }
-        return focus.elapsedMs
-    }
+    func remainingMs(at date: Date) -> Int64 { focus.remainingMs(now: hostNow(date)) }
+    func elapsedMs(at date: Date) -> Int64 { focus.elapsedMs(now: hostNow(date)) }
 
     // MARK: Commands (local stand-in for the host)
 

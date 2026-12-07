@@ -16,20 +16,36 @@ final class HostModel {
     private(set) var connected: Set<String> = []
     private(set) var invite: String?
     private(set) var inviteExpires: Date?
-    private(set) var error: String?
+    var error: String?
+    private(set) var focus = FocusSnapshot.empty
+    private(set) var focusRev: UInt64 = 0
+    private(set) var audit: [AuditRecord] = []
+    /// Where `focus.json`, devices and `audit.jsonl` live.
+    private(set) var dir: URL?
+
+    // Navigation lives here because the menu bar extra opens pages of the main window.
+    var page: Page = Page(rawValue: ProcessInfo.processInfo.environment["FOCUS_PAGE"] ?? "") ?? .tasks
+    var pairing = ProcessInfo.processInfo.environment["FOCUS_PAIR"] != nil
 
     var isConnected: Bool { !connected.isEmpty }
+    var isReady: Bool { host != nil }
+    let isDemo = ProcessInfo.processInfo.environment["FOCUS_DEMO"] != nil
 
     private var host: PocketHost?
     private var prompts: [Prompt] = []
     private var showing = false
+    private var wantsInvite = false
 
     init() {
         Task { await start() }
     }
 
     private func start() async {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PocketDesk")
+        // Demo runs on a throwaway dir so screenshots never touch real tasks or pairings.
+        let dir = isDemo
+            ? FileManager.default.temporaryDirectory.appendingPathComponent("PocketDesk-demo-\(UUID().uuidString)")
+            : FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PocketDesk")
+        self.dir = dir
         // One reader keeps events in order; a Task per event could apply Disconnected before Connected.
         let (events, sink) = AsyncStream.makeStream(of: HostEvent.self)
         Task { [weak self] in
@@ -42,13 +58,59 @@ final class HostModel {
             )
             self.host = host
             devices = host.devices()
+            if wantsInvite { newInvite() }
+            if isDemo { await seedDemo() }
+            await reloadFocus()
+            reloadAudit()
         } catch {
             self.error = "Không khởi động được: \(error.localizedDescription)"
         }
     }
 
-    func newInvite() {
+    /// Runs a `focus` command as the person at the Mac; the new state arrives through `StateChanged`.
+    func send(_ action: String, _ args: [String: Any] = [:]) {
+        guard let host, let data = try? JSONSerialization.data(withJSONObject: args), let json = String(data: data, encoding: .utf8) else { return }
+        Task {
+            do {
+                try await host.localCommand(module: "focus", action: action, argsJson: json)
+            } catch {
+                self.error = "Không chạy được \(action): \(error.localizedDescription)"
+            }
+        }
+    }
+
+    func reloadAudit() {
+        audit = host?.audit(limit: 500) ?? []
+    }
+
+    private func reloadFocus() async {
+        guard let snap = await host?.snapshot(module: "focus"), snap.rev >= focusRev,
+              let state = try? JSONDecoder().decode(FocusSnapshot.self, from: Data(snap.stateJson.utf8)) else { return }
+        focusRev = snap.rev
+        focus = state
+    }
+
+    private func seedDemo() async {
         guard let host else { return }
+        let cmds: [(String, String)] = [
+            ("addTask", #"{"title":"Pocketdesk v0.1","priority":1}"#),
+            ("addTask", #"{"title":"Ghép cặp qua QR","parentId":1,"priority":1}"#),
+            ("addTask", #"{"title":"Màn Focus trên điện thoại","parentId":1,"priority":1,"estimate":1.25,"notes":"Đồng hồ AMOLED, chạm để xong task.\nGiữ màn sáng khi đang focus."}"#),
+            ("addTask", #"{"title":"Sidebar quản trị cho Mac","parentId":1,"priority":2}"#),
+            ("addTask", #"{"title":"Việc nhà","priority":3}"#),
+            ("addTask", #"{"title":"Mua cà phê","parentId":5,"priority":3}"#),
+            ("addTask", #"{"title":"Đọc ADR 0004 về bảo mật","priority":2}"#),
+            ("addTask", #"{"title":"Chọn tên sản phẩm","priority":2}"#),
+            ("completeTask", #"{"taskId":8,"on":true}"#),
+            ("toggleSelected", #"{"taskId":2}"#),
+            ("toggleSelected", #"{"taskId":3}"#),
+        ] + (ProcessInfo.processInfo.environment["FOCUS_DEMO"] == "focus" ? [("startFocus", "{}")] : [])
+        for (action, args) in cmds { try? await host.localCommand(module: "focus", action: action, argsJson: args) }
+    }
+
+    func newInvite() {
+        // Asked before the engine finished starting (pairing sheet open at launch): make it once ready.
+        guard let host else { wantsInvite = true; return }
         invite = host.createInvite()
         inviteExpires = Date().addingTimeInterval(120)
     }
@@ -70,6 +132,9 @@ final class HostModel {
         case .error(let m):
             // Retry chatter from the supervisor is not worth a banner.
             if ["Ghép không", "Không lưu", "Lời mời", "Bạn đã từ chối"].contains(where: m.hasPrefix) { error = m }
+        case .stateChanged(let module):
+            if module == "focus" { Task { await reloadFocus() } }
+            reloadAudit()
         case .pairRequested(let id, let device, let fp): enqueue(.pair(id: id, device: device, fp: fp))
         case .approvalRequested(let id, let device, let module, let action): enqueue(.approve(id: id, device: device, module: module, action: action))
         }

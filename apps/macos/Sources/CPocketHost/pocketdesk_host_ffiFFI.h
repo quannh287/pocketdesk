@@ -289,6 +289,11 @@ uint64_t uniffi_pocketdesk_host_ffi_fn_clone_pockethost(uint64_t handle, RustCal
 void uniffi_pocketdesk_host_ffi_fn_free_pockethost(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_FN_METHOD_POCKETHOST_AUDIT
+#define UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_FN_METHOD_POCKETHOST_AUDIT
+RustBuffer uniffi_pocketdesk_host_ffi_fn_method_pockethost_audit(uint64_t ptr, uint32_t limit, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_FN_METHOD_POCKETHOST_CREATE_INVITE
 #define UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_FN_METHOD_POCKETHOST_CREATE_INVITE
 RustBuffer uniffi_pocketdesk_host_ffi_fn_method_pockethost_create_invite(uint64_t ptr, RustCallStatus *_Nonnull out_status
@@ -598,6 +603,12 @@ uint16_t uniffi_pocketdesk_host_ffi_checksum_func_start_host(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_CHECKSUM_METHOD_HOSTLISTENER_ON_EVENT
 #define UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_CHECKSUM_METHOD_HOSTLISTENER_ON_EVENT
 uint16_t uniffi_pocketdesk_host_ffi_checksum_method_hostlistener_on_event(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_CHECKSUM_METHOD_POCKETHOST_AUDIT
+#define UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_CHECKSUM_METHOD_POCKETHOST_AUDIT
+uint16_t uniffi_pocketdesk_host_ffi_checksum_method_pockethost_audit(void
     
 );
 #endif

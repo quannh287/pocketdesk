@@ -10,7 +10,7 @@ use audit::FileAudit;
 use pocketdesk_app::{App, Grant, Principal, Tier};
 use pocketdesk_focus::FocusModule;
 use pocketdesk_protocol::AckError;
-use pocketdesk_session::pair::{hex, host_pair, Invite, PendingInvite};
+use pocketdesk_session::pair::{hex, host_pair, Invite, PendingInvite, DECLINED};
 use pocketdesk_session::tls::{self, Fp, Identity, Trust};
 use pocketdesk_session::{Error, Host, HostApp};
 use pocketdesk_transport_lan as lan;
@@ -56,6 +56,8 @@ pub enum HostEvent {
     Connected(String),
     Disconnected(String),
     Error(String),
+    /// A module's state changed (any principal, or a timer phase); read it with `snapshot`.
+    StateChanged(String),
 }
 
 /// A place a phone may be listening: found by mDNS, or supplied (USB forwards, tests).
@@ -177,7 +179,7 @@ impl HostEngine {
         let devices = Arc::new(Mutex::new(devices));
         let (events, rx) = mpsc::unbounded_channel();
         let asker = Asker::new(events.clone(), devices.clone(), cfg.interactive);
-        let (mut app, updates) = App::new(Box::new(AskApprover(asker.clone())), audit);
+        let (mut app, mut app_updates) = App::new(Box::new(AskApprover(asker.clone())), audit);
         let mut focus = FocusModule::new(Arc::new(now_ms));
         if let Some(saved) = store::read_json(&cfg.dir.join("focus.json")) {
             focus.restore(&saved);
@@ -203,7 +205,16 @@ impl HostEngine {
             revoke: watch::channel(0).0,
         });
         let host = Host::new(SharedApp(app), inner.host_id.clone(), "Pocketdesk");
+        // Tee module updates: the Mac UI hears every change, the phone session gets its own copy.
+        let (fwd, updates) = mpsc::unbounded_channel();
+        let tee = inner.clone();
         let mut tasks = vec![
+            tokio::spawn(async move {
+                while let Some(m) = app_updates.recv().await {
+                    tee.emit(HostEvent::StateChanged(m.clone()));
+                    let _ = fwd.send(m);
+                }
+            }),
             tokio::spawn(tick_loop(inner.clone())),
             tokio::spawn(persist_loop(inner.clone())),
             tokio::spawn(supervise(inner.clone(), host, updates)),
@@ -269,6 +280,11 @@ impl HostEngine {
 
     pub async fn snapshot(&self, module: &str) -> Option<(u64, Value)> {
         self.inner.app.lock().await.snapshot(module)
+    }
+
+    /// The newest `limit` audit entries, newest first.
+    pub fn audit(&self, limit: usize) -> Vec<Value> {
+        audit::tail(&self.inner.dir.join("audit.jsonl"), limit)
     }
 
     /// Adds an endpoint where a phone may be listening (a USB forward, or a fixed test address).
@@ -423,12 +439,14 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
             .id
             .clone()
             .unwrap_or_else(|| hex(&phone_fp)[..8].to_string());
-        // Declining ends the invite: the token is not put back.
-        if !inner.asker.confirm_pairing(&label, &hex(&phone_fp)).await {
-            inner.emit(HostEvent::Error("Bạn đã từ chối ghép thiết bị".into()));
-            return false;
-        }
-        match host_pair(stream, &mut pending, &phone_fp).await {
+        match host_pair(
+            stream,
+            &mut pending,
+            &phone_fp,
+            inner.asker.confirm_pairing(&label, &hex(&phone_fp)),
+        )
+        .await
+        {
             Ok(()) => {
                 let id = label;
                 let device = Device {
@@ -447,7 +465,11 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
                 inner.emit(HostEvent::Paired(device));
                 return true;
             }
-            // The token burns once a proof is checked, so only that error ends the invite.
+            // The token burns once a proof is checked (declining included), so only these errors end the invite.
+            Err(Error::Pairing(DECLINED)) => {
+                inner.emit(HostEvent::Error("Bạn đã từ chối ghép thiết bị".into()));
+                return false;
+            }
             Err(e @ Error::Pairing(_)) => {
                 inner.emit(HostEvent::Error(format!("Ghép không thành công: {e}")));
                 return false;

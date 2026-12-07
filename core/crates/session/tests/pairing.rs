@@ -43,7 +43,7 @@ async fn unpinned_peer_is_rejected() {
 }
 
 /// Full path: TLS over duplex, then the pairing exchange. `tamper` flips the token the phone scanned.
-async fn run_pairing(tamper: bool) -> (Result<(), Error>, Result<(), Error>) {
+async fn run_pairing(tamper: bool, approve: bool) -> (Result<(), Error>, Result<(), Error>, bool) {
     let (host, phone) = (Identity::generate().unwrap(), Identity::generate().unwrap());
     let invite = Invite::new("h1", host.fp());
     let mut scanned = invite.clone();
@@ -54,23 +54,38 @@ async fn run_pairing(tamper: bool) -> (Result<(), Error>, Result<(), Error>) {
     let (hs, ps) = tls_pair(&host, &phone, Trust::Any, Trust::Only(vec![host.fp()])).await;
     let ((hstream, phone_fp), (pstream, _)) = (hs.unwrap(), ps.unwrap());
     let own_fp = phone.fp();
-    let r = tokio::join!(
-        host_pair(hstream, &mut pending, &phone_fp),
+    let asked = std::sync::atomic::AtomicBool::new(false);
+    let ask = async {
+        asked.store(true, std::sync::atomic::Ordering::Relaxed);
+        approve
+    };
+    let (h, c) = tokio::join!(
+        host_pair(hstream, &mut pending, &phone_fp, ask),
         client_pair(pstream, &scanned, &own_fp)
     );
-    r
+    (h, c, asked.into_inner())
 }
 
 #[tokio::test]
 async fn pairing_succeeds_with_the_qr_token() {
-    let (h, c) = run_pairing(false).await;
-    assert!(h.is_ok() && c.is_ok());
+    let (h, c, asked) = run_pairing(false, true).await;
+    assert!(h.is_ok() && c.is_ok() && asked);
 }
 
 #[tokio::test]
 async fn pairing_fails_with_a_wrong_token() {
-    let (h, c) = run_pairing(true).await;
+    let (h, c, asked) = run_pairing(true, true).await;
     assert!(matches!(h, Err(Error::Pairing("bad proof"))) && c.is_err());
+    assert!(
+        !asked,
+        "a phone without the invite must never reach the user"
+    );
+}
+
+#[tokio::test]
+async fn declining_on_the_host_fails_both_sides() {
+    let (h, c, _) = run_pairing(false, false).await;
+    assert!(matches!(h, Err(Error::Pairing(DECLINED))) && c.is_err());
 }
 
 #[test]

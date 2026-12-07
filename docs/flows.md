@@ -67,12 +67,14 @@ Host                                      Điện thoại
   |                                        | bật listener, quảng bá pair=1
   |---- dial, mutual TLS ----------------->|
   |<---- pair {proof=HMAC(token,phoneFp‖hostFp)}
-  | kiểm proof; ghim phoneFp; huỷ token    |
+  | kiểm proof; hỏi người dùng (Mac)       |
+  | đồng ý: ghim phoneFp; huỷ token        |
   |---- pairResult {ok:true} ------------->|
   |                                        | kiểm chứng chỉ host == hostFp đã ghim
 ```
 
 - **Token** dùng một lần, hết hạn ngắn (đề xuất 2 phút).
+- **Hỏi sau khi proof đúng:** máy không có lời mời không bao giờ làm hiện hộp xác nhận; điện thoại chờ `pairResult` tới 65 giây để người dùng kịp trả lời. Từ chối cũng huỷ token.
 - **Thu hồi:** xoá thiết bị ở host (xoá vân tay, ngừng dial); quên host ở điện thoại (xoá vân tay, ngừng nhận).
 - **Cần review bảo mật** trước khi phát hành ([ADR 0004](adr/0004-security-pairing-and-secrets.md)).
 
@@ -121,3 +123,17 @@ Client agent --stdio MCP--> deskctl mcp --IPC cục bộ--> Host: app
 - **Đồng hồ:** `LocalEngine` tự tick mỗi giây; đồng hồ của task trên điện thoại chạy trên điện thoại.
 - **Chọn nguồn:** Cài đặt › Nguồn dữ liệu. Chọn `Mac` khi chưa ghép thì mở trang ghép cặp; ghép xong tự chọn `Mac`, quên Mac thì quay về `Điện thoại`.
 - **Không gộp:** đổi nguồn chỉ đổi danh sách đang hiện; task của hai nguồn không bao giờ trộn.
+
+## 10. App Mac ([ADR 0011](adr/0011-macos-admin-window.md))
+
+- **Mở app:** cửa sổ chính, trang Tasks. Chưa có task thì hiện hướng dẫn "Thêm task…"; chân sidebar báo "Chưa ghép điện thoại", bấm vào sang trang Thiết bị.
+- **Focus hằng ngày:** tick task → chọn Pomodoro/Timer trên toolbar → Bắt đầu focus → mở cửa sổ Focus; menu bar hiện pha và giờ còn lại. Điện thoại đã ghép thấy cùng phiên.
+- **Thêm task:** ⌘N (File › Task mới) đưa con trỏ vào ô "Thêm task…", Return để thêm.
+- **Sửa task:** chọn dòng → inspector (tên, ưu tiên, parent, ghi chú, ước lượng theo pomodoro; chữ gửi khi rời ô); chuột phải: Sửa, Thêm task con, Hoàn thành/Mở lại, Xoá.
+- **Xoá task:** ⌘⌫ (Edit › Xoá task) hoặc nút thùng rác. Task không có con xoá ngay, ⌘Z thêm lại (id mới, không giữ trạng thái chọn); task có con hỏi "Xoá cả task con" / "Giữ lại".
+- **Ghép điện thoại:** Thiết bị → Ghép điện thoại → sheet QR đếm ngược 2 phút → điện thoại quét → hộp xác nhận native → sheet tự đóng, máy mới hiện "Đang nối".
+- **Lệnh tầng cao từ điện thoại** (xoá task): hộp xác nhận native trên Mac; kết quả vào trang Hoạt động.
+- **Thu hồi:** Thiết bị → chọn máy → inspector → Quên thiết bị → xác nhận; phiên bị ngắt ngay.
+- **Kiểm toán:** Hoạt động nhóm theo ngày, tên lệnh tiếng Việt (di chuột thấy `module.action`); lọc "Không thành công" để xem lệnh bị từ chối hoặc hết hạn.
+- **Nguồn:** Mac này (đang dùng, số task, `rev`, lưu lần cuối, thư mục); Azure DevOps tạm dừng; điện thoại nào đang nhận cập nhật.
+- **Cập nhật khi điện thoại sửa:** host phát `StateChanged {module}`, Mac đọc lại snapshot.

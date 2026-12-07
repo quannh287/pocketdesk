@@ -81,7 +81,7 @@ docs/
 
 | Nền tảng | UI | Vai trò | Dùng để |
 |---|---|---|---|
-| macOS | SwiftUI (Liquid Glass) | Host | Danh sách task, quản lý bí mật, Settings, ghép cặp thiết bị, quyền agent, trạng thái kết nối |
+| macOS | SwiftUI (Liquid Glass) | Host | Một cửa sổ có sidebar: Tasks, Nguồn, Thiết bị (ghép cặp, quyền), Hoạt động (kiểm toán); Focus là cửa sổ rời ([ADR 0011](adr/0011-macos-admin-window.md)) |
 | Windows | WinUI 3 + C# | Host | Như macOS (làm sau) |
 | Linux | GTK4 + libadwaita (Rust) | Host | Như macOS (làm sau) |
 | iPhone / iPad | SwiftUI | Client | Màn mirror: focus, bí mật đã che; nhận chạm |
@@ -104,6 +104,6 @@ docs/
 
 ## Code hiện có
 
-- **Swift package ở `apps/macos`** (app macOS, ADO client, `SyncTests`); `apps/ios` build UI điện thoại từ cùng nguồn `Sources/FocusDesk`.
+- **Swift package ở `apps/macos`** (app macOS, ADO client, `SyncTests`); `apps/ios` build UI điện thoại từ cùng nguồn `Sources/FocusDesk`. App Mac đọc snapshot `focus` từ `HostEngine` (`Host/HostModel.swift`); `FocusState.swift` là model snapshot dùng chung với iOS.
 - **`apps/macos/Tests/FocusDeskTests/SyncTests.swift`** là đặc tả hành vi để so khớp khi port ADO client và `focus` sang Rust.
 - **Phiên bản tối thiểu:** xem [ADR 0005](adr/0005-minimum-os-versions.md).
