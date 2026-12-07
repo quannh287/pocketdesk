@@ -23,6 +23,7 @@ class PocketCore(private val app: Application) : ClientListener {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val prefs = app.getSharedPreferences("pocketdesk", 0)
     private var client: PocketClient? = null
+    private var local: LocalEngine? = null
     private var everConnected = false
 
     private val _focus = MutableStateFlow(FocusState())
@@ -31,6 +32,8 @@ class PocketCore(private val app: Application) : ClientListener {
     val link: StateFlow<Link> = _link.asStateFlow()
     private val _host = MutableStateFlow<PairedHostRecord?>(null)
     val host: StateFlow<PairedHostRecord?> = _host.asStateFlow()
+    private val _source = MutableStateFlow(Source.Phone)
+    val source: StateFlow<Source> = _source.asStateFlow()
     private val _toast = MutableStateFlow<String?>(null)
     val toast: StateFlow<String?> = _toast.asStateFlow()
 
@@ -64,6 +67,13 @@ class PocketCore(private val app: Application) : ClientListener {
         val host = savedHost()
         _host.value = host
         _link.value = if (host == null) Link.Unpaired else Link.Waiting
+        _source.value = if (host != null && prefs.getString("source", null) == Source.Mac.name) Source.Mac else Source.Phone
+        try {
+            local = startLocal(File(app.filesDir, "local").path, LocalListener())
+            if (_source.value == Source.Phone) reload()
+        } catch (e: Exception) {
+            _toast.value = "Không mở được danh sách trên máy: ${e.message}"
+        }
         try {
             client = startClient(
                 ClientSettings(id, android.os.Build.MODEL, dm.widthPixels.toUInt(), dm.heightPixels.toUInt(), dm.density.toDouble(),
@@ -85,25 +95,58 @@ class PocketCore(private val app: Application) : ClientListener {
                     ConnectionState.WAITING -> if (_host.value == null && it == Link.Unpaired) it else if (everConnected) Link.Lost else Link.Waiting
                 }
             }
-            is ClientEvent.Snapshot -> if (event.module == "focus") client?.snapshot("focus")?.let { _focus.value = FocusState.parse(it.stateJson) }
-            is ClientEvent.Ack -> if (!event.ok) _toast.value = when (event.error) { "denied" -> "Mac từ chối lệnh"; "conflict" -> "Task vừa đổi ở máy khác, xem lại rồi thử lại"; else -> "Lỗi: ${event.error}" }
-            is ClientEvent.Paired -> saveHost(event.host)
+            is ClientEvent.Snapshot -> if (event.module == "focus" && _source.value == Source.Mac) reload()
+            is ClientEvent.Ack -> if (!event.ok) _toast.value = ackText(event.error)
+            is ClientEvent.Paired -> { saveHost(event.host); selectSource(Source.Mac) }
             is ClientEvent.Error -> { Log.w("Pocketdesk", event.message); _toast.value = event.message }
         }
     }
 
-    val canSend get() = _link.value == Link.Connected
-    fun hostNow(): Long = client?.hostNowMs() ?: System.currentTimeMillis()
+    /** The phone's own list; only its snapshots matter here, and only while it is shown. */
+    private inner class LocalListener : ClientListener {
+        override fun onEvent(event: ClientEvent) {
+            when (event) {
+                is ClientEvent.Snapshot -> if (event.module == "focus" && _source.value == Source.Phone) reload()
+                is ClientEvent.Error -> _toast.value = event.message
+                else -> {}
+            }
+        }
+    }
+
+    private fun reload() {
+        val s = if (_source.value == Source.Phone) local?.snapshot("focus") else client?.snapshot("focus")
+        _focus.value = s?.let { FocusState.parse(it.stateJson) } ?: FocusState()
+    }
+
+    private fun ackText(error: String?) = when (error) {
+        "denied" -> "Mac từ chối lệnh"
+        "conflict" -> "Task vừa đổi ở máy khác, xem lại rồi thử lại"
+        else -> "Lỗi: $error"
+    }
+
+    val canSend get() = _source.value == Source.Phone || _link.value == Link.Connected
+    fun hostNow(): Long = if (_source.value == Source.Phone) System.currentTimeMillis() else client?.hostNowMs() ?: System.currentTimeMillis()
 
     fun send(action: String, args: Map<String, Any?> = emptyMap()) {
-        client?.send("focus", action, JSONObject(args).toString())
+        val json = JSONObject(args).toString()
+        if (_source.value == Source.Phone) local?.send("focus", action, json)?.let { _toast.value = ackText(it) }
+        else client?.send("focus", action, json)
+    }
+
+    /** Mac needs a paired host; otherwise the caller sends the person to pairing. */
+    fun selectSource(s: Source): Boolean {
+        if (s == Source.Mac && _host.value == null) return false
+        _source.value = s
+        prefs.edit().putString("source", s.name).apply()
+        reload()
+        return true
     }
 
     fun pair(inviteJson: String): Boolean = try {
         client?.beginPairing(inviteJson); _link.value = Link.Waiting; true
     } catch (e: Exception) { _toast.value = "Lời mời không hợp lệ"; false }
 
-    fun forgetHost() { client?.forgetHost(); saveHost(null); everConnected = false; _link.value = Link.Unpaired; _focus.value = FocusState() }
+    fun forgetHost() { client?.forgetHost(); saveHost(null); everConnected = false; _link.value = Link.Unpaired; selectSource(Source.Phone) }
     fun toastShown() { _toast.value = null }
 
     companion object { const val PORT = 47870 }

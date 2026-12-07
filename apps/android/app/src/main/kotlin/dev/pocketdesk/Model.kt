@@ -68,6 +68,9 @@ data class FocusState(
     }
 }
 
+/** Where the shown list lives (ADR 0009): the phone's own list, or the paired Mac's. */
+enum class Source { Phone, Mac }
+
 enum class Link { Unpaired, Waiting, Connected, Lost, UpdateRequired }
 
 fun clock(ms: Long, countingDown: Boolean): String {
