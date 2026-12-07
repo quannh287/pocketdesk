@@ -1,13 +1,67 @@
 package dev.pocketdesk
 
+import android.content.pm.ActivityInfo
 import android.os.Bundle
+import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.Text
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 class MainActivity : ComponentActivity() {
+    private val vm: PocketViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { Text("Pocketdesk") }
+        enableEdgeToEdge()
+        handleInvite(intent)
+        setContent {
+            val f by vm.focus.collectAsState()
+            val link by vm.link.collectAsState()
+            val toast by vm.toast.collectAsState()
+            var settings by remember { mutableStateOf(false) }
+            val focusing = f.isFocusing && link != Link.Unpaired
+
+            // Two screens only: Tasks (portrait) and Focus (landscape), driven by the host's `isFocusing`.
+            LaunchedEffect(focusing) {
+                requestedOrientation = if (focusing) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                val bars = WindowInsetsControllerCompat(window, window.decorView)
+                if (focusing) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
+            }
+            LaunchedEffect(focusing && f.isRunning) {
+                if (focusing && f.isRunning) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+            LaunchedEffect(toast) { toast?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.toastShown() } }
+
+            Box(Modifier.fillMaxSize().background(C.graphite)) {
+                when {
+                    link == Link.Unpaired -> SettingsScreen(vm, close = null)
+                    focusing -> FocusScreen(vm)
+                    settings -> SettingsScreen(vm) { settings = false }
+                    else -> TasksScreen(vm) { settings = true }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handleInvite(intent)
+    }
+
+    // Debug builds only: `adb shell am start -n dev.pocketdesk.app/dev.pocketdesk.MainActivity --es invite '<json>'` pairs without typing.
+    private fun handleInvite(i: android.content.Intent?) {
+        val debuggable = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (debuggable) i?.getStringExtra("invite")?.let { vm.pair(it) }
     }
 }

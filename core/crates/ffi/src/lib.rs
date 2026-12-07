@@ -11,18 +11,18 @@ uniffi::setup_scaffolding!();
 
 #[derive(Debug, uniffi::Error)]
 pub enum FfiError {
-    Failed { message: String },
+    Failed { reason: String },
 }
 
 impl std::fmt::Display for FfiError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let FfiError::Failed { message } = self;
-        write!(f, "{message}")
+        let FfiError::Failed { reason } = self;
+        write!(f, "{reason}")
     }
 }
 
 fn fail(e: impl std::fmt::Debug) -> FfiError {
-    FfiError::Failed { message: format!("{e:?}") }
+    FfiError::Failed { reason: format!("{e:?}") }
 }
 
 /// The phone's TLS identity; the app stores it in the OS keystore and passes it back on every start.
@@ -90,7 +90,7 @@ pub trait ClientListener: Send + Sync {
 }
 
 fn fp32(v: &[u8]) -> Result<[u8; 32], FfiError> {
-    v.try_into().map_err(|_| FfiError::Failed { message: "fingerprint must be 32 bytes".into() })
+    v.try_into().map_err(|_| FfiError::Failed { reason: "fingerprint must be 32 bytes".into() })
 }
 
 fn ack_name(e: AckError) -> String {
@@ -123,7 +123,7 @@ pub async fn start_client(settings: ClientSettings, listener: Arc<dyn ClientList
     let host = settings.host.map(|h| Ok::<_, FfiError>(PairedHost { host_id: h.host_id, fp: fp32(&h.fp)? })).transpose()?;
     let invite = settings
         .invite_json
-        .map(|j| Invite::from_json(&j).ok_or(FfiError::Failed { message: "invalid invite".into() }))
+        .map(|j| Invite::from_json(&j).ok_or(FfiError::Failed { reason: "invalid invite".into() }))
         .transpose()?;
     let cfg = ClientConfig {
         id: settings.id,
@@ -170,7 +170,7 @@ impl PocketClient {
     }
 
     pub fn begin_pairing(&self, invite_json: String) -> Result<(), FfiError> {
-        let invite = Invite::from_json(&invite_json).ok_or(FfiError::Failed { message: "invalid invite".into() })?;
+        let invite = Invite::from_json(&invite_json).ok_or(FfiError::Failed { reason: "invalid invite".into() })?;
         self.engine.begin_pairing(invite);
         Ok(())
     }

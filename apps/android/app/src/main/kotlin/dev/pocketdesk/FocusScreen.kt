@@ -1,0 +1,145 @@
+package dev.pocketdesk
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import java.text.DateFormat
+import java.util.Date
+
+/** Landscape session screen: task tree on the left, clock on the right (mirrors apps/macos FocusView). */
+@Composable
+fun FocusScreen(vm: PocketViewModel) {
+    val f by vm.focus.collectAsState()
+    val link by vm.link.collectAsState()
+    var nowHost by remember { mutableLongStateOf(vm.hostNow()) }
+    var shift by remember { mutableStateOf(Offset.Zero) }
+    LaunchedEffect(Unit) { while (true) { nowHost = vm.hostNow(); delay(250) } }
+    // Slow drift so the big static clock does not burn into an OLED panel.
+    LaunchedEffect(Unit) { while (true) { delay(60_000); shift = Offset((-5..5).random().toFloat(), (-5..5).random().toFloat()) } }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(C.ink)) {
+        val u = minOf(maxHeight.value / 100f, maxWidth.value * 0.62f / 115f)
+        val density = LocalDensity.current
+        fun sp(x: Float) = with(density) { x.dp.toSp() }
+        fun label() = t(sp(maxOf(9f, 3.4f * u)), color = C.fg3)
+        Row(Modifier.fillMaxSize()) {
+            Column(Modifier.weight(0.38f).fillMaxHeight().padding(top = (8 * u).dp, start = (6 * u).dp, end = (3 * u).dp)) {
+                Text("Đang focus · ${f.focusTasks.count { it.id !in f.done }}/${f.focusTasks.size}".uppercase(), style = label())
+                Spacer(Modifier.height((3.5f * u).dp))
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    f.groups.forEachIndexed { gi, g ->
+                        g.parent?.let { Text(it.title, style = t(sp(maxOf(9f, 3.4f * u)), color = C.fg2), maxLines = 1,
+                            modifier = Modifier.padding(top = if (gi == 0) 0.dp else (3 * u).dp)) }
+                        g.items.forEachIndexed { i, item -> FocusRow(item, f, u, g.parent != null, i == g.items.lastIndex, vm) }
+                    }
+                }
+            }
+            Box(Modifier.width(1.dp).fillMaxHeight().background(C.line))
+            Box(Modifier.weight(0.62f).fillMaxHeight().graphicsShift(shift), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((3 * u).dp)) {
+                    Text(modeLabel(f).uppercase(), style = t(sp(maxOf(9f, 3.4f * u)), color = C.fg))
+                    val ms = if (f.isPomodoro) f.remaining(nowHost) else f.elapsed(nowHost)
+                    Text(clock(ms, f.isPomodoro), style = t(sp(34 * u), FontWeight.ExtraLight, if (f.isRunning) C.fg else C.fg3),
+                        modifier = Modifier.clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {
+                            vm.send(if (f.isRunning) "pause" else "resume")
+                        })
+                    if (f.isPomodoro) RoundDots(f, u, nowHost)
+                    val cur = f.current
+                    Row(horizontalArrangement = Arrangement.spacedBy((1.4f * u).dp), modifier = Modifier.padding(horizontal = (6 * u).dp)) {
+                        if (cur != null) {
+                            Text("#${cur.id}", style = t(sp(maxOf(10f, 4 * u)), FontWeight.Medium, C.fg3))
+                            Text(cur.title, style = t(sp(maxOf(10f, 4 * u)), color = C.fg2), maxLines = 1)
+                        } else Text("Hết task trong phiên này", style = t(sp(maxOf(10f, 4 * u)), color = C.fg3))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy((1.4f * u).dp), modifier = Modifier.padding(top = (1.5f * u).dp)) {
+                        Pill(if (f.isRunning) "Tạm dừng" else "Tiếp tục") { vm.send(if (f.isRunning) "pause" else "resume") }
+                        if (cur != null) Pill("Xong") { vm.send("taskDone", mapOf("taskId" to cur.id)) }
+                        Pill("Kết thúc") { vm.send("stopFocus") }
+                    }
+                }
+                Row(Modifier.align(Alignment.TopEnd).padding(top = (6 * u).dp, end = (5 * u).dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy((1.6f * u).dp)) {
+                    Text(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()), style = label())
+                    Box(Modifier.size((1.3f * u).dp).clip(CircleShape).background(if (link == Link.Connected) C.sage else C.amber))
+                }
+            }
+        }
+    }
+}
+
+private fun Modifier.graphicsShift(o: Offset) = this.then(Modifier.drawBehind {}).offset(o.x.dp, o.y.dp)
+
+private fun modeLabel(f: FocusState) = when {
+    !f.isPomodoro -> "Timer · đếm lên"
+    f.phase == "shortBreak" -> "Nghỉ ngắn"
+    f.phase == "longBreak" -> "Nghỉ dài"
+    else -> "Pomodoro · vòng ${f.round}/4"
+}
+
+@Composable
+private fun FocusRow(task: PTask, f: FocusState, u: Float, child: Boolean, last: Boolean, vm: PocketViewModel) {
+    val isCurrent = task.id == f.currentId
+    val isDone = task.id in f.done
+    val titleSize = maxOf(11f, 4.6f * u)
+    val pad = 1.6f * u
+    val cell = titleSize * 0.6f
+    val color = if (isCurrent) C.fg else if (isDone) C.fg3.copy(alpha = 0.6f) else C.fg3
+    Column(
+        Modifier.fillMaxWidth()
+            .drawBehind {
+                if (child) {
+                    val x = (cell * 0.5f).dp.toPx(); val y = (pad + titleSize * 0.66f).dp.toPx()
+                    val c = if (isCurrent) C.fg2 else C.fg3
+                    drawLine(c, Offset(x, 0f), Offset(x, if (last) y else size.height), 1.dp.toPx())
+                    drawLine(c, Offset(x, y), Offset((cell * 2).dp.toPx(), y), 1.dp.toPx())
+                }
+            }
+            .clickable { vm.send("selectTask", mapOf("taskId" to task.id)) }
+            .padding(start = if (child) (titleSize * 0.6f * 3).dp else 0.dp, top = pad.dp, bottom = pad.dp),
+    ) {
+        Text(task.title, style = t(titleSize.sp, FontWeight.Medium, color).copy(textDecoration = if (isDone) TextDecoration.LineThrough else null), maxLines = 2)
+        Text("#${task.id} · ${task.state} · P${task.priority}", style = t(maxOf(9f, 3.2f * u).sp, color = color))
+    }
+}
+
+@Composable
+private fun RoundDots(f: FocusState, u: Float, nowHost: Long) {
+    val size = maxOf(10f, 1.8f * u).dp
+    val line = maxOf(1f, 0.25f * u).dp
+    val remaining = f.remaining(nowHost)
+    val progress = if (f.phase == "focus" && f.totalMs > 0) 1f - remaining.toFloat() / f.totalMs else 1f
+    Row(horizontalArrangement = Arrangement.spacedBy((1.6f * u).dp)) {
+        for (i in 1..4) {
+            val finished = i < f.round; val current = i == f.round
+            Box(Modifier.size(size).drawBehind {
+                drawCircle(C.fg3, style = Stroke(line.toPx()))
+                if (finished) drawCircle(C.fg)
+                if (current) {
+                    drawArc(C.amber, -90f, 360f * progress.coerceIn(0f, 1f), false, style = Stroke(line.toPx(), cap = StrokeCap.Round))
+                    drawCircle(C.amber, radius = this.size.minDimension * 0.15f)
+                }
+            })
+        }
+    }
+}
