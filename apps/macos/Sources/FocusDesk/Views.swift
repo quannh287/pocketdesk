@@ -105,12 +105,15 @@ struct TaskListView: View {
                 settingsButton.buttonStyle(.plain).foregroundStyle(Color.amber)
             }
             .padding(10).background(Color.raise, in: .rect(cornerRadius: 10))
+            .transition(.move(edge: .top).combined(with: .opacity))
         }
     }
 
     private var modeHint: some View {
         Text(state.mode == .pomodoro ? "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" : "Đếm lên, dừng khi bạn muốn")
             .font(.app(11.5)).foregroundStyle(Color.fg2)
+            .contentTransition(.opacity)
+            .animation(.smooth(duration: 0.25), value: state.mode)
     }
 
     private var taskList: some View {
@@ -134,6 +137,7 @@ struct TaskListView: View {
                     }
                 }
             }
+            .animation(.snappy, value: state.roots.map(\.id))
         }
         .scrollIndicators(.never)
     }
@@ -154,6 +158,7 @@ struct TaskListView: View {
         .glassButton(prominent: true).tint(.white).foregroundStyle(.black)
         .controlSize(.extraLarge)
         .disabled(state.selected.isEmpty)
+        .animation(.smooth(duration: 0.2), value: state.selected.isEmpty)
     }
 }
 
@@ -212,8 +217,11 @@ struct Check: View {
                 if filled {
                     Image(systemName: value == .on ? "checkmark" : "minus")
                         .font(.system(size: size * 0.5, weight: .heavy)).foregroundStyle(Color.ink)
+                        .transition(.scale(scale: 0.4).combined(with: .opacity))
                 }
             }
+            .animation(.smooth(duration: 0.2), value: filled)
+            .animation(.bouncy(duration: 0.35), value: value)
     }
 }
 
@@ -225,7 +233,9 @@ struct TaskRow: View {
     var body: some View {
         let on = state.selected.contains(task.id)
         Button {
-            if on { state.selected.remove(task.id) } else { state.selected.insert(task.id) }
+            withAnimation(.smooth(duration: 0.2)) {
+                if on { state.selected.remove(task.id) } else { state.selected.insert(task.id) }
+            }
         } label: {
             HStack(alignment: .top, spacing: 12) {
                 Check(value: on ? .on : .off, size: isChild ? 16 : 18).padding(.top, isChild ? 1 : 1)
@@ -238,6 +248,7 @@ struct TaskRow: View {
             }
             .padding(isChild ? 8 : 10)
             .background(on ? Color.raise : .clear, in: .rect(cornerRadius: 12))
+            .animation(.smooth(duration: 0.2), value: on)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -254,7 +265,7 @@ struct ParentRow: View {
         let picked = kids.count { state.selected.contains($0.id) }
         let open = !state.collapsed.contains(task.id)
         HStack(alignment: .top, spacing: 12) {
-            Button { state.toggleGroup(task.id) } label: {
+            Button { withAnimation(.smooth(duration: 0.2)) { state.toggleGroup(task.id) } } label: {
                 HStack(alignment: .top, spacing: 12) {
                     Check(value: picked == 0 ? .off : picked == kids.count ? .on : .mixed).padding(.top, 1)
                     VStack(alignment: .leading, spacing: 5) {
@@ -333,6 +344,7 @@ struct FocusView: View {
     #if os(macOS)
     @Environment(\.dismissWindow) private var dismissWindow
     #endif
+    @State private var appeared = false
 
     var body: some View {
         GeometryReader { geo in
@@ -350,6 +362,9 @@ struct FocusView: View {
             }
         }
         .background(Color.ink)
+        .opacity(appeared ? 1 : 0)
+        .scaleEffect(appeared ? 1 : 0.985)
+        .onAppear { withAnimation(.smooth(duration: 0.4)) { appeared = true } }
         .preferredColorScheme(.dark)
         #if os(iOS)
         .statusBarHidden()
@@ -405,6 +420,7 @@ struct FocusView: View {
                 .monospacedDigit()
                 .contentTransition(.numericText(countsDown: state.mode == .pomodoro))
                 .animation(.smooth(duration: 0.4), value: state.clockText)
+                .animation(.smooth(duration: 0.3), value: state.isRunning)
                 .foregroundStyle(state.isRunning ? Color.fg : Color.fg3)
                 .onTapGesture { state.isRunning.toggle() }
 
@@ -516,6 +532,8 @@ struct FocusRow: View {
                     .font(.app(max(9, 3.2 * u)))
             }
             .foregroundStyle(isCurrent ? Color.fg : isDone ? Color.fg3.opacity(0.6) : Color.fg3)
+            .animation(.smooth(duration: 0.3), value: isCurrent)
+            .animation(.smooth(duration: 0.3), value: isDone)
             .padding(.leading, isChild ? gutter : 0)
             .padding(.vertical, pad)
             .frame(maxWidth: .infinity, alignment: .leading)
