@@ -18,11 +18,12 @@ struct PocketTodoView: View {
         VStack(spacing: 0) {
             header
             if model.focus.tasks.isEmpty {
-                empty
+                empty.transition(.opacity)
             } else {
-                list
+                list.transition(.opacity)
             }
         }
+        .animation(.snappy, value: model.focus.tasks.isEmpty)
         .background(Color.graphite)
         .overlay(alignment: .bottomTrailing) { startPill }
         .sheet(item: $editing) { EditSheet(task: $0).environment(model).presentationDetents([.height(300)]) }
@@ -139,6 +140,7 @@ struct PocketTodoView: View {
             }
         }
         .listStyle(.plain)
+        .animation(.snappy, value: model.focus.tasks.map(\.id))
         .contentMargins(.bottom, 80, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .scrollIndicators(.never)

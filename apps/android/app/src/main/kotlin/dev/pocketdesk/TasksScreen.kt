@@ -1,6 +1,7 @@
 package dev.pocketdesk
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -88,11 +89,12 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
             Text(if (f.isPomodoro) "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" else "Đếm lên, dừng khi bạn muốn", style = t(11.5f, color = C.fg2))
         }
 
-        if (f.tasks.isEmpty()) {
-            Box(Modifier.weight(1f).fillMaxWidth().tid("tasks.empty"), contentAlignment = Alignment.Center) {
+        Box(Modifier.weight(1f).fillMaxWidth()) { Crossfade(f.tasks.isEmpty(), animationSpec = tween(Motion.MEDIUM), label = "tasksOrEmpty") { empty ->
+        if (empty) {
+            Box(Modifier.fillMaxSize().tid("tasks.empty"), contentAlignment = Alignment.Center) {
                 Text("Chưa có task nào\nGõ vào ô phía trên để thêm việc đầu tiên.", style = t(13f, color = C.fg3))
             }
-        } else LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp), contentPadding = PaddingValues(bottom = 88.dp)) {
+        } else LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp), contentPadding = PaddingValues(bottom = 88.dp)) {
             for (root in f.roots) {
                 val kids = f.children(root.id)
                 if (kids.isEmpty()) item(key = root.id) { TaskRow(root, f, false, { menuFor = it }, vm, Modifier.animateItem()) }
@@ -119,6 +121,7 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                 }
             }
         }
+        } }
     }
     StartPill(f.focusTasks.isNotEmpty() && canSend, f.isPomodoro, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 14.dp)) { vm.send("startFocus") }
     }
