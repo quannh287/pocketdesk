@@ -22,6 +22,7 @@
 - [0006 — Agent điều khiển app qua MCP, mọi tác nhân qua một bề mặt lệnh có phân quyền](adr/0006-agent-control-surface.md)
 - [0007 — Tên sản phẩm: Pocketdesk](adr/0007-product-name.md)
 - [0008 — Todo list cục bộ thay cho đồng bộ ADO](adr/0008-local-todo-instead-of-ado-sync.md)
+- [0009 — Điện thoại chạy độc lập; Mac là một nguồn dữ liệu](adr/0009-phone-standalone-sources.md)
 
 ## Quy ước
 
