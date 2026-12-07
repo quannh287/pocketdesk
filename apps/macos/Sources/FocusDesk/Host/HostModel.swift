@@ -64,7 +64,7 @@ final class HostModel {
         case .disconnected(let fp): connected.remove(fp)
         case .error(let m):
             // Retry chatter from the supervisor is not worth a banner.
-            if m.hasPrefix("pairing") || m.hasPrefix("saving") { error = m }
+            if ["Ghép không", "Không lưu", "Lời mời", "Bạn đã từ chối"].contains(where: m.hasPrefix) { error = m }
         case .pairRequested(let id, let device, let fp): enqueue(.pair(id: id, device: device, fp: fp))
         case .approvalRequested(let id, let device, let module, let action): enqueue(.approve(id: id, device: device, module: module, action: action))
         }

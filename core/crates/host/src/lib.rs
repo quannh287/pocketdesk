@@ -115,7 +115,7 @@ impl Inner {
     fn save_devices(&self) {
         let list = self.devices.lock().unwrap().clone();
         if let Err(e) = store::save_devices(&self.dir, &list) {
-            self.emit(HostEvent::Error(format!("saving devices failed: {e}")));
+            self.emit(HostEvent::Error(format!("Không lưu được danh sách thiết bị: {e}")));
         }
     }
 
@@ -257,7 +257,7 @@ async fn persist_loop(inner: Arc<Inner>) {
                 Ok(()) => {
                     saved.insert(name, rev);
                 }
-                Err(e) => inner.emit(HostEvent::Error(format!("saving {name} failed: {e}"))),
+                Err(e) => inner.emit(HostEvent::Error(format!("Không lưu được {name}: {e}"))),
             }
         }
     }
@@ -293,7 +293,7 @@ async fn supervise(inner: Arc<Inner>, mut host: Host<SharedApp>, mut updates: mp
     let mut browser = match lan::browse() {
         Ok(b) => Some(b),
         Err(e) => {
-            inner.emit(HostEvent::Error(format!("mDNS browse failed: {e}")));
+            inner.emit(HostEvent::Error(format!("Không dò được thiết bị trong mạng LAN: {e}")));
             None
         }
     };
@@ -332,7 +332,7 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
     let taken = inner.invite.lock().unwrap().take();
     let Some(mut pending) = taken else { return false };
     if now_ms() > pending.invite().expires_at {
-        inner.emit(HostEvent::Error("invite expired".into()));
+        inner.emit(HostEvent::Error("Lời mời đã hết hạn".into()));
         return false;
     }
     for (addr, cand) in inner.candidate_addrs(true) {
@@ -342,7 +342,7 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
         let label = cand.id.clone().unwrap_or_else(|| hex(&phone_fp)[..8].to_string());
         // Declining ends the invite: the token is not put back.
         if !inner.asker.confirm_pairing(&label, &hex(&phone_fp)).await {
-            inner.emit(HostEvent::Error("pairing declined".into()));
+            inner.emit(HostEvent::Error("Bạn đã từ chối ghép thiết bị".into()));
             return false;
         }
         match host_pair(stream, &mut pending, &phone_fp).await {
@@ -357,11 +357,11 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
             }
             // The token burns once a proof is checked, so only that error ends the invite.
             Err(e @ Error::Pairing(_)) => {
-                inner.emit(HostEvent::Error(format!("pairing failed: {e:?}")));
+                inner.emit(HostEvent::Error(format!("Ghép không thành công: {e}")));
                 return false;
             }
             // Phone not ready (USB forward up before the invite reached it): keep the invite, try the next endpoint.
-            Err(e) => inner.emit(HostEvent::Error(format!("pairing attempt at {addr} failed, retrying: {e:?}"))),
+            Err(e) => inner.emit(HostEvent::Error(format!("Chưa ghép được qua {addr}, đang thử lại: {e}"))),
         }
     }
     *inner.invite.lock().unwrap() = Some(pending);
@@ -393,7 +393,7 @@ async fn try_session(inner: &Arc<Inner>, host: &mut Host<SharedApp>, updates: &m
         };
         if let Err(e) = res {
             if !matches!(e, Error::Closed) {
-                inner.emit(HostEvent::Error(format!("session ended: {e:?}")));
+                inner.emit(HostEvent::Error(format!("Phiên kết nối kết thúc: {e}")));
             }
         }
         inner.emit(HostEvent::Disconnected(who));

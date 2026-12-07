@@ -105,7 +105,7 @@ impl Shared {
         let pair = self.invite.lock().unwrap().is_some();
         match lan::advertise(&self.id, pocketdesk_protocol::PV, pair, port) {
             Ok(a) => *self.advertiser.lock().unwrap() = Some(a),
-            Err(e) => self.emit(Event::Error(format!("mDNS advertise failed: {e}"))),
+            Err(e) => self.emit(Event::Error(format!("Không phát được tên thiết bị trong mạng LAN: {e}"))),
         }
     }
 }
@@ -144,7 +144,7 @@ impl ClientEngine {
                         tokio::spawn(handle(sh.clone(), tcp));
                     }
                     Err(e) => {
-                        sh.emit(Event::Error(format!("accept failed: {e}")));
+                        sh.emit(Event::Error(format!("Không nhận được kết nối: {e}")));
                         tokio::time::sleep(std::time::Duration::from_secs(1)).await;
                     }
                 }
@@ -213,7 +213,7 @@ async fn handle(sh: Arc<Shared>, tcp: tokio::net::TcpStream) {
                 sh.advertise(sh.port);
                 sh.emit(Event::Paired(host));
             }
-            Err(e) => sh.emit(Event::Error(format!("pairing failed: {e:?}"))),
+            Err(e) => sh.emit(Event::Error(format!("Ghép không thành công: {e}"))),
         }
         return;
     }
@@ -275,7 +275,7 @@ where
         match r {
             Err(Error::UpdateRequired) => sh.emit(Event::Connection(ConnState::UpdateRequired)),
             Err(e) => {
-                sh.emit(Event::Error(format!("session ended: {e:?}")));
+                sh.emit(Event::Error(format!("Phiên kết nối kết thúc: {e}")));
                 sh.emit(Event::Connection(ConnState::Waiting));
             }
             Ok(()) => sh.emit(Event::Connection(ConnState::Waiting)),
