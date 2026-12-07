@@ -2,6 +2,9 @@ import SwiftUI
 
 @main
 struct FocusDeskApp: App {
+    #if os(iOS)
+    @UIApplicationDelegateAdaptor(OrientationDelegate.self) private var orientation
+    #endif
     @State private var store = Store()
 
     init() {

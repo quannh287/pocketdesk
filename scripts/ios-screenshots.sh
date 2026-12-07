@@ -21,7 +21,7 @@ shot() { # name demo tab
 }
 
 shot pair pair
-shot focus-setup idle focus
+
 shot focus focus focus
 shot focus-paused paused focus
 shot focus-break break focus

@@ -3,7 +3,7 @@ import SwiftUI
 
 struct PocketTodoView: View {
     @Environment(PocketModel.self) private var model
-    let startFocus: () -> Void
+    let showHost: () -> Void
     @State private var draft = ""
     @State private var collapsed: Set<Int> = []
     @State private var editing: PTask?
@@ -41,7 +41,20 @@ struct PocketTodoView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: "\(model.openTasks.count) việc · \(model.focus.selected.count) đã chọn")
                     .font(.app(11)).tracking(1.2).textCase(.uppercase).foregroundStyle(Color.fg2)
-                Text("Todo").font(.app(28, .semibold)).foregroundStyle(Color.fg)
+                HStack {
+                    Text("Task của tôi").font(.app(26, .semibold)).foregroundStyle(Color.fg)
+                    Spacer()
+                    Button(action: showHost) {
+                        HStack(spacing: 6) {
+                            Circle().fill(model.link == .connected ? Color.sage : Color.amber).frame(width: 7, height: 7)
+                            Text(model.host.name).font(.app(12, .medium)).lineLimit(1)
+                        }
+                        .foregroundStyle(Color.fg2)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(Color.raise, in: .capsule)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             HStack(spacing: 10) {
                 Image(systemName: "plus").foregroundStyle(Color.fg3)
@@ -54,8 +67,11 @@ struct PocketTodoView: View {
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
             .background(Color.raise, in: .rect(cornerRadius: 12))
+            PocketModeTabs()
+            Text(model.focus.isPomodoro ? "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" : "Đếm lên, dừng khi bạn muốn")
+                .font(.app(11.5)).foregroundStyle(Color.fg2)
         }
-        .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 10)
+        .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 6)
     }
 
     private func add() {
@@ -117,6 +133,19 @@ struct PocketTodoView: View {
         .scrollIndicators(.never)
     }
 
+    private func meta(_ t: PTask, isParent: Bool) -> some View {
+        HStack(spacing: 8) {
+            Text(verbatim: isParent ? "PBI" : "TASK").font(.app(9.5, .medium))
+                .padding(.horizontal, 5).padding(.vertical, 1)
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.fg3))
+            Text(verbatim: "#\(t.id)")
+            Text(verbatim: t.state).foregroundStyle(t.state == "Active" ? Color.fg : Color.fg2)
+            Text(verbatim: "P\(t.priority)")
+            if let n = model.focus.pomodoros[String(t.id)], n > 0 { Text(verbatim: String(repeating: "●", count: min(n, 8))) }
+        }
+        .font(.app(11)).foregroundStyle(Color.fg2).lineLimit(1)
+    }
+
     private func parentRow(_ task: PTask, _ kids: [PTask]) -> some View {
         let picked = kids.count { model.focus.selected.contains($0.id) }
         let open = !collapsed.contains(task.id)
@@ -126,7 +155,10 @@ struct PocketTodoView: View {
                     Check(value: picked == 0 ? .off : picked == kids.count ? .on : .mixed).padding(.top, 1)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(task.title).font(.app(15, .semibold)).foregroundStyle(Color.fg).multilineTextAlignment(.leading)
-                        Text(verbatim: "\(picked)/\(kids.count) đã chọn").font(.app(11)).foregroundStyle(picked > 0 ? Color.fg : Color.fg2)
+                        HStack(spacing: 8) {
+                            meta(task, isParent: true)
+                            Text(verbatim: "\(picked)/\(kids.count)").font(.app(11)).foregroundStyle(picked > 0 ? Color.fg : Color.fg2)
+                        }
                     }
                     Spacer(minLength: 0)
                 }
@@ -160,18 +192,16 @@ struct PocketTodoView: View {
                         HStack(spacing: 6) { ProgressView().controlSize(.mini); Text("Xác nhận trên Mac…") }
                             .font(.app(11)).foregroundStyle(Color.amber)
                     } else {
-                        HStack(spacing: 8) {
-                            Text(verbatim: "P\(task.priority)")
-                            Text(task.state).foregroundStyle(task.state == "Active" ? Color.fg : Color.fg2)
-                            if let n = model.focus.pomodoros[String(task.id)], n > 0 { Text(verbatim: String(repeating: "●", count: min(n, 8))) }
-                        }
-                        .font(.app(11)).foregroundStyle(Color.fg2)
+                        meta(task, isParent: false)
                     }
                 }
                 Spacer(minLength: 0)
             }
             .padding(isChild ? 8 : 10)
             .padding(.leading, isChild ? 22 : 0)
+            .overlay(alignment: .leading) {
+                if isChild { Rectangle().fill(Color.fg3.opacity(0.6)).frame(width: 1).padding(.leading, 19).padding(.vertical, -1) }
+            }
             .background(on ? Color.raise : .clear, in: .rect(cornerRadius: 12))
             .contentShape(.rect)
         }
@@ -198,18 +228,21 @@ struct PocketTodoView: View {
 
     private var startBar: some View {
         let n = model.focusTasks.count
-        return Button(action: startFocus) {
-            HStack {
-                Text(n == 0 ? "Chọn ít nhất 1 task" : "Đưa vào focus").fontWeight(.semibold)
-                Spacer()
-                if n > 0 { Text(verbatim: "\(n) task").font(.app(12)).opacity(0.65) }
+        return VStack(spacing: 10) {
+            Button { model.send("startFocus") } label: {
+                HStack {
+                    Text(n == 0 ? "Chọn ít nhất 1 task" : "Bắt đầu focus").fontWeight(.semibold)
+                    Spacer()
+                    if n > 0 { Text(verbatim: "\(n) task · \(model.focus.isPomodoro ? "25:00" : "00:00 ↑")").font(.app(12)).opacity(0.65) }
+                }
+                .padding(.vertical, 6).padding(.horizontal, 4).frame(maxWidth: .infinity)
             }
-            .padding(.vertical, 6).padding(.horizontal, 4).frame(maxWidth: .infinity)
+            .glassButton(prominent: true).tint(.white).foregroundStyle(.black)
+            .controlSize(.extraLarge)
+            .disabled(n == 0 || !model.canSend)
         }
-        .glassButton(prominent: true).tint(.white).foregroundStyle(.black)
-        .controlSize(.extraLarge)
-        .disabled(n == 0 || !model.canSend)
         .padding(.horizontal, 20).padding(.vertical, 10)
+        .background(Color.graphite)
     }
 }
 

@@ -1,18 +1,10 @@
 #if os(iOS)
 import SwiftUI
 
-enum PocketTab: Hashable { case focus, todo, host }
-
-/// Phone app: pair once, then Focus / Todo / Host tabs mirroring the Mac.
+/// Phone app: pair once, then Tasks (portrait). A running session opens Focus in landscape on top.
 struct PocketRoot: View {
     @State private var model = PocketModel.launch()
-    @State private var tab: PocketTab = {
-        switch ProcessInfo.processInfo.environment["POCKET_TAB"] {
-        case "todo": .todo
-        case "host": .host
-        default: .focus
-        }
-    }()
+    @State private var showsHost = ProcessInfo.processInfo.environment["POCKET_TAB"] == "host"
 
     var body: some View {
         ZStack {
@@ -20,19 +12,17 @@ struct PocketRoot: View {
             if model.link == .unpaired {
                 PairView()
             } else {
-                TabView(selection: $tab) {
-                    Tab("Focus", systemImage: "timer", value: PocketTab.focus) { PocketFocusView() }
-                    Tab("Todo", systemImage: "checklist", value: PocketTab.todo) {
-                        PocketTodoView(startFocus: { model.send("startFocus"); tab = .focus })
-                    }
-                    Tab("Host", systemImage: "desktopcomputer", value: PocketTab.host) { PocketHostView() }
-                }
-                .tint(Color.amber)
-                .safeAreaInset(edge: .top, spacing: 0) { LinkBanner() }
+                PocketTodoView(showHost: { showsHost = true })
+                    .safeAreaInset(edge: .top, spacing: 0) { LinkBanner() }
             }
         }
         .environment(model)
         .preferredColorScheme(.dark)
+        .tint(Color.amber)
+        .sheet(isPresented: $showsHost) { PocketHostView().environment(model).background(Color.graphite) }
+        .fullScreenCover(isPresented: Binding(get: { model.focus.isFocusing && model.link != .unpaired }, set: { _ in })) {
+            PocketFocusView().environment(model)
+        }
         .fullScreenCover(isPresented: .constant(model.link == .updateRequired)) { UpdateRequiredView().environment(model) }
         .onAppear { Font.registerAppFont() }
     }

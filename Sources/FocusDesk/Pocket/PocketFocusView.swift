@@ -1,109 +1,63 @@
 #if os(iOS)
 import SwiftUI
 
+/// Landscape session screen, same layout as the Mac/Android `FocusView`; shown while the host reports `isFocusing`.
 struct PocketFocusView: View {
     @Environment(PocketModel.self) private var model
     @State private var shift = CGSize.zero
 
     var body: some View {
-        Group {
-            if model.focus.isFocusing { session } else { setup }
-        }
-        .background(model.focus.isFocusing ? Color.ink : Color.graphite)
-        .opacity(model.link == .lost ? 0.5 : 1)
-        .disabled(!model.canSend && model.link != .lost)
-        .onChange(of: model.focus.isFocusing && model.focus.isRunning, initial: true) { _, keepAwake in
-            UIApplication.shared.isIdleTimerDisabled = keepAwake
-        }
-    }
-
-    // MARK: Before a session
-
-    private var setup: some View {
-        let groups = model.focusGroups
-        return VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Phiên tới").font(.app(11)).tracking(1.2).textCase(.uppercase).foregroundStyle(Color.fg2)
-                Text("Focus").font(.app(28, .semibold)).foregroundStyle(Color.fg)
-            }
-            PocketModeTabs()
-            Text(model.focus.isPomodoro ? "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" : "Đếm lên, dừng khi bạn muốn")
-                .font(.app(11.5)).foregroundStyle(Color.fg2)
-
-            if groups.isEmpty {
-                VStack(spacing: 10) {
-                    Image(systemName: "checklist").font(.system(size: 34, weight: .light)).foregroundStyle(Color.fg3)
-                    Text("Chưa chọn task nào").font(.app(14, .medium)).foregroundStyle(Color.fg2)
-                    Text("Mở tab Todo và chọn task để đưa vào phiên focus.").font(.app(12)).foregroundStyle(Color.fg3)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ForEach(groups) { g in
-                            VStack(alignment: .leading, spacing: 6) {
-                                if let p = g.parent { Text(p.title).font(.app(11.5)).foregroundStyle(Color.fg2).lineLimit(1) }
-                                ForEach(g.items) { t in
-                                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                        Text(verbatim: g.parent == nil ? "·" : (t.id == g.items.last?.id ? "└─" : "├─")).foregroundStyle(Color.fg3)
-                                        Text(t.title).foregroundStyle(Color.fg).lineLimit(2)
-                                        Spacer(minLength: 0)
-                                        Text(verbatim: "#\(t.id)").foregroundStyle(Color.fg3)
-                                    }
-                                    .font(.app(13))
-                                }
-                            }
-                        }
-                    }
-                }
-                .scrollIndicators(.never)
-            }
-
-            Button { model.send("startFocus") } label: {
-                HStack {
-                    Text(groups.isEmpty ? "Chọn ít nhất 1 task" : "Bắt đầu focus").fontWeight(.semibold)
-                    Spacer()
-                    if !groups.isEmpty {
-                        Text(verbatim: "\(model.focusTasks.count) task · \(model.focus.isPomodoro ? "25:00" : "00:00 ↑")")
-                            .font(.app(12)).opacity(0.65)
-                    }
-                }
-                .padding(.vertical, 6).padding(.horizontal, 4).frame(maxWidth: .infinity)
-            }
-            .glassButton(prominent: true).tint(.white).foregroundStyle(.black)
-            .controlSize(.extraLarge)
-            .disabled(groups.isEmpty)
-        }
-        .padding(20)
-    }
-
-    // MARK: During a session (true black for OLED)
-
-    private var session: some View {
         GeometryReader { geo in
-            let u = min(geo.size.width, geo.size.height * 0.62) / 100
-            VStack(spacing: 0) {
-                VStack(spacing: 3 * u) {
-                    Text(modeLabel).font(.app(max(10, 3.4 * u))).tracking(1.6).textCase(.uppercase).foregroundStyle(Color.fg)
-                    Ring(u: u)
-                    if model.focus.isPomodoro { PocketRoundDots(u: u) }
-                    currentTask(u)
-                    controls(u)
-                }
-                // Slow drift so the big static clock does not burn into the OLED.
-                .offset(shift)
-                .padding(.top, 4 * u)
-                Divider().overlay(Color.white.opacity(0.07)).padding(.top, 4 * u)
-                taskList(u)
+            let clockWidth = geo.size.width * 0.62
+            let u = min(geo.size.height / 100, clockWidth / 115)
+            HStack(spacing: 0) {
+                taskColumn(u).frame(width: geo.size.width * 0.38)
+                Rectangle().fill(Color.white.opacity(0.07)).frame(width: 1)
+                clockColumn(u).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .background(Color.ink.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
+        .opacity(model.link == .lost ? 0.5 : 1)
+        .onAppear { Orientation.lock(.landscape) }
+        .onDisappear { Orientation.lock(.portrait); UIApplication.shared.isIdleTimerDisabled = false }
+        .onChange(of: model.focus.isRunning, initial: true) { _, running in UIApplication.shared.isIdleTimerDisabled = running }
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
                 withAnimation(.easeInOut(duration: 3)) { shift = CGSize(width: .random(in: -5...5), height: .random(in: -5...5)) }
             }
         }
+    }
+
+    private func label(_ u: CGFloat) -> Font { .app(max(9, 3.4 * u)) }
+
+    private func taskColumn(_ u: CGFloat) -> some View {
+        let list = model.focusTasks
+        return VStack(alignment: .leading, spacing: 3.5 * u) {
+            Text(verbatim: "Đang focus · \(list.count(where: { !model.focus.done.contains($0.id) }))/\(list.count)")
+                .font(label(u)).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.fg3)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 1.2 * u) {
+                    ForEach(model.focusGroups) { group in
+                        if let parent = group.parent {
+                            Text(verbatim: parent.title).font(label(u)).lineLimit(1).foregroundStyle(Color.fg2)
+                                .padding(.top, group.id == model.focusGroups.first?.id ? 0 : 3 * u)
+                        }
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(group.items) { item in
+                                PocketFocusRow(task: item, u: u, isChild: group.parent != nil, isLast: item.id == group.items.last?.id)
+                            }
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.never)
+        }
+        .padding(.top, 8 * u).padding(.leading, 6 * u).padding(.trailing, 3 * u)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var modeLabel: String {
@@ -115,78 +69,91 @@ struct PocketFocusView: View {
         }
     }
 
+    private func clockColumn(_ u: CGFloat) -> some View {
+        VStack(spacing: 3 * u) {
+            Text(verbatim: modeLabel).font(label(u)).tracking(1.6).textCase(.uppercase).foregroundStyle(Color.fg)
+            PocketClock(u: u)
+            if model.focus.isPomodoro { PocketRoundDots(u: u) }
+            currentTask(u)
+            controls(u).padding(.top, 1.5 * u)
+        }
+        .offset(shift)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .topTrailing) {
+            HStack(spacing: 1.6 * u) {
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in Text(verbatim: ctx.date.formatted(date: .omitted, time: .shortened)) }
+                Circle().fill(model.link == .connected ? Color.sage : Color.amber).frame(width: 1.3 * u, height: 1.3 * u)
+            }
+            .font(label(u)).foregroundStyle(Color.fg3)
+            .padding(.top, 6 * u).padding(.trailing, 5 * u)
+        }
+    }
+
     private func currentTask(_ u: CGFloat) -> some View {
-        HStack(spacing: 2 * u) {
+        Group {
             if let t = model.current {
-                Text(verbatim: "#\(t.id)").foregroundStyle(Color.fg3)
-                Text(t.title).foregroundStyle(Color.fg2).lineLimit(1)
-                Button { model.send("taskDone", ["taskId": t.id]) } label: {
-                    Label("Xong", systemImage: "checkmark").font(.app(max(11, 3.2 * u), .semibold))
-                        .padding(.horizontal, 2.4 * u).padding(.vertical, 1.1 * u)
-                        .background(Color.sage, in: .capsule).foregroundStyle(Color.ink)
+                HStack(spacing: 1.4 * u) {
+                    Text(verbatim: "#\(t.id)").font(.app(max(10, 4 * u), .medium)).foregroundStyle(Color.fg3)
+                    Text(verbatim: t.title).foregroundStyle(Color.fg2)
                 }
-                .buttonStyle(.plain)
             } else {
                 Text("Hết task trong phiên này").foregroundStyle(Color.fg3)
             }
         }
-        .font(.app(max(11, 3.6 * u)))
-        .padding(.horizontal, 5 * u)
+        .font(.app(max(10, 4 * u))).lineLimit(1).padding(.horizontal, 6 * u)
     }
 
     private func controls(_ u: CGFloat) -> some View {
         GlassGroup {
-            HStack(spacing: 2 * u) {
+            HStack(spacing: 1.4 * u) {
                 Button(model.focus.isRunning ? "Tạm dừng" : "Tiếp tục") { model.send(model.focus.isRunning ? "pause" : "resume") }
-                Button("Dừng") { model.send("stopFocus") }
+                if let t = model.current { Button("Xong") { model.send("taskDone", ["taskId": t.id]) } }
+                Button("Kết thúc") { model.send("stopFocus") }
             }
-            .font(.app(max(13, 3.4 * u), .medium))
+            .font(.app(max(12, 3.2 * u), .medium))
             .glassButton()
             .controlSize(.large)
         }
     }
+}
 
-    private func taskList(_ u: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 2 * u) {
-            let list = model.focusTasks
-            Text(verbatim: "Đang focus · \(list.count(where: { !model.focus.done.contains($0.id) }))/\(list.count)")
-                .font(.app(max(10, 3 * u))).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.fg3)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 1.2 * u) {
-                    ForEach(model.focusGroups) { g in
-                        if let p = g.parent {
-                            Text(p.title).font(.app(max(10, 3 * u))).foregroundStyle(Color.fg2).lineLimit(1).padding(.top, 1.5 * u)
-                        }
-                        ForEach(g.items) { t in
-                            let isCurrent = t.id == model.focus.currentId
-                            let isDone = model.focus.done.contains(t.id)
-                            Button { model.send("selectTask", ["taskId": t.id]) } label: {
-                                HStack(spacing: 2 * u) {
-                                    Check(value: isDone ? .on : .off, size: max(14, 3.4 * u))
-                                    Text(t.title).strikethrough(isDone).lineLimit(2)
-                                    Spacer(minLength: 0)
-                                    Text(verbatim: "#\(t.id)").foregroundStyle(Color.fg3)
-                                }
-                                .font(.app(max(12, 4 * u), .medium))
-                                .foregroundStyle(isCurrent ? Color.fg : isDone ? Color.fg3.opacity(0.6) : Color.fg2)
-                                .padding(.vertical, 1.4 * u)
-                                .padding(.leading, g.parent == nil ? 0 : 3 * u)
-                                .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
+struct PocketFocusRow: View {
+    @Environment(PocketModel.self) private var model
+    let task: PTask
+    let u: CGFloat
+    var isChild = false
+    var isLast = false
+
+    var body: some View {
+        let isCurrent = task.id == model.focus.currentId
+        let isDone = model.focus.done.contains(task.id)
+        let titleSize = max(11, 4.6 * u)
+        let pad = 1.6 * u
+        let gutter = titleSize * 0.6 * 3
+        Button { model.send("selectTask", ["taskId": task.id]) } label: {
+            VStack(alignment: .leading, spacing: 0.6 * u) {
+                Text(verbatim: task.title).font(.app(titleSize, .medium)).strikethrough(isDone).lineLimit(2)
+                Text(verbatim: "#\(task.id) · \(task.state) · P\(task.priority)").font(.app(max(9, 3.2 * u)))
+            }
+            .foregroundStyle(isCurrent ? Color.fg : isDone ? Color.fg3.opacity(0.6) : Color.fg3)
+            .padding(.leading, isChild ? gutter : 0)
+            .padding(.vertical, pad)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                if isChild {
+                    let cell = titleSize * 0.6
+                    TreeBranch(isLast: isLast, trunkX: cell * 0.5, branchY: pad + titleSize * 0.66, branchEnd: cell * 2)
+                        .stroke(isCurrent ? Color.fg2 : Color.fg3, lineWidth: 1)
                 }
             }
-            .scrollIndicators(.never)
+            .contentShape(.rect)
         }
-        .padding(.horizontal, 6 * u).padding(.top, 3 * u)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .buttonStyle(.plain)
     }
 }
 
-/// Clock with a progress ring; tap pauses or resumes. Reads the host clock estimate, not the phone's.
-struct Ring: View {
+/// Big mono clock, no ring; tap pauses or resumes. Reads the host clock estimate, not the phone's.
+struct PocketClock: View {
     @Environment(PocketModel.self) private var model
     let u: CGFloat
 
@@ -194,39 +161,37 @@ struct Ring: View {
         TimelineView(.animation(minimumInterval: 0.25)) { ctx in
             let f = model.focus
             let ms = f.isPomodoro ? model.remainingMs(at: ctx.date) : model.elapsedMs(at: ctx.date)
-            let total = Double(f.totalMs)
-            let progress = f.isPomodoro && total > 0 ? 1 - Double(ms) / total : Double(ms % 3_600_000) / 3_600_000
-            let size = 62 * u
-            ZStack {
-                Circle().stroke(Color.fg3.opacity(0.35), lineWidth: max(2, 0.7 * u))
-                Circle().trim(from: 0, to: max(0.001, min(1, progress)))
-                    .stroke(Color.amber, style: StrokeStyle(lineWidth: max(2, 0.7 * u), lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text(verbatim: PocketFormat.clock(ms, countingDown: f.isPomodoro))
-                    .font(.app(15 * u, .ultraLight)).monospacedDigit()
-                    .foregroundStyle(f.isRunning ? Color.fg.opacity(0.92) : Color.fg3)
-            }
-            .frame(width: size, height: size)
-            .contentShape(.circle)
-            .onTapGesture { model.send(f.isRunning ? "pause" : "resume") }
+            Text(verbatim: PocketFormat.clock(ms, countingDown: f.isPomodoro))
+                .font(.app(34 * u, .ultraLight)).monospacedDigit()
+                .foregroundStyle(f.isRunning ? Color.fg : Color.fg3)
+                .onTapGesture { model.send(f.isRunning ? "pause" : "resume") }
         }
     }
 }
 
+/// Finished rounds fill in; the current one traces its elapsed focus time.
 struct PocketRoundDots: View {
     @Environment(PocketModel.self) private var model
     let u: CGFloat
 
     var body: some View {
-        let size = max(10, 3 * u)
-        HStack(spacing: 2.4 * u) {
+        let size = max(10, 1.8 * u)
+        let line = max(1, 0.25 * u)
+        let f = model.focus
+        let progress = f.phase == "focus" && f.totalMs > 0 ? 1 - Double(f.remainingMs) / Double(f.totalMs) : 1
+        HStack(spacing: 1.6 * u) {
             ForEach(1...4, id: \.self) { i in
-                let finished = i < model.focus.round
-                let current = i == model.focus.round
+                let finished = i < f.round
+                let current = i == f.round
                 ZStack {
-                    Circle().strokeBorder(Color.fg3, lineWidth: max(1, 0.35 * u))
+                    Circle().strokeBorder(Color.fg3, lineWidth: line)
                     Circle().fill(Color.fg).scaleEffect(finished ? 1 : 0.001)
-                    if current { Circle().fill(Color.amber).frame(width: size * 0.34, height: size * 0.34) }
+                    if current {
+                        Circle().inset(by: line / 2).trim(from: 0, to: progress)
+                            .stroke(Color.amber, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                        Circle().fill(Color.amber).frame(width: size * 0.3, height: size * 0.3)
+                    }
                 }
                 .frame(width: size, height: size)
                 .scaleEffect(current ? 1.25 : 1)
@@ -257,6 +222,21 @@ struct PocketModeTabs: View {
         }
         .padding(4)
         .glassCapsule()
+    }
+}
+
+/// Orientation is per screen: Tasks is portrait, Focus is landscape.
+final class OrientationDelegate: NSObject, UIApplicationDelegate {
+    nonisolated(unsafe) static var mask: UIInterfaceOrientationMask = .portrait
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask { Self.mask }
+}
+
+@MainActor enum Orientation {
+    static func lock(_ m: UIInterfaceOrientationMask) {
+        OrientationDelegate.mask = m
+        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
+        scene.windows.first?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: m))
     }
 }
 #endif
