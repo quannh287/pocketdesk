@@ -25,10 +25,11 @@
 
 ## Tiến độ
 
-- **Xong:** khung `core/`; `protocol`; `session`; `app`; `focus` (todo cục bộ, lưu bền); `transport-lan` (TCP + mDNS); `transport-usb-android` (`adb forward`); `client`/`host`; `ffi` (UniFFI, binding Kotlin); app Android (Compose, 2 màn Tasks/Focus); UI iOS 2 màn (lệnh giả, chưa nối lõi).
+- **Xong:** khung `core/`; `protocol`; `session`; `app`; `focus` (todo cục bộ, lưu bền); `transport-lan` (TCP + mDNS); `transport-usb-android` (`adb forward`); `client`/`host`; `ffi` (UniFFI, binding Kotlin); app Android (Compose + Material 3, chuyển động, test id, icon adaptive); UI iOS 2 màn (lệnh giả, chưa nối lõi); chuyển động cho app macOS; app icon từ `docs/brand/icon.svg` trên iOS/Android/macOS; đổi tên hiển thị thành PocketDesk.
 - **Đã kiểm chứng trên Pixel 6a + Mac (2026-12-07):** ghép cặp qua USB, thêm task/chọn/start/pause/kết thúc từ điện thoại (host ghi kiểm toán), host lưu `focus.json`, tự nối lại sau `adb kill-server`, sau khi tắt/bật Wi-Fi, và sau khi khởi động lại app qua mDNS.
 - **Chưa kiểm chứng:** ghép cặp qua Wi-Fi/mDNS từ đầu (mới thử lại sau khi đã ghép qua USB), lệnh `deleteTask` qua hộp xác nhận trên host (hiện `DenyAll`), listener Android khi app ở nền (cần foreground service), nối lõi Rust vào app iOS, USB iOS.
 - **Tạm bỏ:** `ado` ([ADR 0008](adr/0008-local-todo-instead-of-ado-sync.md)); Focus có todo list cục bộ.
+- **Chưa làm về giao diện:** đóng gói macOS thành `.app` có `.icns` (Dock hiện tên "FocusDesk" khi `swift run`); icon đơn sắc Android; chưa xem lại icon trên launcher/Dock thật.
 - **Kế tiếp:** foreground service cho listener Android; app macOS dùng `HostEngine` (hộp xác nhận thật, hiện lời mời); sau đó `vault`, `control`, `mcp`/`cli`.
 
 ## Quy tắc xuyên suốt
