@@ -9,9 +9,15 @@ async fn tls_pair(
     phone: &Identity,
     host_trusts: Trust,
     phone_trusts: Trust,
-) -> (Result<(tokio_rustls::TlsStream<tokio::io::DuplexStream>, Fp), Error>, Result<(tokio_rustls::TlsStream<tokio::io::DuplexStream>, Fp), Error>) {
+) -> (
+    Result<(tokio_rustls::TlsStream<tokio::io::DuplexStream>, Fp), Error>,
+    Result<(tokio_rustls::TlsStream<tokio::io::DuplexStream>, Fp), Error>,
+) {
     let (a, b) = duplex(16384);
-    tokio::join!(connect(a, host, host_trusts), accept(b, phone, phone_trusts))
+    tokio::join!(
+        connect(a, host, host_trusts),
+        accept(b, phone, phone_trusts)
+    )
 }
 
 #[tokio::test]
@@ -24,7 +30,11 @@ async fn mutual_tls_pins_both_sides() {
 
 #[tokio::test]
 async fn unpinned_peer_is_rejected() {
-    let (h, p, other) = (Identity::generate().unwrap(), Identity::generate().unwrap(), Identity::generate().unwrap());
+    let (h, p, other) = (
+        Identity::generate().unwrap(),
+        Identity::generate().unwrap(),
+        Identity::generate().unwrap(),
+    );
     let (hs, ps) = tls_pair(&h, &p, Trust::Only(vec![other.fp()]), Trust::Any).await;
     assert!(hs.is_err() && ps.is_err());
     // TLS 1.3: the dialer finishes before the listener checks its certificate; only the listener must fail.
@@ -44,7 +54,10 @@ async fn run_pairing(tamper: bool) -> (Result<(), Error>, Result<(), Error>) {
     let (hs, ps) = tls_pair(&host, &phone, Trust::Any, Trust::Only(vec![host.fp()])).await;
     let ((hstream, phone_fp), (pstream, _)) = (hs.unwrap(), ps.unwrap());
     let own_fp = phone.fp();
-    let r = tokio::join!(host_pair(hstream, &mut pending, &phone_fp), client_pair(pstream, &scanned, &own_fp));
+    let r = tokio::join!(
+        host_pair(hstream, &mut pending, &phone_fp),
+        client_pair(pstream, &scanned, &own_fp)
+    );
     r
 }
 
@@ -63,11 +76,21 @@ async fn pairing_fails_with_a_wrong_token() {
 #[test]
 fn wrong_token_expired_and_reused_are_rejected() {
     let (phone, host) = ([1u8; 32], [2u8; 32]);
-    let mk = || PendingInvite::new(Invite { host_id: "h".into(), host_fp: host, token: [7; 16], expires_at: 1_000 });
+    let mk = || {
+        PendingInvite::new(Invite {
+            host_id: "h".into(),
+            host_fp: host,
+            token: [7; 16],
+            expires_at: 1_000,
+        })
+    };
     let good = proof(&[7; 16], &phone, &host);
 
     assert!(mk().redeem(500, &phone, &good).is_ok());
-    assert_eq!(mk().redeem(500, &phone, &proof(&[8; 16], &phone, &host)), Err("bad proof"));
+    assert_eq!(
+        mk().redeem(500, &phone, &proof(&[8; 16], &phone, &host)),
+        Err("bad proof")
+    );
     assert_eq!(mk().redeem(500, &[9; 32], &good), Err("bad proof"));
     assert_eq!(mk().redeem(1_001, &phone, &good), Err("invite expired"));
 

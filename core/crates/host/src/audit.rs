@@ -10,7 +10,9 @@ pub struct FileAudit(Mutex<File>);
 
 impl FileAudit {
     pub fn open(path: &Path) -> std::io::Result<Self> {
-        Ok(FileAudit(Mutex::new(OpenOptions::new().create(true).append(true).open(path)?)))
+        Ok(FileAudit(Mutex::new(
+            OpenOptions::new().create(true).append(true).open(path)?,
+        )))
     }
 }
 

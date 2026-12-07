@@ -18,7 +18,11 @@ pub fn read_json(path: &Path) -> Option<Value> {
 
 fn unhex_vec(s: &str) -> Option<Vec<u8>> {
     (s.len().is_multiple_of(2) && s.is_ascii())
-        .then(|| (0..s.len() / 2).map(|i| u8::from_str_radix(&s[i * 2..i * 2 + 2], 16).ok()).collect())
+        .then(|| {
+            (0..s.len() / 2)
+                .map(|i| u8::from_str_radix(&s[i * 2..i * 2 + 2], 16).ok())
+                .collect()
+        })
         .flatten()
 }
 
@@ -28,7 +32,13 @@ pub fn load_or_create_identity(dir: &Path) -> io::Result<(String, Identity)> {
     if let Some(v) = read_json(&path) {
         let parts = (|| {
             let id = v["hostId"].as_str()?.to_string();
-            Some((id, Identity::from_der(unhex_vec(v["cert"].as_str()?)?, unhex_vec(v["key"].as_str()?)?)))
+            Some((
+                id,
+                Identity::from_der(
+                    unhex_vec(v["cert"].as_str()?)?,
+                    unhex_vec(v["key"].as_str()?)?,
+                ),
+            ))
         })();
         if let Some(found) = parts {
             return Ok(found);
@@ -54,15 +64,27 @@ pub struct Device {
 }
 
 pub fn load_devices(dir: &Path) -> Vec<Device> {
-    let Some(Value::Array(list)) = read_json(&dir.join("devices.json")) else { return vec![] };
+    let Some(Value::Array(list)) = read_json(&dir.join("devices.json")) else {
+        return vec![];
+    };
     list.iter()
         .filter_map(|d| {
-            Some(Device { id: d["id"].as_str()?.into(), fp: unhex(d["fp"].as_str()?)?, name: d["name"].as_str()?.into() })
+            Some(Device {
+                id: d["id"].as_str()?.into(),
+                fp: unhex(d["fp"].as_str()?)?,
+                name: d["name"].as_str()?.into(),
+            })
         })
         .collect()
 }
 
 pub fn save_devices(dir: &Path, devices: &[Device]) -> io::Result<()> {
-    let list: Vec<Value> = devices.iter().map(|d| json!({"id": d.id, "fp": hex(&d.fp), "name": d.name})).collect();
-    write_atomic(&dir.join("devices.json"), Value::Array(list).to_string().as_bytes())
+    let list: Vec<Value> = devices
+        .iter()
+        .map(|d| json!({"id": d.id, "fp": hex(&d.fp), "name": d.name}))
+        .collect();
+    write_atomic(
+        &dir.join("devices.json"),
+        Value::Array(list).to_string().as_bytes(),
+    )
 }

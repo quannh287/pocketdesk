@@ -10,6 +10,7 @@
 - [protocol.md](protocol.md) — framing, handshake, message, state, phiên bản
 - [flows.md](flows.md) — kết nối, lệnh, reveal bí mật, mất kết nối, ghép cặp, từng transport
 - [roadmap.md](roadmap.md) — thứ tự làm, bản thử trước khi viết lõi, câu hỏi mở
+- [cicd.md](cicd.md) — CI/CD: đang chạy gì, phát hành AAR, desktop, phần chưa làm
 - [references.md](references.md) — nguồn đã đọc và trạng thái kiểm chứng
 
 ## ADR

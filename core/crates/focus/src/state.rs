@@ -70,7 +70,10 @@ fn title_arg(args: &Value) -> Result<Option<String>, AckError> {
 }
 
 fn priority_arg(v: &Value) -> Result<u32, AckError> {
-    v.as_u64().filter(|p| (1..=4).contains(p)).map(|p| p as u32).ok_or(AckError::BadArgs)
+    v.as_u64()
+        .filter(|p| (1..=4).contains(p))
+        .map(|p| p as u32)
+        .ok_or(AckError::BadArgs)
 }
 
 /// Refuses a write based on an old copy of the task; `rev` is optional for local callers.
@@ -102,12 +105,20 @@ fn estimate_arg(args: &Value) -> Result<Option<Option<f64>>, AckError> {
     match args.get("estimate") {
         None => Ok(None),
         Some(Value::Null) => Ok(Some(None)),
-        Some(v) => v.as_f64().filter(|h| h.is_finite() && *h > 0.0).map(|h| Some(Some(h))).ok_or(AckError::BadArgs),
+        Some(v) => v
+            .as_f64()
+            .filter(|h| h.is_finite() && *h > 0.0)
+            .map(|h| Some(Some(h)))
+            .ok_or(AckError::BadArgs),
     }
 }
 
 /// Like `estimate_arg`. The list shows two levels, so a parent must be a root and `child` must have no children.
-fn parent_arg(tasks: &[WorkItem], args: &Value, child: Option<u64>) -> Result<Option<Option<u64>>, AckError> {
+fn parent_arg(
+    tasks: &[WorkItem],
+    args: &Value,
+    child: Option<u64>,
+) -> Result<Option<Option<u64>>, AckError> {
     let p = match args.get("parentId") {
         None => return Ok(None),
         Some(Value::Null) => return Ok(Some(None)),
@@ -122,7 +133,9 @@ fn parent_arg(tasks: &[WorkItem], args: &Value, child: Option<u64>) -> Result<Op
 }
 
 fn task_id(args: &Value, key: &str) -> Result<u64, AckError> {
-    args.get(key).and_then(Value::as_u64).ok_or(AckError::BadArgs)
+    args.get(key)
+        .and_then(Value::as_u64)
+        .ok_or(AckError::BadArgs)
 }
 
 impl FocusModule {
@@ -148,13 +161,17 @@ impl FocusModule {
     }
 
     fn first_focus_task(&self) -> Option<u64> {
-        focus_tasks(&self.tasks, &self.selected).first().map(|t| t.id)
+        focus_tasks(&self.tasks, &self.selected)
+            .first()
+            .map(|t| t.id)
     }
 
     /// Replaces the task list after a sync; keeps selection and current task where still valid.
     pub fn apply(&mut self, items: Vec<WorkItem>) {
         let ids: BTreeSet<u64> = items.iter().map(|t| t.id).collect();
-        self.next_id = self.next_id.max(items.iter().map(|t| t.id).max().unwrap_or(0) + 1);
+        self.next_id = self
+            .next_id
+            .max(items.iter().map(|t| t.id).max().unwrap_or(0) + 1);
         self.tasks = items;
         self.selected.retain(|id| ids.contains(id));
         if self.current_id.is_some_and(|id| !ids.contains(&id)) {
@@ -239,7 +256,10 @@ impl FocusModule {
                 if mode == self.timer.mode {
                     return Ok(false);
                 }
-                self.timer.set_mode(mode).then_some(true).ok_or(AckError::Failed)
+                self.timer
+                    .set_mode(mode)
+                    .then_some(true)
+                    .ok_or(AckError::Failed)
             }
             "startFocus" => {
                 let first = self.first_focus_task().ok_or(AckError::Failed)?;
@@ -264,11 +284,22 @@ impl FocusModule {
                 }
                 Ok(was || !finished.is_empty())
             }
-            "pause" => self.timer.pause(now).then_some(true).ok_or(AckError::Failed),
-            "resume" => self.timer.resume(now).then_some(true).ok_or(AckError::Failed),
+            "pause" => self
+                .timer
+                .pause(now)
+                .then_some(true)
+                .ok_or(AckError::Failed),
+            "resume" => self
+                .timer
+                .resume(now)
+                .then_some(true)
+                .ok_or(AckError::Failed),
             "selectTask" => {
                 let id = task_id(args, "taskId")?;
-                if !focus_tasks(&self.tasks, &self.selected).iter().any(|t| t.id == id) {
+                if !focus_tasks(&self.tasks, &self.selected)
+                    .iter()
+                    .any(|t| t.id == id)
+                {
                     return Err(AckError::Unknown);
                 }
                 if self.current_id == Some(id) && !self.done.contains(&id) {
@@ -280,13 +311,18 @@ impl FocusModule {
             }
             "taskDone" => {
                 let id = task_id(args, "taskId")?;
-                if !focus_tasks(&self.tasks, &self.selected).iter().any(|t| t.id == id) {
+                if !focus_tasks(&self.tasks, &self.selected)
+                    .iter()
+                    .any(|t| t.id == id)
+                {
                     return Err(AckError::Unknown);
                 }
                 self.done.insert(id);
                 if self.current_id == Some(id) {
-                    self.current_id =
-                        focus_tasks(&self.tasks, &self.selected).iter().find(|t| !self.done.contains(&t.id)).map(|t| t.id);
+                    self.current_id = focus_tasks(&self.tasks, &self.selected)
+                        .iter()
+                        .find(|t| !self.done.contains(&t.id))
+                        .map(|t| t.id);
                 }
                 Ok(true)
             }
@@ -336,10 +372,19 @@ impl FocusModule {
                 let notes = notes_arg(args)?;
                 let estimate = estimate_arg(args)?;
                 let parent = parent_arg(&self.tasks, args, Some(id))?;
-                if title.is_none() && priority.is_none() && notes.is_none() && estimate.is_none() && parent.is_none() {
+                if title.is_none()
+                    && priority.is_none()
+                    && notes.is_none()
+                    && estimate.is_none()
+                    && parent.is_none()
+                {
                     return Err(AckError::BadArgs);
                 }
-                let t = self.tasks.iter_mut().find(|t| t.id == id).ok_or(AckError::Unknown)?;
+                let t = self
+                    .tasks
+                    .iter_mut()
+                    .find(|t| t.id == id)
+                    .ok_or(AckError::Unknown)?;
                 check_rev(t, args)?;
                 let before = t.clone();
                 if let Some(title) = title {
@@ -365,8 +410,15 @@ impl FocusModule {
             }
             "completeTask" => {
                 let id = task_id(args, "taskId")?;
-                let on = args.get("on").and_then(Value::as_bool).ok_or(AckError::BadArgs)?;
-                let t = self.tasks.iter_mut().find(|t| t.id == id).ok_or(AckError::Unknown)?;
+                let on = args
+                    .get("on")
+                    .and_then(Value::as_bool)
+                    .ok_or(AckError::BadArgs)?;
+                let t = self
+                    .tasks
+                    .iter_mut()
+                    .find(|t| t.id == id)
+                    .ok_or(AckError::Unknown)?;
                 check_rev(t, args)?;
                 let state = if on { "Done" } else { "New" };
                 if t.state == state {
@@ -381,10 +433,18 @@ impl FocusModule {
             }
             "deleteTask" => {
                 let id = task_id(args, "taskId")?;
-                let t = self.tasks.iter().find(|t| t.id == id).ok_or(AckError::Unknown)?;
+                let t = self
+                    .tasks
+                    .iter()
+                    .find(|t| t.id == id)
+                    .ok_or(AckError::Unknown)?;
                 check_rev(t, args)?;
-                let gone: Vec<u64> =
-                    self.tasks.iter().filter(|t| t.id == id || t.parent_id == Some(id)).map(|t| t.id).collect();
+                let gone: Vec<u64> = self
+                    .tasks
+                    .iter()
+                    .filter(|t| t.id == id || t.parent_id == Some(id))
+                    .map(|t| t.id)
+                    .collect();
                 self.tasks.retain(|t| !gone.contains(&t.id));
                 for g in gone {
                     self.pomodoros.remove(&g);
@@ -429,8 +489,9 @@ impl Module for FocusModule {
     fn tier(&self, action: &str) -> Option<Tier> {
         match action {
             "deleteTask" => Some(Tier::High),
-            "selectMode" | "startFocus" | "stopFocus" | "pause" | "resume" | "selectTask" | "taskDone"
-            | "toggleSelected" | "toggleGroup" | "addTask" | "editTask" | "completeTask" => Some(Tier::Low),
+            "selectMode" | "startFocus" | "stopFocus" | "pause" | "resume" | "selectTask"
+            | "taskDone" | "toggleSelected" | "toggleGroup" | "addTask" | "editTask"
+            | "completeTask" => Some(Tier::Low),
             _ => None,
         }
     }
@@ -450,13 +511,21 @@ impl Module for FocusModule {
         let changed = outcome != Tick::Idle;
         if changed {
             // A phone asleep in the background ticks late; credit the round up to where it ended, not to now.
-            self.settle(if outcome == Tick::FocusDone { focus_end } else { now_ms });
+            self.settle(if outcome == Tick::FocusDone {
+                focus_end
+            } else {
+                now_ms
+            });
             self.rev += 1;
         }
         changed
     }
 
-    fn command<'a>(&'a mut self, action: &'a str, args: &'a Value) -> BoxFuture<'a, Result<(), AckError>> {
+    fn command<'a>(
+        &'a mut self,
+        action: &'a str,
+        args: &'a Value,
+    ) -> BoxFuture<'a, Result<(), AckError>> {
         Box::pin(async move {
             let now = self.now();
             self.settle(now);

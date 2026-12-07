@@ -33,7 +33,9 @@ where
         features: info.features.clone(),
     })
     .await?;
-    let welcome = timeout(SILENCE, conn.recv()).await.map_err(|_| Error::Timeout)??;
+    let welcome = timeout(SILENCE, conn.recv())
+        .await
+        .map_err(|_| Error::Timeout)??;
     match &welcome {
         Message::Welcome { min, .. } if *min > PV => return Err(Error::UpdateRequired),
         Message::Welcome { .. } => {}

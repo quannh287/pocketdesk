@@ -9,4 +9,6 @@ mod timer;
 pub use grouping::{children_of, focus_groups, focus_tasks, roots, toggle_group, FocusGroup};
 pub use model::{sorted_for_focus, WorkItem};
 pub use state::{Clock, FocusModule};
-pub use timer::{Mode, Phase, Tick, Timer, FOCUS_MS, LONG_BREAK_MS, ROUNDS_BEFORE_LONG, SHORT_BREAK_MS};
+pub use timer::{
+    Mode, Phase, Tick, Timer, FOCUS_MS, LONG_BREAK_MS, ROUNDS_BEFORE_LONG, SHORT_BREAK_MS,
+};

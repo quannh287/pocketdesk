@@ -45,7 +45,10 @@ impl Identity {
     pub fn generate() -> Result<Self, Error> {
         let k = rcgen::generate_simple_self_signed(vec!["pocketdesk".into()])
             .map_err(|e| Error::Tls(e.to_string()))?;
-        Ok(Identity { cert: k.cert.der().to_vec(), key: k.key_pair.serialize_der() })
+        Ok(Identity {
+            cert: k.cert.der().to_vec(),
+            key: k.key_pair.serialize_der(),
+        })
     }
 
     pub fn from_der(cert: Vec<u8>, key: Vec<u8>) -> Self {
@@ -65,7 +68,10 @@ impl Identity {
     }
 
     fn parts(&self) -> (Vec<CertificateDer<'static>>, PrivatePkcs8KeyDer<'static>) {
-        (vec![CertificateDer::from(self.cert.clone())], PrivatePkcs8KeyDer::from(self.key.clone()))
+        (
+            vec![CertificateDer::from(self.cert.clone())],
+            PrivatePkcs8KeyDer::from(self.key.clone()),
+        )
     }
 }
 
@@ -83,34 +89,64 @@ struct Pin {
 
 impl Pin {
     fn new(trust: Trust) -> Arc<Self> {
-        Arc::new(Pin { trust, provider: provider() })
+        Arc::new(Pin {
+            trust,
+            provider: provider(),
+        })
     }
 
     fn check(&self, cert: &CertificateDer<'_>) -> Result<(), rustls::Error> {
         if self.trust.allows(cert) {
             Ok(())
         } else {
-            Err(rustls::Error::General(format!("certificate fingerprint {} not pinned", &crate::pair::hex(&fingerprint(cert))[..8])))
+            Err(rustls::Error::General(format!(
+                "certificate fingerprint {} not pinned",
+                &crate::pair::hex(&fingerprint(cert))[..8]
+            )))
         }
     }
 
-    fn sig13(&self, m: &[u8], c: &CertificateDer<'_>, d: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn sig13(
+        &self,
+        m: &[u8],
+        c: &CertificateDer<'_>,
+        d: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         verify_tls13_signature(m, c, d, &self.provider.signature_verification_algorithms)
     }
 
     fn schemes(&self) -> Vec<SignatureScheme> {
-        self.provider.signature_verification_algorithms.supported_schemes()
+        self.provider
+            .signature_verification_algorithms
+            .supported_schemes()
     }
 }
 
 impl ServerCertVerifier for Pin {
-    fn verify_server_cert(&self, end: &CertificateDer<'_>, _: &[CertificateDer<'_>], _: &ServerName<'_>, _: &[u8], _: UnixTime) -> Result<ServerCertVerified, rustls::Error> {
+    fn verify_server_cert(
+        &self,
+        end: &CertificateDer<'_>,
+        _: &[CertificateDer<'_>],
+        _: &ServerName<'_>,
+        _: &[u8],
+        _: UnixTime,
+    ) -> Result<ServerCertVerified, rustls::Error> {
         self.check(end).map(|_| ServerCertVerified::assertion())
     }
-    fn verify_tls12_signature(&self, _: &[u8], _: &CertificateDer<'_>, _: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify_tls12_signature(
+        &self,
+        _: &[u8],
+        _: &CertificateDer<'_>,
+        _: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         Err(rustls::Error::General("TLS 1.2 is not allowed".into()))
     }
-    fn verify_tls13_signature(&self, m: &[u8], c: &CertificateDer<'_>, d: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify_tls13_signature(
+        &self,
+        m: &[u8],
+        c: &CertificateDer<'_>,
+        d: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         self.sig13(m, c, d)
     }
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
@@ -122,13 +158,28 @@ impl ClientCertVerifier for Pin {
     fn root_hint_subjects(&self) -> &[DistinguishedName] {
         &[]
     }
-    fn verify_client_cert(&self, end: &CertificateDer<'_>, _: &[CertificateDer<'_>], _: UnixTime) -> Result<ClientCertVerified, rustls::Error> {
+    fn verify_client_cert(
+        &self,
+        end: &CertificateDer<'_>,
+        _: &[CertificateDer<'_>],
+        _: UnixTime,
+    ) -> Result<ClientCertVerified, rustls::Error> {
         self.check(end).map(|_| ClientCertVerified::assertion())
     }
-    fn verify_tls12_signature(&self, _: &[u8], _: &CertificateDer<'_>, _: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify_tls12_signature(
+        &self,
+        _: &[u8],
+        _: &CertificateDer<'_>,
+        _: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         Err(rustls::Error::General("TLS 1.2 is not allowed".into()))
     }
-    fn verify_tls13_signature(&self, m: &[u8], c: &CertificateDer<'_>, d: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify_tls13_signature(
+        &self,
+        m: &[u8],
+        c: &CertificateDer<'_>,
+        d: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         self.sig13(m, c, d)
     }
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
@@ -145,7 +196,10 @@ fn peer_fp<S>(s: &TlsStream<S>) -> Result<Fp, Error> {
         TlsStream::Client(c) => c.get_ref().1.peer_certificates(),
         TlsStream::Server(c) => c.get_ref().1.peer_certificates(),
     };
-    certs.and_then(|c| c.first()).map(|c| fingerprint(c)).ok_or(Error::Tls("no peer certificate".into()))
+    certs
+        .and_then(|c| c.first())
+        .map(|c| fingerprint(c))
+        .ok_or(Error::Tls("no peer certificate".into()))
 }
 
 /// Dialing side (the host). Returns the stream and the peer's fingerprint.
@@ -162,7 +216,10 @@ where
         .with_client_auth_cert(certs, key.into())
         .map_err(tls_err)?;
     let name = ServerName::try_from("pocketdesk").expect("static name");
-    let s = TlsConnector::from(Arc::new(cfg)).connect(name, io).await.map_err(tls_err)?;
+    let s = TlsConnector::from(Arc::new(cfg))
+        .connect(name, io)
+        .await
+        .map_err(tls_err)?;
     let s = TlsStream::Client(s);
     let fp = peer_fp(&s)?;
     Ok((s, fp))
@@ -180,7 +237,10 @@ where
         .with_client_cert_verifier(Pin::new(peer))
         .with_single_cert(certs, key.into())
         .map_err(tls_err)?;
-    let s = TlsAcceptor::from(Arc::new(cfg)).accept(io).await.map_err(tls_err)?;
+    let s = TlsAcceptor::from(Arc::new(cfg))
+        .accept(io)
+        .await
+        .map_err(tls_err)?;
     let s = TlsStream::Server(s);
     let fp = peer_fp(&s)?;
     Ok((s, fp))

@@ -3,8 +3,8 @@
 use crate::conn::Conn;
 use crate::tls::Fp;
 use crate::{now_ms, Error, SILENCE};
-use pocketdesk_protocol::Message;
 use hmac::{Hmac, Mac};
+use pocketdesk_protocol::Message;
 use serde_json::{json, Value};
 use sha2::Sha256;
 use tokio::io::{AsyncRead, AsyncWrite};
@@ -89,7 +89,10 @@ pub struct PendingInvite {
 
 impl PendingInvite {
     pub fn new(invite: Invite) -> Self {
-        PendingInvite { invite, used: false }
+        PendingInvite {
+            invite,
+            used: false,
+        }
     }
 
     pub fn invite(&self) -> &Invite {
@@ -117,7 +120,10 @@ where
     T: AsyncRead + AsyncWrite + Send + 'static,
 {
     let mut conn = Conn::new(io);
-    let Message::Pair { proof } = timeout(SILENCE, conn.recv()).await.map_err(|_| Error::Timeout)?? else {
+    let Message::Pair { proof } = timeout(SILENCE, conn.recv())
+        .await
+        .map_err(|_| Error::Timeout)??
+    else {
         return Err(Error::Handshake("expected pair"));
     };
     let res = pending.redeem(now_ms(), phone_fp, &proof);
@@ -131,8 +137,14 @@ where
     T: AsyncRead + AsyncWrite + Send + 'static,
 {
     let mut conn = Conn::new(io);
-    conn.send(&Message::Pair { proof: proof(&invite.token, phone_fp, &invite.host_fp) }).await?;
-    match timeout(SILENCE, conn.recv()).await.map_err(|_| Error::Timeout)?? {
+    conn.send(&Message::Pair {
+        proof: proof(&invite.token, phone_fp, &invite.host_fp),
+    })
+    .await?;
+    match timeout(SILENCE, conn.recv())
+        .await
+        .map_err(|_| Error::Timeout)??
+    {
         Message::PairResult { ok: true } => Ok(()),
         Message::PairResult { ok: false } => Err(Error::Pairing("host rejected the proof")),
         _ => Err(Error::Handshake("expected pairResult")),

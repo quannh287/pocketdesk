@@ -19,7 +19,9 @@ impl std::fmt::Display for HostFfiError {
 }
 
 fn fail(e: impl std::fmt::Debug) -> HostFfiError {
-    HostFfiError::Failed { reason: format!("{e:?}") }
+    HostFfiError::Failed {
+        reason: format!("{e:?}"),
+    }
 }
 
 #[derive(uniffi::Record)]
@@ -32,19 +34,52 @@ pub struct DeviceRecord {
 
 #[derive(uniffi::Enum)]
 pub enum HostEvent {
-    Paired { device: DeviceRecord },
-    PairRequested { id: u64, device: String, fp: String },
-    ApprovalRequested { id: u64, device: String, module: String, action: String },
-    Connected { fp: String },
-    Disconnected { fp: String },
-    Error { message: String },
+    Paired {
+        device: DeviceRecord,
+    },
+    PairRequested {
+        id: u64,
+        device: String,
+        fp: String,
+    },
+    ApprovalRequested {
+        id: u64,
+        device: String,
+        module: String,
+        action: String,
+    },
+    Connected {
+        fp: String,
+    },
+    Disconnected {
+        fp: String,
+    },
+    Error {
+        message: String,
+    },
 }
 
 fn to_ffi(e: Event) -> HostEvent {
     match e {
-        Event::Paired(d) => HostEvent::Paired { device: DeviceRecord { id: d.id, name: d.name, fp: hex(&d.fp) } },
+        Event::Paired(d) => HostEvent::Paired {
+            device: DeviceRecord {
+                id: d.id,
+                name: d.name,
+                fp: hex(&d.fp),
+            },
+        },
         Event::PairRequested { id, device, fp } => HostEvent::PairRequested { id, device, fp },
-        Event::ApprovalRequested { id, device, module, action } => HostEvent::ApprovalRequested { id, device, module, action },
+        Event::ApprovalRequested {
+            id,
+            device,
+            module,
+            action,
+        } => HostEvent::ApprovalRequested {
+            id,
+            device,
+            module,
+            action,
+        },
         Event::Connected(fp) => HostEvent::Connected { fp },
         Event::Disconnected(fp) => HostEvent::Disconnected { fp },
         Event::Error(message) => HostEvent::Error { message },
@@ -76,7 +111,10 @@ pub struct PocketHost {
 }
 
 #[uniffi::export(async_runtime = "tokio")]
-pub async fn start_host(settings: HostSettings, listener: Arc<dyn HostListener>) -> Result<Arc<PocketHost>, HostFfiError> {
+pub async fn start_host(
+    settings: HostSettings,
+    listener: Arc<dyn HostListener>,
+) -> Result<Arc<PocketHost>, HostFfiError> {
     let cfg = HostConfig {
         dir: settings.dir.into(),
         interactive: true,
@@ -103,7 +141,15 @@ impl PocketHost {
     }
 
     pub fn devices(&self) -> Vec<DeviceRecord> {
-        self.engine.devices().into_iter().map(|d| DeviceRecord { id: d.id, name: d.name, fp: hex(&d.fp) }).collect()
+        self.engine
+            .devices()
+            .into_iter()
+            .map(|d| DeviceRecord {
+                id: d.id,
+                name: d.name,
+                fp: hex(&d.fp),
+            })
+            .collect()
     }
 
     pub async fn forget_device(&self, fp: String) -> Result<(), HostFfiError> {
@@ -118,16 +164,37 @@ impl PocketHost {
     }
 
     pub async fn snapshot(&self, module: String) -> Option<SnapshotRecord> {
-        self.engine.snapshot(&module).await.map(|(rev, v)| SnapshotRecord { rev, state_json: v.to_string() })
+        self.engine
+            .snapshot(&module)
+            .await
+            .map(|(rev, v)| SnapshotRecord {
+                rev,
+                state_json: v.to_string(),
+            })
     }
 
-    pub async fn local_command(&self, module: String, action: String, args_json: String) -> Result<(), HostFfiError> {
+    pub async fn local_command(
+        &self,
+        module: String,
+        action: String,
+        args_json: String,
+    ) -> Result<(), HostFfiError> {
         let args = serde_json::from_str(&args_json).map_err(fail)?;
-        self.engine.local_command(&module, &action, args).await.map_err(fail)
+        self.engine
+            .local_command(&module, &action, args)
+            .await
+            .map_err(fail)
     }
 }
 
 fn parse_fp(s: &str) -> Result<pocketdesk_session::tls::Fp, HostFfiError> {
-    let bytes: Vec<u8> = (0..s.len() / 2).map_while(|i| s.get(i * 2..i * 2 + 2).and_then(|h| u8::from_str_radix(h, 16).ok())).collect();
-    bytes.try_into().map_err(|_| HostFfiError::Failed { reason: "fingerprint must be 64 hex characters".into() })
+    let bytes: Vec<u8> = (0..s.len() / 2)
+        .map_while(|i| {
+            s.get(i * 2..i * 2 + 2)
+                .and_then(|h| u8::from_str_radix(h, 16).ok())
+        })
+        .collect();
+    bytes.try_into().map_err(|_| HostFfiError::Failed {
+        reason: "fingerprint must be 64 hex characters".into(),
+    })
 }

@@ -59,7 +59,9 @@ pub fn advertise(id: &str, pv: u32, pair: bool, port: u16) -> io::Result<Adverti
         ("pair".to_string(), (pair as u8).to_string()),
     ]);
     let host = format!("pocketdesk-{id}.local.");
-    let info = ServiceInfo::new(SERVICE, id, &host, "", port, props).map_err(mdns_err)?.enable_addr_auto();
+    let info = ServiceInfo::new(SERVICE, id, &host, "", port, props)
+        .map_err(mdns_err)?
+        .enable_addr_auto();
     daemon.register(info).map_err(mdns_err)?;
     Ok(Advertiser { daemon })
 }
@@ -104,7 +106,15 @@ pub fn browse() -> io::Result<Browser> {
                     let pv = prop("pv").and_then(|v| v.parse().ok()).unwrap_or(1);
                     for ip in info.get_addresses() {
                         let addr = SocketAddr::new(ip.to_ip_addr(), info.get_port());
-                        if tx.send(Found::Up(Discovered { id: id.clone(), addr, pair, pv })).is_err() {
+                        if tx
+                            .send(Found::Up(Discovered {
+                                id: id.clone(),
+                                addr,
+                                pair,
+                                pv,
+                            }))
+                            .is_err()
+                        {
                             return;
                         }
                     }

@@ -21,22 +21,46 @@ fn temp_dir() -> PathBuf {
 }
 
 fn rand_u64() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos() as u64 ^ (std::process::id() as u64) << 32
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos() as u64
+        ^ (std::process::id() as u64) << 32
 }
 
 async fn host(dir: &std::path::Path) -> (HostEngine, UnboundedReceiver<HostEvent>) {
-    HostEngine::start(HostConfig { dir: dir.to_path_buf(), interactive: false, android_usb_port: None }).await.unwrap()
+    HostEngine::start(HostConfig {
+        dir: dir.to_path_buf(),
+        interactive: false,
+        android_usb_port: None,
+    })
+    .await
+    .unwrap()
 }
 
 async fn interactive_host(dir: &std::path::Path) -> (HostEngine, UnboundedReceiver<HostEvent>) {
-    HostEngine::start(HostConfig { dir: dir.to_path_buf(), interactive: true, android_usb_port: None }).await.unwrap()
+    HostEngine::start(HostConfig {
+        dir: dir.to_path_buf(),
+        interactive: true,
+        android_usb_port: None,
+    })
+    .await
+    .unwrap()
 }
 
-async fn phone(identity: Identity, host: Option<PairedHost>, invite: Option<pocketdesk_session::pair::Invite>) -> (ClientEngine, UnboundedReceiver<Event>) {
+async fn phone(
+    identity: Identity,
+    host: Option<PairedHost>,
+    invite: Option<pocketdesk_session::pair::Invite>,
+) -> (ClientEngine, UnboundedReceiver<Event>) {
     ClientEngine::start(ClientConfig {
         id: "pixel".into(),
         name: "Pixel".into(),
-        panel: Panel { w: 1, h: 1, scale: 1.0 },
+        panel: Panel {
+            w: 1,
+            h: 1,
+            scale: 1.0,
+        },
         features: vec!["focus".into()],
         identity,
         port: 0,
@@ -74,7 +98,10 @@ async fn pair_then_command_deny_persist_reconnect_and_revoke() {
     h.add_candidate(addr(p.port()), true);
 
     // Pairing, then a normal session.
-    let HostEvent::Paired(device) = until(&mut hev, |e| matches!(e, HostEvent::Paired(_))).await else { unreachable!() };
+    let HostEvent::Paired(device) = until(&mut hev, |e| matches!(e, HostEvent::Paired(_))).await
+    else {
+        unreachable!()
+    };
     until(&mut pev, |e| matches!(e, Event::Paired(_))).await;
     until(&mut pev, |e| *e == Event::Connection(ConnState::Connected)).await;
     until(&mut pev, |e| matches!(e, Event::Snapshot { .. })).await;
@@ -82,19 +109,38 @@ async fn pair_then_command_deny_persist_reconnect_and_revoke() {
 
     // A low-tier command from the phone goes through; the High one is refused (DenyAll approver).
     let add = p.send("focus", "addTask", json!({"title": "write plan"}));
-    let Event::Ack { cmd_id, ok, .. } = until(&mut pev, |e| matches!(e, Event::Ack { .. })).await else { unreachable!() };
+    let Event::Ack { cmd_id, ok, .. } = until(&mut pev, |e| matches!(e, Event::Ack { .. })).await
+    else {
+        unreachable!()
+    };
     assert_eq!((cmd_id, ok), (add, true));
     until(&mut pev, |e| matches!(e, Event::Snapshot { .. })).await;
-    assert_eq!(p.snapshot("focus").unwrap().state["tasks"][0]["title"], "write plan");
+    assert_eq!(
+        p.snapshot("focus").unwrap().state["tasks"][0]["title"],
+        "write plan"
+    );
 
     p.send("focus", "deleteTask", json!({"taskId": 1}));
-    let Event::Ack { ok, error, .. } = until(&mut pev, |e| matches!(e, Event::Ack { .. })).await else { unreachable!() };
+    let Event::Ack { ok, error, .. } = until(&mut pev, |e| matches!(e, Event::Ack { .. })).await
+    else {
+        unreachable!()
+    };
     assert_eq!((ok, error), (false, Some(AckError::Denied)));
-    assert_eq!(h.snapshot("focus").await.unwrap().1["tasks"].as_array().unwrap().len(), 1, "a denied command changes nothing");
+    assert_eq!(
+        h.snapshot("focus").await.unwrap().1["tasks"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1,
+        "a denied command changes nothing"
+    );
 
     // The audit log saw both attempts and no arguments.
     let audit = std::fs::read_to_string(dir.join("audit.jsonl")).unwrap();
-    assert!(audit.contains("\"outcome\":\"Ok\"") && audit.contains("\"outcome\":\"Rejected\""), "{audit}");
+    assert!(
+        audit.contains("\"outcome\":\"Ok\"") && audit.contains("\"outcome\":\"Rejected\""),
+        "{audit}"
+    );
     assert!(!audit.contains("write plan"));
 
     // State is saved to disk (the saver runs every couple of seconds).
@@ -111,7 +157,10 @@ async fn pair_then_command_deny_persist_reconnect_and_revoke() {
     until(&mut pev, |e| *e == Event::Connection(ConnState::Waiting)).await;
     let (h2, mut hev2) = host(&dir).await;
     assert_eq!(h2.devices(), vec![device.clone()]);
-    assert_eq!(h2.snapshot("focus").await.unwrap().1["tasks"][0]["title"], "write plan");
+    assert_eq!(
+        h2.snapshot("focus").await.unwrap().1["tasks"][0]["title"],
+        "write plan"
+    );
     h2.add_candidate(addr(p.port()), false);
     until(&mut pev, |e| *e == Event::Connection(ConnState::Connected)).await;
 
@@ -127,7 +176,15 @@ async fn pair_then_command_deny_persist_reconnect_and_revoke() {
 async fn an_unpaired_phone_is_never_served() {
     let dir = temp_dir();
     let (h, mut hev) = host(&dir).await;
-    let (p, mut pev) = phone(Identity::generate().unwrap(), Some(PairedHost { host_id: "x".into(), fp: [9; 32] }), None).await;
+    let (p, mut pev) = phone(
+        Identity::generate().unwrap(),
+        Some(PairedHost {
+            host_id: "x".into(),
+            fp: [9; 32],
+        }),
+        None,
+    )
+    .await;
     h.add_candidate(addr(p.port()), false);
     tokio::time::sleep(Duration::from_secs(3)).await;
     assert!(h.devices().is_empty());
@@ -170,14 +227,26 @@ async fn pairing_and_high_tier_commands_wait_for_the_person_at_the_mac() {
     h.add_candidate(addr(p.port()), true);
 
     // Declining the pairing request pairs nothing and ends the invite.
-    let HostEvent::PairRequested { id, .. } = until(&mut hev, |e| matches!(e, HostEvent::PairRequested { .. })).await else { unreachable!() };
+    let HostEvent::PairRequested { id, .. } =
+        until(&mut hev, |e| matches!(e, HostEvent::PairRequested { .. })).await
+    else {
+        unreachable!()
+    };
     h.resolve(id, false);
-    until(&mut hev, |e| matches!(e, HostEvent::Error(m) if m.contains("từ chối"))).await;
+    until(
+        &mut hev,
+        |e| matches!(e, HostEvent::Error(m) if m.contains("từ chối")),
+    )
+    .await;
     assert!(h.devices().is_empty());
 
     // A fresh invite, accepted this time.
     p.begin_pairing(h.create_invite());
-    let HostEvent::PairRequested { id, .. } = until(&mut hev, |e| matches!(e, HostEvent::PairRequested { .. })).await else { unreachable!() };
+    let HostEvent::PairRequested { id, .. } =
+        until(&mut hev, |e| matches!(e, HostEvent::PairRequested { .. })).await
+    else {
+        unreachable!()
+    };
     h.resolve(id, true);
     until(&mut hev, |e| matches!(e, HostEvent::Paired(_))).await;
     until(&mut pev, |e| *e == Event::Connection(ConnState::Connected)).await;
@@ -189,19 +258,57 @@ async fn pairing_and_high_tier_commands_wait_for_the_person_at_the_mac() {
 
     // Approved: the task is deleted.
     let del = send_delete(&p);
-    let HostEvent::ApprovalRequested { id, action, .. } = until(&mut hev, |e| matches!(e, HostEvent::ApprovalRequested { .. })).await else { unreachable!() };
+    let HostEvent::ApprovalRequested { id, action, .. } = until(&mut hev, |e| {
+        matches!(e, HostEvent::ApprovalRequested { .. })
+    })
+    .await
+    else {
+        unreachable!()
+    };
     assert_eq!(action, "deleteTask");
     h.resolve(id, true);
-    let Event::Ack { ok, .. } = until(&mut pev, |e| matches!(e, Event::Ack { cmd_id, .. } if *cmd_id == del)).await else { unreachable!() };
+    let Event::Ack { ok, .. } = until(
+        &mut pev,
+        |e| matches!(e, Event::Ack { cmd_id, .. } if *cmd_id == del),
+    )
+    .await
+    else {
+        unreachable!()
+    };
     assert!(ok);
-    assert_eq!(h.snapshot("focus").await.unwrap().1["tasks"].as_array().unwrap().len(), 0);
+    assert_eq!(
+        h.snapshot("focus").await.unwrap().1["tasks"]
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
 
     // Refused: the task stays and the phone is told "denied".
     let del = send_delete(&p);
-    let HostEvent::ApprovalRequested { id, .. } = until(&mut hev, |e| matches!(e, HostEvent::ApprovalRequested { .. })).await else { unreachable!() };
+    let HostEvent::ApprovalRequested { id, .. } = until(&mut hev, |e| {
+        matches!(e, HostEvent::ApprovalRequested { .. })
+    })
+    .await
+    else {
+        unreachable!()
+    };
     h.resolve(id, false);
-    let Event::Ack { ok, error, .. } = until(&mut pev, |e| matches!(e, Event::Ack { cmd_id, .. } if *cmd_id == del)).await else { unreachable!() };
+    let Event::Ack { ok, error, .. } = until(
+        &mut pev,
+        |e| matches!(e, Event::Ack { cmd_id, .. } if *cmd_id == del),
+    )
+    .await
+    else {
+        unreachable!()
+    };
     assert_eq!((ok, error), (false, Some(AckError::Denied)));
-    assert_eq!(h.snapshot("focus").await.unwrap().1["tasks"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        h.snapshot("focus").await.unwrap().1["tasks"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
     std::fs::remove_dir_all(dir).ok();
 }

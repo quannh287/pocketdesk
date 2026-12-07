@@ -76,7 +76,11 @@ impl Default for Timer {
 impl Timer {
     /// Length of the current phase for the progress ring; 0 for the open-ended stopwatch.
     pub fn total_ms(&self) -> i64 {
-        if self.mode == Mode::Pomodoro { self.phase.len_ms() } else { 0 }
+        if self.mode == Mode::Pomodoro {
+            self.phase.len_ms()
+        } else {
+            0
+        }
     }
 
     /// Changing mode mid-session is refused (returns false); same mode is a no-op.
@@ -88,14 +92,23 @@ impl Timer {
     }
 
     pub fn start(&mut self, now: i64) {
-        *self = Timer { mode: self.mode, focusing: true, running: true, started_at: Some(now), ..Timer::default() };
+        *self = Timer {
+            mode: self.mode,
+            focusing: true,
+            running: true,
+            started_at: Some(now),
+            ..Timer::default()
+        };
         if self.mode == Mode::Pomodoro {
             self.ends_at = Some(now + FOCUS_MS);
         }
     }
 
     pub fn stop(&mut self) {
-        *self = Timer { mode: self.mode, ..Timer::default() };
+        *self = Timer {
+            mode: self.mode,
+            ..Timer::default()
+        };
     }
 
     pub fn pause(&mut self, now: i64) -> bool {
@@ -131,12 +144,17 @@ impl Timer {
     }
 
     pub fn tick(&mut self, now: i64) -> Tick {
-        let due = self.running && self.mode == Mode::Pomodoro && self.ends_at.is_some_and(|e| now >= e);
+        let due =
+            self.running && self.mode == Mode::Pomodoro && self.ends_at.is_some_and(|e| now >= e);
         if !due {
             return Tick::Idle;
         }
         if self.phase == Phase::Focus {
-            self.phase = if self.round.is_multiple_of(ROUNDS_BEFORE_LONG) { Phase::LongBreak } else { Phase::ShortBreak };
+            self.phase = if self.round.is_multiple_of(ROUNDS_BEFORE_LONG) {
+                Phase::LongBreak
+            } else {
+                Phase::ShortBreak
+            };
             self.started_at = Some(now);
             self.ends_at = Some(now + self.phase.len_ms());
             Tick::FocusDone

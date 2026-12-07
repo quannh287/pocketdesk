@@ -44,8 +44,14 @@ pub enum ConnState {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
     Connection(ConnState),
-    Snapshot { module: String },
-    Ack { cmd_id: String, ok: bool, error: Option<AckError> },
+    Snapshot {
+        module: String,
+    },
+    Ack {
+        cmd_id: String,
+        ok: bool,
+        error: Option<AckError>,
+    },
     /// Pairing succeeded; the app must persist the host.
     Paired(PairedHost),
     Error(String),
@@ -105,13 +111,17 @@ impl Shared {
         let pair = self.invite.lock().unwrap().is_some();
         match lan::advertise(&self.id, pocketdesk_protocol::PV, pair, port) {
             Ok(a) => *self.advertiser.lock().unwrap() = Some(a),
-            Err(e) => self.emit(Event::Error(format!("Không phát được tên thiết bị trong mạng LAN: {e}"))),
+            Err(e) => self.emit(Event::Error(format!(
+                "Không phát được tên thiết bị trong mạng LAN: {e}"
+            ))),
         }
     }
 }
 
 impl ClientEngine {
-    pub async fn start(cfg: ClientConfig) -> io::Result<(ClientEngine, mpsc::UnboundedReceiver<Event>)> {
+    pub async fn start(
+        cfg: ClientConfig,
+    ) -> io::Result<(ClientEngine, mpsc::UnboundedReceiver<Event>)> {
         let (listener, port) = lan::bind(cfg.port).await?;
         let (events, rx) = mpsc::unbounded_channel();
         let shared = Arc::new(Shared {
@@ -160,8 +170,17 @@ impl ClientEngine {
     /// Queues a command and returns its id; it survives reconnects until acked.
     pub fn send(&self, module: &str, action: &str, args: Value) -> String {
         let sh = &self.shared;
-        let id = format!("{}-{}", sh.prefix, sh.counter.fetch_add(1, Ordering::SeqCst));
-        let msg = Message::Cmd { id: id.clone(), module: module.into(), action: action.into(), args };
+        let id = format!(
+            "{}-{}",
+            sh.prefix,
+            sh.counter.fetch_add(1, Ordering::SeqCst)
+        );
+        let msg = Message::Cmd {
+            id: id.clone(),
+            module: module.into(),
+            action: action.into(),
+            args,
+        };
         let mut pending = sh.pending.lock().unwrap();
         pending.push((id.clone(), msg.clone()));
         if let Some((_, tx)) = &*sh.out.lock().unwrap() {
@@ -207,7 +226,10 @@ async fn handle(sh: Arc<Shared>, tcp: tokio::net::TcpStream) {
         .await;
         match res {
             Ok(()) => {
-                let host = PairedHost { host_id: inv.host_id.clone(), fp: inv.host_fp };
+                let host = PairedHost {
+                    host_id: inv.host_id.clone(),
+                    fp: inv.host_fp,
+                };
                 *sh.host.lock().unwrap() = Some(host.clone());
                 *sh.invite.lock().unwrap() = None;
                 sh.advertise(sh.port);
@@ -217,9 +239,13 @@ async fn handle(sh: Arc<Shared>, tcp: tokio::net::TcpStream) {
         }
         return;
     }
-    let Some(host) = sh.host.lock().unwrap().clone() else { return };
+    let Some(host) = sh.host.lock().unwrap().clone() else {
+        return;
+    };
     // A peer that is not the pinned host fails here and never disturbs a live session.
-    let Ok((tls, _)) = tls::accept(tcp, &sh.identity, Trust::Only(vec![host.fp])).await else { return };
+    let Ok((tls, _)) = tls::accept(tcp, &sh.identity, Trust::Only(vec![host.fp])).await else {
+        return;
+    };
     session(sh, tls).await;
 }
 
@@ -250,7 +276,12 @@ where
             }
         }
     });
-    let info = ClientInfo { id: sh.id.clone(), name: sh.name.clone(), panel: sh.panel.clone(), features: sh.features.clone() };
+    let info = ClientInfo {
+        id: sh.id.clone(),
+        name: sh.name.clone(),
+        panel: sh.panel.clone(),
+        features: sh.features.clone(),
+    };
     let mut gen_rx = sh.generation.subscribe();
     let replaced = async {
         while *gen_rx.borrow() == my_gen {
@@ -286,9 +317,21 @@ where
 fn forward(sh: &Shared, m: Message) {
     match m {
         Message::Welcome { .. } => sh.emit(Event::Connection(ConnState::Connected)),
-        Message::Snapshot { module, rev, host_now, state } => {
+        Message::Snapshot {
+            module,
+            rev,
+            host_now,
+            state,
+        } => {
             sh.offset.store(host_now - sh.local_now(), Ordering::SeqCst);
-            sh.mirror.lock().unwrap().insert(module.clone(), Mirror { rev, host_now, state });
+            sh.mirror.lock().unwrap().insert(
+                module.clone(),
+                Mirror {
+                    rev,
+                    host_now,
+                    state,
+                },
+            );
             sh.emit(Event::Snapshot { module });
         }
         Message::Ack { cmd_id, ok, error } => {

@@ -25,7 +25,9 @@ impl std::fmt::Display for FfiError {
 }
 
 fn fail(e: impl std::fmt::Debug) -> FfiError {
-    FfiError::Failed { reason: format!("{e:?}") }
+    FfiError::Failed {
+        reason: format!("{e:?}"),
+    }
 }
 
 /// The phone's TLS identity; the app stores it in the OS keystore and passes it back on every start.
@@ -38,7 +40,10 @@ pub struct IdentityBlob {
 #[uniffi::export]
 pub fn generate_identity() -> Result<IdentityBlob, FfiError> {
     let id = Identity::generate().map_err(fail)?;
-    Ok(IdentityBlob { cert: id.cert_der().to_vec(), key: id.key_der().to_vec() })
+    Ok(IdentityBlob {
+        cert: id.cert_der().to_vec(),
+        key: id.key_der().to_vec(),
+    })
 }
 
 #[derive(uniffi::Record)]
@@ -72,11 +77,23 @@ pub enum ConnectionState {
 
 #[derive(uniffi::Enum)]
 pub enum ClientEvent {
-    Connection { state: ConnectionState },
-    Snapshot { module: String },
-    Ack { cmd_id: String, ok: bool, error: Option<String> },
-    Paired { host: PairedHostRecord },
-    Error { message: String },
+    Connection {
+        state: ConnectionState,
+    },
+    Snapshot {
+        module: String,
+    },
+    Ack {
+        cmd_id: String,
+        ok: bool,
+        error: Option<String>,
+    },
+    Paired {
+        host: PairedHostRecord,
+    },
+    Error {
+        message: String,
+    },
 }
 
 #[derive(uniffi::Record)]
@@ -93,7 +110,9 @@ pub trait ClientListener: Send + Sync {
 }
 
 fn fp32(v: &[u8]) -> Result<[u8; 32], FfiError> {
-    v.try_into().map_err(|_| FfiError::Failed { reason: "fingerprint must be 32 bytes".into() })
+    v.try_into().map_err(|_| FfiError::Failed {
+        reason: "fingerprint must be 32 bytes".into(),
+    })
 }
 
 fn ack_name(e: AckError) -> String {
@@ -110,8 +129,17 @@ fn to_ffi(e: Event) -> ClientEvent {
             },
         },
         Event::Snapshot { module } => ClientEvent::Snapshot { module },
-        Event::Ack { cmd_id, ok, error } => ClientEvent::Ack { cmd_id, ok, error: error.map(ack_name) },
-        Event::Paired(h) => ClientEvent::Paired { host: PairedHostRecord { host_id: h.host_id, fp: h.fp.to_vec() } },
+        Event::Ack { cmd_id, ok, error } => ClientEvent::Ack {
+            cmd_id,
+            ok,
+            error: error.map(ack_name),
+        },
+        Event::Paired(h) => ClientEvent::Paired {
+            host: PairedHostRecord {
+                host_id: h.host_id,
+                fp: h.fp.to_vec(),
+            },
+        },
         Event::Error(message) => ClientEvent::Error { message },
     }
 }
@@ -122,16 +150,35 @@ pub struct PocketClient {
 }
 
 #[uniffi::export(async_runtime = "tokio")]
-pub async fn start_client(settings: ClientSettings, listener: Arc<dyn ClientListener>) -> Result<Arc<PocketClient>, FfiError> {
-    let host = settings.host.map(|h| Ok::<_, FfiError>(PairedHost { host_id: h.host_id, fp: fp32(&h.fp)? })).transpose()?;
+pub async fn start_client(
+    settings: ClientSettings,
+    listener: Arc<dyn ClientListener>,
+) -> Result<Arc<PocketClient>, FfiError> {
+    let host = settings
+        .host
+        .map(|h| {
+            Ok::<_, FfiError>(PairedHost {
+                host_id: h.host_id,
+                fp: fp32(&h.fp)?,
+            })
+        })
+        .transpose()?;
     let invite = settings
         .invite_json
-        .map(|j| Invite::from_json(&j).ok_or(FfiError::Failed { reason: "invalid invite".into() }))
+        .map(|j| {
+            Invite::from_json(&j).ok_or(FfiError::Failed {
+                reason: "invalid invite".into(),
+            })
+        })
         .transpose()?;
     let cfg = ClientConfig {
         id: settings.id,
         name: settings.name,
-        panel: Panel { w: settings.panel_w, h: settings.panel_h, scale: settings.scale },
+        panel: Panel {
+            w: settings.panel_w,
+            h: settings.panel_h,
+            scale: settings.scale,
+        },
         features: settings.features,
         identity: Identity::from_der(settings.identity.cert, settings.identity.key),
         port: settings.port,
@@ -154,13 +201,22 @@ impl PocketClient {
     }
 
     /// Queues a command (`args_json` is a JSON value) and returns its id; it survives reconnects until acked.
-    pub fn send(&self, module: String, action: String, args_json: String) -> Result<String, FfiError> {
+    pub fn send(
+        &self,
+        module: String,
+        action: String,
+        args_json: String,
+    ) -> Result<String, FfiError> {
         let args = serde_json::from_str(&args_json).map_err(fail)?;
         Ok(self.engine.send(&module, &action, args))
     }
 
     pub fn snapshot(&self, module: String) -> Option<MirrorRecord> {
-        self.engine.snapshot(&module).map(|m| MirrorRecord { rev: m.rev, host_now: m.host_now, state_json: m.state.to_string() })
+        self.engine.snapshot(&module).map(|m| MirrorRecord {
+            rev: m.rev,
+            host_now: m.host_now,
+            state_json: m.state.to_string(),
+        })
     }
 
     /// Estimated host clock now in ms; timers show `endsAt − host_now_ms()`.
@@ -169,11 +225,16 @@ impl PocketClient {
     }
 
     pub fn paired_host(&self) -> Option<PairedHostRecord> {
-        self.engine.paired_host().map(|h| PairedHostRecord { host_id: h.host_id, fp: h.fp.to_vec() })
+        self.engine.paired_host().map(|h| PairedHostRecord {
+            host_id: h.host_id,
+            fp: h.fp.to_vec(),
+        })
     }
 
     pub fn begin_pairing(&self, invite_json: String) -> Result<(), FfiError> {
-        let invite = Invite::from_json(&invite_json).ok_or(FfiError::Failed { reason: "invalid invite".into() })?;
+        let invite = Invite::from_json(&invite_json).ok_or(FfiError::Failed {
+            reason: "invalid invite".into(),
+        })?;
         self.engine.begin_pairing(invite);
         Ok(())
     }

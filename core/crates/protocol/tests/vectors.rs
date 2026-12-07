@@ -22,7 +22,11 @@ fn messages_round_trip() {
 fn frames_match_vectors() {
     for v in load("frames.json") {
         let payload = v["payload_utf8"].as_str().unwrap().as_bytes();
-        let hex: String = encode_frame(payload).unwrap().iter().map(|b| format!("{b:02x}")).collect();
+        let hex: String = encode_frame(payload)
+            .unwrap()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
         assert_eq!(hex, v["frame_hex"].as_str().unwrap());
     }
 }
@@ -56,7 +60,10 @@ fn bad_lengths_rejected() {
 
 #[test]
 fn unknown_type_and_garbage_are_tolerated() {
-    assert_eq!(decode_message(br#"{"type":"future","x":1}"#), Some(Message::Unknown));
+    assert_eq!(
+        decode_message(br#"{"type":"future","x":1}"#),
+        Some(Message::Unknown)
+    );
     assert_eq!(decode_message(b"not json"), None);
     let m = decode_message(br#"{"type":"hello","id":"a","name":"n","panel":{"w":1,"h":1,"scale":1.0},"features":[],"extra":1}"#).unwrap();
     assert!(matches!(m, Message::Hello { pv: 1, .. }));

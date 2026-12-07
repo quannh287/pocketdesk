@@ -41,9 +41,18 @@ pub struct HostConfig {
 pub enum HostEvent {
     Paired(Device),
     /// A phone wants to pair; answer with `resolve(id, ...)`.
-    PairRequested { id: u64, device: String, fp: String },
+    PairRequested {
+        id: u64,
+        device: String,
+        fp: String,
+    },
     /// A command above the granted tiers needs a yes or no; answer with `resolve(id, ...)`.
-    ApprovalRequested { id: u64, device: String, module: String, action: String },
+    ApprovalRequested {
+        id: u64,
+        device: String,
+        module: String,
+        action: String,
+    },
     Connected(String),
     Disconnected(String),
     Error(String),
@@ -84,7 +93,9 @@ impl Drop for HostEngine {
 }
 
 fn now_ms() -> i64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
 }
 
 /// `HostApp` over the shared `App`. A snapshot is skipped while a command holds the lock
@@ -97,8 +108,18 @@ impl HostApp for SharedApp {
         self.0.try_lock().ok()?.snapshot(module)
     }
 
-    async fn command(&mut self, peer: &str, module: &str, action: &str, args: &Value) -> Result<(), AckError> {
-        self.0.lock().await.dispatch(&Principal::Device(peer.into()), module, action, args).await
+    async fn command(
+        &mut self,
+        peer: &str,
+        module: &str,
+        action: &str,
+        args: &Value,
+    ) -> Result<(), AckError> {
+        self.0
+            .lock()
+            .await
+            .dispatch(&Principal::Device(peer.into()), module, action, args)
+            .await
     }
 }
 
@@ -115,7 +136,9 @@ impl Inner {
     fn save_devices(&self) {
         let list = self.devices.lock().unwrap().clone();
         if let Err(e) = store::save_devices(&self.dir, &list) {
-            self.emit(HostEvent::Error(format!("Không lưu được danh sách thiết bị: {e}")));
+            self.emit(HostEvent::Error(format!(
+                "Không lưu được danh sách thiết bị: {e}"
+            )));
         }
     }
 
@@ -129,15 +152,23 @@ impl Inner {
 
     /// USB (loopback) first, then IPv4: link-local IPv6 addresses need a scope the dialer does not have.
     fn candidate_addrs(&self, pair_only: bool) -> Vec<(SocketAddr, Candidate)> {
-        let mut v: Vec<_> =
-            self.candidates.lock().unwrap().iter().filter(|(_, c)| !pair_only || c.pair).map(|(a, c)| (*a, c.clone())).collect();
+        let mut v: Vec<_> = self
+            .candidates
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(_, c)| !pair_only || c.pair)
+            .map(|(a, c)| (*a, c.clone()))
+            .collect();
         v.sort_by_key(|(a, _)| (!a.ip().is_loopback(), !a.is_ipv4()));
         v
     }
 }
 
 impl HostEngine {
-    pub async fn start(cfg: HostConfig) -> io::Result<(HostEngine, mpsc::UnboundedReceiver<HostEvent>)> {
+    pub async fn start(
+        cfg: HostConfig,
+    ) -> io::Result<(HostEngine, mpsc::UnboundedReceiver<HostEvent>)> {
         std::fs::create_dir_all(&cfg.dir)?;
         let (host_id, identity) = store::load_or_create_identity(&cfg.dir)?;
         let devices = store::load_devices(&cfg.dir);
@@ -153,7 +184,8 @@ impl HostEngine {
         }
         app.register(Box::new(focus));
         for d in devices.lock().unwrap().iter() {
-            app.grants.set(Principal::Device(hex(&d.fp)), device_grant());
+            app.grants
+                .set(Principal::Device(hex(&d.fp)), device_grant());
         }
         let app = Arc::new(AsyncMutex::new(app));
 
@@ -206,7 +238,12 @@ impl HostEngine {
     pub async fn forget_device(&self, fp: &Fp) {
         self.inner.devices.lock().unwrap().retain(|d| d.fp != *fp);
         self.inner.save_devices();
-        self.inner.app.lock().await.grants.revoke(&Principal::Device(hex(fp)));
+        self.inner
+            .app
+            .lock()
+            .await
+            .grants
+            .revoke(&Principal::Device(hex(fp)));
         self.inner.revoke.send_modify(|g| *g += 1);
     }
 
@@ -216,8 +253,18 @@ impl HostEngine {
     }
 
     /// Runs a command as the local user (the host's own UI).
-    pub async fn local_command(&self, module: &str, action: &str, args: Value) -> Result<(), AckError> {
-        self.inner.app.lock().await.dispatch(&Principal::LocalUser, module, action, &args).await
+    pub async fn local_command(
+        &self,
+        module: &str,
+        action: &str,
+        args: Value,
+    ) -> Result<(), AckError> {
+        self.inner
+            .app
+            .lock()
+            .await
+            .dispatch(&Principal::LocalUser, module, action, &args)
+            .await
     }
 
     pub async fn snapshot(&self, module: &str) -> Option<(u64, Value)> {
@@ -226,7 +273,11 @@ impl HostEngine {
 
     /// Adds an endpoint where a phone may be listening (a USB forward, or a fixed test address).
     pub fn add_candidate(&self, addr: SocketAddr, pair: bool) {
-        self.inner.candidates.lock().unwrap().insert(addr, Candidate { id: None, pair });
+        self.inner
+            .candidates
+            .lock()
+            .unwrap()
+            .insert(addr, Candidate { id: None, pair });
         self.inner.wake.notify_one();
     }
 }
@@ -253,7 +304,10 @@ async fn persist_loop(inner: Arc<Inner>) {
             if saved.get(&name) == Some(&rev) {
                 continue;
             }
-            match store::write_atomic(&inner.dir.join(format!("{name}.json")), value.to_string().as_bytes()) {
+            match store::write_atomic(
+                &inner.dir.join(format!("{name}.json")),
+                value.to_string().as_bytes(),
+            ) {
                 Ok(()) => {
                     saved.insert(name, rev);
                 }
@@ -270,12 +324,22 @@ async fn usb_loop(inner: Arc<Inner>, port: u16) {
     while let Some(e) = rx.recv().await {
         match e {
             usb::UsbEvent::Up { serial, addr } => {
-                inner.candidates.lock().unwrap().insert(addr, Candidate { id: Some(format!("usb:{serial}")), pair: true });
+                inner.candidates.lock().unwrap().insert(
+                    addr,
+                    Candidate {
+                        id: Some(format!("usb:{serial}")),
+                        pair: true,
+                    },
+                );
                 inner.wake.notify_one();
             }
             usb::UsbEvent::Down { serial } => {
                 let id = format!("usb:{serial}");
-                inner.candidates.lock().unwrap().retain(|_, c| c.id.as_deref() != Some(&id));
+                inner
+                    .candidates
+                    .lock()
+                    .unwrap()
+                    .retain(|_, c| c.id.as_deref() != Some(&id));
             }
             usb::UsbEvent::Error(m) => inner.emit(HostEvent::Error(m)),
         }
@@ -289,18 +353,28 @@ async fn next_browse(b: &mut Option<lan::Browser>) -> Option<lan::Found> {
     }
 }
 
-async fn supervise(inner: Arc<Inner>, mut host: Host<SharedApp>, mut updates: mpsc::UnboundedReceiver<String>) {
+async fn supervise(
+    inner: Arc<Inner>,
+    mut host: Host<SharedApp>,
+    mut updates: mpsc::UnboundedReceiver<String>,
+) {
     let mut browser = match lan::browse() {
         Ok(b) => Some(b),
         Err(e) => {
-            inner.emit(HostEvent::Error(format!("Không dò được thiết bị trong mạng LAN: {e}")));
+            inner.emit(HostEvent::Error(format!(
+                "Không dò được thiết bị trong mạng LAN: {e}"
+            )));
             None
         }
     };
     let mut failing_since: Option<Instant> = None;
     loop {
         // Retry about every second, easing to every 5 seconds after 10 seconds without a session.
-        let interval = if failing_since.is_some_and(|t| t.elapsed() > Duration::from_secs(10)) { 5 } else { 1 };
+        let interval = if failing_since.is_some_and(|t| t.elapsed() > Duration::from_secs(10)) {
+            5
+        } else {
+            1
+        };
         tokio::select! {
             Some(found) = next_browse(&mut browser) => match found {
                 lan::Found::Up(d) => {
@@ -330,16 +404,25 @@ async fn supervise(inner: Arc<Inner>, mut host: Host<SharedApp>, mut updates: mp
 /// Returns true if a pairing happened.
 async fn try_pair(inner: &Arc<Inner>) -> bool {
     let taken = inner.invite.lock().unwrap().take();
-    let Some(mut pending) = taken else { return false };
+    let Some(mut pending) = taken else {
+        return false;
+    };
     if now_ms() > pending.invite().expires_at {
         inner.emit(HostEvent::Error("Lời mời đã hết hạn".into()));
         return false;
     }
     for (addr, cand) in inner.candidate_addrs(true) {
-        let Ok(tcp) = lan::dial(addr).await else { continue };
+        let Ok(tcp) = lan::dial(addr).await else {
+            continue;
+        };
         // The phone is not known yet; the proof binds its fingerprint instead.
-        let Ok((stream, phone_fp)) = tls::connect(tcp, &inner.identity, Trust::Any).await else { continue };
-        let label = cand.id.clone().unwrap_or_else(|| hex(&phone_fp)[..8].to_string());
+        let Ok((stream, phone_fp)) = tls::connect(tcp, &inner.identity, Trust::Any).await else {
+            continue;
+        };
+        let label = cand
+            .id
+            .clone()
+            .unwrap_or_else(|| hex(&phone_fp)[..8].to_string());
         // Declining ends the invite: the token is not put back.
         if !inner.asker.confirm_pairing(&label, &hex(&phone_fp)).await {
             inner.emit(HostEvent::Error("Bạn đã từ chối ghép thiết bị".into()));
@@ -348,10 +431,19 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
         match host_pair(stream, &mut pending, &phone_fp).await {
             Ok(()) => {
                 let id = label;
-                let device = Device { id: id.clone(), name: id, fp: phone_fp };
+                let device = Device {
+                    id: id.clone(),
+                    name: id,
+                    fp: phone_fp,
+                };
                 inner.devices.lock().unwrap().push(device.clone());
                 inner.save_devices();
-                inner.app.lock().await.grants.set(Principal::Device(hex(&phone_fp)), device_grant());
+                inner
+                    .app
+                    .lock()
+                    .await
+                    .grants
+                    .set(Principal::Device(hex(&phone_fp)), device_grant());
                 inner.emit(HostEvent::Paired(device));
                 return true;
             }
@@ -361,7 +453,9 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
                 return false;
             }
             // Phone not ready (USB forward up before the invite reached it): keep the invite, try the next endpoint.
-            Err(e) => inner.emit(HostEvent::Error(format!("Chưa ghép được qua {addr}, đang thử lại: {e}"))),
+            Err(e) => inner.emit(HostEvent::Error(format!(
+                "Chưa ghép được qua {addr}, đang thử lại: {e}"
+            ))),
         }
     }
     *inner.invite.lock().unwrap() = Some(pending);
@@ -369,14 +463,23 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
 }
 
 /// Dials known phones; returns true if a session ran.
-async fn try_session(inner: &Arc<Inner>, host: &mut Host<SharedApp>, updates: &mut mpsc::UnboundedReceiver<String>) -> bool {
+async fn try_session(
+    inner: &Arc<Inner>,
+    host: &mut Host<SharedApp>,
+    updates: &mut mpsc::UnboundedReceiver<String>,
+) -> bool {
     let fps = inner.paired_fps();
     if fps.is_empty() {
         return false;
     }
     for (addr, _) in inner.candidate_addrs(false) {
-        let Ok(tcp) = lan::dial(addr).await else { continue };
-        let Ok((stream, peer)) = tls::connect(tcp, &inner.identity, Trust::Only(fps.clone())).await else { continue };
+        let Ok(tcp) = lan::dial(addr).await else {
+            continue;
+        };
+        let Ok((stream, peer)) = tls::connect(tcp, &inner.identity, Trust::Only(fps.clone())).await
+        else {
+            continue;
+        };
         let who = hex(&peer);
         inner.emit(HostEvent::Connected(who.clone()));
         let mut rev = inner.revoke.subscribe();

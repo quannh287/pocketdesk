@@ -7,16 +7,33 @@ use qrcode::{render::unicode, QrCode};
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().collect();
-    let dir = args.iter().position(|a| a == "--dir").and_then(|i| args.get(i + 1)).cloned().unwrap_or_else(|| "pocketdesk-data".into());
-    let (engine, mut events) = HostEngine::start(HostConfig { dir: dir.into(), interactive: false, android_usb_port: (!args.iter().any(|a| a == "--no-usb")).then_some(47870) }).await?;
-    println!("host {} · data in {}", engine.host_id(), engine.dir().display());
+    let dir = args
+        .iter()
+        .position(|a| a == "--dir")
+        .and_then(|i| args.get(i + 1))
+        .cloned()
+        .unwrap_or_else(|| "pocketdesk-data".into());
+    let (engine, mut events) = HostEngine::start(HostConfig {
+        dir: dir.into(),
+        interactive: false,
+        android_usb_port: (!args.iter().any(|a| a == "--no-usb")).then_some(47870),
+    })
+    .await?;
+    println!(
+        "host {} · data in {}",
+        engine.host_id(),
+        engine.dir().display()
+    );
     for d in engine.devices() {
         println!("paired device: {} ({})", d.name, d.id);
     }
     if args.iter().any(|a| a == "--pair") {
         let json = engine.create_invite().to_json();
         let qr = QrCode::new(json.as_bytes()).expect("invite fits a QR code");
-        println!("{}", qr.render::<unicode::Dense1x2>().quiet_zone(true).build());
+        println!(
+            "{}",
+            qr.render::<unicode::Dense1x2>().quiet_zone(true).build()
+        );
         println!("invite (valid 2 minutes):\n{json}");
     }
     loop {

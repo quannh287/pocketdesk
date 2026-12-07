@@ -31,9 +31,21 @@ pub struct App {
 
 impl App {
     /// The receiver yields module names whose state changed; feed it to `Host::serve`.
-    pub fn new(approver: Box<dyn Approver>, audit: Arc<dyn AuditSink>) -> (App, mpsc::UnboundedReceiver<String>) {
+    pub fn new(
+        approver: Box<dyn Approver>,
+        audit: Arc<dyn AuditSink>,
+    ) -> (App, mpsc::UnboundedReceiver<String>) {
         let (changed, rx) = mpsc::unbounded_channel();
-        (App { modules: HashMap::new(), grants: Grants::default(), approver, audit, changed }, rx)
+        (
+            App {
+                modules: HashMap::new(),
+                grants: Grants::default(),
+                approver,
+                audit,
+                changed,
+            },
+            rx,
+        )
     }
 
     pub fn register(&mut self, m: Box<dyn Module>) {
@@ -51,7 +63,10 @@ impl App {
 
     /// `(module, rev, saved state)` for every module that has something to save.
     pub fn persisted(&self) -> Vec<(String, u64, Value)> {
-        self.modules.iter().filter_map(|(n, m)| m.persisted().map(|v| (n.clone(), m.snapshot().0, v))).collect()
+        self.modules
+            .iter()
+            .filter_map(|(n, m)| m.persisted().map(|v| (n.clone(), m.snapshot().0, v)))
+            .collect()
     }
 
     /// Lets time-driven modules advance; every module that changed is announced.
@@ -64,7 +79,13 @@ impl App {
     }
 
     /// The single entry point for side effects: lookup, authorize, approve, run, audit.
-    pub async fn dispatch(&mut self, who: &Principal, module: &str, action: &str, args: &Value) -> Result<(), AckError> {
+    pub async fn dispatch(
+        &mut self,
+        who: &Principal,
+        module: &str,
+        action: &str,
+        args: &Value,
+    ) -> Result<(), AckError> {
         let (outcome, res) = self.run(who, module, action, args).await;
         self.audit.record(AuditEntry {
             ts: crate::now_ms(),
@@ -79,7 +100,13 @@ impl App {
         res
     }
 
-    async fn run(&mut self, who: &Principal, module: &str, action: &str, args: &Value) -> (Outcome, Result<(), AckError>) {
+    async fn run(
+        &mut self,
+        who: &Principal,
+        module: &str,
+        action: &str,
+        args: &Value,
+    ) -> (Outcome, Result<(), AckError>) {
         let Some(m) = self.modules.get_mut(module) else {
             return (Outcome::Unknown, Err(AckError::Unknown));
         };
@@ -91,7 +118,12 @@ impl App {
         }
         // The local user is already at the host; remote principals need a human for High and Top.
         if tier >= Tier::High && *who != Principal::LocalUser {
-            let req = ApprovalRequest { principal: who.clone(), module: module.into(), action: action.into(), tier };
+            let req = ApprovalRequest {
+                principal: who.clone(),
+                module: module.into(),
+                action: action.into(),
+                tier,
+            };
             match timeout(APPROVAL_TIMEOUT, self.approver.approve(&req)).await {
                 Err(_) => return (Outcome::Expired, Err(AckError::Expired)),
                 Ok(false) => return (Outcome::Rejected, Err(AckError::Denied)),
