@@ -1,0 +1,451 @@
+import SwiftUI
+
+extension Color {
+    // Lumen palette
+    static let ink = Color(red: 0, green: 0, blue: 0)
+    static let graphite = Color(red: 0x0F / 255, green: 0x10 / 255, blue: 0x13 / 255)
+    static let raise = Color(red: 0x1A / 255, green: 0x1B / 255, blue: 0x20 / 255)
+    static let fg = Color(red: 0xEC / 255, green: 0xE7 / 255, blue: 0xDE / 255)
+    static let fg2 = Color(red: 0x8E / 255, green: 0x8A / 255, blue: 0x82 / 255)
+    static let fg3 = Color(red: 0x55 / 255, green: 0x52 / 255, blue: 0x4D / 255)
+    static let amber = Color(red: 0xFF / 255, green: 0xB1 / 255, blue: 0x3B / 255)
+    static let sage = Color(red: 0x86 / 255, green: 0xB8 / 255, blue: 0x9D / 255)
+}
+
+private func hours(_ h: Double) -> String { h.formatted(.number.precision(.fractionLength(0...2))) + "h" }
+
+// MARK: - Task picker (Mac screen)
+
+struct TaskListView: View {
+    @Environment(DemoState.self) private var state
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        @Bindable var state = state
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "\(state.tasks.first?.sprint ?? "") · Synced \(state.now.formatted(date: .omitted, time: .shortened))")
+                    .font(.app(11)).tracking(1.2).textCase(.uppercase)
+                    .foregroundStyle(Color.fg2)
+                Text("Task của tôi").font(.app(26, .semibold)).foregroundStyle(Color.fg)
+            }
+
+            ModeTabs(mode: $state.mode)
+
+            Text(state.mode == .pomodoro ? "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" : "Đếm lên, dừng khi bạn muốn")
+                .font(.app(11.5)).foregroundStyle(Color.fg2)
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(state.roots) { root in
+                        let kids = state.children(of: root.id)
+                        if kids.isEmpty {
+                            TaskRow(task: root)
+                        } else {
+                            ParentRow(task: root, kids: kids)
+                            if !state.collapsed.contains(root.id) {
+                                VStack(spacing: 2) { ForEach(kids) { TaskRow(task: $0, isChild: true) } }
+                                    .padding(.leading, 26)
+                                    .overlay(alignment: .leading) {
+                                        Rectangle().fill(Color.fg3.opacity(0.6)).frame(width: 1)
+                                            .padding(.leading, 19).padding(.vertical, 4)
+                                    }
+                                    .transition(.opacity.combined(with: .move(edge: .top)))
+                            }
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.never)
+
+            Button {
+                state.start()
+                openWindow(id: "focus")
+            } label: {
+                HStack {
+                    Text(state.selected.isEmpty ? "Chọn ít nhất 1 task" : "Bắt đầu focus").fontWeight(.semibold)
+                    Spacer()
+                    if !state.selected.isEmpty {
+                        Text(verbatim: "\(state.selected.count) task · \(state.mode == .pomodoro ? "25:00" : "00:00 ↑")")
+                            .font(.app(12)).opacity(0.65)
+                    }
+                }
+                .padding(.vertical, 6).padding(.horizontal, 4)
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black)
+            .controlSize(.extraLarge)
+            .disabled(state.selected.isEmpty)
+        }
+        .padding(20)
+        .frame(minWidth: 340, minHeight: 520)
+        .background(Color.graphite)
+        .preferredColorScheme(.dark)
+        .toolbar {
+            Button("Refresh", systemImage: "arrow.clockwise") {}
+        }
+        .onAppear {
+            if ProcessInfo.processInfo.environment["FOCUS_DEMO"] != nil { state.start(); openWindow(id: "focus") }
+        }
+    }
+}
+
+struct Check: View {
+    enum Value { case off, on, mixed }
+    let value: Value
+    var size: CGFloat = 18
+
+    var body: some View {
+        let filled = value != .off
+        Circle()
+            .fill(filled ? Color.fg : .clear)
+            .strokeBorder(filled ? Color.fg : Color.fg3, lineWidth: 1.5)
+            .frame(width: size, height: size)
+            .overlay {
+                if filled {
+                    Image(systemName: value == .on ? "checkmark" : "minus")
+                        .font(.system(size: size * 0.5, weight: .heavy)).foregroundStyle(Color.ink)
+                }
+            }
+    }
+}
+
+struct TaskRow: View {
+    @Environment(DemoState.self) private var state
+    let task: WorkItem
+    var isChild = false
+
+    var body: some View {
+        let on = state.selected.contains(task.id)
+        Button {
+            if on { state.selected.remove(task.id) } else { state.selected.insert(task.id) }
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Check(value: on ? .on : .off, size: isChild ? 16 : 18).padding(.top, isChild ? 1 : 1)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(task.title).font(.app(isChild ? 13 : 14, .medium)).foregroundStyle(Color.fg)
+                        .multilineTextAlignment(.leading)
+                    MetaLine(task: task, pomodoros: state.pomodoros[task.id] ?? 0)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(isChild ? 8 : 10)
+            .background(on ? Color.raise : .clear, in: .rect(cornerRadius: 12))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .contextMenu { TaskActions() }
+    }
+}
+
+struct ParentRow: View {
+    @Environment(DemoState.self) private var state
+    let task: WorkItem
+    let kids: [WorkItem]
+
+    var body: some View {
+        let picked = kids.count { state.selected.contains($0.id) }
+        let open = !state.collapsed.contains(task.id)
+        HStack(alignment: .top, spacing: 12) {
+            Button { state.toggleGroup(task.id) } label: {
+                HStack(alignment: .top, spacing: 12) {
+                    Check(value: picked == 0 ? .off : picked == kids.count ? .on : .mixed).padding(.top, 1)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(task.title).font(.app(15, .semibold)).foregroundStyle(Color.fg)
+                            .multilineTextAlignment(.leading)
+                        HStack(spacing: 8) {
+                            MetaLine(task: task, showHours: false)
+                            Text(verbatim: "\(picked)/\(kids.count)").font(.app(11)).foregroundStyle(picked > 0 ? Color.fg : Color.fg2)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                withAnimation(.snappy) {
+                    if open { state.collapsed.insert(task.id) } else { state.collapsed.remove(task.id) }
+                }
+            } label: {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.fg2)
+                    .rotationEffect(.degrees(open ? 0 : -90))
+                    .frame(width: 24, height: 24).contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 10).padding(.top, 14).padding(.bottom, 6)
+    }
+}
+
+struct MetaLine: View {
+    let task: WorkItem
+    var pomodoros = 0
+    var showHours = true
+
+    private var typeLabel: String {
+        switch task.type {
+        case "Product Backlog Item": "PBI"
+        case "User Story": "Story"
+        default: task.type
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(verbatim: typeLabel)
+                .font(.app(9.5, .medium)).textCase(.uppercase)
+                .padding(.horizontal, 5).padding(.vertical, 1)
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(task.type == "Bug" ? Color.fg2 : Color.fg3))
+            Text(verbatim: "#\(task.id)")
+            Text(verbatim: task.state).foregroundStyle(task.isActive ? Color.fg : Color.fg2)
+            Text(verbatim: "P\(task.priority)")
+            if showHours { Text(verbatim: hours(task.completedWork)) }
+            if pomodoros > 0 { Text(verbatim: String(repeating: "●", count: min(pomodoros, 8))) }
+        }
+        .font(.app(11))
+        .foregroundStyle(Color.fg2)
+        .lineLimit(1)
+    }
+}
+
+struct TaskActions: View {
+    var body: some View {
+        Button("+0.5h Completed Work") {}
+        Button("Đặt Active trên ADO") {}
+        Button("Mark Resolved trên ADO") {}
+    }
+}
+
+// MARK: - Focus (Android display, true black)
+
+struct FocusView: View {
+    @Environment(DemoState.self) private var state
+    @Environment(\.dismissWindow) private var dismissWindow
+
+    var body: some View {
+        GeometryReader { geo in
+            let landscape = geo.size.width >= geo.size.height
+            // u ≈ 1% of the short side, so the layout scales with whatever display the window lands on
+            let u = (landscape ? geo.size.height : geo.size.width) / 100
+            let layout = landscape ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+            layout {
+                taskColumn(u)
+                    .frame(width: landscape ? geo.size.width * 0.38 : nil, height: landscape ? nil : geo.size.height * 0.36)
+                Rectangle().fill(Color.white.opacity(0.07))
+                    .frame(width: landscape ? 1 : nil, height: landscape ? nil : 1)
+                clockColumn(u).frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(Color.ink)
+        .preferredColorScheme(.dark)
+    }
+
+    private func label(_ u: CGFloat) -> Font { .app(max(9, 3.4 * u)) }
+
+    private func taskColumn(_ u: CGFloat) -> some View {
+        let list = state.focusTasks
+        return VStack(alignment: .leading, spacing: 3.5 * u) {
+            Text(verbatim: "Đang focus · \(list.count(where: { !state.done.contains($0.id) }))/\(list.count)")
+                .font(label(u)).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.fg3)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 1.2 * u) {
+                    ForEach(state.focusGroups) { group in
+                        if let parent = group.parent {
+                            Text(verbatim: parent.title).font(label(u)).lineLimit(1)
+                                .foregroundStyle(Color.fg2)
+                                .padding(.top, group.id == state.focusGroups.first?.id ? 0 : 3 * u)
+                        }
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(group.items) { item in
+                                FocusRow(task: item, u: u, isChild: group.parent != nil, isLast: item.id == group.items.last?.id)
+                            }
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.never)
+        }
+        .padding(.top, 8 * u).padding(.leading, 6 * u).padding(.trailing, 3 * u)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var modeLabel: String {
+        switch (state.mode, state.phase) {
+        case (.timer, _): "Timer · đếm lên"
+        case (_, .focus): "Pomodoro · vòng \(state.round)/4"
+        case (_, .shortBreak): "Nghỉ ngắn"
+        case (_, .longBreak): "Nghỉ dài"
+        }
+    }
+
+    private func clockColumn(_ u: CGFloat) -> some View {
+        VStack(spacing: 3 * u) {
+            Text(verbatim: modeLabel)
+                .font(label(u)).tracking(1.6).textCase(.uppercase).foregroundStyle(Color.fg)
+
+            Text(verbatim: state.clockText)
+                .font(.app(34 * u, .ultraLight))
+                .monospacedDigit()
+                .contentTransition(.numericText(countsDown: state.mode == .pomodoro))
+                .animation(.smooth(duration: 0.4), value: state.clockText)
+                .foregroundStyle(state.isRunning ? Color.fg : Color.fg3)
+                .onTapGesture { state.isRunning.toggle() }
+
+            if state.mode == .pomodoro {
+                HStack(spacing: 1.6 * u) {
+                    ForEach(1...4, id: \.self) { i in
+                        Circle()
+                            .fill(i < state.round ? Color.fg : .clear)
+                            .strokeBorder(i < state.round ? Color.fg : Color.fg3, lineWidth: 1)
+                            .frame(width: 1.6 * u, height: 1.6 * u)
+                    }
+                }
+            }
+
+            Group {
+                if let task = state.current {
+                    HStack(spacing: 1.4 * u) {
+                        Text(verbatim: "#\(task.id)").font(.app(max(10, 4 * u), .medium)).foregroundStyle(Color.fg3)
+                        Text(verbatim: task.title).foregroundStyle(Color.fg2)
+                    }
+                } else {
+                    Text("Hết task trong phiên này").foregroundStyle(Color.fg3)
+                }
+            }
+            .font(.app(max(10, 4 * u)))
+            .lineLimit(1)
+            .padding(.horizontal, 6 * u)
+
+            GlassEffectContainer {
+                HStack(spacing: 1.4 * u) {
+                    Button(state.isRunning ? "Tạm dừng" : "Tiếp tục") { state.isRunning.toggle() }
+                        .keyboardShortcut(.space, modifiers: [])
+                    Button("+0.5h") {}
+                    Button("Kết thúc") {
+                        state.isFocusing = false; state.isRunning = false
+                        dismissWindow(id: "focus")
+                    }
+                }
+                .buttonStyle(.glass)
+                .controlSize(.large)
+                .focusEffectDisabled()
+            }
+            .padding(.top, 1.5 * u)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .topTrailing) {
+            HStack(spacing: 1.6 * u) {
+                Text(verbatim: state.now.formatted(date: .omitted, time: .shortened))
+                Circle().fill(Color.sage).frame(width: 1.3 * u, height: 1.3 * u)
+                    .phaseAnimator([1.0, 0.55]) { dot, scale in dot.scaleEffect(scale).opacity(0.5 + scale * 0.5) } animation: { _ in .easeInOut(duration: 1.1) }
+            }
+            .font(label(u)).foregroundStyle(Color.fg3)
+            .padding(.top, 6 * u).padding(.trailing, 5 * u)
+        }
+    }
+}
+
+struct FocusRow: View {
+    @Environment(DemoState.self) private var state
+    let task: WorkItem
+    let u: CGFloat
+    var isChild = false
+    var isLast = false
+
+    var body: some View {
+        let isCurrent = task.id == state.currentId
+        let isDone = state.done.contains(task.id)
+        let titleSize = max(11, 4.6 * u)
+        let pad = 1.6 * u
+        let gutter = titleSize * 0.6 * 3   // "├─ " is three monospace cells
+        Button { state.tap(task.id) } label: {
+            VStack(alignment: .leading, spacing: 0.6 * u) {
+                Text(verbatim: task.title)
+                    .font(.app(titleSize, .medium))
+                    .strikethrough(isDone)
+                    .lineLimit(2)
+                Text(verbatim: "#\(task.id) · \(task.state) · \(hours(task.completedWork))")
+                    .font(.app(max(9, 3.2 * u)))
+            }
+            .foregroundStyle(isCurrent ? Color.fg : isDone ? Color.fg3.opacity(0.6) : Color.fg3)
+            .padding(.leading, isChild ? gutter : 0)
+            .padding(.vertical, pad)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                if isChild {
+                    // Drawn instead of "├─" glyphs: stacked glyph lines leave seams and overshoot the last row
+                    let cell = titleSize * 0.6
+                    TreeBranch(isLast: isLast, trunkX: cell * 0.5, branchY: pad + titleSize * 0.66, branchEnd: cell * 2)
+                        .stroke(isCurrent ? Color.fg2 : Color.fg3, lineWidth: 1)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .contextMenu { TaskActions() }
+    }
+}
+
+extension Font {
+    /// The app's only typeface; registered from the bundle at launch.
+    static func app(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .custom("JetBrains Mono", size: size).weight(weight)
+    }
+
+    static func registerAppFont() {
+        guard let url = Bundle.module.url(forResource: "JetBrainsMono", withExtension: "ttf", subdirectory: "Resources") else {
+            return log.error("JetBrainsMono.ttf missing from bundle")
+        }
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    }
+}
+
+struct ModeTabs: View {
+    @Binding var mode: DemoState.Mode
+    @Namespace private var thumb
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(DemoState.Mode.allCases, id: \.self) { m in
+                let on = m == mode
+                Button {
+                    withAnimation(.bouncy(duration: 0.4, extraBounce: 0.1)) { mode = m }
+                } label: {
+                    Label(m.rawValue, systemImage: m == .pomodoro ? "timer" : "stopwatch")
+                        .font(.app(13, .semibold))
+                        .foregroundStyle(on ? Color.ink : Color.fg2)
+                        .padding(.vertical, 9)
+                        .frame(maxWidth: .infinity)
+                        .background {
+                            if on { Capsule().fill(Color.amber).matchedGeometryEffect(id: "thumb", in: thumb) }
+                        }
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+            }
+        }
+        .padding(4)
+        .glassEffect(.regular, in: .capsule)
+    }
+}
+
+/// One child's slice of a `├─` / `└─` tree; rows stack with no gap so the trunks join.
+struct TreeBranch: Shape {
+    var isLast: Bool
+    var trunkX: CGFloat
+    var branchY: CGFloat
+    var branchEnd: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: trunkX, y: 0))
+        p.addLine(to: CGPoint(x: trunkX, y: isLast ? branchY : rect.maxY))
+        p.move(to: CGPoint(x: trunkX, y: branchY))
+        p.addLine(to: CGPoint(x: branchEnd, y: branchY))
+        return p
+    }
+}
