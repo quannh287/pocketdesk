@@ -1,5 +1,9 @@
 package dev.pocketdesk
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -27,3 +31,26 @@ fun t(size: Float, w: FontWeight = FontWeight.Normal, color: Color = C.fg): Text
 
 fun t(size: TextUnit, w: FontWeight = FontWeight.Normal, color: Color = C.fg): TextStyle =
     TextStyle(fontFamily = Mono, fontSize = size, fontWeight = w, color = color)
+
+private val scheme = darkColorScheme(
+    primary = C.amber, onPrimary = C.ink, primaryContainer = C.amber, onPrimaryContainer = C.ink,
+    secondary = C.sage, onSecondary = C.ink, secondaryContainer = C.raise, onSecondaryContainer = C.fg,
+    background = C.graphite, onBackground = C.fg, surface = C.graphite, onSurface = C.fg, surfaceVariant = C.raise, onSurfaceVariant = C.fg2,
+    surfaceContainer = C.raise, surfaceContainerHigh = C.raise, surfaceContainerHighest = C.raise,
+    outline = C.fg3, outlineVariant = C.line, error = Color(0xFFFF6B6B), onError = C.ink,
+)
+
+private val typography = Typography().let {
+    fun TextStyle.m() = copy(fontFamily = Mono)
+    Typography(
+        displayLarge = it.displayLarge.m(), displayMedium = it.displayMedium.m(), displaySmall = it.displaySmall.m(),
+        headlineLarge = it.headlineLarge.m(), headlineMedium = it.headlineMedium.m(), headlineSmall = it.headlineSmall.m(),
+        titleLarge = it.titleLarge.m(), titleMedium = it.titleMedium.m(), titleSmall = it.titleSmall.m(),
+        bodyLarge = it.bodyLarge.m(), bodyMedium = it.bodyMedium.m(), bodySmall = it.bodySmall.m(),
+        labelLarge = it.labelLarge.m(), labelMedium = it.labelMedium.m(), labelSmall = it.labelSmall.m(),
+    )
+}
+
+/** Material 3 carrying the Lumen tokens, so stock Material components pick them up (DESIGN.md). */
+@Composable
+fun PocketTheme(content: @Composable () -> Unit) = MaterialTheme(colorScheme = scheme, typography = typography, content = content)

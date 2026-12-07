@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleInvite(intent)
-        setContent {
+        setContent { PocketTheme {
             val f by vm.focus.collectAsState()
             val link by vm.link.collectAsState()
             val toast by vm.toast.collectAsState()
@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
                     else -> TasksScreen(vm) { settings = true }
                 }
             }
-        }
+        } }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

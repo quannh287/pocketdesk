@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -47,25 +49,25 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
             Text("${f.openTasks.size} việc · ${f.selected.size} đã chọn".uppercase(), style = t(11f, color = C.fg2), modifier = Modifier.tid("tasks.summary"))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Task của tôi", style = t(26f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
-                Row(
-                    Modifier.tid("tasks.host", "Mac", "link=${link.name}").clip(CircleShape).background(C.raise).clickable(onClick = openSettings).padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(if (link == Link.Connected) C.sage else C.amber))
-                    Text(if (host != null) "Mac" else "Chưa ghép", style = t(12f, FontWeight.Medium, C.fg2))
-                }
-                Spacer(Modifier.width(8.dp))
-                Box(Modifier.tid("tasks.settings", "Cài đặt").size(34.dp).clip(CircleShape).background(C.raise).clickable(onClick = openSettings), contentAlignment = Alignment.Center) {
-                    Text("⚙", style = t(16f, color = C.fg2))
-                }
+                AssistChip(
+                    onClick = openSettings, modifier = Modifier.tid("tasks.host", "Mac", "link=${link.name}"),
+                    label = { Text(if (host != null) "Mac" else "Chưa ghép", style = t(12f, FontWeight.Medium, C.fg2)) },
+                    leadingIcon = { Box(Modifier.size(7.dp).clip(CircleShape).background(if (link == Link.Connected) C.sage else C.amber)) },
+                    shape = CircleShape, colors = AssistChipDefaults.assistChipColors(containerColor = C.raise),
+                    border = null,
+                )
+                IconButton(openSettings, Modifier.tid("tasks.settings", "Cài đặt")) { Text("⚙", style = t(18f, color = C.fg2)) }
             }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.raise).padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("+", style = t(16f, color = C.fg3))
-                BasicTextField(draft, { draft = it }, Modifier.weight(1f).tid("tasks.add.field", "Thêm task"), singleLine = true, textStyle = t(14f), cursorBrush = SolidColor(C.amber),
-                    decorationBox = { inner -> if (draft.isEmpty()) Text("Thêm task…", style = t(14f, color = C.fg3)); inner() })
-                if (draft.isNotEmpty()) Text("Thêm", style = t(13f, FontWeight.SemiBold, C.amber), modifier = Modifier.tid("tasks.add.submit", "Thêm").clickable { add() })
-            }
+            TextField(
+                draft, { draft = it }, Modifier.fillMaxWidth().tid("tasks.add.field", "Thêm task"), singleLine = true,
+                textStyle = t(14f), shape = RoundedCornerShape(12.dp),
+                placeholder = { Text("Thêm task…", style = t(14f, color = C.fg3)) },
+                leadingIcon = { Text("+", style = t(16f, color = C.fg3)) },
+                trailingIcon = { if (draft.isNotEmpty()) TextButton({ add() }, Modifier.tid("tasks.add.submit", "Thêm")) { Text("Thêm", style = t(13f, FontWeight.SemiBold, C.amber)) } },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
+                colors = TextFieldDefaults.colors(focusedContainerColor = C.raise, unfocusedContainerColor = C.raise,
+                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.amber),
+            )
             ModeTabs(f.mode) { vm.send("selectMode", mapOf("mode" to it)) }
             Text(if (f.isPomodoro) "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" else "Đếm lên, dừng khi bạn muốn", style = t(11.5f, color = C.fg2))
         }
@@ -103,16 +105,15 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
         }
 
         val n = f.focusTasks.size
-        Box(Modifier.fillMaxWidth().background(C.graphite).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp)) {
-            val on = n > 0 && canSend
-            Row(
-                Modifier.tid("tasks.start", "Bắt đầu focus", if (on) "enabled" else "disabled").fillMaxWidth().clip(CircleShape).background(if (on) Color(0xFFFFFFFF) else Color(0x33FFFFFF))
-                    .clickable(enabled = on) { vm.send("startFocus") }.padding(horizontal = 22.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(if (n == 0) "Chọn ít nhất 1 task" else "Bắt đầu focus", style = t(15f, FontWeight.SemiBold, C.ink), modifier = Modifier.weight(1f))
-                if (n > 0) Text("$n task · ${if (f.isPomodoro) "25:00" else "00:00 ↑"}", style = t(12f, color = C.ink.copy(alpha = 0.65f)))
-            }
+        val on = n > 0 && canSend
+        Button(
+            { vm.send("startFocus") }, Modifier.tid("tasks.start", "Bắt đầu focus", if (on) "enabled" else "disabled")
+                .fillMaxWidth().background(C.graphite).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp).height(56.dp),
+            enabled = on,
+            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = C.ink, disabledContainerColor = Color(0x33FFFFFF), disabledContentColor = C.ink),
+        ) {
+            Text(if (n == 0) "Chọn ít nhất 1 task" else "Bắt đầu focus", style = t(15f, FontWeight.SemiBold, C.ink), modifier = Modifier.weight(1f))
+            if (n > 0) Text("$n task · ${if (f.isPomodoro) "25:00" else "00:00 ↑"}", style = t(12f, color = C.ink.copy(alpha = 0.65f)))
         }
     }
 
@@ -137,20 +138,24 @@ private fun TextDialog(title: String, initial: String, ok: String, dismiss: () -
     var text by remember { mutableStateOf(initial) }
     AlertDialog(onDismissRequest = dismiss, containerColor = C.raise,
         title = { Text(title, style = t(15f, FontWeight.SemiBold)) },
-        text = { BasicTextField(text, { text = it }, textStyle = t(14f), cursorBrush = SolidColor(C.amber), modifier = Modifier.tid("dialog.field", title).fillMaxWidth()) },
-        confirmButton = { Text(ok, style = t(14f, FontWeight.SemiBold, C.amber), modifier = Modifier.tid("dialog.confirm", ok).clickable { if (text.isNotBlank()) submit(text.trim()); dismiss() }.padding(8.dp)) },
-        dismissButton = { Text("Huỷ", style = t(14f, color = C.fg2), modifier = Modifier.tid("dialog.cancel", "Huỷ").clickable(onClick = dismiss).padding(8.dp)) })
+        text = { OutlinedTextField(text, { text = it }, Modifier.tid("dialog.field", title).fillMaxWidth(), singleLine = true, textStyle = t(14f)) },
+        confirmButton = { TextButton({ if (text.isNotBlank()) submit(text.trim()); dismiss() }, Modifier.tid("dialog.confirm", ok)) { Text(ok, style = t(14f, FontWeight.SemiBold, C.amber)) } },
+        dismissButton = { TextButton(dismiss, Modifier.tid("dialog.cancel", "Huỷ")) { Text("Huỷ", style = t(14f, color = C.fg2)) } })
 }
 
 @Composable
 fun ModeTabs(mode: String, pick: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(CircleShape).background(C.raise).padding(4.dp)) {
-        for ((id, label) in listOf("pomodoro" to "Pomodoro", "timer" to "Timer")) {
+    val items = listOf("pomodoro" to "Pomodoro", "timer" to "Timer")
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        items.forEachIndexed { i, (id, label) ->
             val on = mode == id
-            Box(Modifier.weight(1f).tid("tasks.mode.$id", label, if (on) "selected" else "not selected").clip(CircleShape).background(if (on) C.amber else androidx.compose.ui.graphics.Color.Transparent)
-                .clickable { pick(id) }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                Text(label, style = t(13f, FontWeight.SemiBold, if (on) C.ink else C.fg2))
-            }
+            SegmentedButton(
+                on, { pick(id) }, SegmentedButtonDefaults.itemShape(i, items.size),
+                Modifier.tid("tasks.mode.$id", label, if (on) "selected" else "not selected"),
+                colors = SegmentedButtonDefaults.colors(activeContainerColor = C.amber, activeContentColor = C.ink, inactiveContainerColor = C.raise, inactiveContentColor = C.fg2,
+                    activeBorderColor = C.amber, inactiveBorderColor = C.raise),
+                icon = {},
+            ) { Text(label, style = t(13f, FontWeight.SemiBold, if (on) C.ink else C.fg2)) }
         }
     }
 }

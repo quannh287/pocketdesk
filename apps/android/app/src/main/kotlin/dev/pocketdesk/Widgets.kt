@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,9 +45,10 @@ fun Check(value: CheckValue, size: Dp = 18.dp) {
 
 @Composable
 fun Pill(text: String, id: String, modifier: Modifier = Modifier, fill: Color = C.raise, color: Color = C.fg, onClick: () -> Unit) {
-    Box(
-        modifier.tid(id, text).clip(CircleShape).background(fill).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
+    FilledTonalButton(
+        onClick, modifier.tid(id, text),
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = fill, contentColor = color),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
     ) { Text(text, style = t(13f, FontWeight.Medium, color)) }
 }
 

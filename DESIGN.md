@@ -6,6 +6,7 @@ Pocketdesk's design system. Only **Lumen** runs today (the `Color` extension at 
 
 - **Dark, warm, few colors.** One accent; everything else is a gray ramp.
 - **Focus screen is AMOLED black** (`ink`) in every dark theme, so the phone saves battery and the clock is the only bright thing.
+- **Android uses Material 3** (`PocketTheme` in `Theme.kt`) with these tokens mapped onto the Material color scheme; use stock Material components, not hand-drawn ones. iOS/macOS stay native SwiftUI.
 - **One font:** JetBrains Mono (OFL, bundled in `apps/macos/Sources/FocusDesk/Resources`).
 - **Stock macOS Liquid Glass** for buttons and panels; no hand-drawn glass.
 

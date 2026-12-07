@@ -8,9 +8,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,13 +46,14 @@ fun SettingsScreen(vm: PocketCore, close: (() -> Unit)?) {
 
 @Composable
 private fun Row(id: String, icon: String, title: String, sub: String, go: () -> Unit) {
-    Row(Modifier.tid(id, title).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.raise).clickable(onClick = go).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(icon, style = t(20f), modifier = Modifier.width(28.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = t(14f, FontWeight.Medium)); Text(sub, style = t(11.5f, color = C.fg2))
+    Surface(go, Modifier.tid(id, title).fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = C.raise) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(icon, style = t(20f), modifier = Modifier.width(28.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, style = t(14f, FontWeight.Medium)); Text(sub, style = t(11.5f, color = C.fg2))
+            }
+            Text("›", style = t(16f, color = C.fg3))
         }
-        Text("›", style = t(16f, color = C.fg3))
     }
 }
 
@@ -74,15 +74,16 @@ private fun HostPage(vm: PocketCore) {
         }
     }
     if (h != null) {
-        Box(Modifier.tid("host.forget", "Quên host này").fillMaxWidth().clip(CircleShape).background(C.raise).clickable { confirm = true }.padding(14.dp), contentAlignment = Alignment.Center) {
-            Text("Quên host này", style = t(14f, FontWeight.Medium, Color(0xFFFF6B6B)))
-        }
+        FilledTonalButton(
+            { confirm = true }, Modifier.tid("host.forget", "Quên host này").fillMaxWidth().height(48.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(containerColor = C.raise, contentColor = MaterialTheme.colorScheme.error),
+        ) { Text("Quên host này", style = t(14f, FontWeight.Medium, MaterialTheme.colorScheme.error)) }
     }
     if (confirm) androidx.compose.material3.AlertDialog(onDismissRequest = { confirm = false }, containerColor = C.raise,
         title = { Text("Quên Mac này?", style = t(15f, FontWeight.SemiBold)) },
         text = { Text("Điện thoại sẽ ngừng nhận kết nối từ Mac này. Muốn dùng lại phải ghép cặp lại.", style = t(12.5f, color = C.fg2)) },
-        confirmButton = { Text("Quên host", style = t(14f, FontWeight.SemiBold, Color(0xFFFF6B6B)), modifier = Modifier.tid("host.forget.confirm", "Quên host").clickable { confirm = false; vm.forgetHost() }.padding(8.dp)) },
-        dismissButton = { Text("Huỷ", style = t(14f, color = C.fg2), modifier = Modifier.tid("host.forget.cancel", "Huỷ").clickable { confirm = false }.padding(8.dp)) })
+        confirmButton = { TextButton({ confirm = false; vm.forgetHost() }, Modifier.tid("host.forget.confirm", "Quên host")) { Text("Quên host", style = t(14f, FontWeight.SemiBold, MaterialTheme.colorScheme.error)) } },
+        dismissButton = { TextButton({ confirm = false }, Modifier.tid("host.forget.cancel", "Huỷ")) { Text("Huỷ", style = t(14f, color = C.fg2)) } })
 }
 
 @Composable
@@ -102,17 +103,19 @@ private fun PairPage(vm: PocketCore, done: () -> Unit) {
         Step(3, "Dán vào ô bên dưới rồi bấm Ghép.")
     }
     Text("LỜI MỜI", style = t(11f, color = C.fg3))
-    BasicTextField(invite, { invite = it }, Modifier.tid("pair.invite", "Lời mời").fillMaxWidth().height(120.dp).clip(RoundedCornerShape(12.dp)).background(C.raise).padding(12.dp),
-        textStyle = t(12f), cursorBrush = SolidColor(C.amber),
-        decorationBox = { inner -> if (invite.isEmpty()) Text("""{"hostId":"…","hostFp":"…","token":"…"}""", style = t(12f, color = C.fg3)); inner() })
-    Text("Dán từ clipboard", style = t(13f, FontWeight.Medium, C.amber), modifier = Modifier.tid("pair.paste", "Dán từ clipboard").clickable {
+    OutlinedTextField(
+        invite, { invite = it }, Modifier.tid("pair.invite", "Lời mời").fillMaxWidth(), minLines = 5, maxLines = 5, textStyle = t(12f),
+        placeholder = { Text("""{"hostId":"…","hostFp":"…","token":"…"}""", style = t(12f, color = C.fg3)) },
+        shape = RoundedCornerShape(12.dp),
+    )
+    TextButton({
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.primaryClip?.getItemAt(0)?.text?.let { invite = it.toString() }
-    })
-    Box(Modifier.tid("pair.submit", "Ghép", if (valid) "enabled" else "disabled").fillMaxWidth().clip(CircleShape).background(if (valid) Color.White else Color(0x33FFFFFF))
-        .clickable(enabled = valid) { if (vm.pair(invite)) done() }.padding(16.dp), contentAlignment = Alignment.Center) {
-        Text("Ghép", style = t(15f, FontWeight.SemiBold, C.ink))
-    }
+    }, Modifier.tid("pair.paste", "Dán từ clipboard")) { Text("Dán từ clipboard", style = t(13f, FontWeight.Medium, C.amber)) }
+    Button(
+        { if (vm.pair(invite)) done() }, Modifier.tid("pair.submit", "Ghép", if (valid) "enabled" else "disabled").fillMaxWidth().height(52.dp), enabled = valid,
+        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = C.ink, disabledContainerColor = Color(0x33FFFFFF), disabledContentColor = C.ink),
+    ) { Text("Ghép", style = t(15f, FontWeight.SemiBold, C.ink)) }
 }
 
 @Composable
