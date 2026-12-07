@@ -1,5 +1,7 @@
 # ADO Focus Desk
 
+<img src="docs/brand/icon.svg" width="128" alt="ADO Focus Desk icon">
+
 App macOS (SwiftUI, macOS 26) hiển thị task Azure DevOps của sprint hiện tại và chạy Pomodoro/Timer. Màn focus chạy trên một điện thoại Android được dùng làm màn hình phụ cho Mac.
 
 | Focus Desk · cửa sổ hẹp (mobile) | Focus Desk · cửa sổ rộng (tablet/desktop) |
