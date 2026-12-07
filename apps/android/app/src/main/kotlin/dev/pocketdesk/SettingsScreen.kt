@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 
 /** Host info and pairing, opened from the gear in the Tasks header; with no host it is the first-run screen. */
 @Composable
-fun SettingsScreen(vm: PocketViewModel, close: (() -> Unit)?) {
+fun SettingsScreen(vm: PocketCore, close: (() -> Unit)?) {
     val host by vm.host.collectAsState()
     val link by vm.link.collectAsState()
     var page by remember { mutableStateOf(if (host == null) "pair" else "home") }
@@ -32,12 +32,12 @@ fun SettingsScreen(vm: PocketViewModel, close: (() -> Unit)?) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (page == "home") "Cài đặt" else if (page == "host") "Host" else "Ghép với Mac", style = t(26f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
             if (close != null) Text(if (page == "home") "Xong" else "‹ Quay lại", style = t(14f, FontWeight.SemiBold, C.amber),
-                modifier = Modifier.clickable { if (page == "home") close() else page = "home" }.padding(8.dp))
+                modifier = Modifier.tid(if (page == "home") "settings.close" else "settings.back", if (page == "home") "Xong" else "Quay lại").clickable { if (page == "home") close() else page = "home" }.padding(8.dp))
         }
         when (page) {
             "home" -> {
-                Row(page = "host", icon = "▭", title = "Host đã ghép", sub = if (host != null) "Mac · ${link.name}" else "Chưa ghép") { page = "host" }
-                Row(page = "pair", icon = "▦", title = "Ghép với Mac mới", sub = "Dán lời mời từ Mac") { page = "pair" }
+                Row(id = "settings.host", icon = "▭", title = "Host đã ghép", sub = if (host != null) "Mac · ${link.name}" else "Chưa ghép") { page = "host" }
+                Row(id = "settings.pair", icon = "▦", title = "Ghép với Mac mới", sub = "Dán lời mời từ Mac") { page = "pair" }
             }
             "host" -> HostPage(vm)
             else -> PairPage(vm) { page = "home"; close?.invoke() }
@@ -46,8 +46,8 @@ fun SettingsScreen(vm: PocketViewModel, close: (() -> Unit)?) {
 }
 
 @Composable
-private fun Row(page: String, icon: String, title: String, sub: String, go: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.raise).clickable(onClick = go).padding(14.dp),
+private fun Row(id: String, icon: String, title: String, sub: String, go: () -> Unit) {
+    Row(Modifier.tid(id, title).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.raise).clickable(onClick = go).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(icon, style = t(20f), modifier = Modifier.width(28.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -58,7 +58,7 @@ private fun Row(page: String, icon: String, title: String, sub: String, go: () -
 }
 
 @Composable
-private fun HostPage(vm: PocketViewModel) {
+private fun HostPage(vm: PocketCore) {
     val host by vm.host.collectAsState()
     val link by vm.link.collectAsState()
     var confirm by remember { mutableStateOf(false) }
@@ -70,19 +70,19 @@ private fun HostPage(vm: PocketViewModel) {
             Text(when (link) { Link.Connected -> "● Đã kết nối"; Link.Lost -> "● Mất kết nối"; else -> "● Đang chờ Mac" }, style = t(12f, color = if (link == Link.Connected) C.sage else C.amber))
             Detail("Host id", h.hostId)
             Detail("Vân tay", h.fp.joinToString("") { "%02x".format(it) }.take(16) + "…")
-            Detail("Cổng", PocketViewModel.PORT.toString())
+            Detail("Cổng", PocketCore.PORT.toString())
         }
     }
     if (h != null) {
-        Box(Modifier.fillMaxWidth().clip(CircleShape).background(C.raise).clickable { confirm = true }.padding(14.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.tid("host.forget", "Quên host này").fillMaxWidth().clip(CircleShape).background(C.raise).clickable { confirm = true }.padding(14.dp), contentAlignment = Alignment.Center) {
             Text("Quên host này", style = t(14f, FontWeight.Medium, Color(0xFFFF6B6B)))
         }
     }
     if (confirm) androidx.compose.material3.AlertDialog(onDismissRequest = { confirm = false }, containerColor = C.raise,
         title = { Text("Quên Mac này?", style = t(15f, FontWeight.SemiBold)) },
         text = { Text("Điện thoại sẽ ngừng nhận kết nối từ Mac này. Muốn dùng lại phải ghép cặp lại.", style = t(12.5f, color = C.fg2)) },
-        confirmButton = { Text("Quên host", style = t(14f, FontWeight.SemiBold, Color(0xFFFF6B6B)), modifier = Modifier.clickable { confirm = false; vm.forgetHost() }.padding(8.dp)) },
-        dismissButton = { Text("Huỷ", style = t(14f, color = C.fg2), modifier = Modifier.clickable { confirm = false }.padding(8.dp)) })
+        confirmButton = { Text("Quên host", style = t(14f, FontWeight.SemiBold, Color(0xFFFF6B6B)), modifier = Modifier.tid("host.forget.confirm", "Quên host").clickable { confirm = false; vm.forgetHost() }.padding(8.dp)) },
+        dismissButton = { Text("Huỷ", style = t(14f, color = C.fg2), modifier = Modifier.tid("host.forget.cancel", "Huỷ").clickable { confirm = false }.padding(8.dp)) })
 }
 
 @Composable
@@ -91,7 +91,7 @@ private fun Detail(k: String, v: String) = Row(Modifier.fillMaxWidth(), vertical
 }
 
 @Composable
-private fun PairPage(vm: PocketViewModel, done: () -> Unit) {
+private fun PairPage(vm: PocketCore, done: () -> Unit) {
     val ctx = LocalContext.current
     var invite by remember { mutableStateOf("") }
     val valid = invite.contains("\"hostId\"") && invite.contains("\"token\"")
@@ -102,14 +102,14 @@ private fun PairPage(vm: PocketViewModel, done: () -> Unit) {
         Step(3, "Dán vào ô bên dưới rồi bấm Ghép.")
     }
     Text("LỜI MỜI", style = t(11f, color = C.fg3))
-    BasicTextField(invite, { invite = it }, Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(12.dp)).background(C.raise).padding(12.dp),
+    BasicTextField(invite, { invite = it }, Modifier.tid("pair.invite", "Lời mời").fillMaxWidth().height(120.dp).clip(RoundedCornerShape(12.dp)).background(C.raise).padding(12.dp),
         textStyle = t(12f), cursorBrush = SolidColor(C.amber),
         decorationBox = { inner -> if (invite.isEmpty()) Text("""{"hostId":"…","hostFp":"…","token":"…"}""", style = t(12f, color = C.fg3)); inner() })
-    Text("Dán từ clipboard", style = t(13f, FontWeight.Medium, C.amber), modifier = Modifier.clickable {
+    Text("Dán từ clipboard", style = t(13f, FontWeight.Medium, C.amber), modifier = Modifier.tid("pair.paste", "Dán từ clipboard").clickable {
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.primaryClip?.getItemAt(0)?.text?.let { invite = it.toString() }
     })
-    Box(Modifier.fillMaxWidth().clip(CircleShape).background(if (valid) Color.White else Color(0x33FFFFFF))
+    Box(Modifier.tid("pair.submit", "Ghép", if (valid) "enabled" else "disabled").fillMaxWidth().clip(CircleShape).background(if (valid) Color.White else Color(0x33FFFFFF))
         .clickable(enabled = valid) { if (vm.pair(invite)) done() }.padding(16.dp), contentAlignment = Alignment.Center) {
         Text("Ghép", style = t(15f, FontWeight.SemiBold, C.ink))
     }

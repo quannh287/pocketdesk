@@ -2,8 +2,9 @@ package dev.pocketdesk
 
 import android.app.Application
 import android.util.Log
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,8 +15,12 @@ import uniffi.pocketdesk_ffi.*
 import java.io.File
 import java.util.UUID
 
-/** Owns the Rust client; the UI only reads [focus]/[link] and calls [send]. */
-class PocketViewModel(app: Application) : AndroidViewModel(app), ClientListener {
+/**
+ * Owns the Rust client for the whole process (see [PocketApp]); the UI only reads [focus]/[link] and calls [send].
+ * Not a ViewModel: closing the Activity must not leave an orphaned engine holding the listener port.
+ */
+class PocketCore(private val app: Application) : ClientListener {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val prefs = app.getSharedPreferences("pocketdesk", 0)
     private var client: PocketClient? = null
     private var everConnected = false
@@ -29,12 +34,12 @@ class PocketViewModel(app: Application) : AndroidViewModel(app), ClientListener 
     private val _toast = MutableStateFlow<String?>(null)
     val toast: StateFlow<String?> = _toast.asStateFlow()
 
-    init { viewModelScope.launch { start() } }
+    init { scope.launch { start() } }
 
     // Interim: identity in the app-private file store; moves to the Android Keystore at the vault step.
     private fun identity(): IdentityBlob {
-        val cert = File(getApplication<Application>().filesDir, "id.cert")
-        val key = File(getApplication<Application>().filesDir, "id.key")
+        val cert = File(app.filesDir, "id.cert")
+        val key = File(app.filesDir, "id.key")
         if (cert.exists() && key.exists()) return IdentityBlob(cert.readBytes(), key.readBytes())
         return generateIdentity().also { cert.writeBytes(it.cert); key.writeBytes(it.key) }
     }
@@ -54,7 +59,7 @@ class PocketViewModel(app: Application) : AndroidViewModel(app), ClientListener 
     }
 
     private suspend fun start() {
-        val dm = getApplication<Application>().resources.displayMetrics
+        val dm = app.resources.displayMetrics
         val id = prefs.getString("deviceId", null) ?: UUID.randomUUID().toString().also { prefs.edit().putString("deviceId", it).apply() }
         val host = savedHost()
         _host.value = host

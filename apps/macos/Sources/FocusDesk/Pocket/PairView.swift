@@ -35,6 +35,7 @@ struct PairView: View {
                         }
                     }
                     TextEditor(text: $invite)
+                        .accessibilityIdentifier("pair.invite").accessibilityLabel("Lời mời")
                         .font(.app(12))
                         .scrollContentBackground(.hidden)
                         .frame(height: 120)
@@ -50,6 +51,7 @@ struct PairView: View {
                         Label("Dán từ clipboard", systemImage: "doc.on.clipboard").font(.app(13, .medium))
                     }
                     .foregroundStyle(Color.amber)
+                    .accessibilityIdentifier("pair.paste")
                 }
 
                 Button { model.link = .waiting } label: {
@@ -58,6 +60,7 @@ struct PairView: View {
                 .glassButton(prominent: true).tint(.white).foregroundStyle(.black)
                 .controlSize(.extraLarge)
                 .disabled(!looksValid)
+                .accessibilityIdentifier("pair.submit").accessibilityLabel("Ghép")
 
                 Label("Quét mã QR (sắp có)", systemImage: "qrcode.viewfinder")
                     .font(.app(12)).foregroundStyle(Color.fg3)

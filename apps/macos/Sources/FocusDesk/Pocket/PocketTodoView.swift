@@ -25,7 +25,7 @@ struct PocketTodoView: View {
         .safeAreaInset(edge: .bottom) { startBar }
         .sheet(item: $editing) { EditSheet(task: $0).environment(model).presentationDetents([.height(300)]) }
         .alert("Thêm task con", isPresented: Binding(get: { addingChildTo != nil }, set: { if !$0 { addingChildTo = nil } })) {
-            TextField("Tên task", text: $childDraft)
+            TextField("Tên task", text: $childDraft).accessibilityIdentifier("dialog.field")
             Button("Thêm") {
                 if let p = addingChildTo, !childDraft.isEmpty { model.send("addTask", ["title": childDraft, "parentId": p.id]) }
                 childDraft = ""
@@ -39,7 +39,7 @@ struct PocketTodoView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "\(model.openTasks.count) việc · \(model.focus.selected.count) đã chọn")
+                Text(verbatim: "\(model.openTasks.count) việc · \(model.focus.selected.count) đã chọn").accessibilityIdentifier("tasks.summary")
                     .font(.app(11)).tracking(1.2).textCase(.uppercase).foregroundStyle(Color.fg2)
                 HStack {
                     Text("Task của tôi").font(.app(26, .semibold)).foregroundStyle(Color.fg)
@@ -54,20 +54,22 @@ struct PocketTodoView: View {
                         .background(Color.raise, in: .capsule)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("tasks.host").accessibilityLabel(model.host.name).accessibilityValue("link=\(String(describing: model.link))")
                     Button(action: showHost) {
                         Image(systemName: "gearshape").font(.system(size: 15, weight: .medium)).foregroundStyle(Color.fg2)
                             .frame(width: 34, height: 34).background(Color.raise, in: .circle)
                     }
-                    .buttonStyle(.plain).accessibilityLabel("Cài đặt")
+                    .buttonStyle(.plain).accessibilityLabel("Cài đặt").accessibilityIdentifier("tasks.settings")
                 }
             }
             HStack(spacing: 10) {
                 Image(systemName: "plus").foregroundStyle(Color.fg3)
                 TextField("Thêm task…", text: $draft)
                     .font(.app(14)).foregroundStyle(Color.fg).focused($fieldFocused)
+                    .accessibilityIdentifier("tasks.add.field")
                     .submitLabel(.done).onSubmit(add)
                 if !draft.isEmpty {
-                    Button("Thêm", action: add).font(.app(13, .semibold)).foregroundStyle(Color.amber)
+                    Button("Thêm", action: add).font(.app(13, .semibold)).foregroundStyle(Color.amber).accessibilityIdentifier("tasks.add.submit")
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
@@ -115,6 +117,7 @@ struct PocketTodoView: View {
                         ForEach(model.doneTasks) { t in
                             HStack(spacing: 12) {
                                 Button { model.send("completeTask", ["taskId": t.id, "on": false]) } label: { Check(value: .on) }.buttonStyle(.plain)
+                                    .accessibilityIdentifier("tasks.done.\(t.id)").accessibilityLabel(t.title)
                                 Text(t.title).strikethrough().font(.app(13)).foregroundStyle(Color.fg3)
                                 Spacer()
                             }
@@ -129,7 +132,7 @@ struct PocketTodoView: View {
                         }
                         .font(.app(11)).tracking(1.2).textCase(.uppercase).foregroundStyle(Color.fg3)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.plain).accessibilityIdentifier("tasks.done.toggle").accessibilityValue(showsDone ? "expanded" : "collapsed")
                 }
             }
         }
@@ -170,6 +173,7 @@ struct PocketTodoView: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("tasks.group.\(task.id)").accessibilityLabel(task.title).accessibilityValue("\(picked)/\(kids.count) selected")
             Button {
                 withAnimation(.snappy) { if open { collapsed.insert(task.id) } else { collapsed.remove(task.id) } }
             } label: {
@@ -177,6 +181,7 @@ struct PocketTodoView: View {
                     .rotationEffect(.degrees(open ? 0 : -90)).frame(width: 36, height: 36).contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("tasks.group.\(task.id).toggle").accessibilityLabel("Thu gọn").accessibilityValue(open ? "expanded" : "collapsed")
         }
         .padding(.top, 10)
         .listRowBackground(Color.clear).listRowSeparator(.hidden)
@@ -211,6 +216,7 @@ struct PocketTodoView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("tasks.row.\(task.id)").accessibilityLabel(task.title).accessibilityValue(on ? "selected" : "not selected")
         .listRowBackground(Color.clear).listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 1, leading: 12, bottom: 1, trailing: 12))
         .swipeActions(edge: .leading) {
@@ -225,9 +231,9 @@ struct PocketTodoView: View {
     }
 
     @ViewBuilder private func menu(_ task: PTask) -> some View {
-        Button("Sửa", systemImage: "pencil") { editing = task }
-        Button("Thêm task con", systemImage: "text.badge.plus") { addingChildTo = task }
-        Button("Hoàn thành", systemImage: "checkmark.circle") { model.send("completeTask", ["taskId": task.id, "on": true]) }
+        Button("Sửa", systemImage: "pencil") { editing = task }.accessibilityIdentifier("tasks.menu.edit")
+        Button("Thêm task con", systemImage: "text.badge.plus") { addingChildTo = task }.accessibilityIdentifier("tasks.menu.addChild")
+        Button("Hoàn thành", systemImage: "checkmark.circle") { model.send("completeTask", ["taskId": task.id, "on": true]) }.accessibilityIdentifier("tasks.menu.complete")
         Button("Xoá (Mac xác nhận)", systemImage: "trash", role: .destructive) { model.send("deleteTask", ["taskId": task.id]) }
     }
 
@@ -245,6 +251,7 @@ struct PocketTodoView: View {
             .glassButton(prominent: true).tint(.white).foregroundStyle(.black)
             .controlSize(.extraLarge)
             .disabled(n == 0 || !model.canSend)
+            .accessibilityIdentifier("tasks.start").accessibilityLabel("Bắt đầu focus")
         }
         .padding(.horizontal, 20).padding(.vertical, 10)
         .background(Color.graphite)
@@ -261,18 +268,19 @@ struct EditSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Sửa task").font(.app(18, .semibold)).foregroundStyle(Color.fg)
-            TextField("Tên task", text: $title).font(.app(15)).padding(12).background(Color.raise, in: .rect(cornerRadius: 12))
+            TextField("Tên task", text: $title).accessibilityIdentifier("dialog.field").font(.app(15)).padding(12).background(Color.raise, in: .rect(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 6) {
                 Text("Ưu tiên").font(.app(11)).tracking(1.2).textCase(.uppercase).foregroundStyle(Color.fg3)
                 Picker("Ưu tiên", selection: $priority) { ForEach(1...4, id: \.self) { Text(verbatim: "P\($0)").tag($0) } }.pickerStyle(.segmented)
             }
             HStack {
-                Button("Huỷ") { dismiss() }.foregroundStyle(Color.fg2)
+                Button("Huỷ") { dismiss() }.foregroundStyle(Color.fg2).accessibilityIdentifier("dialog.cancel")
                 Spacer()
                 Button("Lưu") {
                     model.send("editTask", ["taskId": task.id, "title": title, "priority": priority]); dismiss()
                 }
                 .font(.app(14, .semibold)).foregroundStyle(Color.amber).disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
+                .accessibilityIdentifier("dialog.confirm")
             }
         }
         .padding(24)

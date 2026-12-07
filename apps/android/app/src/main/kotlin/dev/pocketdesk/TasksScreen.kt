@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 /** Portrait "Task của tôi": add field, mode tabs, task tree, start button (mirrors apps/macos Pocket/PocketTodoView). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TasksScreen(vm: PocketViewModel, openSettings: () -> Unit) {
+fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
     val f by vm.focus.collectAsState()
     val link by vm.link.collectAsState()
     val host by vm.host.collectAsState()
@@ -44,34 +44,34 @@ fun TasksScreen(vm: PocketViewModel, openSettings: () -> Unit) {
     Column(Modifier.fillMaxSize().background(C.graphite).statusBarsPadding()) {
         LinkBanner(link)
         Column(Modifier.padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("${f.openTasks.size} việc · ${f.selected.size} đã chọn".uppercase(), style = t(11f, color = C.fg2))
+            Text("${f.openTasks.size} việc · ${f.selected.size} đã chọn".uppercase(), style = t(11f, color = C.fg2), modifier = Modifier.tid("tasks.summary"))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Task của tôi", style = t(26f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
                 Row(
-                    Modifier.clip(CircleShape).background(C.raise).clickable(onClick = openSettings).padding(horizontal = 12.dp, vertical = 8.dp),
+                    Modifier.tid("tasks.host", "Mac", "link=${link.name}").clip(CircleShape).background(C.raise).clickable(onClick = openSettings).padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(if (link == Link.Connected) C.sage else C.amber))
                     Text(if (host != null) "Mac" else "Chưa ghép", style = t(12f, FontWeight.Medium, C.fg2))
                 }
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(34.dp).clip(CircleShape).background(C.raise).clickable(onClick = openSettings), contentAlignment = Alignment.Center) {
+                Box(Modifier.tid("tasks.settings", "Cài đặt").size(34.dp).clip(CircleShape).background(C.raise).clickable(onClick = openSettings), contentAlignment = Alignment.Center) {
                     Text("⚙", style = t(16f, color = C.fg2))
                 }
             }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.raise).padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("+", style = t(16f, color = C.fg3))
-                BasicTextField(draft, { draft = it }, Modifier.weight(1f), singleLine = true, textStyle = t(14f), cursorBrush = SolidColor(C.amber),
+                BasicTextField(draft, { draft = it }, Modifier.weight(1f).tid("tasks.add.field", "Thêm task"), singleLine = true, textStyle = t(14f), cursorBrush = SolidColor(C.amber),
                     decorationBox = { inner -> if (draft.isEmpty()) Text("Thêm task…", style = t(14f, color = C.fg3)); inner() })
-                if (draft.isNotEmpty()) Text("Thêm", style = t(13f, FontWeight.SemiBold, C.amber), modifier = Modifier.clickable { add() })
+                if (draft.isNotEmpty()) Text("Thêm", style = t(13f, FontWeight.SemiBold, C.amber), modifier = Modifier.tid("tasks.add.submit", "Thêm").clickable { add() })
             }
             ModeTabs(f.mode) { vm.send("selectMode", mapOf("mode" to it)) }
             Text(if (f.isPomodoro) "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" else "Đếm lên, dừng khi bạn muốn", style = t(11.5f, color = C.fg2))
         }
 
         if (f.tasks.isEmpty()) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(Modifier.weight(1f).fillMaxWidth().tid("tasks.empty"), contentAlignment = Alignment.Center) {
                 Text("Chưa có task nào\nGõ vào ô phía trên để thêm việc đầu tiên.", style = t(13f, color = C.fg3))
             }
         } else LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -89,11 +89,11 @@ fun TasksScreen(vm: PocketViewModel, openSettings: () -> Unit) {
             if (f.doneTasks.isNotEmpty()) {
                 item {
                     Text((if (showsDone) "▾ " else "▸ ") + "Đã xong · ${f.doneTasks.size}".uppercase(), style = t(11f, color = C.fg3),
-                        modifier = Modifier.clickable { showsDone = !showsDone }.padding(12.dp))
+                        modifier = Modifier.tid("tasks.done.toggle", "Đã xong", if (showsDone) "expanded" else "collapsed").clickable { showsDone = !showsDone }.padding(12.dp))
                 }
                 if (showsDone) items(f.doneTasks.size) { i ->
                     val d = f.doneTasks[i]
-                    Row(Modifier.fillMaxWidth().clickable { vm.send("completeTask", mapOf("taskId" to d.id, "on" to false)) }.padding(10.dp),
+                    Row(Modifier.tid("tasks.done.${d.id}", d.title).fillMaxWidth().clickable { vm.send("completeTask", mapOf("taskId" to d.id, "on" to false)) }.padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Check(CheckValue.On)
                         Text(d.title, style = t(13f, color = C.fg3).copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough))
@@ -106,7 +106,7 @@ fun TasksScreen(vm: PocketViewModel, openSettings: () -> Unit) {
         Box(Modifier.fillMaxWidth().background(C.graphite).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp)) {
             val on = n > 0 && canSend
             Row(
-                Modifier.fillMaxWidth().clip(CircleShape).background(if (on) Color(0xFFFFFFFF) else Color(0x33FFFFFF))
+                Modifier.tid("tasks.start", "Bắt đầu focus", if (on) "enabled" else "disabled").fillMaxWidth().clip(CircleShape).background(if (on) Color(0xFFFFFFFF) else Color(0x33FFFFFF))
                     .clickable(enabled = on) { vm.send("startFocus") }.padding(horizontal = 22.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -119,12 +119,12 @@ fun TasksScreen(vm: PocketViewModel, openSettings: () -> Unit) {
     menuFor?.let { task ->
         AlertDialog(onDismissRequest = { menuFor = null }, containerColor = C.raise, title = { Text(task.title, style = t(15f, FontWeight.SemiBold)) }, confirmButton = {}, text = {
             Column {
-                @Composable fun item(label: String, color: androidx.compose.ui.graphics.Color = C.fg, go: () -> Unit) =
-                    Text(label, style = t(14f, color = color), modifier = Modifier.fillMaxWidth().clickable { menuFor = null; go() }.padding(vertical = 12.dp))
-                item("Sửa") { editing = task }
-                item("Thêm task con") { addingTo = task }
-                item("Hoàn thành") { vm.send("completeTask", mapOf("taskId" to task.id, "on" to true)) }
-                item("Xoá (Mac xác nhận)", androidx.compose.ui.graphics.Color(0xFFFF6B6B)) { vm.send("deleteTask", mapOf("taskId" to task.id)) }
+                @Composable fun item(key: String, label: String, color: androidx.compose.ui.graphics.Color = C.fg, go: () -> Unit) =
+                    Text(label, style = t(14f, color = color), modifier = Modifier.tid("tasks.menu.$key", label).fillMaxWidth().clickable { menuFor = null; go() }.padding(vertical = 12.dp))
+                item("edit", "Sửa") { editing = task }
+                item("addChild", "Thêm task con") { addingTo = task }
+                item("complete", "Hoàn thành") { vm.send("completeTask", mapOf("taskId" to task.id, "on" to true)) }
+                item("delete", "Xoá (Mac xác nhận)", androidx.compose.ui.graphics.Color(0xFFFF6B6B)) { vm.send("deleteTask", mapOf("taskId" to task.id)) }
             }
         })
     }
@@ -137,9 +137,9 @@ private fun TextDialog(title: String, initial: String, ok: String, dismiss: () -
     var text by remember { mutableStateOf(initial) }
     AlertDialog(onDismissRequest = dismiss, containerColor = C.raise,
         title = { Text(title, style = t(15f, FontWeight.SemiBold)) },
-        text = { BasicTextField(text, { text = it }, textStyle = t(14f), cursorBrush = SolidColor(C.amber), modifier = Modifier.fillMaxWidth()) },
-        confirmButton = { Text(ok, style = t(14f, FontWeight.SemiBold, C.amber), modifier = Modifier.clickable { if (text.isNotBlank()) submit(text.trim()); dismiss() }.padding(8.dp)) },
-        dismissButton = { Text("Huỷ", style = t(14f, color = C.fg2), modifier = Modifier.clickable(onClick = dismiss).padding(8.dp)) })
+        text = { BasicTextField(text, { text = it }, textStyle = t(14f), cursorBrush = SolidColor(C.amber), modifier = Modifier.tid("dialog.field", title).fillMaxWidth()) },
+        confirmButton = { Text(ok, style = t(14f, FontWeight.SemiBold, C.amber), modifier = Modifier.tid("dialog.confirm", ok).clickable { if (text.isNotBlank()) submit(text.trim()); dismiss() }.padding(8.dp)) },
+        dismissButton = { Text("Huỷ", style = t(14f, color = C.fg2), modifier = Modifier.tid("dialog.cancel", "Huỷ").clickable(onClick = dismiss).padding(8.dp)) })
 }
 
 @Composable
@@ -147,7 +147,7 @@ fun ModeTabs(mode: String, pick: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().clip(CircleShape).background(C.raise).padding(4.dp)) {
         for ((id, label) in listOf("pomodoro" to "Pomodoro", "timer" to "Timer")) {
             val on = mode == id
-            Box(Modifier.weight(1f).clip(CircleShape).background(if (on) C.amber else androidx.compose.ui.graphics.Color.Transparent)
+            Box(Modifier.weight(1f).tid("tasks.mode.$id", label, if (on) "selected" else "not selected").clip(CircleShape).background(if (on) C.amber else androidx.compose.ui.graphics.Color.Transparent)
                 .clickable { pick(id) }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
                 Text(label, style = t(13f, FontWeight.SemiBold, if (on) C.ink else C.fg2))
             }
@@ -168,10 +168,10 @@ private fun Meta(task: PTask, f: FocusState, parent: Boolean) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TaskRow(task: PTask, f: FocusState, child: Boolean, menu: (PTask) -> Unit, vm: PocketViewModel) {
+private fun TaskRow(task: PTask, f: FocusState, child: Boolean, menu: (PTask) -> Unit, vm: PocketCore) {
     val on = task.id in f.selected
     Row(
-        Modifier.fillMaxWidth().padding(start = if (child) 26.dp else 0.dp).padding(vertical = 1.dp)
+        Modifier.tid("tasks.row.${task.id}", task.title, if (on) "selected" else "not selected").fillMaxWidth().padding(start = if (child) 26.dp else 0.dp).padding(vertical = 1.dp)
             .then(if (child) Modifier.drawBehind { drawLine(C.fg3.copy(alpha = 0.6f), Offset(-7.dp.toPx(), 0f), Offset(-7.dp.toPx(), size.height), 1.dp.toPx()) } else Modifier)
             .clip(RoundedCornerShape(12.dp)).background(if (on) C.raise else androidx.compose.ui.graphics.Color.Transparent)
             .combinedClickable(onClick = { vm.send("toggleSelected", mapOf("taskId" to task.id)) }, onLongClick = { menu(task) })
@@ -188,10 +188,10 @@ private fun TaskRow(task: PTask, f: FocusState, child: Boolean, menu: (PTask) ->
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ParentRow(task: PTask, kids: List<PTask>, f: FocusState, open: Boolean, vm: PocketViewModel, toggle: () -> Unit, menu: (PTask) -> Unit) {
+private fun ParentRow(task: PTask, kids: List<PTask>, f: FocusState, open: Boolean, vm: PocketCore, toggle: () -> Unit, menu: (PTask) -> Unit) {
     val picked = kids.count { it.id in f.selected }
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 14.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.weight(1f).combinedClickable(onClick = { vm.send("toggleGroup", mapOf("groupId" to task.id)) }, onLongClick = { menu(task) }),
+        Row(Modifier.weight(1f).tid("tasks.group.${task.id}", task.title, "$picked/${kids.size} selected").combinedClickable(onClick = { vm.send("toggleGroup", mapOf("groupId" to task.id)) }, onLongClick = { menu(task) }),
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Check(when (picked) { 0 -> CheckValue.Off; kids.size -> CheckValue.On; else -> CheckValue.Mixed })
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -202,7 +202,7 @@ private fun ParentRow(task: PTask, kids: List<PTask>, f: FocusState, open: Boole
                 }
             }
         }
-        Text(if (open) "⌄" else "›", style = t(16f, color = C.fg2), modifier = Modifier.clickable(onClick = toggle).padding(horizontal = 8.dp))
+        Text(if (open) "⌄" else "›", style = t(16f, color = C.fg2), modifier = Modifier.tid("tasks.group.${task.id}.toggle", "Thu gọn", if (open) "expanded" else "collapsed").clickable(onClick = toggle).padding(horizontal = 8.dp))
     }
 }
 
@@ -213,7 +213,7 @@ fun LinkBanner(link: Link) {
         Link.Lost -> "Mất kết nối · timer vẫn đếm theo mốc cuối" to C.amber
         else -> return
     }
-    Row(Modifier.fillMaxWidth().background(C.raise).padding(horizontal = 20.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
+    Row(Modifier.tid("link.banner", text, link.name).fillMaxWidth().background(C.raise).padding(horizontal = 20.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(color))
         Text(text, style = t(12f, FontWeight.Medium, color))

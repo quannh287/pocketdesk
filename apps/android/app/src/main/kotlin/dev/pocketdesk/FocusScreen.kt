@@ -29,7 +29,7 @@ import java.util.Date
 
 /** Landscape session screen: task tree on the left, clock on the right (mirrors apps/macos FocusView). */
 @Composable
-fun FocusScreen(vm: PocketViewModel) {
+fun FocusScreen(vm: PocketCore) {
     val f by vm.focus.collectAsState()
     val link by vm.link.collectAsState()
     var nowHost by remember { mutableLongStateOf(vm.hostNow()) }
@@ -44,7 +44,7 @@ fun FocusScreen(vm: PocketViewModel) {
         fun sp(x: Float) = with(density) { x.dp.toSp() }
         fun label() = t(sp(maxOf(9f, 3.4f * u)), color = C.fg3)
         Row(Modifier.fillMaxSize()) {
-            Column(Modifier.weight(0.38f).fillMaxHeight().padding(top = (8 * u).dp, start = (6 * u).dp, end = (3 * u).dp)) {
+            Column(Modifier.tid("focus.tasks").weight(0.38f).fillMaxHeight().padding(top = (8 * u).dp, start = (6 * u).dp, end = (3 * u).dp)) {
                 Text("Đang focus · ${f.focusTasks.count { it.id !in f.done }}/${f.focusTasks.size}".uppercase(), style = label())
                 Spacer(Modifier.height((3.5f * u).dp))
                 Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -58,10 +58,10 @@ fun FocusScreen(vm: PocketViewModel) {
             Box(Modifier.width(1.dp).fillMaxHeight().background(C.line))
             Box(Modifier.weight(0.62f).fillMaxHeight().graphicsShift(shift), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((3 * u).dp)) {
-                    Text(modeLabel(f).uppercase(), style = t(sp(maxOf(9f, 3.4f * u)), color = C.fg))
+                    Text(modeLabel(f).uppercase(), style = t(sp(maxOf(9f, 3.4f * u)), color = C.fg), modifier = Modifier.tid("focus.mode"))
                     val ms = if (f.isPomodoro) f.remaining(nowHost) else f.elapsed(nowHost)
                     Text(clock(ms, f.isPomodoro), style = t(sp(34 * u), FontWeight.ExtraLight, if (f.isRunning) C.fg else C.fg3),
-                        modifier = Modifier.clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {
+                        modifier = Modifier.tid("focus.clock", clock(ms, f.isPomodoro), if (f.isRunning) "running" else "paused").clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {
                             vm.send(if (f.isRunning) "pause" else "resume")
                         })
                     if (f.isPomodoro) RoundDots(f, u, nowHost)
@@ -73,9 +73,9 @@ fun FocusScreen(vm: PocketViewModel) {
                         } else Text("Hết task trong phiên này", style = t(sp(maxOf(10f, 4 * u)), color = C.fg3))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy((1.4f * u).dp), modifier = Modifier.padding(top = (1.5f * u).dp)) {
-                        Pill(if (f.isRunning) "Tạm dừng" else "Tiếp tục") { vm.send(if (f.isRunning) "pause" else "resume") }
-                        if (cur != null) Pill("Xong") { vm.send("taskDone", mapOf("taskId" to cur.id)) }
-                        Pill("Kết thúc") { vm.send("stopFocus") }
+                        Pill(if (f.isRunning) "Tạm dừng" else "Tiếp tục", "focus.pause") { vm.send(if (f.isRunning) "pause" else "resume") }
+                        if (cur != null) Pill("Xong", "focus.done") { vm.send("taskDone", mapOf("taskId" to cur.id)) }
+                        Pill("Kết thúc", "focus.end") { vm.send("stopFocus") }
                     }
                 }
                 Row(Modifier.align(Alignment.TopEnd).padding(top = (6 * u).dp, end = (5 * u).dp), verticalAlignment = Alignment.CenterVertically,
@@ -98,7 +98,7 @@ private fun modeLabel(f: FocusState) = when {
 }
 
 @Composable
-private fun FocusRow(task: PTask, f: FocusState, u: Float, child: Boolean, last: Boolean, vm: PocketViewModel) {
+private fun FocusRow(task: PTask, f: FocusState, u: Float, child: Boolean, last: Boolean, vm: PocketCore) {
     val isCurrent = task.id == f.currentId
     val isDone = task.id in f.done
     val titleSize = maxOf(11f, 4.6f * u)
@@ -106,7 +106,7 @@ private fun FocusRow(task: PTask, f: FocusState, u: Float, child: Boolean, last:
     val cell = titleSize * 0.6f
     val color = if (isCurrent) C.fg else if (isDone) C.fg3.copy(alpha = 0.6f) else C.fg3
     Column(
-        Modifier.fillMaxWidth()
+        Modifier.tid("focus.task.${task.id}", task.title, if (isCurrent) "current" else if (isDone) "done" else "queued").fillMaxWidth()
             .drawBehind {
                 if (child) {
                     val x = (cell * 0.5f).dp.toPx(); val y = (pad + titleSize * 0.66f).dp.toPx()

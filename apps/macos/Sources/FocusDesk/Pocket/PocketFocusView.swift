@@ -106,9 +106,9 @@ struct PocketFocusView: View {
     private func controls(_ u: CGFloat) -> some View {
         GlassGroup {
             HStack(spacing: 1.4 * u) {
-                Button(model.focus.isRunning ? "Tạm dừng" : "Tiếp tục") { model.send(model.focus.isRunning ? "pause" : "resume") }
-                if let t = model.current { Button("Xong") { model.send("taskDone", ["taskId": t.id]) } }
-                Button("Kết thúc") { model.send("stopFocus") }
+                Button(model.focus.isRunning ? "Tạm dừng" : "Tiếp tục") { model.send(model.focus.isRunning ? "pause" : "resume") }.accessibilityIdentifier("focus.pause")
+                if let t = model.current { Button("Xong") { model.send("taskDone", ["taskId": t.id]) }.accessibilityIdentifier("focus.done") }
+                Button("Kết thúc") { model.send("stopFocus") }.accessibilityIdentifier("focus.end")
             }
             .font(.app(max(12, 3.2 * u), .medium))
             .glassButton()
@@ -149,6 +149,7 @@ struct PocketFocusRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("focus.task.\(task.id)").accessibilityLabel(task.title).accessibilityValue(isCurrent ? "current" : isDone ? "done" : "queued")
     }
 }
 
@@ -165,6 +166,7 @@ struct PocketClock: View {
                 .font(.app(34 * u, .ultraLight)).monospacedDigit()
                 .foregroundStyle(f.isRunning ? Color.fg : Color.fg3)
                 .onTapGesture { model.send(f.isRunning ? "pause" : "resume") }
+                .accessibilityIdentifier("focus.clock").accessibilityLabel(PocketFormat.clock(ms, countingDown: f.isPomodoro)).accessibilityValue(f.isRunning ? "running" : "paused").accessibilityAddTraits(.isButton)
         }
     }
 }
@@ -218,6 +220,7 @@ struct PocketModeTabs: View {
                         .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("tasks.mode.\(id)").accessibilityLabel(title).accessibilityValue(on ? "selected" : "not selected")
             }
         }
         .padding(4)

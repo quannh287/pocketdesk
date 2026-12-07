@@ -58,13 +58,14 @@ struct PocketHostView: View {
                 }
                 .glassButton().tint(.red)
                 .controlSize(.large)
+                .accessibilityIdentifier("host.forget").accessibilityLabel("Quên host này")
             }
             .padding(20)
         }
         .scrollIndicators(.never)
         .background(Color.graphite)
         .confirmationDialog("Quên \(model.host.name)?", isPresented: $confirmsForget, titleVisibility: .visible) {
-            Button("Quên host", role: .destructive) { model.forgetHost() }
+            Button("Quên host", role: .destructive) { model.forgetHost() }.accessibilityIdentifier("host.forget.confirm")
         } message: { Text("Điện thoại sẽ ngừng nhận kết nối từ Mac này. Muốn dùng lại phải ghép cặp lại.") }
     }
 

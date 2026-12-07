@@ -14,7 +14,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+
+/** Stable id for agents and UI tests (exposed as resource-id), plus an optional spoken label and state. */
+fun Modifier.tid(id: String, label: String? = null, state: String? = null): Modifier =
+    testTag(id).then(
+        if (label == null && state == null) Modifier
+        else Modifier.semantics { label?.let { contentDescription = it }; state?.let { stateDescription = it } },
+    )
 
 enum class CheckValue { Off, On, Mixed }
 
@@ -31,9 +42,9 @@ fun Check(value: CheckValue, size: Dp = 18.dp) {
 }
 
 @Composable
-fun Pill(text: String, modifier: Modifier = Modifier, fill: Color = C.raise, color: Color = C.fg, onClick: () -> Unit) {
+fun Pill(text: String, id: String, modifier: Modifier = Modifier, fill: Color = C.raise, color: Color = C.fg, onClick: () -> Unit) {
     Box(
-        modifier.clip(CircleShape).background(fill).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
+        modifier.tid(id, text).clip(CircleShape).background(fill).clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, style = t(13f, FontWeight.Medium, color)) }
 }

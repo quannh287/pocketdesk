@@ -7,18 +7,19 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
 class MainActivity : ComponentActivity() {
-    private val vm: PocketViewModel by viewModels()
+    private val vm: PocketCore get() = (application as PocketApp).core
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,7 +44,9 @@ class MainActivity : ComponentActivity() {
             }
             LaunchedEffect(toast) { toast?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.toastShown() } }
 
-            Box(Modifier.fillMaxSize().background(C.graphite)) {
+            Box(Modifier.fillMaxSize().background(C.graphite).semantics { testTagsAsResourceId = true }.tid("screen." + when {
+                link == Link.Unpaired -> "pair"; focusing -> "focus"; settings -> "settings"; else -> "tasks"
+            }, state = "link=${link.name}")) {
                 when {
                     link == Link.Unpaired -> SettingsScreen(vm, close = null)
                     focusing -> FocusScreen(vm)

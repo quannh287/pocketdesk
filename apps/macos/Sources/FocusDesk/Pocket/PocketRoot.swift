@@ -35,9 +35,9 @@ struct LinkBanner: View {
     var body: some View {
         switch model.link {
         case .waiting:
-            banner("Đang chờ Mac…", color: Color.fg2, pulse: true)
+            banner("Đang chờ Mac…", color: Color.fg2, pulse: true).accessibilityIdentifier("link.banner").accessibilityValue("waiting")
         case .lost:
-            banner("Mất kết nối · timer vẫn đếm theo mốc cuối", color: Color.amber, pulse: false)
+            banner("Mất kết nối · timer vẫn đếm theo mốc cuối", color: Color.amber, pulse: false).accessibilityIdentifier("link.banner").accessibilityValue("lost")
         default:
             EmptyView()
         }
@@ -104,7 +104,7 @@ struct PocketSettings: View {
             .padding(20)
             .background(Color.graphite)
             .navigationTitle("Cài đặt").navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Xong") { dismiss() }.tint(Color.amber) }
+            .toolbar { Button("Xong") { dismiss() }.tint(Color.amber).accessibilityIdentifier("settings.close") }
             .navigationDestination(for: Page.self) { page in
                 switch page {
                 case .host: PocketHostView().background(Color.graphite)
@@ -130,6 +130,7 @@ struct PocketSettings: View {
             .padding(14).background(Color.raise, in: .rect(cornerRadius: 14)).contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(page == .host ? "settings.host" : "settings.pair").accessibilityLabel(title)
     }
 }
 #endif
