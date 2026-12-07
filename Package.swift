@@ -6,5 +6,6 @@ let package = Package(
     platforms: [.macOS("26.0")],
     targets: [
         .executableTarget(name: "FocusDesk", resources: [.copy("Resources")]),
+        .testTarget(name: "FocusDeskTests", dependencies: ["FocusDesk"]),
     ]
 )

@@ -37,7 +37,7 @@ enum ADOError: LocalizedError, Equatable {
     var isTransient: Bool {
         switch self {
         case .network: true
-        case .http(let status, _): status >= 500
+        case .http(let status, _): status == 429 || status >= 500
         default: false
         }
     }
@@ -68,17 +68,20 @@ private struct RawItem: Decodable {
         let iteration: String?
         let priority: Int?
         let completedWork: Double?
+        let parentId: Int?
 
         enum CodingKeys: String, CodingKey {
             case title = "System.Title", type = "System.WorkItemType", state = "System.State"
             case iteration = "System.IterationPath", priority = "Microsoft.VSTS.Common.Priority"
             case completedWork = "Microsoft.VSTS.Scheduling.CompletedWork"
+            case parentId = "System.Parent"
         }
     }
 
     var item: WorkItem {
         WorkItem(id: id, title: fields.title, type: fields.type ?? "Task", state: fields.state,
-                 priority: fields.priority ?? 4, completedWork: fields.completedWork ?? 0, iteration: fields.iteration ?? "")
+                 priority: fields.priority ?? 4, completedWork: fields.completedWork ?? 0,
+                 iteration: fields.iteration ?? "", parentId: fields.parentId)
     }
 }
 
@@ -90,11 +93,19 @@ private struct PatchOp<V: Encodable>: Encodable {
 
 struct ADOClient: Sendable {
     let config: ADOConfig
-    var session: URLSession = .shared
+    var session = ADOClient.session
+
+    // An invalid PAT is redirected to a sign-in page that sets cookies; a stored cookie then masks the next 203.
+    static let session: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.timeoutIntervalForRequest = 15
+        c.httpCookieStorage = nil
+        return URLSession(configuration: c)
+    }()
 
     private static let completedWork = "Microsoft.VSTS.Scheduling.CompletedWork"
     private static let fields = ["System.Title", "System.WorkItemType", "System.State", "System.IterationPath",
-                                 "Microsoft.VSTS.Common.Priority", completedWork]
+                                 "Microsoft.VSTS.Common.Priority", "System.Parent", completedWork]
     private static let wiql = """
         SELECT [System.Id] FROM WorkItems
         WHERE [System.AssignedTo] = @Me AND [System.IterationPath] = @CurrentIteration
@@ -106,16 +117,28 @@ struct ADOClient: Sendable {
 
     func myTasks() async throws -> [WorkItem] {
         struct Wiql: Decodable { struct Ref: Decodable { let id: Int }; let workItems: [Ref] }
-        struct Batch: Decodable { let value: [RawItem] }
         let team = config.team.isEmpty ? "" : "/\(path(config.team))"
         let body = try JSONEncoder().encode(["query": Self.wiql])
         let refs = try await send("POST", "\(base)/\(path(config.project))\(team)/_apis/wit/wiql?api-version=7.1",
                                   body: body, as: Wiql.self).workItems
-        // ponytail: batch endpoint caps at 200 ids, a sprint never gets near that
-        let ids = refs.prefix(200).map { String($0.id) }
+        let mine = try await items(ids: refs.map(\.id))
+        // WIQL only returns items assigned to @Me, so a parent PBI owned by someone else must be fetched to group under
+        let known = Set(mine.map(\.id))
+        let parents = try await items(ids: Set(mine.compactMap(\.parentId)).subtracting(known).sorted())
+        return (mine + parents).sortedForFocus()
+    }
+
+    private func items(ids: [Int]) async throws -> [WorkItem] {
+        struct Batch: Decodable { let value: [RawItem] }
         guard !ids.isEmpty else { return [] }
-        let url = "\(base)/_apis/wit/workitems?ids=\(ids.joined(separator: ","))&fields=\(Self.fields.joined(separator: ","))&api-version=7.1"
-        return try await send("GET", url, as: Batch.self).value.map(\.item).sortedForFocus()
+        var out: [WorkItem] = []
+        // the batch endpoint caps at 200 ids per call
+        for chunk in stride(from: 0, to: ids.count, by: 200).map({ ids[$0..<min($0 + 200, ids.count)] }) {
+            let url = "\(base)/_apis/wit/workitems?ids=\(chunk.map(String.init).joined(separator: ","))"
+                + "&fields=\(Self.fields.joined(separator: ","))&errorPolicy=omit&api-version=7.1"
+            out += try await send("GET", url, as: Batch.self).value.map(\.item)
+        }
+        return out
     }
 
     func addCompletedWork(id: Int, hours: Double) async throws -> WorkItem {

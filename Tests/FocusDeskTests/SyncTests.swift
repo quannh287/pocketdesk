@@ -1,0 +1,70 @@
+import Foundation
+import Testing
+@testable import FocusDesk
+
+/// Answers canned JSON per URL so the sync can be driven without ADO.
+final class Stub: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var routes: [(match: String, json: String)] = []
+    nonisolated(unsafe) static var requested: [String] = []
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let url = request.url?.absoluteString ?? ""
+        Stub.requested.append(url)
+        let json = Stub.routes.first { url.contains($0.match) }?.json ?? "{}"
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                            cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(json.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+private func client() -> ADOClient {
+    let c = URLSessionConfiguration.ephemeral
+    c.protocolClasses = [Stub.self]
+    var client = ADOClient(config: ADOConfig(org: "o", project: "p", team: "", pat: "x"))
+    client.session = URLSession(configuration: c)
+    return client
+}
+
+private func item(_ id: Int, _ title: String, state: String = "New", priority: Int = 2, parent: Int? = nil) -> String {
+    """
+    {"id":\(id),"fields":{"System.Title":"\(title)","System.WorkItemType":"Task","System.State":"\(state)",
+    "System.IterationPath":"KAI\\\\Sprint 42","Microsoft.VSTS.Common.Priority":\(priority)
+    \(parent.map { ",\"System.Parent\":\($0)" } ?? "")}}
+    """
+}
+
+// the stub's routes are static, so these must not run side by side
+@Suite(.serialized)
+struct SyncTests {
+@Test func syncFetchesMissingParentsAndSortsActiveFirst() async throws {
+    Stub.requested = []
+    Stub.routes = [
+        ("wiql", #"{"workItems":[{"id":10},{"id":11}]}"#),
+        ("ids=10,11", #"{"value":[\#(item(10, "new one", parent: 99)),\#(item(11, "active", state: "Active", priority: 3, parent: 99))]}"#),
+        ("ids=99", #"{"value":[\#(item(99, "parent PBI"))]}"#),
+    ]
+    let tasks = try await client().myTasks()
+
+    #expect(tasks.map(\.id) == [11, 10, 99])  // active first, then priority, then id
+    #expect(tasks.first { $0.id == 99 }?.title == "parent PBI")  // a parent outside @Me is pulled in for grouping
+    #expect(tasks.first { $0.id == 10 }?.parentId == 99)
+    #expect(Stub.requested.filter { $0.contains("ids=") }.count == 2)
+}
+
+@Test func syncSkipsTheParentCallWhenEveryParentIsAlreadyLoaded() async throws {
+    Stub.requested = []
+    Stub.routes = [
+        ("wiql", #"{"workItems":[{"id":10},{"id":99}]}"#),
+        ("ids=10,99", #"{"value":[\#(item(10, "child", parent: 99)),\#(item(99, "parent"))]}"#),
+    ]
+    let tasks = try await client().myTasks()
+
+    #expect(tasks.count == 2)
+    #expect(Stub.requested.filter { $0.contains("ids=") }.count == 1)
+}
+}

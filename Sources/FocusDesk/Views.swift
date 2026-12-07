@@ -17,17 +17,27 @@ private func hours(_ h: Double) -> String { h.formatted(.number.precision(.fract
 // MARK: - Task picker (Mac screen)
 
 struct TaskListView: View {
-    @Environment(DemoState.self) private var state
+    @Environment(Store.self) private var state
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         @Bindable var state = state
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "\(state.tasks.first?.sprint ?? "") · Synced \(state.now.formatted(date: .omitted, time: .shortened))")
+                Text(verbatim: "\(state.tasks.first?.sprint ?? "") · \(state.syncedAt.map { "Synced " + $0.formatted(date: .omitted, time: .shortened) } ?? "Chưa đồng bộ")")
                     .font(.app(11)).tracking(1.2).textCase(.uppercase)
                     .foregroundStyle(Color.fg2)
                 Text("Task của tôi").font(.app(26, .semibold)).foregroundStyle(Color.fg)
+            }
+
+            if let error = state.error {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.amber)
+                    Text(error).font(.app(11.5)).foregroundStyle(Color.fg2).multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    SettingsLink { Text("Settings").font(.app(11.5)) }.buttonStyle(.plain).foregroundStyle(Color.amber)
+                }
+                .padding(10).background(Color.raise, in: .rect(cornerRadius: 10))
             }
 
             ModeTabs(mode: $state.mode)
@@ -82,11 +92,13 @@ struct TaskListView: View {
         .background(Color.graphite)
         .preferredColorScheme(.dark)
         .toolbar {
-            Button("Refresh", systemImage: "arrow.clockwise") {}
+            Button("Refresh", systemImage: "arrow.clockwise") { Task { await state.refresh() } }
+                .disabled(state.isSyncing)
         }
         .onAppear {
             if ProcessInfo.processInfo.environment["FOCUS_DEMO"] != nil { state.start(); openWindow(id: "focus") }
         }
+        .task { await state.refresh() }
     }
 }
 
@@ -111,7 +123,7 @@ struct Check: View {
 }
 
 struct TaskRow: View {
-    @Environment(DemoState.self) private var state
+    @Environment(Store.self) private var state
     let task: WorkItem
     var isChild = false
 
@@ -139,7 +151,7 @@ struct TaskRow: View {
 }
 
 struct ParentRow: View {
-    @Environment(DemoState.self) private var state
+    @Environment(Store.self) private var state
     let task: WorkItem
     let kids: [WorkItem]
 
@@ -222,7 +234,7 @@ struct TaskActions: View {
 // MARK: - Focus (Android display, true black)
 
 struct FocusView: View {
-    @Environment(DemoState.self) private var state
+    @Environment(Store.self) private var state
     @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
@@ -349,7 +361,7 @@ struct FocusView: View {
 }
 
 struct FocusRow: View {
-    @Environment(DemoState.self) private var state
+    @Environment(Store.self) private var state
     let task: WorkItem
     let u: CGFloat
     var isChild = false
@@ -404,12 +416,12 @@ extension Font {
 }
 
 struct ModeTabs: View {
-    @Binding var mode: DemoState.Mode
+    @Binding var mode: Store.Mode
     @Namespace private var thumb
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(DemoState.Mode.allCases, id: \.self) { m in
+            ForEach(Store.Mode.allCases, id: \.self) { m in
                 let on = m == mode
                 Button {
                     withAnimation(.bouncy(duration: 0.4, extraBounce: 0.1)) { mode = m }
@@ -447,5 +459,36 @@ struct TreeBranch: Shape {
         p.move(to: CGPoint(x: trunkX, y: branchY))
         p.addLine(to: CGPoint(x: branchEnd, y: branchY))
         return p
+    }
+}
+
+
+// MARK: - Settings
+
+struct SettingsView: View {
+    @Environment(Store.self) private var state
+    @AppStorage(Key.org) private var org = ""
+    @AppStorage(Key.project) private var project = ""
+    @AppStorage(Key.team) private var team = ""
+    @State private var pat = ""
+
+    var body: some View {
+        Form {
+            TextField("Organization", text: $org)
+            TextField("Project", text: $project)
+            TextField("Team (tuỳ chọn)", text: $team)
+            SecureField("Personal Access Token", text: $pat)
+            HStack {
+                Spacer()
+                Button("Lưu & đồng bộ") {
+                    state.savePAT(pat)
+                    Task { await state.refresh() }
+                }
+                .disabled(org.isEmpty || project.isEmpty || pat.isEmpty)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 420)
+        .onAppear { pat = state.pat }
     }
 }
