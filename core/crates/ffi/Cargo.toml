@@ -4,5 +4,22 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[lib]
+crate-type = ["cdylib", "staticlib", "lib"]
+name = "pocketdesk_ffi"
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+bindgen = ["uniffi/cli"]
+
 [dependencies]
-pocketdesk-app = { path = "../app" }
+pocketdesk-client = { path = "../client" }
+pocketdesk-protocol = { path = "../protocol" }
+pocketdesk-session = { path = "../session" }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "sync"] }
+uniffi = { version = "0.33", features = ["tokio"] }
