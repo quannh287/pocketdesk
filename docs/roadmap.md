@@ -15,6 +15,13 @@
 9. **Host Windows** (WinUI 3 + C#), rồi **host Linux** (GTK4).
 10. **Agent:** `mcp` + `cli`, quyền theo agent, phê duyệt, lease, job.
     - **Cài hook vào config của tool khác** (vd. `~/.claude/settings.json`): giữ nguyên hook khác, để backup cạnh file; gỡ chỉ xoá entry của mình, file không có hook của mình thì để nguyên; không đi theo symlink (stow, home-manager) mà báo người dùng; đặt lại quyền `600` sau khi ghi.
+10b. **Tiết kiệm pin:** giảm số lần đánh thức CPU và radio; pin hao vì thức dậy thường xuyên, không phải vì ngôn ngữ. Làm theo thứ tự:
+    - **Ticker ngủ tới deadline:** `spawn_ticker` (`ffi/src/local.rs`) đang thức mỗi giây kể cả khi timer đứng; ngủ tới `ends_at` (hoặc ngủ hẳn khi không chạy), đánh thức bằng `Condvar` khi có lệnh. Tương tự `tick_loop` và `persist_loop` của `host` (chỉ persist khi `rev` đổi).
+    - **Keepalive thưa hơn:** `PING_EVERY = 2s`/`SILENCE = 5s` kéo Wi-Fi khỏi power-save; nâng lên ~15–30 s hoặc chỉ ping khi app ở foreground.
+    - **Hết giờ do OS báo:** iOS `UNNotificationRequest`, Android `AlarmManager.setExact` đặt tại `ends_at`, để app không phải sống ở nền chỉ để đếm giờ.
+    - **Backoff discovery:** retry 1 s → 5 s hiện tại nâng tiếp lên 30–60 s; mDNS `Found::Up` đã đánh thức vòng lặp khi thiết bị xuất hiện.
+    - **QoS thread trên Apple:** thread nền (persist, sync) đặt `QOS_CLASS_UTILITY` để chạy trên efficiency core. Android không điều khiển core/governor đáng tin, bỏ qua.
+    - **Kiểm chứng:** đo bằng Xcode Energy Log và `adb shell dumpsys batterystats` trước/sau.
 11. **Cứng hoá bảo mật (cổng trước khi phát hành):** không phát hành bản nào nhận lệnh từ điện thoại ngoài máy dev khi phase này chưa xong. Nguồn: so sánh với Sanad, Remote Terminal, Oripane, PhoneBox ([references](references.md)).
     - **Ghép cặp:** host hiện hộp xác nhận native (tên thiết bị + vài ký tự đầu vân tay) trước khi ghim `phoneFp`; thêm hạn token, chống phát lại và quy tắc thu hồi vào [ADR 0004](adr/0004-security-pairing-and-secrets.md); nhờ người ngoài review `proof`. Ghép cặp không cần camera: gửi link ghép cặp chứa vân tay chứng chỉ rồi so mã kiểm tra trên hai máy; không dùng mã ngắn gõ tay vì nó không mang được vân tay (ghi lập luận này vào ADR 0004).
     - **Phiên:** chốt hạn phiên, thu hồi từ host (ngắt thiết bị đang nối) và chính sách nhiều điện thoại: từ chối máy thứ hai hay cho chiếm phiên rồi báo máy cũ. Có nút "New key" huỷ ghép cặp mọi điện thoại, làm trước kiểu thu hồi từng thiết bị.
