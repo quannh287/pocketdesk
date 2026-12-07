@@ -1,4 +1,4 @@
-use focusdesk_protocol::*;
+use pocketdesk_protocol::*;
 use serde_json::Value;
 
 fn load(name: &str) -> Vec<Value> {

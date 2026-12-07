@@ -1,6 +1,6 @@
 use crate::conn::Conn;
 use crate::{now_ms, Error, SILENCE};
-use focusdesk_protocol::{AckError, Message, PV};
+use pocketdesk_protocol::{AckError, Message, PV};
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
 use std::future::Future;

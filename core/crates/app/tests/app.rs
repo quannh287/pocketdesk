@@ -1,5 +1,5 @@
-use focusdesk_app::*;
-use focusdesk_protocol::AckError;
+use pocketdesk_app::*;
+use pocketdesk_protocol::AckError;
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -166,8 +166,8 @@ async fn success_notifies_and_every_attempt_is_audited_without_args() {
 
 #[tokio::test(start_paused = true)]
 async fn over_the_session_denied_then_granted_and_resend_applies_once() {
-    use focusdesk_protocol::Message;
-    use focusdesk_session::{run_client, ClientInfo, Host};
+    use pocketdesk_protocol::Message;
+    use pocketdesk_session::{run_client, ClientInfo, Host};
     use tokio::io::duplex;
     use tokio::sync::mpsc::unbounded_channel as chan;
 
@@ -185,7 +185,7 @@ async fn over_the_session_denied_then_granted_and_resend_applies_once() {
     let info = ClientInfo {
         id: "x".into(),
         name: "n".into(),
-        panel: focusdesk_protocol::Panel { w: 1, h: 1, scale: 1.0 },
+        panel: pocketdesk_protocol::Panel { w: 1, h: 1, scale: 1.0 },
         features: vec!["focus".into()],
     };
     let c = tokio::spawn(async move { run_client(b, &info, &mut out_rx, &ev_tx).await });
@@ -215,7 +215,7 @@ fn module_crates_do_not_depend_on_infrastructure() {
     for module in ["focus", "vault", "control", "ado"] {
         let toml = std::fs::read_to_string(format!("{root}/{module}/Cargo.toml")).unwrap();
         for f in forbidden {
-            assert!(!toml.contains(&format!("focusdesk-{f}")), "{module} depends on {f}");
+            assert!(!toml.contains(&format!("pocketdesk-{f}")), "{module} depends on {f}");
         }
     }
 }

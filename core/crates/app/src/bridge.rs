@@ -1,6 +1,6 @@
 use crate::{App, Principal};
-use focusdesk_protocol::AckError;
-use focusdesk_session::HostApp;
+use pocketdesk_protocol::AckError;
+use pocketdesk_session::HostApp;
 use serde_json::Value;
 
 impl HostApp for App {

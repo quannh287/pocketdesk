@@ -78,7 +78,7 @@ Host                                      Điện thoại
 
 ## 6. Phát hiện theo transport
 
-- **LAN:** điện thoại quảng bá Bonjour `_focusdesk._tcp` (TXT: `id`, `pv`, `pair`); host browse, lọc theo `id` đã ghép (hoặc `pair=1` khi đang ghép), dial.
+- **LAN:** điện thoại quảng bá Bonjour `_pocketdesk._tcp` (TXT: `id`, `pv`, `pair`); host browse, lọc theo `id` đã ghép (hoặc `pair=1` khi đang ghép), dial.
 - **USB iOS:** host nghe attach/detach của usbmuxd; thấy iPhone đã ghép thì kết nối tới cổng listener, nhận một luồng TCP. App iOS phải ở foreground, giữ màn sáng.
 - **USB Android:** host theo dõi `adb track-devices`; có thiết bị thì chạy `adb -s <serial> forward tcp:<local> tcp:<port>`, rồi dial `127.0.0.1:<local>`. AOA là phương án thay thế ([ADR 0003](adr/0003-connection-roles-and-transports.md)).
 - **Ưu tiên:** USB trước LAN; rút cáp thì tự quay về LAN nếu đã ghép.

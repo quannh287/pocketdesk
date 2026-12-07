@@ -1,11 +1,11 @@
 [package]
-name = "focusdesk-session"
+name = "pocketdesk-session"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
 [dependencies]
-focusdesk-protocol = { path = "../protocol" }
+pocketdesk-protocol = { path = "../protocol" }
 serde_json = "1"
 tokio = { version = "1", features = ["io-util", "time", "sync", "macros", "rt"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }

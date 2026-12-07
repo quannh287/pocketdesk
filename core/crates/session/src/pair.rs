@@ -3,7 +3,7 @@
 use crate::conn::Conn;
 use crate::tls::Fp;
 use crate::{now_ms, Error, SILENCE};
-use focusdesk_protocol::Message;
+use pocketdesk_protocol::Message;
 use hmac::{Hmac, Mac};
 use serde_json::{json, Value};
 use sha2::Sha256;

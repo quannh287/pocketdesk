@@ -1,6 +1,6 @@
 # Tài liệu thiết kế
 
-**Mục tiêu sản phẩm:** app quản trị (token, keystore, tasks, syncing, ...) có UI native trên từng desktop (macOS, Windows, Linux), cùng app trên iPhone/Android vừa mirror UI native vừa điều khiển lại máy host (âm lượng, agent, các điều khiển cơ bản). Về sau agent điều khiển được app, như OSMates. Phần lõi kết nối viết chung bằng Rust. ADO Focus Desk (task sprint + Pomodoro/Timer) là module đầu tiên.
+**Mục tiêu sản phẩm:** app quản trị (token, keystore, tasks, syncing, ...) có UI native trên từng desktop (macOS, Windows, Linux), cùng app trên iPhone/Android vừa mirror UI native vừa điều khiển lại máy host (âm lượng, agent, các điều khiển cơ bản). Về sau agent điều khiển được app, như OSMates. Phần lõi kết nối viết chung bằng Rust. Tên sản phẩm là **Pocketdesk** ([ADR 0007](adr/0007-product-name.md)); module đầu tiên là Focus (task sprint ADO + Pomodoro/Timer, trước đây ADO Focus Desk).
 
 **Tech stack chốt:** Rust làm lõi dùng chung + UniFFI + UI native cho từng nền tảng. Ngày chốt: 2026-12-07.
 

@@ -21,7 +21,7 @@ pub enum Error {
     Closed,
     Timeout,
     Io(std::io::Error),
-    Frame(focusdesk_protocol::FrameError),
+    Frame(pocketdesk_protocol::FrameError),
     Handshake(&'static str),
     UpdateRequired,
     Tls(String),

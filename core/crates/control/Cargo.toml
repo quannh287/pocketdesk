@@ -1,5 +1,5 @@
 [package]
-name = "focusdesk-control"
+name = "pocketdesk-control"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

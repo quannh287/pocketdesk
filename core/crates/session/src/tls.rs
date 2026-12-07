@@ -43,7 +43,7 @@ pub struct Identity {
 
 impl Identity {
     pub fn generate() -> Result<Self, Error> {
-        let k = rcgen::generate_simple_self_signed(vec!["focusdesk".into()])
+        let k = rcgen::generate_simple_self_signed(vec!["pocketdesk".into()])
             .map_err(|e| Error::Tls(e.to_string()))?;
         Ok(Identity { cert: k.cert.der().to_vec(), key: k.key_pair.serialize_der() })
     }
@@ -161,7 +161,7 @@ where
         .with_custom_certificate_verifier(Pin::new(peer))
         .with_client_auth_cert(certs, key.into())
         .map_err(tls_err)?;
-    let name = ServerName::try_from("focusdesk").expect("static name");
+    let name = ServerName::try_from("pocketdesk").expect("static name");
     let s = TlsConnector::from(Arc::new(cfg)).connect(name, io).await.map_err(tls_err)?;
     let s = TlsStream::Client(s);
     let fp = peer_fp(&s)?;

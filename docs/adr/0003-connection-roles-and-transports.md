@@ -18,7 +18,7 @@
 
 | Transport | Cách hoạt động |
 |---|---|
-| LAN | Điện thoại quảng bá Bonjour/mDNS `_focusdesk._tcp` (TXT: `id`, `pv`); host browse, lọc theo `id` đã ghép, dial TCP, `TCP_NODELAY` |
+| LAN | Điện thoại quảng bá Bonjour/mDNS `_pocketdesk._tcp` (TXT: `id`, `pv`); host browse, lọc theo `id` đã ghép, dial TCP, `TCP_NODELAY` |
 | USB iOS | Host nghe attach/detach của usbmuxd, kết nối tới cổng listener trên iPhone (PeerTalk/`iproxy`); app iOS phải ở foreground |
 | USB Android | `adb track-devices` rồi `adb forward tcp:<local> tcp:<port>`, host dial `127.0.0.1:<local>` |
 

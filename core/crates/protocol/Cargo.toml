@@ -1,5 +1,5 @@
 [package]
-name = "focusdesk-protocol"
+name = "pocketdesk-protocol"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

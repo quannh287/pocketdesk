@@ -1,5 +1,5 @@
 use crate::{AuditEntry, AuditSink, BoxFuture, Grants, Module, Outcome, Principal, Tier};
-use focusdesk_protocol::AckError;
+use pocketdesk_protocol::AckError;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::Arc;

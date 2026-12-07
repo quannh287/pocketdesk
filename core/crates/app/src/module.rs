@@ -1,5 +1,5 @@
 use crate::Tier;
-use focusdesk_protocol::AckError;
+use pocketdesk_protocol::AckError;
 use serde_json::Value;
 use std::future::Future;
 use std::pin::Pin;

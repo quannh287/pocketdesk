@@ -1,6 +1,6 @@
-use focusdesk_session::pair::*;
-use focusdesk_session::tls::*;
-use focusdesk_session::Error;
+use pocketdesk_session::pair::*;
+use pocketdesk_session::tls::*;
+use pocketdesk_session::Error;
 use tokio::io::duplex;
 
 /// Phone listens, host dials; returns both TLS streams and fingerprints seen.

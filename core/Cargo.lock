@@ -82,101 +82,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277"
 
 [[package]]
-name = "focusdesk-ado"
-version = "0.1.0"
-
-[[package]]
-name = "focusdesk-app"
-version = "0.1.0"
-dependencies = [
- "focusdesk-protocol",
- "focusdesk-session",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "focusdesk-cli"
-version = "0.1.0"
-dependencies = [
- "focusdesk-mcp",
-]
-
-[[package]]
-name = "focusdesk-control"
-version = "0.1.0"
-
-[[package]]
-name = "focusdesk-ffi"
-version = "0.1.0"
-dependencies = [
- "focusdesk-app",
-]
-
-[[package]]
-name = "focusdesk-focus"
-version = "0.1.0"
-
-[[package]]
-name = "focusdesk-mcp"
-version = "0.1.0"
-dependencies = [
- "focusdesk-app",
-]
-
-[[package]]
-name = "focusdesk-protocol"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "focusdesk-session"
-version = "0.1.0"
-dependencies = [
- "focusdesk-protocol",
- "hmac",
- "rand",
- "rcgen",
- "rustls",
- "serde_json",
- "sha2",
- "tokio",
- "tokio-rustls",
-]
-
-[[package]]
-name = "focusdesk-sync"
-version = "0.1.0"
-
-[[package]]
-name = "focusdesk-transport-lan"
-version = "0.1.0"
-dependencies = [
- "focusdesk-session",
-]
-
-[[package]]
-name = "focusdesk-transport-usb-android"
-version = "0.1.0"
-dependencies = [
- "focusdesk-session",
-]
-
-[[package]]
-name = "focusdesk-transport-usb-ios"
-version = "0.1.0"
-dependencies = [
- "focusdesk-session",
-]
-
-[[package]]
-name = "focusdesk-vault"
-version = "0.1.0"
-
-[[package]]
 name = "generic-array"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -251,6 +156,101 @@ name = "pin-project-lite"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
+
+[[package]]
+name = "pocketdesk-ado"
+version = "0.1.0"
+
+[[package]]
+name = "pocketdesk-app"
+version = "0.1.0"
+dependencies = [
+ "pocketdesk-protocol",
+ "pocketdesk-session",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "pocketdesk-cli"
+version = "0.1.0"
+dependencies = [
+ "pocketdesk-mcp",
+]
+
+[[package]]
+name = "pocketdesk-control"
+version = "0.1.0"
+
+[[package]]
+name = "pocketdesk-ffi"
+version = "0.1.0"
+dependencies = [
+ "pocketdesk-app",
+]
+
+[[package]]
+name = "pocketdesk-focus"
+version = "0.1.0"
+
+[[package]]
+name = "pocketdesk-mcp"
+version = "0.1.0"
+dependencies = [
+ "pocketdesk-app",
+]
+
+[[package]]
+name = "pocketdesk-protocol"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "pocketdesk-session"
+version = "0.1.0"
+dependencies = [
+ "hmac",
+ "pocketdesk-protocol",
+ "rand",
+ "rcgen",
+ "rustls",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "tokio-rustls",
+]
+
+[[package]]
+name = "pocketdesk-sync"
+version = "0.1.0"
+
+[[package]]
+name = "pocketdesk-transport-lan"
+version = "0.1.0"
+dependencies = [
+ "pocketdesk-session",
+]
+
+[[package]]
+name = "pocketdesk-transport-usb-android"
+version = "0.1.0"
+dependencies = [
+ "pocketdesk-session",
+]
+
+[[package]]
+name = "pocketdesk-transport-usb-ios"
+version = "0.1.0"
+dependencies = [
+ "pocketdesk-session",
+]
+
+[[package]]
+name = "pocketdesk-vault"
+version = "0.1.0"
 
 [[package]]
 name = "powerfmt"

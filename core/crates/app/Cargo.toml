@@ -1,12 +1,12 @@
 [package]
-name = "focusdesk-app"
+name = "pocketdesk-app"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
 [dependencies]
-focusdesk-protocol = { path = "../protocol" }
-focusdesk-session = { path = "../session" }
+pocketdesk-protocol = { path = "../protocol" }
+pocketdesk-session = { path = "../session" }
 serde_json = "1"
 tokio = { version = "1", features = ["time", "sync"] }
 

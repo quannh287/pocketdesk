@@ -1,5 +1,5 @@
 use crate::Error;
-use focusdesk_protocol::{decode_message, encode_frame, encode_message, FrameDecoder, Message};
+use pocketdesk_protocol::{decode_message, encode_frame, encode_message, FrameDecoder, Message};
 use tokio::io::{split, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, WriteHalf};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;

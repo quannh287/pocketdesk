@@ -1,6 +1,6 @@
 use crate::conn::Conn;
 use crate::{Error, PING_EVERY, SILENCE};
-use focusdesk_protocol::{Message, Panel, PV};
+use pocketdesk_protocol::{Message, Panel, PV};
 use std::collections::HashMap;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::mpsc;

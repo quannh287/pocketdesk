@@ -1,8 +1,8 @@
-# ADO Focus Desk
+# Pocketdesk
 
-<img src="docs/brand/icon.svg" width="128" alt="ADO Focus Desk icon">
+<img src="docs/brand/icon.svg" width="128" alt="Pocketdesk icon">
 
-App macOS (SwiftUI, macOS 26) hiển thị task Azure DevOps của sprint hiện tại và chạy Pomodoro/Timer. Màn focus chạy trên một điện thoại Android được dùng làm màn hình phụ cho Mac.
+**Pocketdesk** là app quản trị desktop điều khiển từ điện thoại (xem [docs/README.md](docs/README.md)). Module đầu tiên, **Focus** (trước đây ADO Focus Desk), là app macOS (SwiftUI, macOS 26) hiển thị task Azure DevOps của sprint hiện tại và chạy Pomodoro/Timer. Màn focus chạy trên một điện thoại Android được dùng làm màn hình phụ cho Mac.
 
 | Focus Desk · cửa sổ hẹp (mobile) | Focus Desk · cửa sổ rộng (tablet/desktop) |
 |---|---|

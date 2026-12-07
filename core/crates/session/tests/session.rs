@@ -1,5 +1,5 @@
-use focusdesk_protocol::*;
-use focusdesk_session::*;
+use pocketdesk_protocol::*;
+use pocketdesk_session::*;
 use serde_json::{json, Value};
 use std::time::Duration;
 use tokio::io::{duplex, AsyncWriteExt};
