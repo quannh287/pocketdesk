@@ -619,6 +619,7 @@ dependencies = [
  "pocketdesk-protocol",
  "pocketdesk-session",
  "pocketdesk-transport-lan",
+ "pocketdesk-transport-usb-android",
  "qrcode",
  "rand",
  "serde_json",
@@ -671,7 +672,7 @@ dependencies = [
 name = "pocketdesk-transport-usb-android"
 version = "0.1.0"
 dependencies = [
- "pocketdesk-session",
+ "tokio",
 ]
 
 [[package]]

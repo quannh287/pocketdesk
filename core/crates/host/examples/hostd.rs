@@ -8,7 +8,7 @@ use qrcode::{render::unicode, QrCode};
 async fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().collect();
     let dir = args.iter().position(|a| a == "--dir").and_then(|i| args.get(i + 1)).cloned().unwrap_or_else(|| "pocketdesk-data".into());
-    let (engine, mut events) = HostEngine::start(HostConfig { dir: dir.into(), approver: Box::new(DenyAll) }).await?;
+    let (engine, mut events) = HostEngine::start(HostConfig { dir: dir.into(), approver: Box::new(DenyAll), android_usb_port: Some(47870) }).await?;
     println!("host {} · data in {}", engine.host_id(), engine.dir().display());
     for d in engine.devices() {
         println!("paired device: {} ({})", d.name, d.id);

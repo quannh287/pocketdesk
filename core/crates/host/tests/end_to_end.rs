@@ -22,7 +22,7 @@ fn rand_u64() -> u64 {
 }
 
 async fn host(dir: &std::path::Path) -> (HostEngine, UnboundedReceiver<HostEvent>) {
-    HostEngine::start(HostConfig { dir: dir.to_path_buf(), approver: Box::new(DenyAll) }).await.unwrap()
+    HostEngine::start(HostConfig { dir: dir.to_path_buf(), approver: Box::new(DenyAll), android_usb_port: None }).await.unwrap()
 }
 
 async fn phone(identity: Identity, host: Option<PairedHost>, invite: Option<pocketdesk_session::pair::Invite>) -> (ClientEngine, UnboundedReceiver<Event>) {

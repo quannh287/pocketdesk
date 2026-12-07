@@ -12,6 +12,7 @@ use pocketdesk_session::pair::{hex, host_pair, Invite, PendingInvite};
 use pocketdesk_session::tls::{self, Fp, Identity, Trust};
 use pocketdesk_session::{Error, Host, HostApp};
 use pocketdesk_transport_lan as lan;
+use pocketdesk_transport_usb_android as usb;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::io;
@@ -29,6 +30,8 @@ pub struct HostConfig {
     /// Where identity, devices, saved state and the audit log live.
     pub dir: PathBuf,
     pub approver: Box<dyn Approver>,
+    /// Phone listener port to reach through `adb forward`; `None` turns USB off.
+    pub android_usb_port: Option<u16>,
 }
 
 /// Refuses every approval; the safe default until the native dialog is wired in.
@@ -124,11 +127,11 @@ impl Inner {
         self.devices.lock().unwrap().iter().any(|d| d.fp == *fp)
     }
 
-    /// IPv4 first: link-local IPv6 addresses need a scope the dialer does not have.
+    /// USB (loopback) first, then IPv4: link-local IPv6 addresses need a scope the dialer does not have.
     fn candidate_addrs(&self, pair_only: bool) -> Vec<(SocketAddr, Candidate)> {
         let mut v: Vec<_> =
             self.candidates.lock().unwrap().iter().filter(|(_, c)| !pair_only || c.pair).map(|(a, c)| (*a, c.clone())).collect();
-        v.sort_by_key(|(a, _)| !a.is_ipv4());
+        v.sort_by_key(|(a, _)| (!a.ip().is_loopback(), !a.is_ipv4()));
         v
     }
 }
@@ -165,11 +168,14 @@ impl HostEngine {
             revoke: watch::channel(0).0,
         });
         let host = Host::new(SharedApp(app), inner.host_id.clone(), "Pocketdesk");
-        let tasks = vec![
+        let mut tasks = vec![
             tokio::spawn(tick_loop(inner.clone())),
             tokio::spawn(persist_loop(inner.clone())),
             tokio::spawn(supervise(inner.clone(), host, updates)),
         ];
+        if let Some(port) = cfg.android_usb_port {
+            tasks.push(tokio::spawn(usb_loop(inner.clone(), port)));
+        }
         Ok((HostEngine { inner, tasks }, rx))
     }
 
@@ -245,6 +251,25 @@ async fn persist_loop(inner: Arc<Inner>) {
                 }
                 Err(e) => inner.emit(HostEvent::Error(format!("saving {name} failed: {e}"))),
             }
+        }
+    }
+}
+
+/// Turns adb sightings into candidates. A forward gives no `pair` flag, so it is offered for pairing too.
+async fn usb_loop(inner: Arc<Inner>, port: u16) {
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    tokio::spawn(usb::watch(usb::Adb::locate(), port, tx));
+    while let Some(e) = rx.recv().await {
+        match e {
+            usb::UsbEvent::Up { serial, addr } => {
+                inner.candidates.lock().unwrap().insert(addr, Candidate { id: Some(format!("usb:{serial}")), pair: true });
+                inner.wake.notify_one();
+            }
+            usb::UsbEvent::Down { serial } => {
+                let id = format!("usb:{serial}");
+                inner.candidates.lock().unwrap().retain(|_, c| c.id.as_deref() != Some(&id));
+            }
+            usb::UsbEvent::Error(m) => inner.emit(HostEvent::Error(m)),
         }
     }
 }
