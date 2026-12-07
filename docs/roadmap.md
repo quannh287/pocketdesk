@@ -16,9 +16,9 @@
 10. **Agent:** `mcp` + `cli`, quyền theo agent, phê duyệt, lease, job.
     - **Cài hook vào config của tool khác** (vd. `~/.claude/settings.json`): giữ nguyên hook khác, để backup cạnh file; gỡ chỉ xoá entry của mình, file không có hook của mình thì để nguyên; không đi theo symlink (stow, home-manager) mà báo người dùng; đặt lại quyền `600` sau khi ghi.
 10b. **Tiết kiệm pin:** giảm số lần đánh thức CPU và radio; pin hao vì thức dậy thường xuyên, không phải vì ngôn ngữ. Làm theo thứ tự:
-    - **Ticker ngủ tới deadline:** `spawn_ticker` (`ffi/src/local.rs`) đang thức mỗi giây kể cả khi timer đứng; ngủ tới `ends_at` (hoặc ngủ hẳn khi không chạy), đánh thức bằng `Condvar` khi có lệnh. Tương tự `tick_loop` và `persist_loop` của `host` (chỉ persist khi `rev` đổi).
-    - **Keepalive thưa hơn:** `PING_EVERY = 2s`/`SILENCE = 5s` kéo Wi-Fi khỏi power-save; nâng lên ~15–30 s hoặc chỉ ping khi app ở foreground.
-    - **Hết giờ do OS báo:** iOS `UNNotificationRequest`, Android `AlarmManager.setExact` đặt tại `ends_at`, để app không phải sống ở nền chỉ để đếm giờ.
+    - **Ticker ngủ tới deadline (đã làm):** `Module::next_tick` + `App::next_wake`; `LocalEngine` chờ trên `Condvar`, host gộp tick và persist vào `timekeeper` thức theo deadline hoặc khi state đổi. Chờ tối đa `MAX_NAP` = 30 s vì đồng hồ đơn điệu dừng khi máy ngủ.
+    - **Keepalive thưa hơn (đã làm):** ping 2 s → 10 s, im lặng 5 s → 30 s; handshake vẫn 5 s. Còn lại: chỉ ping khi app ở foreground.
+    - **Hết giờ do OS báo (đã làm):** Android `AlarmManager.setExactAndAllowWhileIdle` (`USE_EXACT_ALARM`), iOS `UNNotificationRequest` time-sensitive, đặt tại `endsAt` mỗi lần snapshot đổi. Chưa kiểm trên máy thật.
     - **Backoff discovery:** retry 1 s → 5 s hiện tại nâng tiếp lên 30–60 s; mDNS `Found::Up` đã đánh thức vòng lặp khi thiết bị xuất hiện.
     - **QoS thread trên Apple:** thread nền (persist, sync) đặt `QOS_CLASS_UTILITY` để chạy trên efficiency core. Android không điều khiển core/governor đáng tin, bỏ qua.
     - **Kiểm chứng:** đo bằng Xcode Energy Log và `adb shell dumpsys batterystats` trước/sau.
@@ -38,6 +38,7 @@
 
 ## Tiến độ
 
+- **Tiết kiệm pin (2026-12-08):** ticker theo deadline thay vì mỗi giây, keepalive 10 s/30 s, hết pha do OS báo trên Android/iOS (bước 10b). Chưa đo pin trước/sau.
 - **Android tách module `core-ffi` (2026-12-07):** `.so` và binding UniFFI nằm riêng khỏi `app`, workflow `publish-core-ffi.yml` đưa AAR lên GitHub Release, app chọn nguồn lõi bằng `useLocalCore`; mặc định lấy AAR `0.1.1`, `-PuseLocalCore=true` để build từ nguồn.
 - **Xong:** khung `core/`; `host-ffi` + app macOS dùng `HostEngine` (hộp xác nhận ghép cặp và lệnh High, QR lời mời có logo, danh sách thiết bị); foreground service cho listener Android; `deleteTask` đi qua hộp xác nhận; `protocol`; `session`; `app`; `focus` (todo cục bộ, lưu bền); `transport-lan` (TCP + mDNS); `transport-usb-android` (`adb forward`); `client`/`host`; `ffi` (UniFFI, binding Kotlin); app Android (Compose + Material 3, chuyển động, test id, icon adaptive); UI iOS 2 màn (lệnh giả, chưa nối lõi); chuyển động cho app macOS; app icon từ `docs/brand/icon.svg` trên iOS/Android/macOS; đổi tên hiển thị thành PocketDesk; `rev` theo từng task và ack `conflict`; event host vào Swift giữ đúng thứ tự (menu bar); `LocalEngine` + chọn nguồn trên Android (ADR 0009); đổi chủ đề màu và Settings native; ghi chú, ước lượng, cộng thời gian focus vào task, nút Thêm nổi, vuốt để xong/xoá, nhấn giữ để chọn task focus, đổi parent ([ADR 0010](adr/0010-todo-item-fields.md); Android, iOS và inspector macOS); app Mac một cửa sổ có sidebar (Tasks, Nguồn, Thiết bị, Hoạt động) đọc/ghi qua `HostEngine`, event `StateChanged`, `audit()` ([ADR 0011](adr/0011-macos-admin-window.md)).
 - **Đã kiểm chứng trên Pixel 6a + Mac (2026-12-07):** ghép cặp qua USB, thêm task/chọn/start/pause/kết thúc từ điện thoại (host ghi kiểm toán), host lưu `focus.json`, tự nối lại sau `adb kill-server`, sau khi tắt/bật Wi-Fi, và sau khi khởi động lại app qua mDNS.

@@ -1,5 +1,5 @@
 use crate::conn::Conn;
-use crate::{Error, PING_EVERY, SILENCE};
+use crate::{Error, HANDSHAKE, PING_EVERY, SILENCE};
 use pocketdesk_protocol::{Message, Panel, PV};
 use std::collections::HashMap;
 use tokio::io::{AsyncRead, AsyncWrite};
@@ -33,7 +33,7 @@ where
         features: info.features.clone(),
     })
     .await?;
-    let welcome = timeout(SILENCE, conn.recv())
+    let welcome = timeout(HANDSHAKE, conn.recv())
         .await
         .map_err(|_| Error::Timeout)??;
     match &welcome {

@@ -116,6 +116,7 @@ class PocketCore(private val app: Application) : ClientListener {
     private fun reload() {
         val s = if (_source.value == Source.Phone) local?.snapshot("focus") else client?.snapshot("focus")
         _focus.value = s?.let { FocusState.parse(it.stateJson) } ?: FocusState()
+        TimerAlarm.sync(app, _focus.value, hostNow())
     }
 
     private fun ackText(error: String?) = when (error) {

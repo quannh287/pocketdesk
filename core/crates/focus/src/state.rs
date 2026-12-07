@@ -521,6 +521,10 @@ impl Module for FocusModule {
         changed
     }
 
+    fn next_tick(&self) -> Option<i64> {
+        self.timer.next_tick()
+    }
+
     fn command<'a>(
         &'a mut self,
         action: &'a str,

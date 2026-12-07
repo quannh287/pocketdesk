@@ -78,6 +78,8 @@ struct Inner {
     candidates: Mutex<HashMap<SocketAddr, Candidate>>,
     events: mpsc::UnboundedSender<HostEvent>,
     wake: Notify,
+    /// Any module changed: re-arm the timer deadline and save.
+    changed: Notify,
     revoke: watch::Sender<u64>,
 }
 
@@ -202,6 +204,7 @@ impl HostEngine {
             candidates: Mutex::new(HashMap::new()),
             events,
             wake: Notify::new(),
+            changed: Notify::new(),
             revoke: watch::channel(0).0,
         });
         let host = Host::new(SharedApp(app), inner.host_id.clone(), "Pocketdesk");
@@ -212,11 +215,11 @@ impl HostEngine {
             tokio::spawn(async move {
                 while let Some(m) = app_updates.recv().await {
                     tee.emit(HostEvent::StateChanged(m.clone()));
+                    tee.changed.notify_one();
                     let _ = fwd.send(m);
                 }
             }),
-            tokio::spawn(tick_loop(inner.clone())),
-            tokio::spawn(persist_loop(inner.clone())),
+            tokio::spawn(timekeeper(inner.clone())),
             tokio::spawn(supervise(inner.clone(), host, updates)),
         ];
         if let Some(port) = cfg.android_usb_port {
@@ -298,23 +301,15 @@ impl HostEngine {
     }
 }
 
-async fn tick_loop(inner: Arc<Inner>) {
-    loop {
-        sleep(Duration::from_secs(1)).await;
-        // Skipped while a command holds the lock; phase changes use absolute times, so they only run late.
-        if let Ok(mut app) = inner.app.try_lock() {
-            app.tick(now_ms());
-        }
-    }
-}
-
-async fn persist_loop(inner: Arc<Inner>) {
+/// Ticks timers and saves changed state; wakes only at the next deadline or on a change, never on a fixed beat.
+async fn timekeeper(inner: Arc<Inner>) {
     let mut saved: HashMap<String, u64> = HashMap::new();
     loop {
-        sleep(Duration::from_secs(2)).await;
-        let state = match inner.app.try_lock() {
-            Ok(app) => app.persisted(),
-            Err(_) => continue,
+        let (state, wait) = {
+            // Waits behind a command pending approval; phase changes use absolute times, so they only run late.
+            let mut app = inner.app.lock().await;
+            app.tick(now_ms());
+            (app.persisted(), app.next_wake(now_ms()))
         };
         for (name, rev, value) in state {
             if saved.get(&name) == Some(&rev) {
@@ -329,6 +324,15 @@ async fn persist_loop(inner: Arc<Inner>) {
                 }
                 Err(e) => inner.emit(HostEvent::Error(format!("Không lưu được {name}: {e}"))),
             }
+        }
+        match wait {
+            Some(d) => {
+                tokio::select! {
+                    _ = sleep(d) => {}
+                    _ = inner.changed.notified() => {}
+                }
+            }
+            None => inner.changed.notified().await,
         }
     }
 }

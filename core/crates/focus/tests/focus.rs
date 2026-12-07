@@ -269,6 +269,42 @@ async fn tick_credits_a_pomodoro_to_the_current_task() {
 }
 
 #[tokio::test]
+async fn ticker_sleeps_until_the_round_ends_and_not_at_all_when_idle() {
+    let (_, mut m) = module();
+    assert_eq!(m.next_tick(), None, "idle: nothing to wake for");
+    run(&mut m, "toggleSelected", json!({"taskId": 50}))
+        .await
+        .unwrap();
+    run(&mut m, "startFocus", Value::Null).await.unwrap();
+    assert_eq!(m.next_tick(), Some(1_000 + FOCUS_MS));
+    run(&mut m, "pause", Value::Null).await.unwrap();
+    assert_eq!(m.next_tick(), None, "paused: nothing to wake for");
+
+    let (mut app, _rx) = App::new(Box::new(Yes), Arc::new(MemoryAudit::default()));
+    assert_eq!(app.next_wake(0), None);
+    let (_, mut m) = module();
+    run(&mut m, "toggleSelected", json!({"taskId": 50}))
+        .await
+        .unwrap();
+    run(&mut m, "startFocus", Value::Null).await.unwrap();
+    app.register(Box::new(m));
+    assert_eq!(
+        app.next_wake(1_000),
+        Some(pocketdesk_app::MAX_NAP),
+        "capped"
+    );
+    assert_eq!(
+        app.next_wake(1_000 + FOCUS_MS - 200),
+        Some(std::time::Duration::from_millis(200))
+    );
+    assert_eq!(
+        app.next_wake(1_000 + FOCUS_MS + 5),
+        Some(std::time::Duration::ZERO),
+        "overdue wakes at once"
+    );
+}
+
+#[tokio::test]
 async fn snapshot_matches_the_shared_vector() {
     let (_, mut m) = module();
     run(&mut m, "toggleGroup", json!({"groupId": 99}))
