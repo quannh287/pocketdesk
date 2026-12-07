@@ -27,5 +27,12 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
-    implementation(project(":core-ffi"))
+    if (providers.gradleProperty("useLocalCore").get().toBoolean()) {
+        implementation(project(":core-ffi"))
+    } else {
+        // The Release AAR has no POM, so its dependencies are declared here; keep them equal to core-ffi/build.gradle.kts.
+        implementation("dev.pocketdesk:core-ffi:${providers.gradleProperty("coreFfiVersion").get()}@aar")
+        implementation("net.java.dev.jna:jna:5.17.0@aar")
+        implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    }
 }

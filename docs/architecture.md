@@ -66,7 +66,7 @@ docs/
 
 - **Thư mục gốc là `core/`;** không đặt tên crate `core` vì trùng crate chuẩn `core::` của Rust.
 - **Phụ thuộc một chiều:** `apps/*` → binding của `ffi` → `app` → `session` → `protocol`. Trait `Module` nằm ở `app`; module (`focus`, `vault`, `control`) phụ thuộc `app` để cài trait và được host đăng ký vào `App` lúc khởi tạo. Module không phụ thuộc `session`, `transport-*`, `ffi`, `mcp`, `cli` (có test kiểm trong `crates/app/tests/app.rs`). `ado` và `transport-*` là hạ tầng.
-- **Android:** `apps/android/core-ffi` là module thư viện chứa `libpocketdesk_ffi.so` (`jniLibs/`, gitignore) và binding Kotlin `uniffi.*` do `scripts/android-core.sh` sinh; `app` chỉ phụ thuộc `:core-ffi`, nên về sau có thể phát hành module này thành AAR mà không đụng UI.
+- **Android:** `apps/android/core-ffi` là module thư viện chứa `libpocketdesk_ffi.so` (`jniLibs/`, gitignore) và binding Kotlin `uniffi.*` do `scripts/android-core.sh` sinh; `app` phụ thuộc `:core-ffi` (cờ `useLocalCore=true`) hoặc AAR của nó từ GitHub Release (xem [cicd.md](cicd.md)), nên đổi cách lấy lõi không đụng UI.
 - **Linux** gọi thẳng các crate Rust, không qua FFI.
 - **Dựng dần (YAGNI):** bắt đầu `protocol`, `app`, `focus`, `ffi`; còn lại thêm khi tới bước tương ứng ([roadmap](roadmap.md)).
 
