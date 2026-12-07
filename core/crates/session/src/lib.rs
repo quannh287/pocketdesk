@@ -4,6 +4,8 @@
 mod client;
 mod conn;
 mod host;
+pub mod pair;
+pub mod tls;
 
 use std::time::Duration;
 
@@ -22,6 +24,8 @@ pub enum Error {
     Frame(focusdesk_protocol::FrameError),
     Handshake(&'static str),
     UpdateRequired,
+    Tls(String),
+    Pairing(&'static str),
 }
 
 pub(crate) fn now_ms() -> i64 {
