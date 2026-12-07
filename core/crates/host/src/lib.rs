@@ -341,11 +341,13 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
                 inner.emit(HostEvent::Paired(device));
                 return true;
             }
-            // The token burns on the first proof attempt, so the invite is gone either way.
-            Err(e) => {
+            // The token burns once a proof is checked, so only that error ends the invite.
+            Err(e @ Error::Pairing(_)) => {
                 inner.emit(HostEvent::Error(format!("pairing failed: {e:?}")));
                 return false;
             }
+            // Phone not ready (USB forward up before the invite reached it): keep the invite, try the next endpoint.
+            Err(e) => inner.emit(HostEvent::Error(format!("pairing attempt at {addr} failed, retrying: {e:?}"))),
         }
     }
     *inner.invite.lock().unwrap() = Some(pending);

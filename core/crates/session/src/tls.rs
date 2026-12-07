@@ -90,7 +90,7 @@ impl Pin {
         if self.trust.allows(cert) {
             Ok(())
         } else {
-            Err(rustls::Error::General("certificate fingerprint not pinned".into()))
+            Err(rustls::Error::General(format!("certificate fingerprint {} not pinned", &crate::pair::hex(&fingerprint(cert))[..8])))
         }
     }
 

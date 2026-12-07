@@ -132,3 +132,25 @@ async fn an_unpaired_phone_is_never_served() {
     }
     std::fs::remove_dir_all(dir).ok();
 }
+
+#[tokio::test]
+async fn invite_survives_an_endpoint_that_is_not_ready() {
+    let dir = temp_dir();
+    let (h, mut hev) = host(&dir).await;
+    let invite = h.create_invite();
+
+    // Like a USB forward that is up before the phone has the invite: accepts, then hangs up.
+    let dead = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let dead_port = dead.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        while let Ok((s, _)) = dead.accept().await {
+            drop(s);
+        }
+    });
+    h.add_candidate(addr(dead_port), true);
+    until(&mut hev, |e| matches!(e, HostEvent::Error(m) if m.contains("retrying"))).await;
+
+    let (p, _pev) = phone(Identity::generate().unwrap(), None, Some(invite)).await;
+    h.add_candidate(addr(p.port()), true);
+    until(&mut hev, |e| matches!(e, HostEvent::Paired(_))).await;
+}
