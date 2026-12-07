@@ -254,7 +254,8 @@ private fun EditSheet(task: PTask?, parents: List<PTask>?, dismiss: () -> Unit, 
     var pomos by remember { mutableIntStateOf(task?.estimate?.let { Math.round(it / POMODORO_HOURS).toInt() } ?: 0) }
     val focusTitle = remember { androidx.compose.ui.focus.FocusRequester() }
     if (task == null) LaunchedEffect(Unit) { focusTitle.requestFocus() }
-    ModalBottomSheet(dismiss, containerColor = C.raise) {
+    // Partial expansion cuts the form off on first open, before the keyboard pushes it up.
+    ModalBottomSheet(dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = C.raise) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(if (task == null) "Thêm task" else "Sửa task", style = t(18f, FontWeight.SemiBold))
             OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth().focusRequester(focusTitle).tid("edit.title", "Tên task"), singleLine = true, textStyle = t(15f),
