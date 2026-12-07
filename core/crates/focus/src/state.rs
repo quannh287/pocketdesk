@@ -352,6 +352,10 @@ impl Module for FocusModule {
         }
     }
 
+    fn persisted(&self) -> Option<Value> {
+        Some(FocusModule::persisted(self))
+    }
+
     fn tick(&mut self, now_ms: i64) -> bool {
         let outcome = self.timer.tick(now_ms);
         if outcome == Tick::FocusDone {

@@ -13,6 +13,10 @@ pub trait Module: Send + Sync {
     fn snapshot(&self) -> (u64, Value);
     /// Risk tier of an action; `None` means the action does not exist.
     fn tier(&self, action: &str) -> Option<Tier>;
+    /// State worth saving across restarts, if any. The host writes it to disk when `rev` moves.
+    fn persisted(&self) -> Option<Value> {
+        None
+    }
     /// Time-driven changes (timer ended). Returns true if state changed; the host calls it about once a second.
     fn tick(&mut self, _now_ms: i64) -> bool {
         false

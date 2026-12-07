@@ -1,0 +1,362 @@
+//! Mac-side engine: identity, paired devices, the command bus with Focus, and the connection
+//! supervisor that finds phones, pairs, dials, and serves one session at a time.
+
+mod audit;
+mod store;
+
+use audit::FileAudit;
+use pocketdesk_app::{App, ApprovalRequest, Approver, BoxFuture, Grant, Principal, Tier};
+use pocketdesk_focus::FocusModule;
+use pocketdesk_protocol::AckError;
+use pocketdesk_session::pair::{hex, host_pair, Invite, PendingInvite};
+use pocketdesk_session::tls::{self, Fp, Identity, Trust};
+use pocketdesk_session::{Error, Host, HostApp};
+use pocketdesk_transport_lan as lan;
+use serde_json::Value;
+use std::collections::HashMap;
+use std::io;
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+use tokio::sync::{mpsc, watch, Mutex as AsyncMutex, Notify};
+use tokio::task::JoinHandle;
+use tokio::time::sleep;
+
+pub use store::Device;
+
+pub struct HostConfig {
+    /// Where identity, devices, saved state and the audit log live.
+    pub dir: PathBuf,
+    pub approver: Box<dyn Approver>,
+}
+
+/// Refuses every approval; the safe default until the native dialog is wired in.
+pub struct DenyAll;
+
+impl Approver for DenyAll {
+    fn approve<'a>(&'a self, _: &'a ApprovalRequest) -> BoxFuture<'a, bool> {
+        Box::pin(async { false })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HostEvent {
+    Paired(Device),
+    Connected(String),
+    Disconnected(String),
+    Error(String),
+}
+
+/// A place a phone may be listening: found by mDNS, or supplied (USB forwards, tests).
+#[derive(Clone, Debug)]
+struct Candidate {
+    id: Option<String>,
+    pair: bool,
+}
+
+struct Inner {
+    host_id: String,
+    identity: Identity,
+    dir: PathBuf,
+    app: Arc<AsyncMutex<App>>,
+    devices: Mutex<Vec<Device>>,
+    invite: Mutex<Option<PendingInvite>>,
+    candidates: Mutex<HashMap<SocketAddr, Candidate>>,
+    events: mpsc::UnboundedSender<HostEvent>,
+    wake: Notify,
+    revoke: watch::Sender<u64>,
+}
+
+pub struct HostEngine {
+    inner: Arc<Inner>,
+    tasks: Vec<JoinHandle<()>>,
+}
+
+impl Drop for HostEngine {
+    fn drop(&mut self) {
+        for t in &self.tasks {
+            t.abort();
+        }
+    }
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+}
+
+/// `HostApp` over the shared `App`. A snapshot is skipped while a command holds the lock
+/// (for example waiting on a human); the next one follows when it finishes.
+#[derive(Clone)]
+struct SharedApp(Arc<AsyncMutex<App>>);
+
+impl HostApp for SharedApp {
+    fn snapshot(&self, module: &str) -> Option<(u64, Value)> {
+        self.0.try_lock().ok()?.snapshot(module)
+    }
+
+    async fn command(&mut self, peer: &str, module: &str, action: &str, args: &Value) -> Result<(), AckError> {
+        self.0.lock().await.dispatch(&Principal::Device(peer.into()), module, action, args).await
+    }
+}
+
+fn device_grant() -> Grant {
+    Grant::tiers([Tier::Read, Tier::Low])
+}
+
+impl Inner {
+    fn emit(&self, e: HostEvent) {
+        let _ = self.events.send(e);
+    }
+
+    fn save_devices(&self) {
+        let list = self.devices.lock().unwrap().clone();
+        if let Err(e) = store::save_devices(&self.dir, &list) {
+            self.emit(HostEvent::Error(format!("saving devices failed: {e}")));
+        }
+    }
+
+    fn paired_fps(&self) -> Vec<Fp> {
+        self.devices.lock().unwrap().iter().map(|d| d.fp).collect()
+    }
+
+    fn has_device(&self, fp: &Fp) -> bool {
+        self.devices.lock().unwrap().iter().any(|d| d.fp == *fp)
+    }
+
+    /// IPv4 first: link-local IPv6 addresses need a scope the dialer does not have.
+    fn candidate_addrs(&self, pair_only: bool) -> Vec<(SocketAddr, Candidate)> {
+        let mut v: Vec<_> =
+            self.candidates.lock().unwrap().iter().filter(|(_, c)| !pair_only || c.pair).map(|(a, c)| (*a, c.clone())).collect();
+        v.sort_by_key(|(a, _)| !a.is_ipv4());
+        v
+    }
+}
+
+impl HostEngine {
+    pub async fn start(cfg: HostConfig) -> io::Result<(HostEngine, mpsc::UnboundedReceiver<HostEvent>)> {
+        std::fs::create_dir_all(&cfg.dir)?;
+        let (host_id, identity) = store::load_or_create_identity(&cfg.dir)?;
+        let devices = store::load_devices(&cfg.dir);
+
+        let audit = Arc::new(FileAudit::open(&cfg.dir.join("audit.jsonl"))?);
+        let (mut app, updates) = App::new(cfg.approver, audit);
+        let mut focus = FocusModule::new(Arc::new(now_ms));
+        if let Some(saved) = store::read_json(&cfg.dir.join("focus.json")) {
+            focus.restore(&saved);
+        }
+        app.register(Box::new(focus));
+        for d in &devices {
+            app.grants.set(Principal::Device(hex(&d.fp)), device_grant());
+        }
+        let app = Arc::new(AsyncMutex::new(app));
+
+        let (events, rx) = mpsc::unbounded_channel();
+        let inner = Arc::new(Inner {
+            host_id,
+            identity,
+            dir: cfg.dir,
+            app: app.clone(),
+            devices: Mutex::new(devices),
+            invite: Mutex::new(None),
+            candidates: Mutex::new(HashMap::new()),
+            events,
+            wake: Notify::new(),
+            revoke: watch::channel(0).0,
+        });
+        let host = Host::new(SharedApp(app), inner.host_id.clone(), "Pocketdesk");
+        let tasks = vec![
+            tokio::spawn(tick_loop(inner.clone())),
+            tokio::spawn(persist_loop(inner.clone())),
+            tokio::spawn(supervise(inner.clone(), host, updates)),
+        ];
+        Ok((HostEngine { inner, tasks }, rx))
+    }
+
+    pub fn host_id(&self) -> &str {
+        &self.inner.host_id
+    }
+
+    pub fn dir(&self) -> &Path {
+        &self.inner.dir
+    }
+
+    /// Opens a pairing window (2 minutes) and returns the invite to show as a QR code.
+    pub fn create_invite(&self) -> Invite {
+        let invite = Invite::new(self.inner.host_id.clone(), self.inner.identity.fp());
+        *self.inner.invite.lock().unwrap() = Some(PendingInvite::new(invite.clone()));
+        self.inner.wake.notify_one();
+        invite
+    }
+
+    pub fn devices(&self) -> Vec<Device> {
+        self.inner.devices.lock().unwrap().clone()
+    }
+
+    /// Revokes a device: grants are dropped and a live session from it ends.
+    pub async fn forget_device(&self, fp: &Fp) {
+        self.inner.devices.lock().unwrap().retain(|d| d.fp != *fp);
+        self.inner.save_devices();
+        self.inner.app.lock().await.grants.revoke(&Principal::Device(hex(fp)));
+        self.inner.revoke.send_modify(|g| *g += 1);
+    }
+
+    /// Runs a command as the local user (the host's own UI).
+    pub async fn local_command(&self, module: &str, action: &str, args: Value) -> Result<(), AckError> {
+        self.inner.app.lock().await.dispatch(&Principal::LocalUser, module, action, &args).await
+    }
+
+    pub async fn snapshot(&self, module: &str) -> Option<(u64, Value)> {
+        self.inner.app.lock().await.snapshot(module)
+    }
+
+    /// Adds an endpoint where a phone may be listening (a USB forward, or a fixed test address).
+    pub fn add_candidate(&self, addr: SocketAddr, pair: bool) {
+        self.inner.candidates.lock().unwrap().insert(addr, Candidate { id: None, pair });
+        self.inner.wake.notify_one();
+    }
+}
+
+async fn tick_loop(inner: Arc<Inner>) {
+    loop {
+        sleep(Duration::from_secs(1)).await;
+        // Skipped while a command holds the lock; phase changes use absolute times, so they only run late.
+        if let Ok(mut app) = inner.app.try_lock() {
+            app.tick(now_ms());
+        }
+    }
+}
+
+async fn persist_loop(inner: Arc<Inner>) {
+    let mut saved: HashMap<String, u64> = HashMap::new();
+    loop {
+        sleep(Duration::from_secs(2)).await;
+        let state = match inner.app.try_lock() {
+            Ok(app) => app.persisted(),
+            Err(_) => continue,
+        };
+        for (name, rev, value) in state {
+            if saved.get(&name) == Some(&rev) {
+                continue;
+            }
+            match store::write_atomic(&inner.dir.join(format!("{name}.json")), value.to_string().as_bytes()) {
+                Ok(()) => {
+                    saved.insert(name, rev);
+                }
+                Err(e) => inner.emit(HostEvent::Error(format!("saving {name} failed: {e}"))),
+            }
+        }
+    }
+}
+
+async fn next_browse(b: &mut Option<lan::Browser>) -> Option<lan::Found> {
+    match b {
+        Some(b) => b.events.recv().await,
+        None => std::future::pending().await,
+    }
+}
+
+async fn supervise(inner: Arc<Inner>, mut host: Host<SharedApp>, mut updates: mpsc::UnboundedReceiver<String>) {
+    let mut browser = match lan::browse() {
+        Ok(b) => Some(b),
+        Err(e) => {
+            inner.emit(HostEvent::Error(format!("mDNS browse failed: {e}")));
+            None
+        }
+    };
+    let mut failing_since: Option<Instant> = None;
+    loop {
+        // Retry about every second, easing to every 5 seconds after 10 seconds without a session.
+        let interval = if failing_since.is_some_and(|t| t.elapsed() > Duration::from_secs(10)) { 5 } else { 1 };
+        tokio::select! {
+            Some(found) = next_browse(&mut browser) => match found {
+                lan::Found::Up(d) => {
+                    inner.candidates.lock().unwrap().insert(d.addr, Candidate { id: Some(d.id), pair: d.pair });
+                }
+                lan::Found::Down(id) => {
+                    inner.candidates.lock().unwrap().retain(|_, c| c.id.as_deref() != Some(&id));
+                }
+            },
+            _ = inner.wake.notified() => {}
+            _ = sleep(Duration::from_secs(interval)) => {}
+        }
+        // Changes made while no session was running are covered by the full snapshot a new session sends.
+        while updates.try_recv().is_ok() {}
+
+        if try_pair(&inner).await {
+            continue;
+        }
+        if try_session(&inner, &mut host, &mut updates).await {
+            failing_since = None;
+        } else {
+            failing_since.get_or_insert_with(Instant::now);
+        }
+    }
+}
+
+/// Returns true if a pairing happened.
+async fn try_pair(inner: &Arc<Inner>) -> bool {
+    let taken = inner.invite.lock().unwrap().take();
+    let Some(mut pending) = taken else { return false };
+    if now_ms() > pending.invite().expires_at {
+        inner.emit(HostEvent::Error("invite expired".into()));
+        return false;
+    }
+    for (addr, cand) in inner.candidate_addrs(true) {
+        let Ok(tcp) = lan::dial(addr).await else { continue };
+        // The phone is not known yet; the proof binds its fingerprint instead.
+        let Ok((stream, phone_fp)) = tls::connect(tcp, &inner.identity, Trust::Any).await else { continue };
+        match host_pair(stream, &mut pending, &phone_fp).await {
+            Ok(()) => {
+                let id = cand.id.unwrap_or_else(|| hex(&phone_fp)[..8].to_string());
+                let device = Device { id: id.clone(), name: id, fp: phone_fp };
+                inner.devices.lock().unwrap().push(device.clone());
+                inner.save_devices();
+                inner.app.lock().await.grants.set(Principal::Device(hex(&phone_fp)), device_grant());
+                inner.emit(HostEvent::Paired(device));
+                return true;
+            }
+            // The token burns on the first proof attempt, so the invite is gone either way.
+            Err(e) => {
+                inner.emit(HostEvent::Error(format!("pairing failed: {e:?}")));
+                return false;
+            }
+        }
+    }
+    *inner.invite.lock().unwrap() = Some(pending);
+    false
+}
+
+/// Dials known phones; returns true if a session ran.
+async fn try_session(inner: &Arc<Inner>, host: &mut Host<SharedApp>, updates: &mut mpsc::UnboundedReceiver<String>) -> bool {
+    let fps = inner.paired_fps();
+    if fps.is_empty() {
+        return false;
+    }
+    for (addr, _) in inner.candidate_addrs(false) {
+        let Ok(tcp) = lan::dial(addr).await else { continue };
+        let Ok((stream, peer)) = tls::connect(tcp, &inner.identity, Trust::Only(fps.clone())).await else { continue };
+        let who = hex(&peer);
+        inner.emit(HostEvent::Connected(who.clone()));
+        let mut rev = inner.revoke.subscribe();
+        let revoked = async {
+            while inner.has_device(&peer) {
+                if rev.changed().await.is_err() {
+                    return;
+                }
+            }
+        };
+        let res: Result<(), Error> = tokio::select! {
+            r = host.serve(stream, &who, updates) => r,
+            _ = revoked => Err(Error::Closed),
+        };
+        if let Err(e) = res {
+            if !matches!(e, Error::Closed) {
+                inner.emit(HostEvent::Error(format!("session ended: {e:?}")));
+            }
+        }
+        inner.emit(HostEvent::Disconnected(who));
+        return true;
+    }
+    false
+}

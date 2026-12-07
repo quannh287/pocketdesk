@@ -49,6 +49,11 @@ impl App {
         let _ = self.changed.send(module.to_string());
     }
 
+    /// `(module, rev, saved state)` for every module that has something to save.
+    pub fn persisted(&self) -> Vec<(String, u64, Value)> {
+        self.modules.iter().filter_map(|(n, m)| m.persisted().map(|v| (n.clone(), m.snapshot().0, v))).collect()
+    }
+
     /// Lets time-driven modules advance; every module that changed is announced.
     pub fn tick(&mut self, now_ms: i64) {
         for (name, m) in &mut self.modules {

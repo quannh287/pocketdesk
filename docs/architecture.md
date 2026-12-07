@@ -54,6 +54,8 @@ core/                        Cargo workspace (lõi Rust dùng chung)
     transport-usb-android/   adb forward (AOA nếu cần)
     mcp/                     MCP server qua stdio (về sau)
     cli/                     binary `deskctl` (tên tạm): `mcp`, quản lý quyền (về sau)
+    client/                  engine phía điện thoại: listener, ghép cặp, phiên, bản sao state, gửi lại lệnh
+    host/                    engine phía Mac: định danh, thiết bị đã ghép, App + Focus, giám sát kết nối
     ffi/                     UniFFI cho Swift, Kotlin, C#
 apps/
   macos/  windows/  linux/   host
