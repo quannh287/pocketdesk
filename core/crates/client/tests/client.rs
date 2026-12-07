@@ -136,9 +136,14 @@ async fn pairing_then_a_normal_session_with_commands_and_mirror() {
         .unwrap();
     let (tls_stream, phone_fp) = tls::connect(tcp, &host, Trust::Any).await.unwrap();
     assert_eq!(phone_fp, phone.fp());
-    host_pair(tls_stream, &mut PendingInvite::new(invite), &phone_fp)
-        .await
-        .unwrap();
+    host_pair(
+        tls_stream,
+        &mut PendingInvite::new(invite),
+        &phone_fp,
+        async { true },
+    )
+    .await
+    .unwrap();
     let Event::Paired(p) = next(&mut r, |e| matches!(e, Event::Paired(_))).await else {
         unreachable!()
     };

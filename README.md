@@ -4,16 +4,17 @@
 
 **Pocketdesk** là app quản trị desktop điều khiển từ điện thoại (xem [docs/README.md](docs/README.md)). Module đầu tiên, **Focus** (trước đây ADO Focus Desk), là todo list + Pomodoro/Timer. App điện thoại dùng được một mình như app todo + focus; ghép với Mac (SwiftUI, macOS 26) thì Mac thành thêm một nguồn dữ liệu, chọn trong Cài đặt ([ADR 0009](docs/adr/0009-phone-standalone-sources.md)).
 
-| Focus Desk · cửa sổ hẹp (mobile) | Focus Desk · cửa sổ rộng (tablet/desktop) |
+| Mac · Tasks + inspector | Mac · cửa sổ Focus |
 |---|---|
-| <img src="docs/screenshots/focus-desk.png" width="250"> | <img src="docs/screenshots/focus-desk-wide.png" width="560"> |
+| <img src="docs/screenshots/mac-tasks-inspector.png" width="560"> | <img src="docs/screenshots/mac-focus.png" width="400"> |
 
-| Đang focus (màn Android) |
-|---|
-| <img src="docs/screenshots/focus.png" width="600"> |
+| Mac · Nguồn | Mac · Thiết bị (ghép cặp) | Mac · Hoạt động |
+|---|---|---|
+| <img src="docs/screenshots/mac-sources.png" width="300"> | <img src="docs/screenshots/mac-devices-pair.png" width="300"> | <img src="docs/screenshots/mac-activity.png" width="300"> |
 
-- **Màn Focus Desk:** danh sách task 2 cấp (PBI/Bug → Task), nhấn giữ để chọn task cần focus (lúc đó mới hiện nút bắt đầu), chạm để sửa, vuốt để xong/xoá, chọn mode Pomodoro / Timer.
-- **Layout theo chiều rộng:** cửa sổ dưới 760pt dùng một cột (mobile); từ 760pt chia hai cột — cây task bên trái, panel mode + "Phiên tới" + nút bắt đầu bên phải.
+- **Tasks trên điện thoại:** danh sách task 2 cấp, nhấn giữ để chọn task cần focus (lúc đó mới hiện nút bắt đầu), chạm để sửa, vuốt để xong/xoá, chọn mode Pomodoro / Timer.
+- **App Mac = quản trị + Focus** ([ADR 0011](docs/adr/0011-macos-admin-window.md)): một cửa sổ có sidebar — Tasks, Nguồn, Thiết bị, Hoạt động; chỉ Focus là cửa sổ rời.
+- **Tasks trên Mac:** cây task 2 cấp, tick để chọn vào phiên, inspector bên phải để sửa (tên, ghi chú, ước lượng, ưu tiên, parent), ⌘N thêm, ⌘⌫ xoá rồi ⌘Z hoàn tác. Cùng danh sách với điện thoại đã ghép.
 - **Màn đang focus:** nền đen AMOLED, đồng hồ cỡ lớn, cây task đang focus. Tự xoay ngang/dọc; cỡ chữ theo cạnh ngắn nhưng bị chặn để đồng hồ vừa cột ở màn 4:3.
 - **Vòng Pomodoro:** vòng đã xong lấp đầy, vòng hiện tại vẽ dần viền amber theo thời gian đã focus.
 - **Design:** bảng màu Lumen, font duy nhất JetBrains Mono (OFL, kèm trong `apps/macos/Sources/FocusDesk/Resources`), Liquid Glass có sẵn của macOS.
@@ -21,7 +22,7 @@
 ## Trạng thái
 
 - **Android:** chạy độc lập với danh sách trên máy, hoặc nối Mac qua USB/Wi-Fi; mỗi nguồn giữ task, lựa chọn và đồng hồ riêng.
-- **Mac:** chạy lõi Rust (`HostEngine`), hỏi xác nhận trước khi ghép cặp và trước lệnh tầng cao; menu bar báo trạng thái kết nối. Cửa sổ Focus/Tasks vẫn là bản ADO cũ.
+- **Mac:** chạy lõi Rust (`HostEngine`); Tasks và Focus đọc/ghi qua `HostEngine`, cùng dữ liệu với điện thoại; hỏi xác nhận trước khi ghép cặp và trước lệnh tầng cao; trang Hoạt động đọc nhật ký kiểm toán; menu bar báo kết nối và đồng hồ focus.
 - **iOS:** UI có rồi nhưng chưa nối lõi Rust.
 - **ADO sync tạm bỏ** ([ADR 0008](docs/adr/0008-local-todo-instead-of-ado-sync.md)); tiến độ chi tiết ở [roadmap](docs/roadmap.md).
 

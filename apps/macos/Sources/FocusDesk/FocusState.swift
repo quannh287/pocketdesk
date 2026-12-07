@@ -1,0 +1,99 @@
+import Foundation
+
+/// Task as it arrives in the `focus` snapshot (docs/protocol.md); extra fields are ignored.
+struct PTask: Codable, Identifiable, Hashable, Sendable {
+    let id: Int
+    var title: String
+    var type: String
+    var state: String
+    var priority: Int
+    var parentId: Int?
+    var rev: Int?
+    var notes: String?
+    /// Hours, like `completedWork` (ADR 0010).
+    var estimate: Double?
+    var completedWork: Double?
+
+    var isDone: Bool { ["Done", "Closed", "Removed"].contains(state) }
+}
+
+/// The `focus` module state, same shape as the host's snapshot.
+struct FocusSnapshot: Codable, Sendable {
+    var tasks: [PTask]
+    var selected: [Int]
+    var currentId: Int?
+    var done: [Int]
+    var mode: String
+    var phase: String
+    var isFocusing: Bool
+    var isRunning: Bool
+    var endsAt: Int64?
+    var startedAt: Int64?
+    var remainingMs: Int64
+    var elapsedMs: Int64
+    var totalMs: Int64
+    var round: Int
+    var pomodoros: [String: Int]
+    var error: String?
+
+    var isPomodoro: Bool { mode == "pomodoro" }
+
+    static let empty = FocusSnapshot(tasks: [], selected: [], currentId: nil, done: [], mode: "pomodoro", phase: "focus",
+                                     isFocusing: false, isRunning: false, endsAt: nil, startedAt: nil, remainingMs: 25 * 60_000,
+                                     elapsedMs: 0, totalMs: 25 * 60_000, round: 1, pomodoros: [:], error: nil)
+}
+
+struct FocusGroupView: Identifiable {
+    let id: Int
+    let parent: PTask?
+    let items: [PTask]
+}
+
+/// Grouping and clock math shared by the phone and Mac screens.
+extension FocusSnapshot {
+    var openTasks: [PTask] { tasks.filter { !$0.isDone } }
+    var doneTasks: [PTask] { tasks.filter(\.isDone) }
+
+    var roots: [PTask] {
+        let ids = Set(openTasks.map(\.id))
+        return openTasks.filter { $0.parentId == nil || !ids.contains($0.parentId!) }
+    }
+
+    func children(of id: Int) -> [PTask] { openTasks.filter { $0.parentId == id } }
+
+    var focusGroups: [FocusGroupView] {
+        roots.compactMap { root in
+            let kids = children(of: root.id)
+            let items = (kids.isEmpty ? [root] : kids).filter { selected.contains($0.id) }
+            return items.isEmpty ? nil : FocusGroupView(id: root.id, parent: kids.isEmpty ? nil : root, items: items)
+        }
+    }
+
+    var focusTasks: [PTask] { focusGroups.flatMap(\.items) }
+    var current: PTask? { tasks.first { $0.id == currentId } }
+
+    /// `now` is on the host's clock.
+    func remainingMs(now: Int64) -> Int64 {
+        if isRunning, isPomodoro, let ends = endsAt { return max(0, ends - now) }
+        return remainingMs
+    }
+
+    func elapsedMs(now: Int64) -> Int64 {
+        if isRunning, let start = startedAt { return max(0, now - start) }
+        return elapsedMs
+    }
+
+    func clockText(now: Int64) -> String {
+        let s = Int((isPomodoro ? remainingMs(now: now) : elapsedMs(now: now)) / 1000)
+        return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%02d:%02d", s / 60, s % 60)
+    }
+
+    var phaseLabel: String {
+        switch (isPomodoro, phase) {
+        case (false, _): "Timer · đếm lên"
+        case (_, "shortBreak"): "Nghỉ ngắn"
+        case (_, "longBreak"): "Nghỉ dài"
+        default: "Pomodoro · vòng \(round)/4"
+        }
+    }
+}

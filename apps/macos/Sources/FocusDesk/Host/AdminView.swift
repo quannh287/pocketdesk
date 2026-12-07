@@ -1,0 +1,649 @@
+#if os(macOS)
+import SwiftUI
+import PocketHostFFI
+
+enum Page: String, CaseIterable, Identifiable {
+    case tasks, sources, devices, activity
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .tasks: "Tasks"
+        case .sources: "Nguồn"
+        case .devices: "Thiết bị"
+        case .activity: "Hoạt động"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .tasks: "checklist"
+        case .sources: "externaldrive"
+        case .devices: "iphone"
+        case .activity: "list.bullet.rectangle"
+        }
+    }
+}
+
+/// The main window: Focus first, then the admin pages, with one connection status at the bottom.
+struct AdminView: View {
+    @Environment(HostModel.self) private var host
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        let page = Binding<Page?>(get: { host.page }, set: { if let p = $0 { host.page = p } })
+        NavigationSplitView {
+            List(selection: page) {
+                Section("Focus") { row(.tasks, badge: host.focus.openTasks.count) }
+                Section("Hệ thống") {
+                    row(.sources)
+                    row(.devices, badge: host.connected.count)
+                    row(.activity)
+                }
+            }
+            .navigationSplitViewColumnWidth(min: 190, ideal: 210)
+            .safeAreaInset(edge: .bottom) { status }
+        } detail: {
+            Group {
+                switch host.page {
+                case .tasks: TasksPage()
+                case .sources: SourcesPage()
+                case .devices: DevicesPage()
+                case .activity: ActivityPage()
+                }
+            }
+            .overlay(alignment: .top) { errorBanner }
+            .overlay {
+                if !host.isReady, host.error == nil {
+                    ProgressView("Đang khởi động…").frame(maxWidth: .infinity, maxHeight: .infinity).background(.background)
+                }
+            }
+        }
+        .frame(minWidth: 820, minHeight: 520)
+        .task(id: host.focus.isFocusing) { if host.isDemo, host.focus.isFocusing { openWindow(id: "focus") } }
+        .preferredColorScheme(.app)
+        .tint(Color.accent)
+    }
+
+    private func row(_ p: Page, badge: Int = 0) -> some View {
+        Label(p.title, systemImage: p.icon).badge(badge).tag(p)
+    }
+
+    private var status: some View {
+        Button { host.page = .devices } label: {
+            HStack(spacing: 8) {
+                Circle().fill(host.isConnected ? Color.positive : Color.fg3).frame(width: 8, height: 8)
+                Text(statusText).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var statusText: String {
+        if let d = host.devices.first(where: { host.connected.contains($0.fp) }) { return "\(d.name) · đang nối" }
+        return host.devices.isEmpty ? "Chưa ghép điện thoại" : "Điện thoại chưa nối"
+    }
+
+    @ViewBuilder private var errorBanner: some View {
+        if let error = host.error {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.accent)
+                Text(error).font(.callout)
+                Spacer(minLength: 0)
+                Button("Đóng", systemImage: "xmark") { host.error = nil }.labelStyle(.iconOnly).buttonStyle(.borderless)
+            }
+            .padding(10)
+            .background(.regularMaterial, in: .rect(cornerRadius: 10))
+            .padding(12)
+        }
+    }
+}
+
+/// "Hôm nay 23:24:47", "Hôm qua …", else "7 thg 12, 23:24:47": the UI is Vietnamese whatever the system locale.
+func viDateTime(_ d: Date) -> String {
+    let vi = Locale(identifier: "vi_VN")
+    let time = d.formatted(Date.FormatStyle(time: .standard).locale(vi))
+    let cal = Calendar.current
+    if cal.isDateInToday(d) { return "Hôm nay \(time)" }
+    if cal.isDateInYesterday(d) { return "Hôm qua \(time)" }
+    return d.formatted(Date.FormatStyle(date: .abbreviated, time: .standard).locale(vi))
+}
+
+// MARK: - Tasks
+
+extension FocusedValues {
+    @Entry var newTask: (() -> Void)?
+    @Entry var deleteTask: (() -> Void)?
+}
+
+/// File › Task mới (⌘N) and Edit › Xoá task (⌘⌫); disabled when the Tasks page is not showing.
+struct TaskCommands: Commands {
+    @FocusedValue(\.newTask) private var newTask
+    @FocusedValue(\.deleteTask) private var deleteTask
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("Task mới") { newTask?() }.keyboardShortcut("n").disabled(newTask == nil)
+        }
+        CommandGroup(after: .pasteboard) {
+            Button("Xoá task") { deleteTask?() }.keyboardShortcut(.delete, modifiers: .command).disabled(deleteTask == nil)
+        }
+    }
+}
+
+struct TasksPage: View {
+    @Environment(HostModel.self) private var host
+    @Environment(\.openWindow) private var openWindow
+    @State private var picked = Int(ProcessInfo.processInfo.environment["FOCUS_TASK"] ?? "")
+    @State private var draft = ""
+    @State private var showsInspector = ProcessInfo.processInfo.environment["FOCUS_TASK"] != nil
+    @State private var showsDone = false
+    @State private var deleting: PTask?
+    @FocusState private var adding: Bool
+    @Environment(\.undoManager) private var undo
+
+    var body: some View {
+        let f = host.focus
+        List(selection: $picked) {
+            Section {
+                ForEach(f.roots) { root in
+                    let kids = f.children(of: root.id)
+                    if kids.isEmpty {
+                        TaskLine(task: root).tag(root.id).contextMenu { menu(root) }
+                    } else {
+                        DisclosureGroup(isExpanded: .constant(true)) {
+                            ForEach(kids) { kid in TaskLine(task: kid).tag(kid.id).contextMenu { menu(kid) } }
+                        } label: {
+                            TaskLine(task: root, kids: kids).contextMenu { menu(root) }
+                        }
+                        .tag(root.id)
+                    }
+                }
+            } header: {
+                if !f.tasks.isEmpty {
+                    HStack(spacing: 4) {
+                        Text("Bấm")
+                        Image(systemName: "circle.dashed")
+                        Text("để đưa task vào phiên focus · chọn dòng để sửa")
+                    }
+                    .font(.caption).foregroundStyle(.secondary).textCase(nil)
+                }
+            }
+            if !f.doneTasks.isEmpty {
+                Section {
+                    if showsDone {
+                        ForEach(f.doneTasks) { t in TaskLine(task: t).tag(t.id).contextMenu { menu(t) } }
+                    }
+                } header: {
+                    Button { withAnimation(.snappy) { showsDone.toggle() } } label: {
+                        Label("Đã xong · \(f.doneTasks.count)", systemImage: showsDone ? "chevron.down" : "chevron.right")
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        // Outside the List: a row inside it never takes focus from ⌘N.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack {
+                Image(systemName: "plus.circle").foregroundStyle(.secondary)
+                TextField("Thêm task… (⌘N)", text: $draft)
+                    .textFieldStyle(.plain)
+                    .focused($adding)
+                    .onSubmit { add(parent: nil) }
+            }
+            .padding(.horizontal, 18).padding(.vertical, 10)
+            .background(.bar)
+        }
+        .overlay {
+            if f.tasks.isEmpty {
+                ContentUnavailableView("Chưa có task nào", systemImage: "checklist", description: Text("Gõ vào ô “Thêm task…” rồi nhấn Return."))
+            }
+        }
+        .navigationTitle("Task của tôi")
+        .navigationSubtitle("\(f.openTasks.count) việc · \(f.selected.count) đã chọn")
+        .toolbar { toolbar }
+        .onChange(of: picked) { _, id in if id != nil { showsInspector = true } }
+        .inspector(isPresented: $showsInspector) {
+            Group {
+                if let id = picked, let task = f.tasks.first(where: { $0.id == id }) {
+                    TaskInspector(task: task, delete: { requestDelete(task) }).id(task.id)
+                } else {
+                    ContentUnavailableView("Chọn một task", systemImage: "sidebar.right", description: Text("Chi tiết task hiện ở đây."))
+                }
+            }
+            .inspectorColumnWidth(min: 240, ideal: 280)
+        }
+        .onDeleteCommand(perform: deletePicked)
+        // Menu commands in FocusDeskApp reach the page through these; menu key equivalents work wherever focus is.
+        .focusedSceneValue(\.newTask) { adding = true }
+        .focusedSceneValue(\.deleteTask, deleteAction)
+        .confirmationDialog("Xoá “\(deleting?.title ?? "")” và các task con?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
+            Button("Xoá cả task con", role: .destructive) {
+                if let t = deleting { host.send("deleteTask", ["taskId": t.id]) }
+                deleting = nil
+            }
+            Button("Giữ lại", role: .cancel) { deleting = nil }
+        } message: {
+            Text("Xoá cả các task con. Không hoàn tác được.")
+        }
+    }
+
+    /// Off while typing so ⌘⌫ stays "delete to line start" in the add field.
+    private var deleteAction: (() -> Void)? {
+        picked == nil || adding ? nil : { deletePicked() }
+    }
+
+    private func deletePicked() {
+        if let id = picked, let t = host.focus.tasks.first(where: { $0.id == id }) { requestDelete(t) }
+    }
+
+    /// A task with children asks first; a single task goes at once and ⌘Z adds it back (Android shows Undo the same way).
+    private func requestDelete(_ t: PTask) {
+        guard host.focus.tasks.allSatisfy({ $0.parentId != t.id }) else { deleting = t; return }
+        host.send("deleteTask", ["taskId": t.id])
+        var args: [String: Any] = ["title": t.title, "priority": t.priority]
+        if let p = t.parentId { args["parentId"] = p }
+        if let n = t.notes { args["notes"] = n }
+        if let e = t.estimate { args["estimate"] = e }
+        let restore = args
+        // ponytail: comes back with a new id, not done/selected; restoring those needs a host-side undo.
+        undo?.registerUndo(withTarget: host) { $0.send("addTask", restore) }
+        undo?.setActionName("Xoá task")
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        let f = host.focus
+        ToolbarItem {
+            Button("Thêm task", systemImage: "plus") { adding = true }
+                .help("Thêm task (⌘N)")
+        }
+        ToolbarItem {
+            Button("Xoá task", systemImage: "trash") { deletePicked() }
+                .disabled(picked == nil)
+                .help("Xoá task đang chọn (⌘⌫, hoàn tác bằng ⌘Z)")
+        }
+        ToolbarItem {
+            Picker("Chế độ", selection: Binding(get: { f.mode }, set: { host.send("selectMode", ["mode": $0]) })) {
+                Text("Pomodoro").tag("pomodoro")
+                Text("Timer").tag("timer")
+            }
+            .pickerStyle(.segmented)
+            .disabled(f.isFocusing)
+            .help(f.isPomodoro ? "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" : "Đếm lên, dừng khi bạn muốn")
+        }
+        ToolbarItem {
+            if f.isFocusing {
+                Button("Mở Focus", systemImage: "arrow.up.forward.app") { openWindow(id: "focus") }
+            } else {
+                Button("Bắt đầu focus", systemImage: "play.fill") {
+                    host.send("startFocus")
+                    openWindow(id: "focus")
+                }
+                .labelStyle(.titleAndIcon)
+                .buttonStyle(.borderedProminent)
+                .disabled(f.selected.isEmpty)
+                .help(f.selected.isEmpty ? "Chọn ít nhất 1 task" : "Bắt đầu với \(f.selected.count) task")
+            }
+        }
+        ToolbarItem {
+            Button("Chi tiết", systemImage: "sidebar.right") { showsInspector.toggle() }
+        }
+    }
+
+    @ViewBuilder private func menu(_ t: PTask) -> some View {
+        Button("Sửa") { picked = t.id; showsInspector = true }
+        if t.parentId == nil, !t.isDone {
+            Button("Thêm task con") { addChild(t) }
+        }
+        Button(t.isDone ? "Mở lại" : "Hoàn thành") { host.send("completeTask", ["taskId": t.id, "on": !t.isDone]) }
+        Divider()
+        Button("Xoá", role: .destructive) { requestDelete(t) }
+    }
+
+    private func add(parent: Int?) {
+        let title = draft.trimmingCharacters(in: .whitespaces)
+        guard !title.isEmpty else { return }
+        var args: [String: Any] = ["title": title]
+        if let parent { args["parentId"] = parent }
+        host.send("addTask", args)
+        draft = ""
+    }
+
+    private func addChild(_ parent: PTask) {
+        let alert = NSAlert()
+        alert.messageText = "Thêm task con"
+        alert.informativeText = parent.title
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Thêm")
+        alert.addButton(withTitle: "Huỷ")
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let title = field.stringValue.trimmingCharacters(in: .whitespaces)
+        if !title.isEmpty { host.send("addTask", ["title": title, "parentId": parent.id]) }
+    }
+}
+
+/// One task line: the circle picks it for the next focus session, the row itself opens the inspector.
+struct TaskLine: View {
+    @Environment(HostModel.self) private var host
+    let task: PTask
+    var kids: [PTask] = []
+
+    var body: some View {
+        let f = host.focus
+        HStack(spacing: 10) {
+            if !task.isDone {
+                // A target, not a checkmark: a checkmark reads as "done", which is a different action.
+                Button(action: toggle) {
+                    Image(systemName: checkValue == .on ? "target" : checkValue == .mixed ? "circle.lefthalf.filled" : "circle.dashed")
+                        .font(.title3)
+                        .foregroundStyle(checkValue == .off ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Color.accent))
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                    .buttonStyle(.plain)
+                    .help("Đưa vào phiên focus")
+                    .accessibilityLabel(checkValue == .off ? "Chọn vào phiên focus" : "Bỏ khỏi phiên focus")
+            } else {
+                Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(Color.positive)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(task.title).strikethrough(task.isDone).foregroundStyle(task.isDone ? .secondary : .primary)
+                HStack(spacing: 6) {
+                    Text(verbatim: "#\(task.id)")
+                    Text(verbatim: "P\(task.priority)")
+                        .fontWeight(task.priority == 1 ? .bold : .regular)
+                        .foregroundStyle(task.priority == 1 && !task.isDone ? AnyShapeStyle(Color.accent) : AnyShapeStyle(.secondary))
+                        .help("Ưu tiên \(task.priority) (1 cao nhất)")
+                    if let e = task.estimate { Label("\(Int((e * 60).rounded())) phút", systemImage: "hourglass") }
+                    if task.notes?.isEmpty == false { Image(systemName: "note.text").accessibilityLabel("Có ghi chú") }
+                    if !kids.isEmpty { Text(verbatim: "\(kids.count { f.selected.contains($0.id) })/\(kids.count) trong phiên") }
+                    if task.id == f.currentId, f.isFocusing { Label("Đang focus", systemImage: "timer").foregroundStyle(Color.accent) }
+                    if let n = f.pomodoros[String(task.id)], n > 0 { Text(verbatim: "\(n) pomodoro") }
+                }
+                .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var checkValue: Check.Value {
+        let sel = host.focus.selected
+        guard !kids.isEmpty else { return sel.contains(task.id) ? .on : .off }
+        let n = kids.count { sel.contains($0.id) }
+        return n == 0 ? .off : n == kids.count ? .on : .mixed
+    }
+
+    private func toggle() {
+        if kids.isEmpty { host.send("toggleSelected", ["taskId": task.id]) } else { host.send("toggleGroup", ["groupId": task.id]) }
+    }
+}
+
+struct TaskInspector: View {
+    @Environment(HostModel.self) private var host
+    let task: PTask
+    let delete: () -> Void
+    @State private var title = ""
+    @State private var notes = ""
+    @FocusState private var editing: Field?
+
+    enum Field { case title, notes }
+
+    var body: some View {
+        let f = host.focus
+        // Two levels only: a parent must be a root, and a task with children stays a root (core `parent_arg`).
+        let hasKids = f.tasks.contains { $0.parentId == task.id }
+        let parents = f.tasks.filter { $0.parentId == nil && $0.id != task.id && !$0.isDone }
+        Form {
+            Section {
+                TextField("Tên task", text: $title, axis: .vertical)
+                    .font(.title3.weight(.semibold))
+                    .labelsHidden()
+                    .focused($editing, equals: .title)
+                    .onSubmit(saveTitle)
+            }
+            Section {
+                Picker("Ưu tiên", selection: Binding(get: { task.priority }, set: { edit(["priority": $0]) })) {
+                    ForEach(1...4, id: \.self) { Text("P\($0)").tag($0) }
+                }
+                Picker("Thuộc", selection: Binding(get: { task.parentId }, set: { edit(["parentId": $0 ?? NSNull()]) })) {
+                    Text("Không (task gốc)").tag(Int?.none)
+                    ForEach(parents) { Text($0.title).tag(Int?.some($0.id)) }
+                }
+                .disabled(hasKids)
+                .help(hasKids ? "Task đang có task con nên phải là task gốc" : "")
+            }
+            Section("Ghi chú") {
+                TextEditor(text: $notes)
+                    .focused($editing, equals: .notes)
+                    .frame(minHeight: 80)
+                    .scrollContentBackground(.hidden)
+            }
+            Section("Thời gian") {
+                Picker("Ước lượng", selection: Binding(get: { pomodoros(task.estimate) }, set: { setEstimate($0) })) {
+                    Text("Chưa đặt").tag(0)
+                    ForEach(1...12, id: \.self) { Text("\($0) pomodoro").tag($0) }
+                }
+                LabeledContent("Đã làm", value: progress)
+                LabeledContent("Vòng xong", value: "\(f.pomodoros[String(task.id)] ?? 0)")
+                LabeledContent("Trạng thái", value: task.state)
+                LabeledContent("Mã", value: "#\(task.id)")
+            }
+            HStack {
+                Button(task.isDone ? "Mở lại" : "Hoàn thành", systemImage: task.isDone ? "arrow.uturn.backward" : "checkmark") {
+                    host.send("completeTask", ["taskId": task.id, "on": !task.isDone])
+                }
+                .buttonStyle(.bordered)
+                Spacer()
+                Button("Xoá", systemImage: "trash", role: .destructive, action: delete)
+                    .buttonStyle(.borderless)
+                    // The window tints everything with the accent; delete must read as destructive.
+                    .tint(.red)
+            }
+            .padding(.horizontal, 20).padding(.vertical, 8)
+            .listRowBackground(Color.clear)
+        }
+        .formStyle(.grouped)
+        .onAppear { title = task.title; notes = task.notes ?? "" }
+        .onChange(of: task.title) { _, t in title = t }
+        .onChange(of: task.notes) { _, n in if editing != .notes { notes = n ?? "" } }
+        // Text goes out when the field loses focus, not per keystroke: each edit bumps the task's `rev`.
+        .onChange(of: editing) { old, _ in
+            if old == .title { saveTitle() }
+            if old == .notes { saveNotes() }
+        }
+        .onDisappear { saveTitle(); saveNotes() }
+    }
+
+    private var progress: String {
+        let done = Int(((task.completedWork ?? 0) * 60).rounded())
+        guard let e = task.estimate else { return "\(done) phút" }
+        return "\(done) / \(Int((e * 60).rounded())) phút"
+    }
+
+    private func pomodoros(_ hours: Double?) -> Int { hours.map { max(1, Int(($0 * 60 / 25).rounded())) } ?? 0 }
+
+    private func setEstimate(_ n: Int) {
+        edit(["estimate": n == 0 ? NSNull() : Double(n) * 25 / 60])
+    }
+
+    private func edit(_ fields: [String: Any]) {
+        host.send("editTask", fields.merging(["taskId": task.id]) { a, _ in a })
+    }
+
+    private func saveTitle() {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !t.isEmpty, t != task.title { edit(["title": t]) }
+    }
+
+    private func saveNotes() {
+        if notes != (task.notes ?? "") { edit(["notes": notes]) }
+    }
+}
+
+// MARK: - Sources
+
+struct SourcesPage: View {
+    @Environment(HostModel.self) private var host
+
+    var body: some View {
+        let file = host.dir?.appendingPathComponent("focus.json")
+        Form {
+            Section {
+                LabeledContent("Trạng thái") { Label("Đang dùng", systemImage: "checkmark.circle.fill").foregroundStyle(Color.positive) }
+                LabeledContent("Số task", value: "\(host.focus.openTasks.count) đang làm · \(host.focus.doneTasks.count) đã xong")
+                // The host saves on its own every ~2 s, so poll the file instead of waiting for an event.
+                TimelineView(.periodic(from: .now, by: 2)) { _ in
+                    let saved = file.flatMap { try? FileManager.default.attributesOfItem(atPath: $0.path)[.modificationDate] as? Date }
+                    LabeledContent("Lưu lần cuối", value: saved.map(viDateTime) ?? "Chưa lưu")
+                }
+                LabeledContent("Thư mục") {
+                    HStack {
+                        Text(host.dir.map { ($0.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath } ?? "—")
+                            .lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                        Button("Mở trong Finder") {
+                            if let dir = host.dir { NSWorkspace.shared.activateFileViewerSelecting([dir]) }
+                        }
+                    }
+                }
+            } header: {
+                Label("Mac này", systemImage: "laptopcomputer")
+            } footer: {
+                Text("Todo cục bộ do bạn tạo, lưu trên Mac. Điện thoại đã ghép thấy cùng danh sách này.")
+            }
+            Section {
+                LabeledContent("Trạng thái") { Label("Tạm dừng", systemImage: "pause.circle").foregroundStyle(.secondary) }
+            } header: {
+                Label("Azure DevOps", systemImage: "cloud")
+            } footer: {
+                Text("Đồng bộ ADO đang tạm bỏ (ADR 0008); sẽ bật lại ở đây khi có đồng bộ hai chiều.")
+            }
+            Section {
+                if host.devices.isEmpty {
+                    Text("Chưa ghép điện thoại nào.").foregroundStyle(.secondary)
+                }
+                ForEach(host.devices, id: \.fp) { d in
+                    LabeledContent(d.name) {
+                        Text(host.connected.contains(d.fp) ? "Đang nhận cập nhật" : "Chưa nối")
+                            .foregroundStyle(host.connected.contains(d.fp) ? Color.positive : .secondary)
+                    }
+                }
+            } header: {
+                Label("Đồng bộ tới điện thoại", systemImage: "arrow.triangle.2.circlepath")
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Nguồn")
+    }
+}
+
+// MARK: - Activity
+
+struct ActivityPage: View {
+    @Environment(HostModel.self) private var host
+    @State private var deniedOnly = false
+
+    var body: some View {
+        let rows = host.audit.enumerated().map { Entry(id: $0.offset, r: $0.element) }.filter { !deniedOnly || $0.r.outcome != "Ok" }
+        // Audit is newest first, so consecutive runs of one day are the day groups.
+        let days = rows.reduce(into: [(day: String, rows: [Entry])]()) { acc, e in
+            let d = viDay(e.date)
+            if acc.last?.day == d { acc[acc.count - 1].rows.append(e) } else { acc.append((d, [e])) }
+        }
+        Table(of: Entry.self) {
+            TableColumn("Giờ") { e in
+                Text(e.date.formatted(Date.FormatStyle(time: .standard).locale(Locale(identifier: "vi_VN")))).monospacedDigit()
+            }
+            .width(min: 70, ideal: 80)
+            TableColumn("Tác nhân") { e in Label(who(e.r.principal), systemImage: icon(e.r.principal)) }
+            TableColumn("Lệnh") { e in Text(command(e.r.action)).help("\(e.r.module).\(e.r.action)") }
+            TableColumn("Kết quả") { e in
+                Text(outcome(e.r.outcome)).foregroundStyle(e.r.outcome == "Ok" ? Color.positive : Color.accent)
+            }
+            .width(min: 90, ideal: 110)
+        } rows: {
+            ForEach(days, id: \.day) { g in
+                Section(g.day) { ForEach(g.rows) { TableRow($0) } }
+            }
+        }
+        .overlay {
+            if rows.isEmpty {
+                ContentUnavailableView(deniedOnly ? "Không có lệnh bị chặn" : "Chưa có hoạt động", systemImage: "list.bullet.rectangle",
+                                       description: Text("Mọi lệnh từ Mac, điện thoại và agent đều được ghi ở đây."))
+            }
+        }
+        .navigationTitle("Hoạt động")
+        .navigationSubtitle("\(host.audit.count) lệnh gần nhất")
+        .toolbar {
+            Picker("Lọc", selection: $deniedOnly) {
+                Text("Tất cả").tag(false)
+                Text("Không thành công").tag(true)
+            }
+            .pickerStyle(.segmented)
+            Button("Làm mới", systemImage: "arrow.clockwise") { host.reloadAudit() }
+        }
+        .onAppear { host.reloadAudit() }
+    }
+
+    private struct Entry: Identifiable {
+        let id: Int
+        let r: AuditRecord
+        var date: Date { Date(timeIntervalSince1970: Double(r.ts) / 1000) }
+    }
+
+    private func viDay(_ d: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(d) { return "Hôm nay" }
+        if cal.isDateInYesterday(d) { return "Hôm qua" }
+        return d.formatted(Date.FormatStyle(date: .long).locale(Locale(identifier: "vi_VN")))
+    }
+
+    // Unknown actions (new modules) fall back to the raw name; the tooltip always has it.
+    private func command(_ action: String) -> String {
+        switch action {
+        case "addTask": "Thêm task"
+        case "editTask": "Sửa task"
+        case "deleteTask": "Xoá task"
+        case "completeTask": "Hoàn thành task"
+        case "toggleSelected": "Chọn/bỏ chọn task"
+        case "toggleGroup": "Chọn/bỏ chọn nhóm"
+        case "selectMode": "Đổi chế độ"
+        case "startFocus": "Bắt đầu focus"
+        case "stopFocus": "Kết thúc focus"
+        case "pause": "Tạm dừng"
+        case "resume": "Tiếp tục"
+        case "selectTask": "Chuyển task"
+        case "taskDone": "Xong task trong phiên"
+        default: action
+        }
+    }
+
+    private func who(_ principal: String) -> String {
+        if principal == "local" { return "Mac này" }
+        if principal.hasPrefix("device:") {
+            let fp = String(principal.dropFirst(7))
+            return host.devices.first { $0.fp == fp }?.name ?? "Thiết bị \(HostModel.groups(fp))"
+        }
+        return principal
+    }
+
+    private func icon(_ principal: String) -> String {
+        principal == "local" ? "laptopcomputer" : principal.hasPrefix("device:") ? "iphone" : "sparkles"
+    }
+
+    private func outcome(_ o: String) -> String {
+        switch o {
+        case "Ok": "Thành công"
+        case "Rejected": "Bị từ chối"
+        case "Expired": "Hết hạn"
+        case "Unknown": "Không rõ lệnh"
+        case "Failed": "Lỗi"
+        default: o.hasPrefix("Denied") ? "Không có quyền" : o
+        }
+    }
+}
+#endif

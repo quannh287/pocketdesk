@@ -7,6 +7,8 @@ use hmac::{Hmac, Mac};
 use pocketdesk_protocol::Message;
 use serde_json::{json, Value};
 use sha2::Sha256;
+use std::future::Future;
+use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::time::timeout;
 
@@ -113,9 +115,19 @@ impl PendingInvite {
     }
 }
 
-/// Host side, after TLS: waits for `pair`, verifies, answers `pairResult`.
+/// How long the phone waits for `pairResult`: covers the user answering the host's confirmation.
+pub const PAIR_RESULT_WAIT: Duration = Duration::from_secs(65);
+
+pub const DECLINED: &str = "declined on the host";
+
+/// Host side, after TLS: waits for `pair`, verifies, asks `approve`, answers `pairResult`.
 /// `phone_fp` is the fingerprint TLS saw; on success the caller pins it.
-pub async fn host_pair<T>(io: T, pending: &mut PendingInvite, phone_fp: &Fp) -> Result<(), Error>
+pub async fn host_pair<T>(
+    io: T,
+    pending: &mut PendingInvite,
+    phone_fp: &Fp,
+    approve: impl Future<Output = bool>,
+) -> Result<(), Error>
 where
     T: AsyncRead + AsyncWrite + Send + 'static,
 {
@@ -126,7 +138,11 @@ where
     else {
         return Err(Error::Handshake("expected pair"));
     };
-    let res = pending.redeem(now_ms(), phone_fp, &proof);
+    // Ask only after a valid proof, so a phone without this invite never reaches the user.
+    let res = match pending.redeem(now_ms(), phone_fp, &proof) {
+        Ok(()) if !approve.await => Err(DECLINED),
+        r => r,
+    };
     conn.send(&Message::PairResult { ok: res.is_ok() }).await?;
     res.map_err(Error::Pairing)
 }
@@ -141,7 +157,7 @@ where
         proof: proof(&invite.token, phone_fp, &invite.host_fp),
     })
     .await?;
-    match timeout(SILENCE, conn.recv())
+    match timeout(PAIR_RESULT_WAIT, conn.recv())
         .await
         .map_err(|_| Error::Timeout)??
     {

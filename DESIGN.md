@@ -11,6 +11,7 @@ Pocketdesk's design system. The user picks one of the four themes below in Setti
 - **One font:** JetBrains Mono (OFL, bundled in `apps/macos/Sources/FocusDesk/Resources`).
 - **Stock macOS Liquid Glass** for buttons and panels; no hand-drawn glass.
 - **Icons are platform symbols, never Unicode glyphs** (`✓`, `›`, `▦`...). iOS/macOS: SF Symbols via `Image(systemName:)`. Android: Material Symbols, each one copied as a 24dp vector drawable `res/drawable/ic_<symbol_name>.xml` (same format as `ic_settings.xml`) and drawn with `Icon(painterResource(...))`; no icon library dependency.
+- **Mac main window is a native admin window** ([ADR 0011](docs/adr/0011-macos-admin-window.md)): sidebar `List`, `Table`, grouped `Form`, inspector and toolbar in system colors and system font, tinted with `accent`. The Focus window keeps the token look (`ink`, JetBrains Mono).
 - **Settings follow each platform's native pattern:** macOS `Settings` with tabs and grouped `Form`; iOS `Form` sections, `NavigationLink` rows, `.navigationLink` pickers; Android `TopAppBar` + `ListItem` sections, choices in a radio `AlertDialog`, system back via `BackHandler`.
 
 ## Tokens
@@ -18,7 +19,7 @@ Pocketdesk's design system. The user picks one of the four themes below in Setti
 | Token | Role |
 |---|---|
 | `ink` | Focus screen background, overlay background |
-| `graphite` | Main window background |
+| `graphite` | Phone main screen background |
 | `raise` | Cards, selected rows, error banner |
 | `fg` | Primary text, completed Pomodoro rings |
 | `fg2` | Secondary text, labels |

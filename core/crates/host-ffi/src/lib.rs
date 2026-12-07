@@ -57,6 +57,20 @@ pub enum HostEvent {
     Error {
         message: String,
     },
+    StateChanged {
+        module: String,
+    },
+}
+
+#[derive(uniffi::Record)]
+pub struct AuditRecord {
+    /// Unix ms.
+    pub ts: i64,
+    /// `local`, `device:<fp>` or `agent:<key>`.
+    pub principal: String,
+    pub module: String,
+    pub action: String,
+    pub outcome: String,
 }
 
 fn to_ffi(e: Event) -> HostEvent {
@@ -83,6 +97,7 @@ fn to_ffi(e: Event) -> HostEvent {
         Event::Connected(fp) => HostEvent::Connected { fp },
         Event::Disconnected(fp) => HostEvent::Disconnected { fp },
         Event::Error(message) => HostEvent::Error { message },
+        Event::StateChanged(module) => HostEvent::StateChanged { module },
     }
 }
 
@@ -171,6 +186,22 @@ impl PocketHost {
                 rev,
                 state_json: v.to_string(),
             })
+    }
+
+    /// Newest first.
+    pub fn audit(&self, limit: u32) -> Vec<AuditRecord> {
+        let s = |v: &serde_json::Value, k: &str| v[k].as_str().unwrap_or_default().to_string();
+        self.engine
+            .audit(limit as usize)
+            .iter()
+            .map(|v| AuditRecord {
+                ts: v["ts"].as_i64().unwrap_or_default(),
+                principal: s(v, "principal"),
+                module: s(v, "module"),
+                action: s(v, "action"),
+                outcome: s(v, "outcome"),
+            })
+            .collect()
     }
 
     pub async fn local_command(

@@ -312,3 +312,21 @@ async fn pairing_and_high_tier_commands_wait_for_the_person_at_the_mac() {
     );
     std::fs::remove_dir_all(dir).ok();
 }
+
+#[tokio::test]
+async fn local_commands_announce_state_and_reach_the_audit_tail() {
+    let dir = temp_dir();
+    let (h, mut hev) = host(&dir).await;
+    h.local_command("focus", "addTask", json!({"title": "write plan"}))
+        .await
+        .unwrap();
+    until(
+        &mut hev,
+        |e| matches!(e, HostEvent::StateChanged(m) if m == "focus"),
+    )
+    .await;
+    let tail = h.audit(10);
+    assert_eq!(tail[0]["action"], "addTask");
+    assert_eq!(tail[0]["principal"], "local");
+    std::fs::remove_dir_all(dir).ok();
+}
