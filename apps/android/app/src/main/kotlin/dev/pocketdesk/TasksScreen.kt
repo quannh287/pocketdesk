@@ -11,6 +11,11 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -52,7 +57,8 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
         if (s.isNotEmpty()) { vm.send("addTask", mapOf("title" to s)); draft = "" }
     }
 
-    Column(Modifier.fillMaxSize().background(C.graphite).statusBarsPadding()) {
+    Box(Modifier.fillMaxSize().background(C.graphite)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
         LinkBanner(link)
         Column(Modifier.padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("${f.openTasks.size} việc · ${f.selected.size} đã chọn".uppercase(), style = t(11f, color = C.fg2), modifier = Modifier.tid("tasks.summary"))
@@ -85,7 +91,7 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxWidth().tid("tasks.empty"), contentAlignment = Alignment.Center) {
                 Text("Chưa có task nào\nGõ vào ô phía trên để thêm việc đầu tiên.", style = t(13f, color = C.fg3))
             }
-        } else LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+        } else LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp), contentPadding = PaddingValues(bottom = 88.dp)) {
             for (root in f.roots) {
                 val kids = f.children(root.id)
                 if (kids.isEmpty()) item(key = root.id) { TaskRow(root, f, false, { menuFor = it }, vm, Modifier.animateItem()) }
@@ -104,7 +110,7 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                 }
                 if (showsDone) items(f.doneTasks.size) { i ->
                     val d = f.doneTasks[i]
-                    Row(Modifier.tid("tasks.done.${d.id}", d.title).fillMaxWidth().clickable { vm.send("completeTask", mapOf("taskId" to d.id, "on" to false)) }.padding(10.dp),
+                    Row(Modifier.tid("tasks.done.${d.id}", d.title).fillMaxWidth().clickable { vm.send("completeTask", mapOf("taskId" to d.id, "on" to false, "rev" to d.rev)) }.padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Check(CheckValue.On)
                         Text(d.title, style = t(13f, color = C.fg3).copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough))
@@ -112,18 +118,8 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                 }
             }
         }
-
-        val n = f.focusTasks.size
-        val on = n > 0 && canSend
-        Button(
-            { vm.send("startFocus") }, Modifier.tid("tasks.start", "Bắt đầu focus", if (on) "enabled" else "disabled")
-                .fillMaxWidth().background(C.graphite).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp).height(56.dp),
-            enabled = on,
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = C.ink, disabledContainerColor = Color(0x33FFFFFF), disabledContentColor = C.ink),
-        ) {
-            Text(if (n == 0) "Chọn ít nhất 1 task" else "Bắt đầu focus", style = t(15f, FontWeight.SemiBold, C.ink), modifier = Modifier.weight(1f))
-            if (n > 0) Text("$n task · ${if (f.isPomodoro) "25:00" else "00:00 ↑"}", style = t(12f, color = C.ink.copy(alpha = 0.65f)))
-        }
+    }
+    StartPill(f.focusTasks.isNotEmpty() && canSend, f.isPomodoro, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 14.dp)) { vm.send("startFocus") }
     }
 
     menuFor?.let { task ->
@@ -133,13 +129,33 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                     Text(label, style = t(14f, color = color), modifier = Modifier.tid("tasks.menu.$key", label).fillMaxWidth().clickable { menuFor = null; go() }.padding(vertical = 12.dp))
                 item("edit", "Sửa") { editing = task }
                 item("addChild", "Thêm task con") { addingTo = task }
-                item("complete", "Hoàn thành") { vm.send("completeTask", mapOf("taskId" to task.id, "on" to true)) }
-                item("delete", "Xoá (Mac xác nhận)", androidx.compose.ui.graphics.Color(0xFFFF6B6B)) { vm.send("deleteTask", mapOf("taskId" to task.id)) }
+                item("complete", "Hoàn thành") { vm.send("completeTask", mapOf("taskId" to task.id, "on" to true, "rev" to task.rev)) }
+                item("delete", "Xoá (Mac xác nhận)", androidx.compose.ui.graphics.Color(0xFFFF6B6B)) { vm.send("deleteTask", mapOf("taskId" to task.id, "rev" to task.rev)) }
             }
         })
     }
-    editing?.let { task -> TextDialog("Sửa task", task.title, "Lưu", { editing = null }) { vm.send("editTask", mapOf("taskId" to task.id, "title" to it)) } }
+    editing?.let { task -> TextDialog("Sửa task", task.title, "Lưu", { editing = null }) { vm.send("editTask", mapOf("taskId" to task.id, "title" to it, "rev" to task.rev)) } }
     addingTo?.let { p -> TextDialog("Thêm task con", "", "Thêm", { addingTo = null }) { vm.send("addTask", mapOf("title" to it, "parentId" to p.id)) } }
+}
+
+@Composable
+private fun StartPill(on: Boolean, pomodoro: Boolean, modifier: Modifier, go: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120), label = "pillScale")
+    val line by animateColorAsState(if (on) C.amber else C.fg3, tween(Motion.SHORT), label = "pillLine")
+    val text by animateColorAsState(if (on) C.fg else C.fg3, tween(Motion.SHORT), label = "pillText")
+    val haptic = LocalHapticFeedback.current
+    Row(
+        modifier.tid("tasks.start", "Bắt đầu focus", if (on) "enabled" else "disabled").graphicsLayer { scaleX = scale; scaleY = scale }
+            .height(44.dp).clip(CircleShape).background(C.graphite).border(1.5.dp, line, CircleShape)
+            .clickable(src, null, enabled = on) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); go() }
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("▶", style = t(11f, color = line))
+        Text(if (pomodoro) "25:00" else "0:00↑", style = t(13f, FontWeight.SemiBold, text))
+    }
 }
 
 @Composable

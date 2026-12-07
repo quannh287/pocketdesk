@@ -12,6 +12,8 @@ struct PocketTodoView: View {
     @State private var showsDone = false
     @FocusState private var fieldFocused: Bool
 
+    @State private var startTick = 0
+
     var body: some View {
         VStack(spacing: 0) {
             header
@@ -22,7 +24,7 @@ struct PocketTodoView: View {
             }
         }
         .background(Color.graphite)
-        .safeAreaInset(edge: .bottom) { startBar }
+        .overlay(alignment: .bottomTrailing) { startPill }
         .sheet(item: $editing) { EditSheet(task: $0).environment(model).presentationDetents([.height(300)]) }
         .alert("Thêm task con", isPresented: Binding(get: { addingChildTo != nil }, set: { if !$0 { addingChildTo = nil } })) {
             TextField("Tên task", text: $childDraft).accessibilityIdentifier("dialog.field")
@@ -116,7 +118,7 @@ struct PocketTodoView: View {
                     if showsDone {
                         ForEach(model.doneTasks) { t in
                             HStack(spacing: 12) {
-                                Button { model.send("completeTask", ["taskId": t.id, "on": false]) } label: { Check(value: .on) }.buttonStyle(.plain)
+                                Button { model.send("completeTask", ["taskId": t.id, "on": false, "rev": t.rev ?? 0]) } label: { Check(value: .on) }.buttonStyle(.plain)
                                     .accessibilityIdentifier("tasks.done.\(t.id)").accessibilityLabel(t.title)
                                 Text(t.title).strikethrough().font(.app(13)).foregroundStyle(Color.fg3)
                                 Spacer()
@@ -137,6 +139,7 @@ struct PocketTodoView: View {
             }
         }
         .listStyle(.plain)
+        .contentMargins(.bottom, 80, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .scrollIndicators(.never)
     }
@@ -220,41 +223,47 @@ struct PocketTodoView: View {
         .listRowBackground(Color.clear).listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 1, leading: 12, bottom: 1, trailing: 12))
         .swipeActions(edge: .leading) {
-            Button { model.send("completeTask", ["taskId": task.id, "on": true]) } label: { Label("Xong", systemImage: "checkmark") }.tint(Color.sage)
+            Button { model.send("completeTask", ["taskId": task.id, "on": true, "rev": task.rev ?? 0]) } label: { Label("Xong", systemImage: "checkmark") }.tint(Color.sage)
         }
         .swipeActions(edge: .trailing) { deleteButton(task) }
         .contextMenu { menu(task) }
     }
 
     private func deleteButton(_ task: PTask) -> some View {
-        Button(role: .destructive) { model.send("deleteTask", ["taskId": task.id]) } label: { Label("Xoá", systemImage: "trash") }
+        Button(role: .destructive) { model.send("deleteTask", ["taskId": task.id, "rev": task.rev ?? 0]) } label: { Label("Xoá", systemImage: "trash") }
     }
 
     @ViewBuilder private func menu(_ task: PTask) -> some View {
         Button("Sửa", systemImage: "pencil") { editing = task }.accessibilityIdentifier("tasks.menu.edit")
         Button("Thêm task con", systemImage: "text.badge.plus") { addingChildTo = task }.accessibilityIdentifier("tasks.menu.addChild")
-        Button("Hoàn thành", systemImage: "checkmark.circle") { model.send("completeTask", ["taskId": task.id, "on": true]) }.accessibilityIdentifier("tasks.menu.complete")
-        Button("Xoá (Mac xác nhận)", systemImage: "trash", role: .destructive) { model.send("deleteTask", ["taskId": task.id]) }
+        Button("Hoàn thành", systemImage: "checkmark.circle") { model.send("completeTask", ["taskId": task.id, "on": true, "rev": task.rev ?? 0]) }.accessibilityIdentifier("tasks.menu.complete")
+        Button("Xoá (Mac xác nhận)", systemImage: "trash", role: .destructive) { model.send("deleteTask", ["taskId": task.id, "rev": task.rev ?? 0]) }
     }
 
-    private var startBar: some View {
-        let n = model.focusTasks.count
-        return VStack(spacing: 10) {
-            Button { model.send("startFocus") } label: {
-                HStack {
-                    Text(n == 0 ? "Chọn ít nhất 1 task" : "Bắt đầu focus").fontWeight(.semibold)
-                    Spacer()
-                    if n > 0 { Text(verbatim: "\(n) task · \(model.focus.isPomodoro ? "25:00" : "00:00 ↑")").font(.app(12)).opacity(0.65) }
-                }
-                .padding(.vertical, 6).padding(.horizontal, 4).frame(maxWidth: .infinity)
+    private var startPill: some View {
+        let enabled = !model.focusTasks.isEmpty && model.canSend
+        return Button { startTick += 1; model.send("startFocus") } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "play.fill").font(.system(size: 11)).foregroundStyle(enabled ? Color.amber : Color.fg3)
+                Text(verbatim: model.focus.isPomodoro ? "25:00" : "0:00↑").font(.app(13, .semibold))
             }
-            .glassButton(prominent: true).tint(.white).foregroundStyle(.black)
-            .controlSize(.extraLarge)
-            .disabled(n == 0 || !model.canSend)
-            .accessibilityIdentifier("tasks.start").accessibilityLabel("Bắt đầu focus")
+            .foregroundStyle(enabled ? Color.fg : Color.fg3)
+            .padding(.horizontal, 18).frame(height: 44)
+            .background(Color.graphite, in: .capsule)
+            .overlay(Capsule().strokeBorder(enabled ? Color.amber : Color.fg3, lineWidth: 1.5))
         }
-        .padding(.horizontal, 20).padding(.vertical, 10)
-        .background(Color.graphite)
+        .buttonStyle(PillPress())
+        .sensoryFeedback(.impact(weight: .light), trigger: startTick)
+        .disabled(!enabled)
+        .animation(.easeOut(duration: 0.2), value: enabled)
+        .padding(.trailing, 20).padding(.bottom, 14)
+        .accessibilityIdentifier("tasks.start").accessibilityLabel("Bắt đầu focus")
+    }
+}
+
+private struct PillPress: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.scaleEffect(configuration.isPressed ? 0.96 : 1).animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -277,7 +286,7 @@ struct EditSheet: View {
                 Button("Huỷ") { dismiss() }.foregroundStyle(Color.fg2).accessibilityIdentifier("dialog.cancel")
                 Spacer()
                 Button("Lưu") {
-                    model.send("editTask", ["taskId": task.id, "title": title, "priority": priority]); dismiss()
+                    model.send("editTask", ["taskId": task.id, "title": title, "priority": priority, "rev": task.rev ?? 0]); dismiss()
                 }
                 .font(.app(14, .semibold)).foregroundStyle(Color.amber).disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
                 .accessibilityIdentifier("dialog.confirm")
