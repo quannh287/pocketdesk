@@ -96,14 +96,22 @@ struct PocketSettings: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            VStack(spacing: 10) {
-                row("desktopcomputer", "Host đã ghép", model.host.name, .host)
-                row("qrcode.viewfinder", "Ghép với Mac mới", "Dán lời mời từ Mac", .pair)
-                ThemePicker().pickerStyle(.segmented).padding(.top, 6)
-                Spacer()
+            Form {
+                Section("Mac") {
+                    NavigationLink(value: Page.host) {
+                        LabeledContent { Text(model.host.name) } label: { Label("Host đã ghép", systemImage: "desktopcomputer") }
+                    }
+                    .accessibilityIdentifier("settings.host")
+                    NavigationLink(value: Page.pair) { Label("Ghép với Mac mới", systemImage: "qrcode.viewfinder") }
+                        .accessibilityIdentifier("settings.pair")
+                }
+                Section("Giao diện") { ThemePicker().pickerStyle(.navigationLink) }
             }
-            .padding(20)
+            .font(.app(15))
+            .foregroundStyle(Color.fg)
+            .scrollContentBackground(.hidden)
             .background(Color.graphite)
+            .listRowBackground(Color.raise)
             .navigationTitle("Cài đặt").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Xong") { dismiss() }.tint(Color.accent).accessibilityIdentifier("settings.close") }
             .navigationDestination(for: Page.self) { page in
@@ -115,23 +123,6 @@ struct PocketSettings: View {
         }
         .preferredColorScheme(.app)
         .onChange(of: model.link) { _, l in if l == .waiting && path.contains(.pair) { dismiss() } }
-    }
-
-    private func row(_ icon: String, _ title: String, _ sub: String, _ page: Page) -> some View {
-        Button { path.append(page) } label: {
-            HStack(spacing: 14) {
-                Image(systemName: icon).font(.system(size: 20, weight: .light)).foregroundStyle(Color.fg).frame(width: 28)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.app(14, .medium)).foregroundStyle(Color.fg)
-                    Text(sub).font(.app(11.5)).foregroundStyle(Color.fg2)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(Color.fg3)
-            }
-            .padding(14).background(Color.raise, in: .rect(cornerRadius: 14)).contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(page == .host ? "settings.host" : "settings.pair").accessibilityLabel(title)
     }
 }
 #endif

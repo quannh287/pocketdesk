@@ -23,8 +23,12 @@ enum Theme: String, CaseIterable, Identifiable {
         didSet { UserDefaults.standard.set(theme.rawValue, forKey: Key.theme) }
     }
 
+    func color(_ i: Int) -> Color { theme.color(i) }
+}
+
+extension Theme {
     func color(_ i: Int) -> Color {
-        let v = theme.tokens[i]
+        let v = tokens[i]
         return Color(red: Double(v >> 16 & 0xFF) / 255, green: Double(v >> 8 & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
     }
 }
@@ -43,8 +47,15 @@ enum Theme: String, CaseIterable, Identifiable {
 
 struct ThemePicker: View {
     var body: some View {
-        Picker("Giao diện", selection: Bindable(ThemeStore.shared).theme) {
-            ForEach(Theme.allCases) { Text($0.rawValue.capitalized).tag($0) }
+        Picker("Chủ đề màu", selection: Bindable(ThemeStore.shared).theme) {
+            ForEach(Theme.allCases) { t in
+                Label {
+                    Text(t.rawValue.capitalized)
+                } icon: {
+                    Image(systemName: "circle.fill").foregroundStyle(t.color(6), t.color(1))
+                }
+                .tag(t)
+            }
         }
     }
 }
@@ -681,25 +692,41 @@ struct SettingsView: View {
     @State private var pat = ""
 
     var body: some View {
+        #if os(macOS)
+        TabView {
+            Tab("Chung", systemImage: "gearshape") {
+                Form { Section("Giao diện") { ThemePicker() } }.formStyle(.grouped)
+            }
+            Tab("Azure DevOps", systemImage: "checklist") { ado }
+        }
+        .frame(width: 460, height: 340)
+        #else
+        ado
+        #endif
+    }
+
+    private var ado: some View {
         Form {
-            ThemePicker()
-            TextField("Organization", text: $org)
-            TextField("Project", text: $project)
-            TextField("Team (tuỳ chọn)", text: $team)
-            SecureField("Personal Access Token", text: $pat)
-            HStack {
-                Spacer()
+            Section {
+                TextField("Organization", text: $org)
+                TextField("Project", text: $project)
+                TextField("Team (tuỳ chọn)", text: $team)
+            }
+            Section {
+                SecureField("Personal Access Token", text: $pat)
+            } footer: {
+                Text("PAT được lưu trong Keychain.").foregroundStyle(.secondary)
+            }
+            Section {
                 Button("Lưu & đồng bộ") {
                     state.savePAT(pat)
                     Task { await state.refresh() }
                 }
                 .disabled(org.isEmpty || project.isEmpty || pat.isEmpty)
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .formStyle(.grouped)
-        #if os(macOS)
-        .frame(width: 420)
-        #endif
         .onAppear { pat = state.pat }
     }
 }

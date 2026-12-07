@@ -17,6 +17,7 @@ Desktop admin app you drive from your phone. The first module is Focus (ADO spri
 ## Conventions
 
 - UI uses the tokens in `DESIGN.md`; do not hard-code new colors.
+- Icons: SF Symbols on iOS/macOS; on Android copy the Material Symbol into `res/drawable/ic_<name>.xml`. Never Unicode glyphs as icons.
 - The ADO PAT lives in the Keychain; never log it or write it to a file.
 - For UI changes, run `FOCUS_DEMO=1 swift run` in `apps/macos` and look at it before reporting done.
 - Commit with Conventional Commits; no agent attribution.

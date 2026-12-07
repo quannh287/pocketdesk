@@ -85,7 +85,7 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                 colors = TextFieldDefaults.colors(focusedContainerColor = C.raise, unfocusedContainerColor = C.raise,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.accent),
             )
-            ModeTabs(f.mode, { vm.send("selectMode", mapOf("mode" to it)) })
+            ModeTabs(f.mode) { vm.send("selectMode", mapOf("mode" to it)) }
             Text(if (f.isPomodoro) "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" else "Đếm lên, dừng khi bạn muốn", style = t(11.5f, color = C.fg2))
         }
 
@@ -173,13 +173,14 @@ private fun TextDialog(title: String, initial: String, ok: String, dismiss: () -
 }
 
 @Composable
-fun ModeTabs(mode: String, pick: (String) -> Unit, items: List<Pair<String, String>> = listOf("pomodoro" to "Pomodoro", "timer" to "Timer"), tag: String = "tasks.mode") {
+fun ModeTabs(mode: String, pick: (String) -> Unit) {
+    val items = listOf("pomodoro" to "Pomodoro", "timer" to "Timer")
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         items.forEachIndexed { i, (id, label) ->
             val on = mode == id
             SegmentedButton(
                 on, { pick(id) }, SegmentedButtonDefaults.itemShape(i, items.size),
-                Modifier.tid("$tag.$id", label, if (on) "selected" else "not selected"),
+                Modifier.tid("tasks.mode.$id", label, if (on) "selected" else "not selected"),
                 colors = SegmentedButtonDefaults.colors(activeContainerColor = C.accent, activeContentColor = C.onAccent, inactiveContainerColor = C.raise, inactiveContentColor = C.fg2,
                     activeBorderColor = C.accent, inactiveBorderColor = C.raise),
                 icon = {},

@@ -10,6 +10,8 @@ Pocketdesk's design system. The user picks one of the four themes below in Setti
 - **Motion (Android):** Material 3 easing in `Motion` (`Theme.kt`): fade-through between screens, shared-axis slide inside Settings, `animateItem` on lists, sliding clock digits. Add motion with those tokens, not ad-hoc durations.
 - **One font:** JetBrains Mono (OFL, bundled in `apps/macos/Sources/FocusDesk/Resources`).
 - **Stock macOS Liquid Glass** for buttons and panels; no hand-drawn glass.
+- **Icons are platform symbols, never Unicode glyphs** (`✓`, `›`, `▦`...). iOS/macOS: SF Symbols via `Image(systemName:)`. Android: Material Symbols, each one copied as a 24dp vector drawable `res/drawable/ic_<symbol_name>.xml` (same format as `ic_settings.xml`) and drawn with `Icon(painterResource(...))`; no icon library dependency.
+- **Settings follow each platform's native pattern:** macOS `Settings` with tabs and grouped `Form`; iOS `Form` sections, `NavigationLink` rows, `.navigationLink` pickers; Android `TopAppBar` + `ListItem` sections, choices in a radio `AlertDialog`, system back via `BackHandler`.
 
 ## Tokens
 
