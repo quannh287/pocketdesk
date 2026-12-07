@@ -2,7 +2,8 @@ use crate::conn::Conn;
 use crate::{now_ms, Error, SILENCE};
 use focusdesk_protocol::{AckError, Message, PV};
 use serde_json::Value;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
+use std::future::Future;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::mpsc;
 use tokio::time::{sleep_until, timeout, Instant};
@@ -12,7 +13,22 @@ const ACK_CACHE: usize = 256;
 pub trait HostApp: Send {
     /// `(rev, state)` of a module, or `None` if unknown.
     fn snapshot(&self, module: &str) -> Option<(u64, Value)>;
-    fn command(&mut self, module: &str, action: &str, args: &Value) -> Result<(), AckError>;
+    /// `peer` is the authenticated identity of the sender (TLS fingerprint), not `hello.id`.
+    /// May await a human; the session keeps answering pings meanwhile.
+    fn command(
+        &mut self,
+        peer: &str,
+        module: &str,
+        action: &str,
+        args: &Value,
+    ) -> impl Future<Output = Result<(), AckError>> + Send;
+}
+
+struct Cmd {
+    id: String,
+    module: String,
+    action: String,
+    args: Value,
 }
 
 /// Owns the app and the ack cache, so both outlive a single connection.
@@ -22,11 +38,13 @@ pub struct Host<A> {
     name: String,
     min: u32,
     acks: VecDeque<(String, Message)>,
+    /// Last rev sent per module on the current connection, to skip duplicate snapshots.
+    sent: HashMap<String, u64>,
 }
 
 impl<A: HostApp> Host<A> {
     pub fn new(app: A, host_id: impl Into<String>, name: impl Into<String>) -> Self {
-        Host { app, host_id: host_id.into(), name: name.into(), min: PV, acks: VecDeque::new() }
+        Host { app, host_id: host_id.into(), name: name.into(), min: PV, acks: VecDeque::new(), sent: HashMap::new() }
     }
 
     /// Raises the minimum client `pv` accepted; older clients get `updateRequired`.
@@ -38,11 +56,13 @@ impl<A: HostApp> Host<A> {
     pub async fn serve<T>(
         &mut self,
         io: T,
+        peer: &str,
         updates: &mut mpsc::UnboundedReceiver<String>,
     ) -> Result<(), Error>
     where
         T: AsyncRead + AsyncWrite + Send + 'static,
     {
+        self.sent.clear();
         let mut conn = Conn::new(io);
         let first = timeout(SILENCE, conn.recv()).await.map_err(|_| Error::Timeout)??;
         let Message::Hello { pv, mut features, .. } = first else {
@@ -59,11 +79,12 @@ impl<A: HostApp> Host<A> {
             conn.send(&Message::UpdateRequired { message: "update the app".into() }).await?;
             return Err(Error::UpdateRequired);
         }
-        for m in &features {
-            self.send_snapshot(&mut conn, m).await?;
+        for m in features.clone() {
+            self.send_snapshot(&mut conn, &m, true).await?;
         }
 
         let mut deadline = Instant::now() + SILENCE;
+        let mut queue: VecDeque<Cmd> = VecDeque::new();
         loop {
             tokio::select! {
                 m = conn.recv() => {
@@ -72,12 +93,15 @@ impl<A: HostApp> Host<A> {
                         Message::Ping { t } => conn.send(&Message::Pong { t, mt: now_ms() }).await?,
                         Message::Hello { features: f, .. } => features = f,
                         Message::Sync { module } => match module {
-                            Some(m) if features.contains(&m) => self.send_snapshot(&mut conn, &m).await?,
+                            Some(m) if features.contains(&m) => self.send_snapshot(&mut conn, &m, true).await?,
                             Some(_) => {}
-                            None => for m in &features { self.send_snapshot(&mut conn, m).await?; },
+                            None => for m in features.clone() { self.send_snapshot(&mut conn, &m, true).await?; },
                         },
                         Message::Cmd { id, module, action, args } => {
-                            self.handle_cmd(&mut conn, id, module, action, args).await?;
+                            queue.push_back(Cmd { id, module, action, args });
+                            while let Some(c) = queue.pop_front() {
+                                self.handle_cmd(&mut conn, peer, c, &mut queue, &mut deadline).await?;
+                            }
                         }
                         Message::Closing => return Ok(()),
                         _ => {}
@@ -85,7 +109,7 @@ impl<A: HostApp> Host<A> {
                 }
                 Some(m) = updates.recv() => {
                     if features.contains(&m) {
-                        self.send_snapshot(&mut conn, &m).await?;
+                        self.send_snapshot(&mut conn, &m, false).await?;
                     }
                 }
                 _ = sleep_until(deadline) => return Err(Error::Timeout),
@@ -96,31 +120,60 @@ impl<A: HostApp> Host<A> {
     async fn handle_cmd<T: AsyncRead + AsyncWrite + Send + 'static>(
         &mut self,
         conn: &mut Conn<T>,
-        id: String,
-        module: String,
-        action: String,
-        args: Value,
+        peer: &str,
+        c: Cmd,
+        queue: &mut VecDeque<Cmd>,
+        deadline: &mut Instant,
     ) -> Result<(), Error> {
-        if let Some((_, ack)) = self.acks.iter().find(|(k, _)| *k == id) {
+        if let Some((_, ack)) = self.acks.iter().find(|(k, _)| *k == c.id) {
             // Resent after a reconnect: answer again, never apply twice.
             return conn.send(ack).await;
         }
-        let res = self.app.command(&module, &action, &args);
-        let ack = Message::Ack { cmd_id: id.clone(), ok: res.is_ok(), error: res.err() };
+        let res = {
+            let fut = self.app.command(peer, &c.module, &c.action, &c.args);
+            tokio::pin!(fut);
+            // The command may wait on a human; keep the link alive meanwhile.
+            loop {
+                tokio::select! {
+                    r = &mut fut => break r,
+                    m = conn.recv() => {
+                        *deadline = Instant::now() + SILENCE;
+                        match m? {
+                            Message::Ping { t } => conn.send(&Message::Pong { t, mt: now_ms() }).await?,
+                            Message::Cmd { id, module, action, args } => queue.push_back(Cmd { id, module, action, args }),
+                            Message::Closing => return Err(Error::Closed),
+                            _ => {}
+                        }
+                    }
+                    _ = sleep_until(*deadline) => return Err(Error::Timeout),
+                }
+            }
+        };
+        let ack = Message::Ack { cmd_id: c.id.clone(), ok: res.is_ok(), error: res.err() };
         if self.acks.len() == ACK_CACHE {
             self.acks.pop_front();
         }
-        self.acks.push_back((id, ack.clone()));
+        self.acks.push_back((c.id, ack.clone()));
         conn.send(&ack).await?;
-        self.send_snapshot(conn, &module).await
+        // A refused or failed command leaves state untouched, so there is nothing new to show.
+        if matches!(ack, Message::Ack { ok: true, .. }) {
+            self.send_snapshot(conn, &c.module, false).await?;
+        }
+        Ok(())
     }
 
+    /// `force` resends the current rev (resync); otherwise an unchanged rev is skipped.
     async fn send_snapshot<T: AsyncRead + AsyncWrite + Send + 'static>(
-        &self,
+        &mut self,
         conn: &mut Conn<T>,
         module: &str,
+        force: bool,
     ) -> Result<(), Error> {
         if let Some((rev, state)) = self.app.snapshot(module) {
+            if !force && self.sent.get(module) == Some(&rev) {
+                return Ok(());
+            }
+            self.sent.insert(module.to_string(), rev);
             conn.send(&Message::Snapshot { module: module.into(), rev, host_now: now_ms(), state }).await?;
         }
         Ok(())

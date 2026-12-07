@@ -15,6 +15,11 @@
 9. **Host Windows** (WinUI 3 + C#), rồi **host Linux** (GTK4).
 10. **Agent:** `mcp` + `cli`, quyền theo agent, phê duyệt, lease, job.
 
+## Tiến độ
+
+- **Xong:** khung `core/`; `protocol`; `session` (handshake, keepalive, resync, lệnh idempotent, TLS 1.3 ghim vân tay, ghép cặp); `app` (Command bus, `Principal`, `Grants`, phê duyệt, kiểm toán).
+- **Kế tiếp:** `focus`, `ado`, `transport-lan`, `ffi`, USB, `vault`, `control`, `mcp`/`cli`.
+
 ## Quy tắc xuyên suốt
 
 - **Mọi tác dụng phụ đi qua `app`** từ bước 2, dù lúc đó mới có người dùng cục bộ và điện thoại.

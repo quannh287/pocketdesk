@@ -63,7 +63,7 @@ docs/
 ```
 
 - **Thư mục gốc là `core/`;** không đặt tên crate `core` vì trùng crate chuẩn `core::` của Rust.
-- **Phụ thuộc một chiều:** `apps/*` → binding của `ffi` → `app`, `session` → module (`focus`, `vault`), `protocol`; `ado` và `transport-*` là hạ tầng, module không import trực tiếp.
+- **Phụ thuộc một chiều:** `apps/*` → binding của `ffi` → `app` → `session` → `protocol`. Trait `Module` nằm ở `app`; module (`focus`, `vault`, `control`) phụ thuộc `app` để cài trait và được host đăng ký vào `App` lúc khởi tạo. Module không phụ thuộc `session`, `transport-*`, `ffi`, `mcp`, `cli` (có test kiểm trong `crates/app/tests/app.rs`). `ado` và `transport-*` là hạ tầng.
 - **Linux** gọi thẳng các crate Rust, không qua FFI.
 - **Dựng dần (YAGNI):** bắt đầu `protocol`, `app`, `focus`, `ffi`; còn lại thêm khi tới bước tương ứng ([roadmap](roadmap.md)).
 

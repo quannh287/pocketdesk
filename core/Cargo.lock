@@ -89,8 +89,10 @@ version = "0.1.0"
 name = "focusdesk-app"
 version = "0.1.0"
 dependencies = [
- "focusdesk-focus",
  "focusdesk-protocol",
+ "focusdesk-session",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]

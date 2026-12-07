@@ -6,4 +6,9 @@ publish.workspace = true
 
 [dependencies]
 focusdesk-protocol = { path = "../protocol" }
-focusdesk-focus = { path = "../focus" }
+focusdesk-session = { path = "../session" }
+serde_json = "1"
+tokio = { version = "1", features = ["time", "sync"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt", "test-util", "io-util"] }

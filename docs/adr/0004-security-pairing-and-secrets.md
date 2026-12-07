@@ -30,6 +30,7 @@ Mỗi lệnh thuộc một tầng; quyền cấp theo thiết bị và theo tầ
 | Tối cao | `reveal` bí mật | Quyền riêng; xác nhận trên host từng lần; giá trị hết hạn ngắn |
 
 - **Phê duyệt của agent trả lời từ điện thoại:** chỉ cho tầng cao; `reveal` của agent vẫn chỉ duyệt được trên host. Đề xuất, cần review.
+- **Định danh thiết bị** để cấp quyền là vân tay TLS đã ghim, không phải `hello.id` do client tự khai. `Grants` mặc định tắt; tầng Cao và Tối cao cần xác nhận trên host mỗi lần (đã cài trong crate `app`).
 - **Danh sách lệnh theo tầng** chưa chốt hết; mỗi lệnh mới phải được xếp tầng trước khi thêm.
 - **Client hiển thị theo `capabilities`** host gửi; client không tự quyết quyền, host kiểm lại mỗi lệnh.
 

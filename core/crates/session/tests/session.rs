@@ -16,7 +16,7 @@ impl HostApp for Counter {
     fn snapshot(&self, m: &str) -> Option<(u64, Value)> {
         (m == "focus").then(|| (self.rev, json!({ "n": self.applied })))
     }
-    fn command(&mut self, m: &str, a: &str, _: &Value) -> Result<(), AckError> {
+    async fn command(&mut self, _: &str, m: &str, a: &str, _: &Value) -> Result<(), AckError> {
         match (m, a) {
             ("focus", "inc") => {
                 self.rev += 1;
@@ -55,7 +55,7 @@ struct Pair {
 fn connect(mut h: Host<Counter>, mut updates_rx: UnboundedReceiver<String>, updates_tx: UnboundedSender<String>) -> Pair {
     let (a, b) = duplex(8192);
     let host = tokio::spawn(async move {
-        let r = h.serve(a, &mut updates_rx).await;
+        let r = h.serve(a, "peer", &mut updates_rx).await;
         (r, h, updates_rx)
     });
     let (out, mut out_rx) = chan();
@@ -116,14 +116,33 @@ async fn resent_command_after_reconnect_applies_once() {
     assert_eq!(h.app.applied, 1);
 }
 
+struct Shared(std::sync::Arc<std::sync::atomic::AtomicU64>);
+
+impl HostApp for Shared {
+    fn snapshot(&self, _: &str) -> Option<(u64, Value)> {
+        Some((self.0.load(std::sync::atomic::Ordering::SeqCst), json!({})))
+    }
+    async fn command(&mut self, _: &str, _: &str, _: &str, _: &Value) -> Result<(), AckError> {
+        Err(AckError::Unknown)
+    }
+}
+
 #[tokio::test(start_paused = true)]
-async fn host_updates_push_snapshots() {
-    let (tx, rx) = chan();
-    let mut p = connect(host(), rx, tx.clone());
-    p.ev.recv().await;
-    p.ev.recv().await;
+async fn host_updates_push_snapshots_only_when_rev_changed() {
+    let rev = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(1));
+    let (a, b) = duplex(8192);
+    let (tx, mut rx) = chan();
+    let mut h = Host::new(Shared(rev.clone()), "h", "n");
+    tokio::spawn(async move { h.serve(a, "peer", &mut rx).await });
+    let (_out, mut out_rx) = chan();
+    let (ev_tx, mut ev) = chan();
+    tokio::spawn(async move { run_client(b, &info(), &mut out_rx, &ev_tx).await });
+    ev.recv().await; // welcome
+    ev.recv().await; // snapshot rev 1
+    tx.send("focus".into()).unwrap(); // unchanged rev: skipped
+    rev.store(2, std::sync::atomic::Ordering::SeqCst);
     tx.send("focus".into()).unwrap();
-    assert!(matches!(p.ev.recv().await, Some(Message::Snapshot { .. })));
+    assert!(matches!(ev.recv().await, Some(Message::Snapshot { rev: 2, .. })));
 }
 
 #[tokio::test(start_paused = true)]
@@ -138,7 +157,7 @@ async fn silent_client_is_dropped_after_5s() {
     let (a, b) = duplex(1024);
     let (_tx, mut rx) = chan();
     let mut h = host();
-    let t = tokio::spawn(async move { h.serve(a, &mut rx).await });
+    let t = tokio::spawn(async move { h.serve(a, "peer", &mut rx).await });
     let _keep = b;
     assert!(matches!(t.await.unwrap(), Err(Error::Timeout)));
 }
@@ -160,7 +179,7 @@ async fn old_client_gets_update_required() {
     let (_tx, mut rx) = chan();
     let mut h = Host::new(Counter { rev: 1, applied: 0 }, "h", "n");
     h.set_min(2);
-    let t = tokio::spawn(async move { h.serve(a, &mut rx).await });
+    let t = tokio::spawn(async move { h.serve(a, "peer", &mut rx).await });
     let hello = br#"{"type":"hello","pv":1,"id":"a","name":"n","panel":{"w":1,"h":1,"scale":1.0},"features":[]}"#;
     b.write_all(&encode_frame(hello).unwrap()).await.unwrap();
     assert!(matches!(t.await.unwrap(), Err(Error::UpdateRequired)));
@@ -171,10 +190,37 @@ async fn unknown_message_types_are_ignored() {
     let (a, mut b) = duplex(4096);
     let (_tx, mut rx) = chan();
     let mut h = host();
-    let t = tokio::spawn(async move { h.serve(a, &mut rx).await });
+    let t = tokio::spawn(async move { h.serve(a, "peer", &mut rx).await });
     let hello = br#"{"type":"hello","id":"a","name":"n","panel":{"w":1,"h":1,"scale":1.0},"features":[]}"#;
     for payload in [&hello[..], br#"{"type":"future"}"#, b"garbage", br#"{"type":"closing"}"#] {
         b.write_all(&encode_frame(payload).unwrap()).await.unwrap();
     }
     assert!(t.await.unwrap().is_ok());
+}
+
+struct Slow;
+
+impl HostApp for Slow {
+    fn snapshot(&self, _: &str) -> Option<(u64, Value)> {
+        None
+    }
+    async fn command(&mut self, _: &str, _: &str, _: &str, _: &Value) -> Result<(), AckError> {
+        sleep(Duration::from_secs(20)).await; // e.g. waiting for a human to approve
+        Ok(())
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn slow_command_does_not_starve_keepalive() {
+    let (a, b) = duplex(8192);
+    let (_tx, mut rx) = chan();
+    let mut h = Host::new(Slow, "h", "n");
+    let host = tokio::spawn(async move { h.serve(a, "peer", &mut rx).await });
+    let (out, mut out_rx) = chan();
+    let (ev_tx, mut ev) = chan();
+    let client = tokio::spawn(async move { run_client(b, &info(), &mut out_rx, &ev_tx).await });
+    ev.recv().await; // welcome
+    out.send(cmd("c1", "inc")).unwrap();
+    assert!(matches!(ev.recv().await, Some(Message::Ack { ok: true, .. })));
+    assert!(!host.is_finished() && !client.is_finished());
 }
