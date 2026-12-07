@@ -1,22 +1,22 @@
 # Pocketdesk
 
-App quản trị desktop điều khiển từ điện thoại. Module đầu tiên là Focus (task sprint ADO + Pomodoro/Timer). Tổng quan ở `README.md`, kiến trúc và ADR ở `docs/README.md`, hệ thống giao diện ở `DESIGN.md`.
+Desktop admin app you drive from your phone. The first module is Focus (ADO sprint tasks + Pomodoro/Timer). Overview in `README.md`, architecture and ADRs in `docs/README.md`, visual system in `DESIGN.md`.
 
-## Cấu trúc
+## Layout
 
-- `core/` — lõi Rust dùng chung (workspace `core/crates/*`: protocol, session, app, focus, ado, vault, ...).
-- `Sources/FocusDesk/` — app SwiftUI cho macOS 26 (SwiftPM, thư mục vẫn tên cũ `FocusDesk`).
-- `apps/<platform>/` — app native từng nền tảng, hiện mới có README.
-- `docs/` — tài liệu thiết kế và ADR; đổi quyết định kiến trúc thì thêm ADR mới.
+- `core/` — shared Rust core (workspace `core/crates/*`: protocol, session, app, focus, ado, vault, ...).
+- `Sources/FocusDesk/` — SwiftUI app for macOS 26 (SwiftPM; the directory keeps its old name).
+- `apps/<platform>/` — native app per platform, READMEs only for now.
+- `docs/` — design docs and ADRs; a changed architectural decision gets a new ADR.
 
-## Lệnh
+## Commands
 
-- `swift run` / `swift test` — app Swift; `FOCUS_DEMO=1 swift run` dùng dữ liệu mẫu, không gọi ADO.
-- `cd core && cargo test` — lõi Rust.
+- `swift run` / `swift test` — Swift app; `FOCUS_DEMO=1 swift run` uses sample data and never calls ADO.
+- `cd core && cargo test` — Rust core.
 
-## Quy ước
+## Conventions
 
-- UI dùng token trong `DESIGN.md`, không hard-code màu mới.
-- PAT của ADO nằm trong Keychain, không bao giờ log hay ghi vào file.
-- Thay đổi UI: chạy `FOCUS_DEMO=1 swift run` để xem thật trước khi báo xong.
-- Commit theo Conventional Commits; không thêm attribution của agent.
+- UI uses the tokens in `DESIGN.md`; do not hard-code new colors.
+- The ADO PAT lives in the Keychain; never log it or write it to a file.
+- For UI changes, run `FOCUS_DEMO=1 swift run` and look at it before reporting done.
+- Commit with Conventional Commits; no agent attribution.

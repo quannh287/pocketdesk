@@ -1,31 +1,31 @@
 # Design
 
-Hệ thống thiết kế của Pocketdesk. Hiện chỉ **Lumen** chạy thật (`Color` extension đầu `Sources/FocusDesk/Views.swift`); các theme còn lại là bảng token đã chọn sẵn, chưa nối vào code.
+Pocketdesk's design system. Only **Lumen** runs today (the `Color` extension at the top of `Sources/FocusDesk/Views.swift`); the other themes are token tables picked in advance and not yet wired into code.
 
-## Nguyên tắc
+## Principles
 
-- **Tối, ấm, ít màu.** Một accent duy nhất; còn lại là thang xám.
-- **Màn focus nền đen AMOLED** (`ink`) ở mọi theme tối, để điện thoại tiết kiệm pin và đồng hồ là thứ duy nhất sáng.
-- **Một font:** JetBrains Mono (OFL, kèm trong `Sources/FocusDesk/Resources`).
-- **Liquid Glass có sẵn của macOS** cho nút và panel, không tự vẽ kính.
+- **Dark, warm, few colors.** One accent; everything else is a gray ramp.
+- **Focus screen is AMOLED black** (`ink`) in every dark theme, so the phone saves battery and the clock is the only bright thing.
+- **One font:** JetBrains Mono (OFL, bundled in `Sources/FocusDesk/Resources`).
+- **Stock macOS Liquid Glass** for buttons and panels; no hand-drawn glass.
 
-## Token
+## Tokens
 
-| Token | Vai trò |
+| Token | Role |
 |---|---|
-| `ink` | Nền màn focus, nền overlay |
-| `graphite` | Nền cửa sổ chính |
-| `raise` | Card, hàng được chọn, banner lỗi |
-| `fg` | Chữ chính, vòng Pomodoro đã xong |
-| `fg2` | Chữ phụ, nhãn |
-| `fg3` | Chữ mờ, viền, id task |
-| `accent` | Vòng đang chạy, thumb của mode switch, link (Lumen: `amber`) |
-| `positive` | Chấm trạng thái ổn (Lumen: `sage`) |
-| `onAccent` | Chữ/icon đặt trên `accent` (hiện đang dùng `ink`) |
+| `ink` | Focus screen background, overlay background |
+| `graphite` | Main window background |
+| `raise` | Cards, selected rows, error banner |
+| `fg` | Primary text, completed Pomodoro rings |
+| `fg2` | Secondary text, labels |
+| `fg3` | Muted text, borders, task ids |
+| `accent` | Running ring, mode-switch thumb, links (Lumen: `amber`) |
+| `positive` | OK status dot (Lumen: `sage`) |
+| `onAccent` | Text/icons on `accent` (currently `ink`) |
 
-## Theme
+## Themes
 
-| Token | **Lumen** (mặc định) | **Midnight** | **Moss** | **Paper** (sáng) |
+| Token | **Lumen** (default) | **Midnight** | **Moss** | **Paper** (light) |
 |---|---|---|---|---|
 | `ink` | `#000000` | `#000000` | `#000000` | `#F6F2E9` |
 | `graphite` | `#0F1013` | `#0B0F1A` | `#0C110E` | `#FBF9F4` |
@@ -37,18 +37,18 @@ Hệ thống thiết kế của Pocketdesk. Hiện chỉ **Lumen** chạy thật
 | `positive` | `#86B89D` sage | `#6FD3C0` teal | `#5FD6A0` mint | `#3F7D5E` forest |
 | `onAccent` | `#000000` | `#000000` | `#000000` | `#FFFFFF` |
 
-- **Midnight:** lạnh, hợp ban đêm và màn OLED; accent xanh thay amber.
-- **Moss:** kiểu terminal, accent xanh chanh, dễ phân biệt với Lumen ngay từ vòng Pomodoro.
-- **Paper:** theme sáng duy nhất, cho Mac dùng ban ngày. `ink` ở đây là nền sáng, nên **không** dùng `ink` làm chữ trên accent: dùng `onAccent`.
+- **Midnight:** cool, suits night use and OLED screens; blue accent instead of amber.
+- **Moss:** terminal-like, lime accent; easy to tell from Lumen at a glance on the Pomodoro ring.
+- **Paper:** the only light theme, for daytime on the Mac. `ink` is a light background here, so never use `ink` as text on the accent: use `onAccent`.
 
-## Để đổi theme được cần sửa
+## To make themes switchable
 
-- **Gom token vào một `Theme` struct** (9 field ở trên) và đưa qua `@Environment`; thay các `Color.fg`, `Color.amber`... rải trong `Views.swift`.
-- **Lưu lựa chọn** bằng `@AppStorage` như các setting hiện có (`Key.org`...), thêm picker trong `SettingsView`.
-- **Bỏ ba chỗ hard-code dark** trước khi bật Paper: `.preferredColorScheme(.dark)` (hai chỗ), `Color.white.opacity(0.07)` cho đường chia, và `.tint(.white).foregroundStyle(.black)` ở nút bắt đầu.
-- **Đổi `Color.ink` làm chữ trên accent** (check mark, thumb mode switch) sang `onAccent`.
+- **Collect the tokens into one `Theme` struct** (the 9 fields above) passed through `@Environment`; replace the `Color.fg`, `Color.amber`, ... scattered across `Views.swift`.
+- **Persist the choice** with `@AppStorage` like the existing settings (`Key.org`, ...) and add a picker to `SettingsView`.
+- **Remove the three hard-coded dark spots** before enabling Paper: `.preferredColorScheme(.dark)` (two places), the `Color.white.opacity(0.07)` divider, and `.tint(.white).foregroundStyle(.black)` on the start button.
+- **Switch `Color.ink` used as text on the accent** (check mark, mode-switch thumb) to `onAccent`.
 
-## Chưa kiểm chứng
+## Unverified
 
-- Chưa đo contrast WCAG cho các theme mới, nhất là `fg3` trên `graphite` và `accent` của Paper.
-- Chưa xem thật trên màn Android 4:3 và Liquid Glass với nền sáng.
+- WCAG contrast is not measured for the new themes, especially `fg3` on `graphite` and Paper's `accent`.
+- Not yet viewed on a real 4:3 Android screen, nor Liquid Glass over a light background.
