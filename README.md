@@ -12,7 +12,7 @@
 |---|
 | <img src="docs/screenshots/focus.png" width="600"> |
 
-- **Màn Focus Desk:** danh sách task 2 cấp (PBI/Bug → Task), chọn task, chọn mode Pomodoro / Timer.
+- **Màn Focus Desk:** danh sách task 2 cấp (PBI/Bug → Task), nhấn giữ để chọn task cần focus (lúc đó mới hiện nút bắt đầu), chạm để sửa, vuốt để xong/xoá, chọn mode Pomodoro / Timer.
 - **Layout theo chiều rộng:** cửa sổ dưới 760pt dùng một cột (mobile); từ 760pt chia hai cột — cây task bên trái, panel mode + "Phiên tới" + nút bắt đầu bên phải.
 - **Màn đang focus:** nền đen AMOLED, đồng hồ cỡ lớn, cây task đang focus. Tự xoay ngang/dọc; cỡ chữ theo cạnh ngắn nhưng bị chặn để đồng hồ vừa cột ở màn 4:3.
 - **Vòng Pomodoro:** vòng đã xong lấp đầy, vòng hiện tại vẽ dần viền amber theo thời gian đã focus.
