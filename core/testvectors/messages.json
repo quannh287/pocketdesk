@@ -1,0 +1,17 @@
+[
+  {"name":"hello","json":{"type":"hello","pv":1,"id":"p1","name":"Pixel","panel":{"w":1080,"h":2400,"scale":2.625},"features":["focus"]}},
+  {"name":"ping","json":{"type":"ping","t":1000}},
+  {"name":"sync_all","json":{"type":"sync"}},
+  {"name":"sync_module","json":{"type":"sync","module":"focus"}},
+  {"name":"cmd","json":{"type":"cmd","id":"c1","module":"control","action":"volume.set","args":{"level":40}}},
+  {"name":"pair","json":{"type":"pair","proof":"abcd"}},
+  {"name":"closing","json":{"type":"closing"}},
+  {"name":"welcome","json":{"type":"welcome","pv":1,"min":1,"hostId":"h1","name":"Mac"}},
+  {"name":"pong","json":{"type":"pong","t":1000,"mt":1001}},
+  {"name":"snapshot","json":{"type":"snapshot","module":"focus","rev":3,"hostNow":1700000000000,"state":{"isRunning":false}}},
+  {"name":"ack_ok","json":{"type":"ack","cmdId":"c1","ok":true}},
+  {"name":"ack_denied","json":{"type":"ack","cmdId":"c1","ok":false,"error":"denied"}},
+  {"name":"secret","json":{"type":"secret","secretId":"s1","value":"x","expiresAt":1700000030000}},
+  {"name":"pairResult","json":{"type":"pairResult","ok":true}},
+  {"name":"updateRequired","json":{"type":"updateRequired","message":"update"}}
+]
