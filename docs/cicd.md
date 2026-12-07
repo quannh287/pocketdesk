@@ -14,11 +14,19 @@
 - **`android-apk`:** `scripts/android-core.sh` (build `.so`, sinh binding Kotlin), kiểm tra binding đã commit không lệch, `testDebugUnitTest`, `assembleDebug`; APK debug là artifact 7 ngày.
 - **macOS app, iOS simulator:** TBD (comment trong workflow) cho tới khi hai app xong.
 
-## Kế tiếp
+## Cache
 
-- **Publish AAR `core-ffi`:** push `main` có đổi `core/**` thì build `.so` bản release và tạo GitHub Release `core-ffi-v0.1.<run_number>` kèm AAR.
+- **Rust:** `Swatinem/rust-cache` (registry và `core/target`). **Gradle:** `setup-gradle`. **`cargo-ndk`:** `actions/cache` cho binary, bỏ qua `cargo install` khi trúng cache.
+- **Chỉ `main` ghi cache Gradle,** PR chỉ đọc. Cache tạo trên nhánh PR không dùng được cho nhánh khác, nên lần chạy đầu sau khi merge vào `main` sẽ nguội; từ lần sau mới nhanh.
+- **Lần chạy đầu luôn nguội:** `android-apk` mất khoảng 6 phút khi chưa có cache.
+
+## Publish AAR `core-ffi` (`publish-core-ffi.yml`)
+
+- **Trigger:** push `main` có đổi `core/**`, `apps/android/core-ffi/**` hoặc `scripts/android-core.sh`; hoặc chạy tay (`workflow_dispatch`).
+- **Kết quả:** GitHub Release `core-ffi-v<major.minor>.<run_number>` kèm `core-ffi-<version>.aar`; version không ghi đè được nên mỗi lần là bản mới.
 - **App lấy AAR:** qua repo Ivy trỏ vào Release (repo public nên không cần token); `app` tự khai JNA và coroutines vì Release không có POM.
-- **Dev local:** `-PuseLocalCore=true` dùng `project(":core-ffi")`, để đổi API Rust và UI trong cùng một PR.
+- **Cờ `useLocalCore`** (`apps/android/gradle.properties`): `true` build `:core-ffi` từ nguồn, `false` lấy AAR theo `coreFfiVersion`. CI Android luôn truyền `true`.
+- **Hiện tại mặc định `true`:** chưa có Release nào. Sau Release đầu tiên, một PR nhỏ ghim `coreFfiVersion` và đổi mặc định sang `false`.
 - **Vì sao Release thay vì GitHub Packages:** Packages bắt buộc token để đọc, kể cả repo public.
 
 ## Desktop
