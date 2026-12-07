@@ -19,7 +19,7 @@
 
 - **Xong:** khung `core/`; `protocol`; `session` (handshake, keepalive, resync, lệnh idempotent, TLS 1.3 ghim vân tay, ghép cặp); `app` (Command bus, `Principal`, `Grants`, phê duyệt, kiểm toán); `focus` (task, nhóm, Pomodoro/Timer, todo list cục bộ, lưu bền); `transport-lan` (TCP + mDNS); `client` và `host` (engine hai phía, test end-to-end qua TLS thật).
 - **Tạm bỏ:** `ado` ([ADR 0008](adr/0008-local-todo-instead-of-ado-sync.md)); Focus có todo list cục bộ.
-- **Kế tiếp:** `ffi` (UniFFI) và app thử trên điện thoại, USB Android (`adb forward`); sau đó `transport-lan`, `ffi`, USB, `vault`, `control`, `mcp`/`cli`.
+- **Kế tiếp:** `ffi` (UniFFI), app thử trên điện thoại, USB Android (`adb forward`); sau đó `vault`, `control`, `mcp`/`cli`.
 
 ## Quy tắc xuyên suốt
 
