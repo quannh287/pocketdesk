@@ -31,6 +31,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleInvite(intent)
+        if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 0)
+        }
+        startForegroundService(android.content.Intent(this, ListenerService::class.java))
         setContent { PocketTheme {
             val f by vm.focus.collectAsState()
             val link by vm.link.collectAsState()
