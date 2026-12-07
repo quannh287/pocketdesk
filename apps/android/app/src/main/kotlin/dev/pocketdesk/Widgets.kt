@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -55,7 +57,7 @@ fun Check(value: CheckValue, size: Dp = 18.dp) {
                     .togetherWith(scaleOut(tween(90), 0.4f) + fadeOut(tween(90)))
             },
             label = "checkMark",
-        ) { v -> if (v != CheckValue.Off) Text(if (v == CheckValue.On) "✓" else "–", style = t(size.value * 0.6f, FontWeight.Bold, C.ink)) }
+        ) { v -> if (v != CheckValue.Off) Icon(painterResource(if (v == CheckValue.On) R.drawable.ic_check else R.drawable.ic_remove), null, Modifier.size(size * 0.75f), tint = C.ink) }
     }
 }
 

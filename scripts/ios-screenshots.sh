@@ -28,6 +28,8 @@ shot focus-break break focus
 shot focus-lost lost focus
 shot todo idle todo
 shot todo-empty empty todo
+shot todo-add idle add
+shot todo-edit idle edit
 shot host idle host
 shot settings idle settings
 shot settings-pair idle pair

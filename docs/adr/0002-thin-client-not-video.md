@@ -1,6 +1,6 @@
 # ADR 0002 — Điện thoại là thin client và bộ điều khiển từ xa, không stream video
 
-**Trạng thái:** Accepted. **Ngày:** 2026-12-07.
+**Trạng thái:** Accepted; module Focus được sửa bởi [ADR 0009](0009-phone-standalone-sources.md). **Ngày:** 2026-12-07.
 
 ## Bối cảnh
 

@@ -14,24 +14,31 @@
 8b. **Module `control`:** `SystemControl` native cho macOS trước (âm lượng, media), phân tầng rủi ro, màn điều khiển trên client; lệnh tầng cao (khoá, ngủ) sau khi có luồng xác nhận trên host.
 9. **Host Windows** (WinUI 3 + C#), rồi **host Linux** (GTK4).
 10. **Agent:** `mcp` + `cli`, quyền theo agent, phê duyệt, lease, job.
-11. **Cứng hoá bảo mật (cổng trước khi phát hành):** không phát hành bản nào nhận lệnh từ điện thoại ngoài máy dev khi phase này chưa xong. Nguồn: so sánh với Sanad, Remote Terminal, Oripane ([references](references.md)).
-    - **Ghép cặp:** host hiện hộp xác nhận native (tên thiết bị + vài ký tự đầu vân tay) trước khi ghim `phoneFp`; thêm hạn token, chống phát lại và quy tắc thu hồi vào [ADR 0004](adr/0004-security-pairing-and-secrets.md); nhờ người ngoài review `proof`.
-    - **Phiên:** chốt hạn phiên, thu hồi từ host (ngắt thiết bị đang nối) và chính sách nhiều điện thoại: từ chối máy thứ hai hay cho chiếm phiên rồi báo máy cũ.
-    - **Chương trình cùng user:** threat model cho IPC cục bộ và MCP; xác thực người gọi, kiểm `Origin`/`Host` (chống CSRF, WebSocket hijacking, DNS rebinding), giới hạn quyền đọc Keychain ([ADR 0006](adr/0006-agent-control-surface.md)).
+    - **Cài hook vào config của tool khác** (vd. `~/.claude/settings.json`): giữ nguyên hook khác, để backup cạnh file; gỡ chỉ xoá entry của mình, file không có hook của mình thì để nguyên; không đi theo symlink (stow, home-manager) mà báo người dùng; đặt lại quyền `600` sau khi ghi.
+11. **Cứng hoá bảo mật (cổng trước khi phát hành):** không phát hành bản nào nhận lệnh từ điện thoại ngoài máy dev khi phase này chưa xong. Nguồn: so sánh với Sanad, Remote Terminal, Oripane, PhoneBox ([references](references.md)).
+    - **Ghép cặp:** host hiện hộp xác nhận native (tên thiết bị + vài ký tự đầu vân tay) trước khi ghim `phoneFp`; thêm hạn token, chống phát lại và quy tắc thu hồi vào [ADR 0004](adr/0004-security-pairing-and-secrets.md); nhờ người ngoài review `proof`. Ghép cặp không cần camera: gửi link ghép cặp chứa vân tay chứng chỉ rồi so mã kiểm tra trên hai máy; không dùng mã ngắn gõ tay vì nó không mang được vân tay (ghi lập luận này vào ADR 0004).
+    - **Phiên:** chốt hạn phiên, thu hồi từ host (ngắt thiết bị đang nối) và chính sách nhiều điện thoại: từ chối máy thứ hai hay cho chiếm phiên rồi báo máy cũ. Có nút "New key" huỷ ghép cặp mọi điện thoại, làm trước kiểu thu hồi từng thiết bị.
+    - **Chương trình cùng user:** threat model cho IPC cục bộ và MCP; xác thực người gọi, kiểm `Origin`/`Host` (chống CSRF, WebSocket hijacking, DNS rebinding), giới hạn quyền đọc Keychain ([ADR 0006](adr/0006-agent-control-surface.md)). Nếu có endpoint HTTP cục bộ thì kiểm cả `Sec-Fetch-Site`: trình duyệt bỏ `Origin` với GET khác trang, nên chỉ kiểm `Origin` là chưa đủ.
+    - **Host kiểm lại mọi ràng buộc:** nút chặn trên UI điện thoại (đếm ngược trước "Always allow", bấm hai lần cho lệnh rủi ro cao) chỉ là tiện ích; kiểm tra thật nằm ở host.
+    - **Ghi từ điện thoại thật hẹp:** mỗi lần sửa một phần nhỏ (một mục todo), kèm phiên bản và đúng mục điện thoại đã thấy; host từ chối nếu dữ liệu đã đổi. **Đã làm:** `rev` theo từng task, host trả `conflict` ([protocol](protocol.md)).
     - **Lệnh `control`:** danh sách từ chối cứng ở host (không phụ thuộc quyền đã cấp); mỗi lệnh mới phải có tầng trước khi thêm; clipboard (nếu có) bật riêng từng chiều, mặc định tắt.
     - **Truy cập từ xa:** transport qua Tailscale cùng mutual TLS; không relay đám mây ([ADR 0003](adr/0003-connection-roles-and-transports.md)).
     - **Kiểm chứng:** test cho từ chối lệnh vượt tầng, token hết hạn/phát lại, thiết bị bị thu hồi; thư viện TLS/QR trên mobile đã thử ghim chứng chỉ tự ký.
-    - **Công khai:** `SECURITY.md` và bật private vulnerability reporting trên GitHub; README ghi rõ thiết kế ghép cặp đã review hay chưa.
+    - **Công khai:** `SECURITY.md` và bật private vulnerability reporting trên GitHub; README ghi rõ thiết kế ghép cặp đã review hay chưa. `PRIVACY.md` liệt kê mọi kết nối ra ngoài và cách tắt từng cái.
+12. **Phát hành và vận hành:**
+    - **Script cài** kiểm SHA-256 bản tải về; chạy lại là cập nhật mà vẫn giữ pairing và cài đặt.
+    - **Chế độ chờ của điện thoại:** có thời gian ân hạn (mặc định 30 giây) trước khi thôi giữ màn hình, không xin `WAKE_LOCK`; cài đặt hệ thống nào app đổi thì lưu giá trị cũ và trả lại khi tắt chế độ.
 
 ## Tiến độ
 
-- **Xong:** khung `core/`; `host-ffi` + app macOS dùng `HostEngine` (hộp xác nhận ghép cặp và lệnh High, QR lời mời có logo, danh sách thiết bị); foreground service cho listener Android; `deleteTask` đi qua hộp xác nhận; `protocol`; `session`; `app`; `focus` (todo cục bộ, lưu bền); `transport-lan` (TCP + mDNS); `transport-usb-android` (`adb forward`); `client`/`host`; `ffi` (UniFFI, binding Kotlin); app Android (Compose + Material 3, chuyển động, test id, icon adaptive); UI iOS 2 màn (lệnh giả, chưa nối lõi); chuyển động cho app macOS; app icon từ `docs/brand/icon.svg` trên iOS/Android/macOS; đổi tên hiển thị thành PocketDesk.
+- **Xong:** khung `core/`; `host-ffi` + app macOS dùng `HostEngine` (hộp xác nhận ghép cặp và lệnh High, QR lời mời có logo, danh sách thiết bị); foreground service cho listener Android; `deleteTask` đi qua hộp xác nhận; `protocol`; `session`; `app`; `focus` (todo cục bộ, lưu bền); `transport-lan` (TCP + mDNS); `transport-usb-android` (`adb forward`); `client`/`host`; `ffi` (UniFFI, binding Kotlin); app Android (Compose + Material 3, chuyển động, test id, icon adaptive); UI iOS 2 màn (lệnh giả, chưa nối lõi); chuyển động cho app macOS; app icon từ `docs/brand/icon.svg` trên iOS/Android/macOS; đổi tên hiển thị thành PocketDesk; `rev` theo từng task và ack `conflict`; event host vào Swift giữ đúng thứ tự (menu bar); `LocalEngine` + chọn nguồn trên Android (ADR 0009); đổi chủ đề màu và Settings native; ghi chú, ước lượng, cộng thời gian focus vào task, nút Thêm nổi, vuốt để xong/xoá, nhấn giữ để chọn task focus, đổi parent ([ADR 0010](adr/0010-todo-item-fields.md); Android và iOS, macOS chưa có form sửa).
 - **Đã kiểm chứng trên Pixel 6a + Mac (2026-12-07):** ghép cặp qua USB, thêm task/chọn/start/pause/kết thúc từ điện thoại (host ghi kiểm toán), host lưu `focus.json`, tự nối lại sau `adb kill-server`, sau khi tắt/bật Wi-Fi, và sau khi khởi động lại app qua mDNS.
 - **Đã kiểm chứng e2e qua Wi-Fi/mDNS (2026-12-07, `scripts/e2e-android.sh`):** ghép cặp từ đầu không USB; host khởi động lại khi phone tắt màn hình và app ở nền; tắt/bật Wi-Fi; giết cứng tiến trình phone (service dựng lại listener). Hộp xác nhận ghép cặp hiện đúng trên app Mac với phone thật.
-- **Chưa kiểm chứng:** bấm Ghép/Cho phép trên hộp thoại Mac bằng tay với phone thật (logic đã có test Rust, chưa có tự động hoá UI); nối lõi Rust vào app iOS, USB iOS; cửa sổ Focus/Tasks của app Mac vẫn là bản ADO cũ, chưa đọc từ `HostEngine`.
+- **Điện thoại chạy độc lập (2026-12-07, Pixel 6a, Android):** chưa ghép vẫn vào thẳng danh sách `Điện thoại`, thêm/chọn task, chạy Pomodoro, tắt hẳn app rồi mở lại vẫn còn task (`files/local/focus.json`). Mục "Nguồn dữ liệu" trong Settings chuyển qua lại Điện thoại/Mac, mỗi nguồn giữ task, lựa chọn và chế độ riêng.
+- **Chưa kiểm chứng:** bấm Cho phép (lệnh High) trên hộp thoại Mac với phone thật (Ghép đã bấm thật qua accessibility với Pixel 6a, 2026-12-07); nối lõi Rust vào app iOS, USB iOS; cửa sổ Focus/Tasks của app Mac vẫn là bản ADO cũ, chưa đọc từ `HostEngine`.
 - **Tạm bỏ:** `ado` ([ADR 0008](adr/0008-local-todo-instead-of-ado-sync.md)); Focus có todo list cục bộ.
 - **Chưa làm về giao diện:** đóng gói macOS thành `.app` có `.icns` (Dock hiện tên "FocusDesk" khi `swift run`); icon đơn sắc Android; chưa xem lại icon trên launcher/Dock thật.
-- **Kế tiếp:** cho màn Focus của Mac đọc/ghi qua `HostEngine`; sau đó `vault`, `control`, `mcp`/`cli`; bước 11 trước khi phát hành.
+- **Kế tiếp:** chế độ độc lập cho iOS ([ADR 0009](adr/0009-phone-standalone-sources.md), cần nối lõi Rust vào app iOS); cho màn Focus của Mac đọc/ghi qua `HostEngine`; sau đó `vault`, `control`, `mcp`/`cli`; bước 11 trước khi phát hành.
 
 ## Quy tắc xuyên suốt
 
@@ -39,6 +46,7 @@
 - **Bí mật chỉ ở host** từ bước đầu; điện thoại không bao giờ có giá trị thật ngoài `reveal` có hạn.
 - **Swift package ở `apps/macos`** (đã chuyển khỏi gốc repo bằng một commit riêng).
 - **YAGNI:** mỗi crate chỉ tạo khi tới bước dùng nó.
+- **Trạng thái kết nối có một nguồn duy nhất:** badge, menu bar, danh sách thiết bị đều đọc từ đó (PhoneBox #1161: menu báo "đang chờ điện thoại" khi panel vẫn chạy qua Wi-Fi). Đã kiểm trên Pixel 6a (2026-12-07): menu bar và cửa sổ Thiết bị khớp nhau qua ngắt/nối; event từ lõi vào Swift đi qua một `AsyncStream` để giữ thứ tự.
 
 ## Câu hỏi mở
 

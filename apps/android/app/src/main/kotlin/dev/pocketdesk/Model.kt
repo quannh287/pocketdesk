@@ -2,9 +2,20 @@ package dev.pocketdesk
 
 import org.json.JSONObject
 
-data class PTask(val id: Int, val title: String, val type: String, val state: String, val priority: Int, val parentId: Int?) {
+data class PTask(
+    val id: Int, val title: String, val type: String, val state: String, val priority: Int, val parentId: Int?, val rev: Long = 0,
+    val notes: String = "", val estimate: Double? = null, val completedWork: Double = 0.0,
+) {
     val isDone get() = state in setOf("Done", "Closed", "Removed")
 }
+
+/** Hours as "25m" or "1h05"; the host keeps hours like ADO (ADR 0010). */
+fun duration(hours: Double): String {
+    val m = Math.round(hours * 60).toInt()
+    return if (m < 60) "${m}m" else "%dh%02d".format(m / 60, m % 60)
+}
+
+const val POMODORO_HOURS = 25.0 / 60
 
 /** The `focus` module snapshot (docs/protocol.md). */
 data class FocusState(
@@ -54,7 +65,8 @@ data class FocusState(
                 (0 until a.length()).map {
                     val t = a.getJSONObject(it)
                     PTask(t.getInt("id"), t.getString("title"), t.optString("type"), t.optString("state"), t.optInt("priority", 2),
-                        if (t.isNull("parentId")) null else t.optInt("parentId"))
+                        if (t.isNull("parentId")) null else t.optInt("parentId"), t.optLong("rev"),
+                        t.optString("notes"), if (t.isNull("estimate")) null else t.optDouble("estimate"), t.optDouble("completedWork", 0.0))
                 }
             }.orEmpty()
             val pom = o.optJSONObject("pomodoros")?.let { p -> p.keys().asSequence().associate { it.toInt() to p.getInt(it) } }.orEmpty()
@@ -67,6 +79,9 @@ data class FocusState(
         }
     }
 }
+
+/** Where the shown list lives (ADR 0009): the phone's own list, or the paired Mac's. */
+enum class Source { Phone, Mac }
 
 enum class Link { Unpaired, Waiting, Connected, Lost, UpdateRequired }
 

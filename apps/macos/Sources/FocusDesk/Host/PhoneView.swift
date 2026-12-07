@@ -13,7 +13,7 @@ struct PhoneView: View {
                     Text("PocketDesk").font(.app(11)).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.fg2)
                     Text("Điện thoại").font(.app(30, .semibold)).foregroundStyle(Color.fg)
                     HStack(spacing: 8) {
-                        Circle().fill(host.isConnected ? Color.sage : Color.fg3).frame(width: 8, height: 8)
+                        Circle().fill(host.isConnected ? Color.positive : Color.fg3).frame(width: 8, height: 8)
                         Text(host.isConnected ? "Đang kết nối" : "Chưa có điện thoại nào kết nối")
                             .font(.app(13)).foregroundStyle(Color.fg2)
                     }
@@ -21,7 +21,7 @@ struct PhoneView: View {
 
                 if let error = host.error {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .font(.app(12)).foregroundStyle(Color.amber)
+                        .font(.app(12)).foregroundStyle(Color.accent)
                         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.raise, in: .rect(cornerRadius: 10))
                 }
@@ -32,13 +32,13 @@ struct PhoneView: View {
                     }
                     ForEach(host.devices, id: \.fp) { d in
                         HStack {
-                            Circle().fill(host.connected.contains(d.fp) ? Color.sage : Color.fg3).frame(width: 7, height: 7)
+                            Circle().fill(host.connected.contains(d.fp) ? Color.positive : Color.fg3).frame(width: 7, height: 7)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(d.name).font(.app(14, .medium)).foregroundStyle(Color.fg)
                                 Text(HostModel.groups(d.fp)).font(.app(11)).foregroundStyle(Color.fg3)
                             }
                             Spacer()
-                            Button("Quên") { host.forget(d) }.buttonStyle(.plain).foregroundStyle(Color.amber)
+                            Button("Quên") { host.forget(d) }.buttonStyle(.plain).foregroundStyle(Color.accent)
                         }
                         .padding(12).background(Color.raise, in: .rect(cornerRadius: 12))
                     }
@@ -49,8 +49,8 @@ struct PhoneView: View {
                         InviteCard(invite: invite, expires: host.inviteExpires ?? .now)
                     }
                     Button(host.invite == nil ? "Tạo lời mời" : "Tạo lời mời mới") { host.newInvite() }
-                        .buttonStyle(.plain).font(.app(13, .semibold)).foregroundStyle(.black)
-                        .padding(.horizontal, 16).padding(.vertical, 8).background(.white, in: .capsule)
+                        .buttonStyle(.plain).font(.app(13, .semibold)).foregroundStyle(Color.graphite)
+                        .padding(.horizontal, 16).padding(.vertical, 8).background(Color.fg, in: .capsule)
                 }
             }
             .padding(28)
@@ -83,7 +83,7 @@ private struct InviteCard: View {
                     TimelineView(.periodic(from: .now, by: 1)) { ctx in
                         let left = max(0, Int(expires.timeIntervalSince(ctx.date)))
                         Text(left > 0 ? "Hết hạn sau \(left / 60):" + String(format: "%02d", left % 60) : "Lời mời đã hết hạn")
-                            .font(.app(12, .medium)).foregroundStyle(left > 0 ? Color.amber : Color.fg3)
+                            .font(.app(12, .medium)).foregroundStyle(left > 0 ? Color.accent : Color.fg3)
                     }
                     Text("Điện thoại và Mac cùng Wi-Fi, hoặc nối cáp USB. Mở PocketDesk trên điện thoại rồi dán lời mời.")
                         .font(.app(12)).foregroundStyle(Color.fg2)
@@ -91,7 +91,7 @@ private struct InviteCard: View {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(invite, forType: .string)
                     }
-                    .buttonStyle(.plain).foregroundStyle(Color.amber).font(.app(12.5, .medium))
+                    .buttonStyle(.plain).foregroundStyle(Color.accent).font(.app(12.5, .medium))
                 }
             }
         }

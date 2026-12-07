@@ -1,36 +1,52 @@
 package dev.pocketdesk
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 /** Portrait "Task của tôi": add field, mode tabs, task tree, start button (mirrors apps/macos Pocket/PocketTodoView). */
 @OptIn(ExperimentalFoundationApi::class)
@@ -38,73 +54,92 @@ import androidx.compose.ui.unit.dp
 fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
     val f by vm.focus.collectAsState()
     val link by vm.link.collectAsState()
-    val host by vm.host.collectAsState()
-    var draft by remember { mutableStateOf("") }
+    val source by vm.source.collectAsState()
     var collapsed by remember { mutableStateOf(setOf<Int>()) }
     var showsDone by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PTask?>(null) }
-    var addingTo by remember { mutableStateOf<PTask?>(null) }
-    var menuFor by remember { mutableStateOf<PTask?>(null) }
-    val canSend = link == Link.Connected
+    var creating by remember { mutableStateOf(false) }
+    var hidden by remember { mutableStateOf(setOf<Int>()) }
+    val snack = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val canSend = source == Source.Phone || link == Link.Connected
+    // Long press enters selection; while anything is selected a tap toggles instead of opening the editor.
+    val selecting = f.selected.isNotEmpty()
+    fun clearSelection() = f.selected.forEach { vm.send("toggleSelected", mapOf("taskId" to it)) }
+    BackHandler(selecting) { clearSelection() }
 
-    fun add() {
-        val s = draft.trim()
-        if (s.isNotEmpty()) { vm.send("addTask", mapOf("title" to s)); draft = "" }
+    fun complete(task: PTask) = vm.send("completeTask", mapOf("taskId" to task.id, "on" to true, "rev" to task.rev))
+
+    // The Mac asks its owner before deleting (ADR 0008); the phone's own list offers Undo instead of a dialog (ADR 0010).
+    fun delete(task: PTask) {
+        val args = mapOf("taskId" to task.id, "rev" to task.rev)
+        if (source == Source.Mac) return vm.send("deleteTask", args)
+        // A swipe can confirm twice; a second call would queue another snackbar that deletes after Undo.
+        if (task.id in hidden) return
+        hidden = hidden + task.id
+        scope.launch {
+            val r = snack.showSnackbar("Đã xoá “${task.title}”", "Hoàn tác", duration = SnackbarDuration.Short)
+            if (r != SnackbarResult.ActionPerformed) vm.send("deleteTask", args)
+            hidden = hidden - task.id
+        }
     }
 
-    Column(Modifier.fillMaxSize().background(C.graphite).statusBarsPadding()) {
-        LinkBanner(link)
+    Box(Modifier.fillMaxSize().background(C.graphite)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        if (source == Source.Mac) LinkBanner(link)
         Column(Modifier.padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("${f.openTasks.size} việc · ${f.selected.size} đã chọn".uppercase(), style = t(11f, color = C.fg2), modifier = Modifier.tid("tasks.summary"))
+            Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${f.openTasks.size} việc · ${f.selected.size} đã chọn".uppercase(), style = t(11f, color = C.fg2), modifier = Modifier.weight(1f).tid("tasks.summary"))
+                AnimatedVisibility(selecting, enter = fadeIn(tween(Motion.SHORT)), exit = fadeOut(tween(Motion.SHORT))) {
+                    Text("Bỏ chọn", style = t(12f, FontWeight.SemiBold, C.accent), modifier = Modifier.tid("tasks.clear", "Bỏ chọn").clip(CircleShape).clickable { clearSelection() }.padding(horizontal = 8.dp, vertical = 2.dp))
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Task của tôi", style = t(26f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
                 AssistChip(
-                    onClick = openSettings, modifier = Modifier.tid("tasks.host", "Mac", "link=${link.name}"),
-                    label = { Text(if (host != null) "Mac" else "Chưa ghép", style = t(12f, FontWeight.Medium, C.fg2)) },
-                    leadingIcon = { Box(Modifier.size(7.dp).clip(CircleShape).background(if (link == Link.Connected) C.sage else C.amber)) },
+                    onClick = openSettings, modifier = Modifier.tid("tasks.source", "Nguồn dữ liệu", "source=${source.name},link=${link.name}"),
+                    label = { Text(if (source == Source.Phone) "Điện thoại" else "Mac", style = t(12f, FontWeight.Medium, C.fg2)) },
+                    leadingIcon = { Box(Modifier.size(7.dp).clip(CircleShape).background(if (canSend) C.positive else C.accent)) },
                     shape = CircleShape, colors = AssistChipDefaults.assistChipColors(containerColor = C.raise),
                     border = null,
                 )
-                IconButton(openSettings, Modifier.tid("tasks.settings", "Cài đặt")) { Text("⚙", style = t(18f, color = C.fg2)) }
+                IconButton(openSettings, Modifier.tid("tasks.settings", "Cài đặt")) { Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(22.dp), tint = C.fg2) }
             }
-            TextField(
-                draft, { draft = it }, Modifier.fillMaxWidth().tid("tasks.add.field", "Thêm task"), singleLine = true,
-                textStyle = t(14f), shape = RoundedCornerShape(12.dp),
-                placeholder = { Text("Thêm task…", style = t(14f, color = C.fg3)) },
-                leadingIcon = { Text("+", style = t(16f, color = C.fg3)) },
-                trailingIcon = { if (draft.isNotEmpty()) TextButton({ add() }, Modifier.tid("tasks.add.submit", "Thêm")) { Text("Thêm", style = t(13f, FontWeight.SemiBold, C.amber)) } },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
-                colors = TextFieldDefaults.colors(focusedContainerColor = C.raise, unfocusedContainerColor = C.raise,
-                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.amber),
-            )
             ModeTabs(f.mode) { vm.send("selectMode", mapOf("mode" to it)) }
             Text(if (f.isPomodoro) "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" else "Đếm lên, dừng khi bạn muốn", style = t(11.5f, color = C.fg2))
         }
 
-        if (f.tasks.isEmpty()) {
-            Box(Modifier.weight(1f).fillMaxWidth().tid("tasks.empty"), contentAlignment = Alignment.Center) {
-                Text("Chưa có task nào\nGõ vào ô phía trên để thêm việc đầu tiên.", style = t(13f, color = C.fg3))
+        Box(Modifier.weight(1f).fillMaxWidth()) { Crossfade(f.tasks.isEmpty(), animationSpec = tween(Motion.MEDIUM), label = "tasksOrEmpty") { empty ->
+        if (empty) {
+            Box(Modifier.fillMaxSize().tid("tasks.empty"), contentAlignment = Alignment.Center) {
+                Text("Chưa có task nào\nBấm + để thêm, hoặc chọn nguồn Mac trong Cài đặt.", style = t(13f, color = C.fg3))
             }
-        } else LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            for (root in f.roots) {
-                val kids = f.children(root.id)
-                if (kids.isEmpty()) item(key = root.id) { TaskRow(root, f, false, { menuFor = it }, vm, Modifier.animateItem()) }
+        } else LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp), contentPadding = PaddingValues(bottom = 88.dp)) {
+            for (root in f.roots.filter { it.id !in hidden }) {
+                val kids = f.children(root.id).filter { it.id !in hidden }
+                if (kids.isEmpty()) item(key = root.id) { Swipe({ complete(root) }, { delete(root) }, Modifier.animateItem()) { TaskRow(root, f, false, selecting, { editing = it }, vm) } }
                 else {
                     item(key = root.id) {
-                        ParentRow(root, kids, f, root.id !in collapsed, vm, Modifier.animateItem(),
-                            toggle = { collapsed = if (root.id in collapsed) collapsed - root.id else collapsed + root.id }, menu = { menuFor = it })
+                        Swipe({ complete(root) }, { delete(root) }, Modifier.animateItem()) {
+                            ParentRow(root, kids, f, root.id !in collapsed, selecting, vm,
+                                toggle = { collapsed = if (root.id in collapsed) collapsed - root.id else collapsed + root.id }, edit = { editing = it })
+                        }
                     }
-                    if (root.id !in collapsed) for (k in kids) item(key = k.id) { TaskRow(k, f, true, { menuFor = it }, vm, Modifier.animateItem()) }
+                    if (root.id !in collapsed) for (k in kids) item(key = k.id) { Swipe({ complete(k) }, { delete(k) }, Modifier.animateItem()) { TaskRow(k, f, true, selecting, { editing = it }, vm) } }
                 }
             }
             if (f.doneTasks.isNotEmpty()) {
                 item {
-                    Text((if (showsDone) "▾ " else "▸ ") + "Đã xong · ${f.doneTasks.size}".uppercase(), style = t(11f, color = C.fg3),
-                        modifier = Modifier.tid("tasks.done.toggle", "Đã xong", if (showsDone) "expanded" else "collapsed").clickable { showsDone = !showsDone }.padding(12.dp))
+                    val turn by animateFloatAsState(if (showsDone) 0f else -90f, tween(Motion.MEDIUM, easing = Motion.enter), label = "doneChevron")
+                    Row(Modifier.tid("tasks.done.toggle", "Đã xong", if (showsDone) "expanded" else "collapsed").clickable { showsDone = !showsDone }.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.size(16.dp).graphicsLayer { rotationZ = turn }, tint = C.fg3)
+                        Text("Đã xong · ${f.doneTasks.size}".uppercase(), style = t(11f, color = C.fg3))
+                    }
                 }
                 if (showsDone) items(f.doneTasks.size) { i ->
                     val d = f.doneTasks[i]
-                    Row(Modifier.tid("tasks.done.${d.id}", d.title).fillMaxWidth().clickable { vm.send("completeTask", mapOf("taskId" to d.id, "on" to false)) }.padding(10.dp),
+                    Row(Modifier.tid("tasks.done.${d.id}", d.title).fillMaxWidth().clickable { vm.send("completeTask", mapOf("taskId" to d.id, "on" to false, "rev" to d.rev)) }.padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Check(CheckValue.On)
                         Text(d.title, style = t(13f, color = C.fg3).copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough))
@@ -112,44 +147,48 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                 }
             }
         }
-
-        val n = f.focusTasks.size
-        val on = n > 0 && canSend
-        Button(
-            { vm.send("startFocus") }, Modifier.tid("tasks.start", "Bắt đầu focus", if (on) "enabled" else "disabled")
-                .fillMaxWidth().background(C.graphite).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp).height(56.dp),
-            enabled = on,
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = C.ink, disabledContainerColor = Color(0x33FFFFFF), disabledContentColor = C.ink),
-        ) {
-            Text(if (n == 0) "Chọn ít nhất 1 task" else "Bắt đầu focus", style = t(15f, FontWeight.SemiBold, C.ink), modifier = Modifier.weight(1f))
-            if (n > 0) Text("$n task · ${if (f.isPomodoro) "25:00" else "00:00 ↑"}", style = t(12f, color = C.ink.copy(alpha = 0.65f)))
-        }
+        } }
+    }
+    SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 64.dp)) {
+        Snackbar(it, containerColor = C.fg, contentColor = C.graphite, actionColor = C.accent)
+    }
+    AnimatedVisibility(
+        selecting, Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 20.dp, bottom = 20.dp),
+        enter = scaleIn(tween(Motion.MEDIUM, easing = Motion.enter), initialScale = 0.6f) + fadeIn(tween(Motion.MEDIUM)),
+        exit = scaleOut(tween(Motion.SHORT, easing = Motion.exit), targetScale = 0.6f) + fadeOut(tween(Motion.SHORT)),
+    ) { StartPill(f.focusTasks.isNotEmpty() && canSend, f.isPomodoro, Modifier) { vm.send("startFocus") } }
+    // Tasks mostly arrive from sources (ADR 0009); manual entry is one button, not a permanent field.
+    FloatingActionButton(
+        { creating = true }, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 14.dp).tid("tasks.add", "Thêm task"),
+        containerColor = C.accent, contentColor = C.onAccent,
+    ) { Icon(painterResource(R.drawable.ic_add), null) }
     }
 
-    menuFor?.let { task ->
-        AlertDialog(onDismissRequest = { menuFor = null }, containerColor = C.raise, title = { Text(task.title, style = t(15f, FontWeight.SemiBold)) }, confirmButton = {}, text = {
-            Column {
-                @Composable fun item(key: String, label: String, color: androidx.compose.ui.graphics.Color = C.fg, go: () -> Unit) =
-                    Text(label, style = t(14f, color = color), modifier = Modifier.tid("tasks.menu.$key", label).fillMaxWidth().clickable { menuFor = null; go() }.padding(vertical = 12.dp))
-                item("edit", "Sửa") { editing = task }
-                item("addChild", "Thêm task con") { addingTo = task }
-                item("complete", "Hoàn thành") { vm.send("completeTask", mapOf("taskId" to task.id, "on" to true)) }
-                item("delete", "Xoá (Mac xác nhận)", androidx.compose.ui.graphics.Color(0xFFFF6B6B)) { vm.send("deleteTask", mapOf("taskId" to task.id)) }
-            }
-        })
-    }
-    editing?.let { task -> TextDialog("Sửa task", task.title, "Lưu", { editing = null }) { vm.send("editTask", mapOf("taskId" to task.id, "title" to it)) } }
-    addingTo?.let { p -> TextDialog("Thêm task con", "", "Thêm", { addingTo = null }) { vm.send("addTask", mapOf("title" to it, "parentId" to p.id)) } }
+    // Two levels only: a parent is an open root, and a task with children cannot move under another.
+    fun parents(task: PTask?) = if (task != null && f.children(task.id).isNotEmpty()) null else f.openTasks.filter { it.parentId == null && it.id != task?.id }
+    editing?.let { task -> EditSheet(task, parents(task), { editing = null }) { vm.send("editTask", it) } }
+    if (creating) EditSheet(null, parents(null), { creating = false }) { vm.send("addTask", it) }
 }
 
 @Composable
-private fun TextDialog(title: String, initial: String, ok: String, dismiss: () -> Unit, submit: (String) -> Unit) {
-    var text by remember { mutableStateOf(initial) }
-    AlertDialog(onDismissRequest = dismiss, containerColor = C.raise,
-        title = { Text(title, style = t(15f, FontWeight.SemiBold)) },
-        text = { OutlinedTextField(text, { text = it }, Modifier.tid("dialog.field", title).fillMaxWidth(), singleLine = true, textStyle = t(14f)) },
-        confirmButton = { TextButton({ if (text.isNotBlank()) submit(text.trim()); dismiss() }, Modifier.tid("dialog.confirm", ok)) { Text(ok, style = t(14f, FontWeight.SemiBold, C.amber)) } },
-        dismissButton = { TextButton(dismiss, Modifier.tid("dialog.cancel", "Huỷ")) { Text("Huỷ", style = t(14f, color = C.fg2)) } })
+private fun StartPill(on: Boolean, pomodoro: Boolean, modifier: Modifier, go: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120), label = "pillScale")
+    val line by animateColorAsState(if (on) C.accent else C.fg3, tween(Motion.SHORT), label = "pillLine")
+    val text by animateColorAsState(if (on) C.fg else C.fg3, tween(Motion.SHORT), label = "pillText")
+    val haptic = LocalHapticFeedback.current
+    Row(
+        modifier.tid("tasks.start", "Bắt đầu focus", if (on) "enabled" else "disabled").graphicsLayer { scaleX = scale; scaleY = scale }
+            .height(44.dp).clip(CircleShape).background(C.graphite).border(1.5.dp, line, CircleShape)
+            .clickable(src, null, enabled = on) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); go() }
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_play_arrow), null, Modifier.size(20.dp), tint = line)
+        Text(if (pomodoro) "25:00" else "0:00", style = t(13f, FontWeight.SemiBold, text))
+        if (!pomodoro) Icon(painterResource(R.drawable.ic_arrow_upward), null, Modifier.size(14.dp).offset(x = (-4).dp), tint = text)
+    }
 }
 
 @Composable
@@ -161,10 +200,10 @@ fun ModeTabs(mode: String, pick: (String) -> Unit) {
             SegmentedButton(
                 on, { pick(id) }, SegmentedButtonDefaults.itemShape(i, items.size),
                 Modifier.tid("tasks.mode.$id", label, if (on) "selected" else "not selected"),
-                colors = SegmentedButtonDefaults.colors(activeContainerColor = C.amber, activeContentColor = C.ink, inactiveContainerColor = C.raise, inactiveContentColor = C.fg2,
-                    activeBorderColor = C.amber, inactiveBorderColor = C.raise),
+                colors = SegmentedButtonDefaults.colors(activeContainerColor = C.accent, activeContentColor = C.onAccent, inactiveContainerColor = C.raise, inactiveContentColor = C.fg2,
+                    activeBorderColor = C.accent, inactiveBorderColor = C.raise),
                 icon = {},
-            ) { Text(label, style = t(13f, FontWeight.SemiBold, if (on) C.ink else C.fg2)) }
+            ) { Text(label, style = t(13f, FontWeight.SemiBold, if (on) C.onAccent else C.fg2)) }
         }
     }
 }
@@ -176,24 +215,143 @@ private fun Meta(task: PTask, f: FocusState, parent: Boolean) {
         Text("#${task.id}", style = t(11f, color = C.fg2))
         Text(task.state, style = t(11f, color = if (task.state == "Active") C.fg else C.fg2))
         Text("P${task.priority}", style = t(11f, color = C.fg2))
-        f.pomodoros[task.id]?.takeIf { it > 0 }?.let { Text("●".repeat(minOf(it, 8)), style = t(11f, color = C.fg2)) }
+        f.pomodoros[task.id]?.takeIf { it > 0 }?.let { n -> Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(minOf(n, 8)) { Box(Modifier.size(5.dp).clip(CircleShape).background(C.fg2)) } } }
+        if (Math.round(task.completedWork * 60) > 0 || task.estimate != null)
+            Text(duration(task.completedWork) + (task.estimate?.let { " / ${duration(it)}" } ?: ""), style = t(11f, color = C.fg2), modifier = Modifier.tid("tasks.row.${task.id}.time"))
     }
+}
+
+/** Swipe right to complete, left to delete (ADR 0010). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Swipe(done: () -> Unit, delete: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
+    // Returning false snaps the row back; completing or deleting removes it through the next snapshot instead.
+    val state = rememberSwipeToDismissBoxState(confirmValueChange = { v ->
+        if (v == SwipeToDismissBoxValue.StartToEnd) done() else if (v == SwipeToDismissBoxValue.EndToStart) delete()
+        false
+    })
+    SwipeToDismissBox(
+        state, modifier = modifier,
+        backgroundContent = {
+            val dir = state.dismissDirection
+            val toDone = dir == SwipeToDismissBoxValue.StartToEnd
+            val color = when (dir) { SwipeToDismissBoxValue.Settled -> Color.Transparent; SwipeToDismissBoxValue.StartToEnd -> C.positive; else -> MaterialTheme.colorScheme.error }
+            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(color).padding(horizontal = 20.dp),
+                contentAlignment = if (toDone) Alignment.CenterStart else Alignment.CenterEnd) {
+                if (dir != SwipeToDismissBoxValue.Settled) Icon(painterResource(if (toDone) R.drawable.ic_check else R.drawable.ic_delete), null, tint = C.onAccent)
+            }
+        },
+    ) { content() }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditSheet(task: PTask?, parents: List<PTask>?, dismiss: () -> Unit, save: (Map<String, Any?>) -> Unit) {
+    var title by remember { mutableStateOf(task?.title ?: "") }
+    var notes by remember { mutableStateOf(task?.notes ?: "") }
+    var priority by remember { mutableIntStateOf(task?.priority ?: 2) }
+    var parent by remember { mutableStateOf(task?.parentId) }
+    var pomos by remember { mutableIntStateOf(task?.estimate?.let { Math.round(it / POMODORO_HOURS).toInt() } ?: 0) }
+    val focusTitle = remember { androidx.compose.ui.focus.FocusRequester() }
+    if (task == null) LaunchedEffect(Unit) { focusTitle.requestFocus() }
+    ModalBottomSheet(dismiss, containerColor = C.raise) {
+        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(if (task == null) "Thêm task" else "Sửa task", style = t(18f, FontWeight.SemiBold))
+            OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth().focusRequester(focusTitle).tid("edit.title", "Tên task"), singleLine = true, textStyle = t(15f),
+                label = { Text("Tên task", style = t(12f)) })
+            OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth().tid("edit.notes", "Ghi chú"), minLines = 3, maxLines = 6, textStyle = t(14f),
+                label = { Text("Ghi chú", style = t(12f)) })
+            Text("ƯU TIÊN", style = t(11f, color = C.fg3))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                (1..4).forEach { p ->
+                    SegmentedButton(priority == p, { priority = p }, SegmentedButtonDefaults.itemShape(p - 1, 4), Modifier.tid("edit.priority.$p", "P$p"), icon = {},
+                        colors = SegmentedButtonDefaults.colors(activeContainerColor = C.accent, activeBorderColor = C.accent, inactiveContainerColor = C.graphite)) {
+                        Text("P$p", style = t(13f, FontWeight.SemiBold, if (priority == p) C.onAccent else C.fg2))
+                    }
+                }
+            }
+            if (parents != null) ParentPicker(parent, parents) { parent = it }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Ước lượng", style = t(14f, FontWeight.Medium))
+                    Text(if (pomos == 0) "Chưa đặt" else "$pomos pomodoro · ${duration(pomos * POMODORO_HOURS)}", style = t(12f, color = C.fg2), modifier = Modifier.tid("edit.estimate"))
+                    if (task != null) Text("Đã làm ${duration(task.completedWork)}", style = t(12f, color = C.fg2))
+                }
+                IconButton({ if (pomos > 0) pomos-- }, Modifier.tid("edit.estimate.minus", "Bớt một pomodoro"), enabled = pomos > 0) { Icon(painterResource(R.drawable.ic_remove), null) }
+                IconButton({ if (pomos < 99) pomos++ }, Modifier.tid("edit.estimate.plus", "Thêm một pomodoro")) { Icon(painterResource(R.drawable.ic_add), null) }
+            }
+            Button(
+                {
+                    val fields = mapOf("title" to title.trim(), "notes" to notes.trim(), "priority" to priority,
+                        "estimate" to if (pomos == 0) JSONObject.NULL else pomos * POMODORO_HOURS)
+                    // Sent only when changed: the host refuses any parentId for a task that has children.
+                    val moved = if (parent != task?.parentId) mapOf("parentId" to (parent ?: JSONObject.NULL)) else emptyMap()
+                    save((if (task == null) fields else fields + mapOf("taskId" to task.id, "rev" to task.rev)) + moved)
+                    dismiss()
+                },
+                Modifier.fillMaxWidth().height(48.dp).tid("edit.save", "Lưu"), enabled = title.isNotBlank(),
+            ) { Text(if (task == null) "Thêm" else "Lưu", style = t(15f, FontWeight.SemiBold, C.onAccent)) }
+        }
+    }
+}
+
+@Composable
+private fun ParentPicker(parent: Int?, parents: List<PTask>, pick: (Int?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().tid("edit.parent", "Thuộc task").clip(RoundedCornerShape(8.dp)).clickable { open = true }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Thuộc", style = t(14f, FontWeight.Medium), modifier = Modifier.weight(1f))
+        Box {
+            Text(parents.find { it.id == parent }?.title ?: "Không có", style = t(14f, color = C.fg2), maxLines = 1)
+            DropdownMenu(open, { open = false }, containerColor = C.raise) {
+                (listOf<PTask?>(null) + parents).forEach { p ->
+                    DropdownMenuItem({ Text(p?.title ?: "Không có", style = t(14f, color = if (p?.id == parent) C.accent else C.fg)) },
+                        { pick(p?.id); open = false }, Modifier.tid("edit.parent.${p?.id ?: "none"}", p?.title ?: "Không có"))
+                }
+            }
+        }
+    }
+}
+
+/** The check only shows while selecting, so a list you are not about to focus on stays quiet. */
+@Composable
+private fun SelectCheck(selecting: Boolean, value: CheckValue, size: androidx.compose.ui.unit.Dp = 18.dp) =
+    AnimatedVisibility(selecting, enter = expandHorizontally(tween(Motion.MEDIUM, easing = Motion.enter)) + fadeIn(tween(Motion.MEDIUM)),
+        exit = shrinkHorizontally(tween(Motion.SHORT, easing = Motion.exit)) + fadeOut(tween(Motion.SHORT))) {
+        Box(Modifier.padding(end = 12.dp)) { Check(value, size) }
+    }
+
+/** Sinks while held and springs back when the selection flips, so a long press reads as picking the task up. */
+@Composable
+private fun Modifier.pickUp(src: MutableInteractionSource, on: Boolean): Modifier {
+    val pressed by src.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) 0.97f else 1f, tween(Motion.SHORT), label = "press")
+    val pop = remember { Animatable(1f) }
+    var seen by remember { mutableStateOf(on) }
+    LaunchedEffect(on) {
+        if (on == seen) return@LaunchedEffect
+        seen = on
+        pop.snapTo(0.94f)
+        pop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow))
+    }
+    return graphicsLayer { val k = press * pop.value; scaleX = k; scaleY = k }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TaskRow(task: PTask, f: FocusState, child: Boolean, menu: (PTask) -> Unit, vm: PocketCore, modifier: Modifier = Modifier) {
+private fun TaskRow(task: PTask, f: FocusState, child: Boolean, selecting: Boolean, edit: (PTask) -> Unit, vm: PocketCore, modifier: Modifier = Modifier) {
     val on = task.id in f.selected
-    val bg by animateColorAsState(if (on) C.raise else Color.Transparent, tween(Motion.SHORT), label = "rowBg")
+    val haptic = LocalHapticFeedback.current
+    val toggle = { vm.send("toggleSelected", mapOf("taskId" to task.id)) }
+    val src = remember { MutableInteractionSource() }
+    val bg by animateColorAsState(if (on) C.raise else C.graphite, tween(Motion.SHORT), label = "rowBg")
     Row(
         modifier.tid("tasks.row.${task.id}", task.title, if (on) "selected" else "not selected").fillMaxWidth().padding(start = if (child) 26.dp else 0.dp).padding(vertical = 1.dp)
             .then(if (child) Modifier.drawBehind { drawLine(C.fg3.copy(alpha = 0.6f), Offset(-7.dp.toPx(), 0f), Offset(-7.dp.toPx(), size.height), 1.dp.toPx()) } else Modifier)
-            .clip(RoundedCornerShape(12.dp)).background(bg)
-            .combinedClickable(onClick = { vm.send("toggleSelected", mapOf("taskId" to task.id)) }, onLongClick = { menu(task) })
+            .pickUp(src, on).clip(RoundedCornerShape(12.dp)).background(bg)
+            .combinedClickable(src, LocalIndication.current, onClick = { if (selecting) toggle() else edit(task) }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); toggle() })
             .padding(if (child) 8.dp else 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Check(if (on) CheckValue.On else CheckValue.Off, if (child) 16.dp else 18.dp)
+        SelectCheck(selecting, if (on) CheckValue.On else CheckValue.Off, if (child) 16.dp else 18.dp)
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(task.title, style = t(if (child) 13f else 14f, FontWeight.Medium))
             Meta(task, f, false)
@@ -203,13 +361,15 @@ private fun TaskRow(task: PTask, f: FocusState, child: Boolean, menu: (PTask) ->
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ParentRow(task: PTask, kids: List<PTask>, f: FocusState, open: Boolean, vm: PocketCore, modifier: Modifier, toggle: () -> Unit, menu: (PTask) -> Unit) {
+private fun ParentRow(task: PTask, kids: List<PTask>, f: FocusState, open: Boolean, selecting: Boolean, vm: PocketCore, toggle: () -> Unit, edit: (PTask) -> Unit) {
     val picked = kids.count { it.id in f.selected }
+    val haptic = LocalHapticFeedback.current
+    val pick = { vm.send("toggleGroup", mapOf("groupId" to task.id)) }
+    val src = remember { MutableInteractionSource() }
     val turn by animateFloatAsState(if (open) 0f else -90f, tween(Motion.MEDIUM, easing = Motion.enter), label = "chevron")
-    Row(modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 14.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.weight(1f).tid("tasks.group.${task.id}", task.title, "$picked/${kids.size} selected").combinedClickable(onClick = { vm.send("toggleGroup", mapOf("groupId" to task.id)) }, onLongClick = { menu(task) }),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Check(when (picked) { 0 -> CheckValue.Off; kids.size -> CheckValue.On; else -> CheckValue.Mixed })
+    Row(Modifier.fillMaxWidth().background(C.graphite).padding(horizontal = 10.dp).padding(top = 14.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.weight(1f).tid("tasks.group.${task.id}", task.title, "$picked/${kids.size} selected").pickUp(src, picked > 0).combinedClickable(src, LocalIndication.current, onClick = { if (selecting) pick() else edit(task) }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); pick() })) {
+            SelectCheck(selecting, when (picked) { 0 -> CheckValue.Off; kids.size -> CheckValue.On; else -> CheckValue.Mixed })
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(task.title, style = t(15f, FontWeight.SemiBold))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -218,7 +378,7 @@ private fun ParentRow(task: PTask, kids: List<PTask>, f: FocusState, open: Boole
                 }
             }
         }
-        Text("⌄", style = t(16f, color = C.fg2), modifier = Modifier.graphicsLayer { rotationZ = turn }.tid("tasks.group.${task.id}.toggle", "Thu gọn", if (open) "expanded" else "collapsed").clickable(onClick = toggle).padding(horizontal = 8.dp))
+        Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.tid("tasks.group.${task.id}.toggle", "Thu gọn", if (open) "expanded" else "collapsed").clip(CircleShape).clickable(onClick = toggle).padding(6.dp).size(20.dp).graphicsLayer { rotationZ = turn }, tint = C.fg2)
     }
 }
 
@@ -227,7 +387,7 @@ fun LinkBanner(link: Link) {
     // Keep the last text while the banner collapses, so it does not flip to another message mid-exit.
     var shown by remember { mutableStateOf(Link.Waiting) }
     if (link == Link.Waiting || link == Link.Lost) shown = link
-    val (text, color) = if (shown == Link.Lost) "Mất kết nối · timer vẫn đếm theo mốc cuối" to C.amber else "Đang chờ Mac…" to C.fg2
+    val (text, color) = if (shown == Link.Lost) "Mất kết nối · timer vẫn đếm theo mốc cuối" to C.accent else "Đang chờ Mac…" to C.fg2
     AnimatedVisibility(
         link == Link.Waiting || link == Link.Lost,
         enter = expandVertically(tween(Motion.MEDIUM, easing = Motion.enter)) + fadeIn(tween(Motion.MEDIUM)),

@@ -10,6 +10,11 @@ struct PTask: Codable, Identifiable, Hashable, Sendable {
     var state: String
     var priority: Int
     var parentId: Int?
+    var rev: Int?
+    var notes: String?
+    /// Hours, like `completedWork` (ADR 0010).
+    var estimate: Double?
+    var completedWork: Double?
 
     var isDone: Bool { ["Done", "Closed", "Removed"].contains(state) }
 }
@@ -147,11 +152,14 @@ final class PocketModel {
         case "addTask":
             guard let title = (args["title"] as? String)?.trimmingCharacters(in: .whitespaces), !title.isEmpty else { return }
             let id = (focus.tasks.map(\.id).max() ?? 0) + 1
-            focus.tasks.append(PTask(id: id, title: title, type: "Task", state: "New", priority: args["priority"] as? Int ?? 2, parentId: args["parentId"] as? Int))
+            focus.tasks.append(PTask(id: id, title: title, type: "Task", state: "New", priority: args["priority"] as? Int ?? 2, parentId: args["parentId"] as? Int,
+                                     notes: args["notes"] as? String, estimate: args["estimate"] as? Double))
         case "editTask":
             guard let id = args["taskId"] as? Int, let i = focus.tasks.firstIndex(where: { $0.id == id }) else { return }
             if let t = args["title"] as? String, !t.isEmpty { focus.tasks[i].title = t }
             if let p = args["priority"] as? Int { focus.tasks[i].priority = p }
+            if let n = args["notes"] as? String { focus.tasks[i].notes = n }
+            if let e = args["estimate"] { focus.tasks[i].estimate = e as? Double }
         case "completeTask":
             guard let id = args["taskId"] as? Int, let on = args["on"] as? Bool, let i = focus.tasks.firstIndex(where: { $0.id == id }) else { return }
             focus.tasks[i].state = on ? "Done" : "New"
@@ -188,8 +196,9 @@ extension PocketModel {
     static func sampleTasks() -> [PTask] {
         [
             PTask(id: 1, title: "Pocketdesk v0.1", type: "Task", state: "Active", priority: 1, parentId: nil),
-            PTask(id: 2, title: "Ghép cặp qua QR", type: "Task", state: "Active", priority: 1, parentId: 1),
-            PTask(id: 3, title: "Màn Focus trên điện thoại", type: "Task", state: "Active", priority: 1, parentId: 1),
+            PTask(id: 2, title: "Ghép cặp qua QR", type: "Task", state: "Active", priority: 1, parentId: 1, estimate: 50.0 / 60, completedWork: 0.4),
+            PTask(id: 3, title: "Màn Focus trên điện thoại", type: "Task", state: "Active", priority: 1, parentId: 1,
+                  notes: "Ngang, nền đen, đồng hồ to.", estimate: 100.0 / 60, completedWork: 0.75),
             PTask(id: 4, title: "Đồng bộ todo với Mac", type: "Task", state: "New", priority: 2, parentId: 1),
             PTask(id: 5, title: "Việc nhà", type: "Task", state: "New", priority: 3, parentId: nil),
             PTask(id: 6, title: "Mua cà phê", type: "Task", state: "New", priority: 3, parentId: 5),

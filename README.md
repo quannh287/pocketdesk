@@ -2,7 +2,7 @@
 
 <img src="docs/brand/icon.svg" width="128" alt="Pocketdesk icon">
 
-**Pocketdesk** là app quản trị desktop điều khiển từ điện thoại (xem [docs/README.md](docs/README.md)). Module đầu tiên, **Focus** (trước đây ADO Focus Desk), là app macOS (SwiftUI, macOS 26) hiển thị task Azure DevOps của sprint hiện tại và chạy Pomodoro/Timer. Màn focus chạy trên một điện thoại Android được dùng làm màn hình phụ cho Mac.
+**Pocketdesk** là app quản trị desktop điều khiển từ điện thoại (xem [docs/README.md](docs/README.md)). Module đầu tiên, **Focus** (trước đây ADO Focus Desk), là todo list + Pomodoro/Timer. App điện thoại dùng được một mình như app todo + focus; ghép với Mac (SwiftUI, macOS 26) thì Mac thành thêm một nguồn dữ liệu, chọn trong Cài đặt ([ADR 0009](docs/adr/0009-phone-standalone-sources.md)).
 
 | Focus Desk · cửa sổ hẹp (mobile) | Focus Desk · cửa sổ rộng (tablet/desktop) |
 |---|---|
@@ -12,7 +12,7 @@
 |---|
 | <img src="docs/screenshots/focus.png" width="600"> |
 
-- **Màn Focus Desk:** danh sách task 2 cấp (PBI/Bug → Task), chọn task, chọn mode Pomodoro / Timer.
+- **Màn Focus Desk:** danh sách task 2 cấp (PBI/Bug → Task), nhấn giữ để chọn task cần focus (lúc đó mới hiện nút bắt đầu), chạm để sửa, vuốt để xong/xoá, chọn mode Pomodoro / Timer.
 - **Layout theo chiều rộng:** cửa sổ dưới 760pt dùng một cột (mobile); từ 760pt chia hai cột — cây task bên trái, panel mode + "Phiên tới" + nút bắt đầu bên phải.
 - **Màn đang focus:** nền đen AMOLED, đồng hồ cỡ lớn, cây task đang focus. Tự xoay ngang/dọc; cỡ chữ theo cạnh ngắn nhưng bị chặn để đồng hồ vừa cột ở màn 4:3.
 - **Vòng Pomodoro:** vòng đã xong lấp đầy, vòng hiện tại vẽ dần viền amber theo thời gian đã focus.
@@ -20,7 +20,10 @@
 
 ## Trạng thái
 
-Sync từ ADO đã chạy: WIQL `AssignedTo = @Me` + `@CurrentIteration`, kéo thêm PBI cha để dựng cây, cache lại để mở offline, tự làm mới mỗi 5 phút. Ghi ngược lên ADO (`Completed Work`, `State`) và offline queue thì chưa.
+- **Android:** chạy độc lập với danh sách trên máy, hoặc nối Mac qua USB/Wi-Fi; mỗi nguồn giữ task, lựa chọn và đồng hồ riêng.
+- **Mac:** chạy lõi Rust (`HostEngine`), hỏi xác nhận trước khi ghép cặp và trước lệnh tầng cao; menu bar báo trạng thái kết nối. Cửa sổ Focus/Tasks vẫn là bản ADO cũ.
+- **iOS:** UI có rồi nhưng chưa nối lõi Rust.
+- **ADO sync tạm bỏ** ([ADR 0008](docs/adr/0008-local-todo-instead-of-ado-sync.md)); tiến độ chi tiết ở [roadmap](docs/roadmap.md).
 
 ## Bảo mật
 
@@ -31,7 +34,7 @@ Thiết kế ở [ADR 0004](docs/adr/0004-security-pairing-and-secrets.md); lõi
 - **Bí mật chỉ ở host:** nằm trong Keychain; điện thoại chỉ thấy bản che. Xem giá trị thật cần host xác nhận và chỉ hiện trong thời gian ngắn.
 - **Phân tầng lệnh:** đọc, thấp, cao, tối cao; quyền cấp theo thiết bị, mặc định tắt; tầng cao trở lên cần xác nhận trên host mỗi lần.
 - **Host có quyền từ chối** mọi lệnh và ghi nhật ký kiểm toán (thiết bị, lệnh, kết quả, thời điểm); thu hồi thiết bị ở host bất kỳ lúc nào.
-- **Chưa làm:** host duyệt thiết bị lúc ghép cặp, thu hồi phiên đang nối, chống CSRF/DNS rebinding cho IPC cục bộ; xem bước 11 của [roadmap](docs/roadmap.md).
+- **Chưa làm:** nút huỷ ghép cặp mọi thiết bị, ghép cặp không cần camera, chống CSRF/DNS rebinding cho IPC cục bộ; xem bước 11 của [roadmap](docs/roadmap.md).
 
 Báo lỗi bảo mật: dùng GitHub private vulnerability reporting, đừng mở issue công khai.
 

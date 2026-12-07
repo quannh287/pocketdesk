@@ -1,15 +1,67 @@
 import SwiftUI
 
-extension Color {
-    // Lumen palette
-    static let ink = Color(red: 0, green: 0, blue: 0)
-    static let graphite = Color(red: 0x0F / 255, green: 0x10 / 255, blue: 0x13 / 255)
-    static let raise = Color(red: 0x1A / 255, green: 0x1B / 255, blue: 0x20 / 255)
-    static let fg = Color(red: 0xEC / 255, green: 0xE7 / 255, blue: 0xDE / 255)
-    static let fg2 = Color(red: 0x8E / 255, green: 0x8A / 255, blue: 0x82 / 255)
-    static let fg3 = Color(red: 0x55 / 255, green: 0x52 / 255, blue: 0x4D / 255)
-    static let amber = Color(red: 0xFF / 255, green: 0xB1 / 255, blue: 0x3B / 255)
-    static let sage = Color(red: 0x86 / 255, green: 0xB8 / 255, blue: 0x9D / 255)
+/// Color presets from DESIGN.md.
+enum Theme: String, CaseIterable, Identifiable {
+    case lumen, midnight, moss, paper
+    var id: Self { self }
+
+    var tokens: [UInt32] {
+        // ink, graphite, raise, fg, fg2, fg3, accent, positive, onAccent
+        switch self {
+        case .lumen: [0x000000, 0x0F1013, 0x1A1B20, 0xECE7DE, 0x8E8A82, 0x55524D, 0xFFB13B, 0x86B89D, 0x000000]
+        case .midnight: [0x000000, 0x0B0F1A, 0x151B2B, 0xE6EAF5, 0x8A93AD, 0x525A73, 0x7AA2FF, 0x6FD3C0, 0x000000]
+        case .moss: [0x000000, 0x0C110E, 0x151C17, 0xE4EBE0, 0x86918A, 0x4F5A53, 0xB8E65A, 0x5FD6A0, 0x000000]
+        case .paper: [0xF6F2E9, 0xFBF9F4, 0xEFEAE0, 0x1C1B18, 0x6B665D, 0xA39E94, 0xC26A00, 0x3F7D5E, 0xFFFFFF]
+        }
+    }
+}
+
+/// Views read `Color.fg` etc. in `body`, so Observation re-renders them when the theme changes.
+@MainActor @Observable final class ThemeStore {
+    static let shared = ThemeStore()
+    var theme = Theme(rawValue: UserDefaults.standard.string(forKey: Key.theme) ?? "") ?? .lumen {
+        didSet { UserDefaults.standard.set(theme.rawValue, forKey: Key.theme) }
+    }
+
+    func color(_ i: Int) -> Color { theme.color(i) }
+}
+
+extension Theme {
+    func color(_ i: Int) -> Color {
+        let v = tokens[i]
+        return Color(red: Double(v >> 16 & 0xFF) / 255, green: Double(v >> 8 & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
+}
+
+@MainActor extension Color {
+    static var ink: Color { ThemeStore.shared.color(0) }
+    static var graphite: Color { ThemeStore.shared.color(1) }
+    static var raise: Color { ThemeStore.shared.color(2) }
+    static var fg: Color { ThemeStore.shared.color(3) }
+    static var fg2: Color { ThemeStore.shared.color(4) }
+    static var fg3: Color { ThemeStore.shared.color(5) }
+    static var accent: Color { ThemeStore.shared.color(6) }
+    static var positive: Color { ThemeStore.shared.color(7) }
+    static var onAccent: Color { ThemeStore.shared.color(8) }
+}
+
+struct ThemePicker: View {
+    var body: some View {
+        Picker("Chủ đề màu", selection: Bindable(ThemeStore.shared).theme) {
+            ForEach(Theme.allCases) { t in
+                Label {
+                    Text(t.rawValue.capitalized)
+                } icon: {
+                    Image(systemName: "circle.fill").foregroundStyle(t.color(6), t.color(1))
+                }
+                .tag(t)
+            }
+        }
+    }
+}
+
+@MainActor extension ColorScheme {
+    static var app: ColorScheme { ThemeStore.shared.theme == .paper ? .light : .dark }
 }
 
 private func hours(_ h: Double) -> String { h.formatted(.number.precision(.fractionLength(0...2))) + "h" }
@@ -20,6 +72,7 @@ struct TaskListView: View {
     @Environment(Store.self) private var state
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.controlActiveState) private var active
     #endif
     @State private var isWide = false
     @State private var showsSettings = false
@@ -30,7 +83,7 @@ struct TaskListView: View {
                 HStack(alignment: .top, spacing: 0) {
                     VStack(alignment: .leading, spacing: 14) { header; errorBanner; taskList }
                         .padding(28).frame(maxWidth: .infinity)
-                    Rectangle().fill(Color.white.opacity(0.07)).frame(width: 1)
+                    Rectangle().fill(Color.fg.opacity(0.07)).frame(width: 1)
                     VStack(alignment: .leading, spacing: 14) {
                         ModeTabs(mode: Bindable(state).mode)
                         modeHint
@@ -52,7 +105,7 @@ struct TaskListView: View {
         .frame(minWidth: 340, minHeight: 520)
         .onGeometryChange(for: Bool.self) { $0.size.width >= 760 } action: { isWide = $0 }
         .background(Color.graphite)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.app)
         .toolbar {
             Button("Refresh", systemImage: "arrow.clockwise") { Task { await state.refresh() } }
                 .disabled(state.isSyncing)
@@ -99,10 +152,10 @@ struct TaskListView: View {
     @ViewBuilder private var errorBanner: some View {
         if let error = state.error {
             HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.amber)
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.accent)
                 Text(error).font(.app(11.5)).foregroundStyle(Color.fg2).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                settingsButton.buttonStyle(.plain).foregroundStyle(Color.amber)
+                settingsButton.buttonStyle(.plain).foregroundStyle(Color.accent)
             }
             .padding(10).background(Color.raise, in: .rect(cornerRadius: 10))
             .transition(.move(edge: .top).combined(with: .opacity))
@@ -142,6 +195,14 @@ struct TaskListView: View {
         .scrollIndicators(.never)
     }
 
+    // macOS drops the prominent tint in an inactive window, leaving plain glass behind the label.
+    private var startLabel: Color {
+        #if os(macOS)
+        if active == .inactive { return Color.fg }
+        #endif
+        return Color.graphite
+    }
+
     private var startButton: some View {
         Button(action: startFocus) {
             HStack {
@@ -155,7 +216,7 @@ struct TaskListView: View {
             .padding(.vertical, 6).padding(.horizontal, 4)
             .frame(maxWidth: .infinity)
         }
-        .glassButton(prominent: true).tint(.white).foregroundStyle(.black)
+        .glassButton(prominent: true).tint(Color.fg).foregroundStyle(startLabel)
         .controlSize(.extraLarge)
         .disabled(state.selected.isEmpty)
         .animation(.smooth(duration: 0.2), value: state.selected.isEmpty)
@@ -356,7 +417,7 @@ struct FocusView: View {
             layout {
                 taskColumn(u)
                     .frame(width: landscape ? geo.size.width * 0.38 : nil, height: landscape ? nil : geo.size.height * 0.36)
-                Rectangle().fill(Color.white.opacity(0.07))
+                Rectangle().fill(Color.fg.opacity(0.07))
                     .frame(width: landscape ? 1 : nil, height: landscape ? nil : 1)
                 clockColumn(u).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -365,7 +426,7 @@ struct FocusView: View {
         .opacity(appeared ? 1 : 0)
         .scaleEffect(appeared ? 1 : 0.985)
         .onAppear { withAnimation(.smooth(duration: 0.4)) { appeared = true } }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.app)
         #if os(iOS)
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
@@ -465,7 +526,7 @@ struct FocusView: View {
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 1.6 * u) {
                 Text(verbatim: state.now.formatted(date: .omitted, time: .shortened))
-                Circle().fill(Color.sage).frame(width: 1.3 * u, height: 1.3 * u)
+                Circle().fill(Color.positive).frame(width: 1.3 * u, height: 1.3 * u)
                     .phaseAnimator([1.0, 0.55]) { dot, scale in dot.scaleEffect(scale).opacity(0.5 + scale * 0.5) } animation: { _ in .easeInOut(duration: 1.1) }
             }
             .font(label(u)).foregroundStyle(Color.fg3)
@@ -494,10 +555,10 @@ struct RoundDots: View {
                         Circle()
                             .inset(by: line / 2)
                             .trim(from: 0, to: progress)
-                            .stroke(Color.amber, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                            .stroke(Color.accent, style: StrokeStyle(lineWidth: line, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                             .animation(.linear(duration: 1), value: progress)
-                        Circle().fill(Color.amber).frame(width: size * 0.3, height: size * 0.3)
+                        Circle().fill(Color.accent).frame(width: size * 0.3, height: size * 0.3)
                             .phaseAnimator([1.0, 0.4]) { dot, k in dot.opacity(state.isRunning ? k : 0.4) } animation: { _ in .easeInOut(duration: 1.2) }
                     }
                 }
@@ -586,11 +647,11 @@ struct ModeTabs: View {
                 } label: {
                     Label(m.rawValue, systemImage: m == .pomodoro ? "timer" : "stopwatch")
                         .font(.app(13, .semibold))
-                        .foregroundStyle(on ? Color.ink : Color.fg2)
+                        .foregroundStyle(on ? Color.onAccent : Color.fg2)
                         .padding(.vertical, 9)
                         .frame(maxWidth: .infinity)
                         .background {
-                            if on { Capsule().fill(Color.amber).matchedGeometryEffect(id: "thumb", in: thumb) }
+                            if on { Capsule().fill(Color.accent).matchedGeometryEffect(id: "thumb", in: thumb) }
                         }
                         .contentShape(.capsule)
                 }
@@ -631,24 +692,41 @@ struct SettingsView: View {
     @State private var pat = ""
 
     var body: some View {
+        #if os(macOS)
+        TabView {
+            Tab("Chung", systemImage: "gearshape") {
+                Form { Section("Giao diện") { ThemePicker() } }.formStyle(.grouped)
+            }
+            Tab("Azure DevOps", systemImage: "checklist") { ado }
+        }
+        .frame(width: 460, height: 340)
+        #else
+        ado
+        #endif
+    }
+
+    private var ado: some View {
         Form {
-            TextField("Organization", text: $org)
-            TextField("Project", text: $project)
-            TextField("Team (tuỳ chọn)", text: $team)
-            SecureField("Personal Access Token", text: $pat)
-            HStack {
-                Spacer()
+            Section {
+                TextField("Organization", text: $org)
+                TextField("Project", text: $project)
+                TextField("Team (tuỳ chọn)", text: $team)
+            }
+            Section {
+                SecureField("Personal Access Token", text: $pat)
+            } footer: {
+                Text("PAT được lưu trong Keychain.").foregroundStyle(.secondary)
+            }
+            Section {
                 Button("Lưu & đồng bộ") {
                     state.savePAT(pat)
                     Task { await state.refresh() }
                 }
                 .disabled(org.isEmpty || project.isEmpty || pat.isEmpty)
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .formStyle(.grouped)
-        #if os(macOS)
-        .frame(width: 420)
-        #endif
         .onAppear { pat = state.pat }
     }
 }

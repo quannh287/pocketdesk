@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 
 enum Key {
-    static let org = "org", project = "project", team = "team"
+    static let org = "org", project = "project", team = "team", theme = "theme"
 }
 
 @MainActor @Observable

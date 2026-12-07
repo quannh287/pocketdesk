@@ -1,4 +1,4 @@
-use crate::{focus_tasks, toggle_group, Mode, Tick, Timer, WorkItem};
+use crate::{focus_tasks, toggle_group, Mode, Phase, Tick, Timer, WorkItem};
 use pocketdesk_app::{BoxFuture, Module, Tier};
 use pocketdesk_protocol::AckError;
 use serde::{Deserialize, Serialize};
@@ -19,6 +19,8 @@ pub struct FocusModule {
     done: BTreeSet<u64>,
     pomodoros: BTreeMap<u64, u32>,
     timer: Timer,
+    /// Start of focus time not yet added to the current task's `completed_work`.
+    credited_at: Option<i64>,
     synced_at: Option<i64>,
     error: Option<String>,
 }
@@ -71,6 +73,54 @@ fn priority_arg(v: &Value) -> Result<u32, AckError> {
     v.as_u64().filter(|p| (1..=4).contains(p)).map(|p| p as u32).ok_or(AckError::BadArgs)
 }
 
+/// Refuses a write based on an old copy of the task; `rev` is optional for local callers.
+fn check_rev(t: &WorkItem, args: &Value) -> Result<(), AckError> {
+    match args.get("rev") {
+        None | Some(Value::Null) => Ok(()),
+        Some(v) => match v.as_u64() {
+            Some(r) if r == t.rev => Ok(()),
+            Some(_) => Err(AckError::Conflict),
+            None => Err(AckError::BadArgs),
+        },
+    }
+}
+
+const NOTES_MAX: usize = 10_000;
+
+fn notes_arg(args: &Value) -> Result<Option<String>, AckError> {
+    match args.get("notes") {
+        None => Ok(None),
+        Some(v) => match v.as_str() {
+            Some(n) if n.chars().count() <= NOTES_MAX => Ok(Some(n.trim().to_string())),
+            _ => Err(AckError::BadArgs),
+        },
+    }
+}
+
+/// `None` when absent, `Some(None)` when `null` (clears), else positive hours.
+fn estimate_arg(args: &Value) -> Result<Option<Option<f64>>, AckError> {
+    match args.get("estimate") {
+        None => Ok(None),
+        Some(Value::Null) => Ok(Some(None)),
+        Some(v) => v.as_f64().filter(|h| h.is_finite() && *h > 0.0).map(|h| Some(Some(h))).ok_or(AckError::BadArgs),
+    }
+}
+
+/// Like `estimate_arg`. The list shows two levels, so a parent must be a root and `child` must have no children.
+fn parent_arg(tasks: &[WorkItem], args: &Value, child: Option<u64>) -> Result<Option<Option<u64>>, AckError> {
+    let p = match args.get("parentId") {
+        None => return Ok(None),
+        Some(Value::Null) => return Ok(Some(None)),
+        Some(v) => v.as_u64().ok_or(AckError::BadArgs)?,
+    };
+    let parent = tasks.iter().find(|t| t.id == p).ok_or(AckError::Unknown)?;
+    let has_children = child.is_some_and(|c| tasks.iter().any(|t| t.parent_id == Some(c)));
+    if parent.parent_id.is_some() || child == Some(p) || has_children {
+        return Err(AckError::BadArgs);
+    }
+    Ok(Some(Some(p)))
+}
+
 fn task_id(args: &Value, key: &str) -> Result<u64, AckError> {
     args.get(key).and_then(Value::as_u64).ok_or(AckError::BadArgs)
 }
@@ -87,6 +137,7 @@ impl FocusModule {
             done: BTreeSet::new(),
             pomodoros: BTreeMap::new(),
             timer: Timer::default(),
+            credited_at: None,
             synced_at: None,
             error: None,
         }
@@ -156,6 +207,17 @@ impl FocusModule {
         }
     }
 
+    /// Adds focus time since the last call to the current task, then re-arms if focus is still running.
+    /// Host-owned and does not bump the task's `rev`, so a client editing that task is not refused.
+    fn settle(&mut self, now: i64) {
+        if let (Some(since), Some(id)) = (self.credited_at, self.current_id) {
+            if let Some(t) = self.tasks.iter_mut().find(|t| t.id == id) {
+                t.completed_work += (now - since).max(0) as f64 / 3_600_000.0;
+            }
+        }
+        self.credited_at = (self.timer.running && self.timer.phase == Phase::Focus).then_some(now);
+    }
+
     pub fn tasks(&self) -> &[WorkItem] {
         &self.tasks
     }
@@ -191,7 +253,16 @@ impl FocusModule {
                 if was {
                     self.timer.stop();
                 }
-                Ok(was)
+                // Done in a session is undoable until it ends (selectTask revives it); ending makes it the task's state.
+                let finished = std::mem::take(&mut self.done);
+                for &id in &finished {
+                    if let Some(t) = self.tasks.iter_mut().find(|t| t.id == id && !t.is_done()) {
+                        t.state = "Done".into();
+                        t.rev += 1;
+                    }
+                    self.forget(id);
+                }
+                Ok(was || !finished.is_empty())
             }
             "pause" => self.timer.pause(now).then_some(true).ok_or(AckError::Failed),
             "resume" => self.timer.resume(now).then_some(true).ok_or(AckError::Failed),
@@ -237,16 +308,7 @@ impl FocusModule {
             }
             "addTask" => {
                 let title = title_arg(args)?.ok_or(AckError::BadArgs)?;
-                let parent_id = match args.get("parentId") {
-                    None | Some(Value::Null) => None,
-                    Some(v) => {
-                        let p = v.as_u64().ok_or(AckError::BadArgs)?;
-                        if !self.tasks.iter().any(|t| t.id == p) {
-                            return Err(AckError::Unknown);
-                        }
-                        Some(p)
-                    }
-                };
+                let parent_id = parent_arg(&self.tasks, args, None)?.flatten();
                 let priority = match args.get("priority") {
                     None | Some(Value::Null) => 2,
                     Some(v) => priority_arg(v)?,
@@ -260,6 +322,9 @@ impl FocusModule {
                     completed_work: 0.0,
                     iteration: String::new(),
                     parent_id,
+                    notes: notes_arg(args)?.unwrap_or_default(),
+                    estimate: estimate_arg(args)?.flatten(),
+                    rev: 0,
                 });
                 self.next_id += 1;
                 Ok(true)
@@ -268,10 +333,14 @@ impl FocusModule {
                 let id = task_id(args, "taskId")?;
                 let title = title_arg(args)?;
                 let priority = args.get("priority").map(priority_arg).transpose()?;
-                if title.is_none() && priority.is_none() {
+                let notes = notes_arg(args)?;
+                let estimate = estimate_arg(args)?;
+                let parent = parent_arg(&self.tasks, args, Some(id))?;
+                if title.is_none() && priority.is_none() && notes.is_none() && estimate.is_none() && parent.is_none() {
                     return Err(AckError::BadArgs);
                 }
                 let t = self.tasks.iter_mut().find(|t| t.id == id).ok_or(AckError::Unknown)?;
+                check_rev(t, args)?;
                 let before = t.clone();
                 if let Some(title) = title {
                     t.title = title;
@@ -279,17 +348,32 @@ impl FocusModule {
                 if let Some(p) = priority {
                     t.priority = p;
                 }
-                Ok(*t != before)
+                if let Some(n) = notes {
+                    t.notes = n;
+                }
+                if let Some(e) = estimate {
+                    t.estimate = e;
+                }
+                if let Some(p) = parent {
+                    t.parent_id = p;
+                }
+                let changed = *t != before;
+                if changed {
+                    t.rev += 1;
+                }
+                Ok(changed)
             }
             "completeTask" => {
                 let id = task_id(args, "taskId")?;
                 let on = args.get("on").and_then(Value::as_bool).ok_or(AckError::BadArgs)?;
                 let t = self.tasks.iter_mut().find(|t| t.id == id).ok_or(AckError::Unknown)?;
+                check_rev(t, args)?;
                 let state = if on { "Done" } else { "New" };
                 if t.state == state {
                     return Ok(false);
                 }
                 t.state = state.into();
+                t.rev += 1;
                 if on {
                     self.forget(id);
                 }
@@ -297,9 +381,8 @@ impl FocusModule {
             }
             "deleteTask" => {
                 let id = task_id(args, "taskId")?;
-                if !self.tasks.iter().any(|t| t.id == id) {
-                    return Err(AckError::Unknown);
-                }
+                let t = self.tasks.iter().find(|t| t.id == id).ok_or(AckError::Unknown)?;
+                check_rev(t, args)?;
                 let gone: Vec<u64> =
                     self.tasks.iter().filter(|t| t.id == id || t.parent_id == Some(id)).map(|t| t.id).collect();
                 self.tasks.retain(|t| !gone.contains(&t.id));
@@ -357,6 +440,7 @@ impl Module for FocusModule {
     }
 
     fn tick(&mut self, now_ms: i64) -> bool {
+        let focus_end = self.timer.ends_at.unwrap_or(now_ms).min(now_ms);
         let outcome = self.timer.tick(now_ms);
         if outcome == Tick::FocusDone {
             if let Some(id) = self.current_id {
@@ -365,6 +449,8 @@ impl Module for FocusModule {
         }
         let changed = outcome != Tick::Idle;
         if changed {
+            // A phone asleep in the background ticks late; credit the round up to where it ended, not to now.
+            self.settle(if outcome == Tick::FocusDone { focus_end } else { now_ms });
             self.rev += 1;
         }
         changed
@@ -372,7 +458,11 @@ impl Module for FocusModule {
 
     fn command<'a>(&'a mut self, action: &'a str, args: &'a Value) -> BoxFuture<'a, Result<(), AckError>> {
         Box::pin(async move {
-            if self.run(action, args)? {
+            let now = self.now();
+            self.settle(now);
+            let changed = self.run(action, args);
+            self.settle(now);
+            if changed? {
                 self.rev += 1;
             }
             Ok(())

@@ -37,7 +37,7 @@
 - `welcome` {`pv`, `min`, `hostId`, `name`}
 - `pong` {`t`, `mt`}
 - `snapshot` {`module`, `rev`, `hostNow`, `state`}
-- `ack` {`cmdId`, `ok`, `error`?} với `error` ∈ `denied`, `expired`, `unknown`, `badArgs`, `failed`
+- `ack` {`cmdId`, `ok`, `error`?} với `error` ∈ `denied`, `expired`, `unknown`, `badArgs`, `failed`, `conflict`
 - `secret` {`secretId`, `value`, `expiresAt`} — chỉ sau `reveal` được duyệt
 - `pairResult` {`ok`}
 - `updateRequired` {`message`}
@@ -46,10 +46,10 @@
 
 - **`rev`:** số tăng dần cho mỗi module, mỗi thay đổi +1. Client bỏ snapshot có `rev` cũ hơn bản đang giữ.
 - **Bản đầu chỉ có `snapshot`, không có `delta`.** State nhỏ (vài KB); thêm `delta` khi đo thấy băng thông hoặc pin là vấn đề.
-- **Module `focus`:** `tasks`[] (`id`, `title`, `type`, `state`, `priority`, `completedWork`, `iteration`, `parentId`?), `selected`[], `currentId`, `done`[], `mode` (`pomodoro`|`timer`), `phase` (`focus`|`shortBreak`|`longBreak`), `isFocusing`, `isRunning`, `endsAt`/`startedAt`, `remainingMs` (Pomodoro tạm dừng hoặc đang chờ), `elapsedMs` (Timer tạm dừng), `totalMs` (độ dài pha hiện tại cho vòng tiến độ; 0 với Timer), `round`, `pomodoros` (id → số vòng xong), `syncedAt`, `error`?. Đang chạy thì client tự tính đồng hồ từ `endsAt` (Pomodoro) hoặc `startedAt` (Timer). `collapsed` là trạng thái UI, không đồng bộ. Ví dụ ở `core/testvectors/focus_state.json`.
+- **Module `focus`:** `tasks`[] (`id`, `title`, `type`, `state`, `priority`, `completedWork` (giờ; host tự cộng thời gian focus của task đang chạy, không tăng `rev`), `iteration`, `parentId`?, `notes`? (bỏ khi rỗng), `estimate`? (giờ), `rev`), `selected`[], `currentId`, `done`[], `mode` (`pomodoro`|`timer`), `phase` (`focus`|`shortBreak`|`longBreak`), `isFocusing`, `isRunning`, `endsAt`/`startedAt`, `remainingMs` (Pomodoro tạm dừng hoặc đang chờ), `elapsedMs` (Timer tạm dừng), `totalMs` (độ dài pha hiện tại cho vòng tiến độ; 0 với Timer), `round`, `pomodoros` (id → số vòng xong), `syncedAt`, `error`?. Đang chạy thì client tự tính đồng hồ từ `endsAt` (Pomodoro) hoặc `startedAt` (Timer). `collapsed` là trạng thái UI, không đồng bộ. Ví dụ ở `core/testvectors/focus_state.json`.
 - **Pha Pomodoro:** hết 25 phút → nghỉ ngắn 5 phút, vòng thứ 4 → nghỉ dài 15 phút; hết nghỉ thì dừng ở pha `focus` chờ `resume`, không tự chạy tiếp.
 - **Module `vault`:** `secrets`[] (`id`, `kind`, `label`, `hint` — vd. 4 ký tự cuối, `updatedAt`, `lastUsedAt`). **Không bao giờ chứa giá trị thật.**
-- **Lệnh `focus`** (đều tầng thấp): `selectMode` {`mode`} (chỉ khi chưa focus), `startFocus` (cần ít nhất một task được chọn), `stopFocus`, `pause`, `resume`, `selectTask` {`taskId`}, `taskDone` {`taskId`}, `toggleSelected` {`taskId`}, `toggleGroup` {`groupId`} (chọn hoặc bỏ chọn mọi task con), `addTask` {`title`, `parentId`?, `priority`? 1..4}, `editTask` {`taskId`, `title`?, `priority`?}, `completeTask` {`taskId`, `on`}. **`deleteTask` {`taskId`} là tầng cao** (xoá cả task con; host xác nhận). Task do người dùng tự tạo, id cục bộ tăng dần; ADO sync tạm bỏ ([ADR 0008](adr/0008-local-todo-instead-of-ado-sync.md)).
+- **Lệnh `focus`** (đều tầng thấp): `selectMode` {`mode`} (chỉ khi chưa focus), `startFocus` (cần ít nhất một task được chọn), `stopFocus` (task trong `done` thành `state: "Done"`, tăng `rev`), `pause`, `resume`, `selectTask` {`taskId`} (chọn task đã xong thì mở lại trong phiên), `taskDone` {`taskId`}, `toggleSelected` {`taskId`}, `toggleGroup` {`groupId`} (chọn hoặc bỏ chọn mọi task con), `addTask` {`title`, `parentId`? (task gốc; danh sách chỉ 2 cấp), `priority`? 1..4, `notes`?, `estimate`?}, `editTask` {`taskId`, `title`?, `priority`?, `notes`? ("" xoá), `estimate`? (`null` xoá; > 0), `parentId`? (`null` đưa lên gốc; task đang có con thì không được có cha), `rev`?}, `completeTask` {`taskId`, `on`, `rev`?}. **`deleteTask` {`taskId`, `rev`?} là tầng cao** (xoá cả task con; host xác nhận). Task do người dùng tự tạo, id cục bộ tăng dần; ADO sync tạm bỏ ([ADR 0008](adr/0008-local-todo-instead-of-ado-sync.md)). `notes` tối đa 10 000 ký tự ([ADR 0010](adr/0010-todo-item-fields.md)).
 - **Lệnh `vault`:** `reveal` {`secretId`}; các lệnh ghi/xoá bí mật không đi qua điện thoại ở bản đầu.
 - **Module `control`:** `state` gồm `volume` (0..100), `muted`, `media` (`playing`, `title`?), `capabilities`[] (lệnh host cho phép thiết bị này, để client ẩn nút không dùng được).
 - **Lệnh `control`:** `volume.set` {`level`}, `volume.mute` {`on`}, `media.playPause`, `media.next`, `media.previous`; lệnh nhóm rủi ro cao (`lock`, `sleep`) chỉ có khi `capabilities` liệt kê và cần xác nhận trên host. Danh sách lệnh cơ bản chưa chốt hết.
@@ -59,6 +59,7 @@
 
 - **Idempotent theo `id`:** gửi lại cùng `id` sau reconnect thì host không áp dụng hai lần; host nhớ kết quả `ack` gần đây.
 - **Host quyết định:** `ack` có thể là `denied` (không đủ quyền, hoặc người dùng từ chối trên host).
+- **Ghi theo bản đã thấy:** mỗi task có `rev` riêng, tăng sau mỗi lần sửa. Lệnh sửa/hoàn thành/xoá task gửi kèm `rev` client đang giữ; lệch thì host trả `conflict` và không đổi gì. Client luôn gửi; host bỏ qua khi thiếu (lệnh từ UI ngay trên host).
 - **State chỉ đổi khi host xác nhận:** client không cập nhật lạc quan; chờ `snapshot` mới.
 
 ## Keepalive

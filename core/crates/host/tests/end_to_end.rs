@@ -12,7 +12,10 @@ use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::time::timeout;
 
 fn temp_dir() -> PathBuf {
-    let d = std::env::temp_dir().join(format!("pocketdesk-test-{:016x}", rand_u64()));
+    // Tests share a process and macOS clocks tick in microseconds, so the counter keeps parallel dirs apart.
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let d = std::env::temp_dir().join(format!("pocketdesk-test-{:016x}-{n}", rand_u64()));
     std::fs::create_dir_all(&d).unwrap();
     d
 }
@@ -169,7 +172,7 @@ async fn pairing_and_high_tier_commands_wait_for_the_person_at_the_mac() {
     // Declining the pairing request pairs nothing and ends the invite.
     let HostEvent::PairRequested { id, .. } = until(&mut hev, |e| matches!(e, HostEvent::PairRequested { .. })).await else { unreachable!() };
     h.resolve(id, false);
-    until(&mut hev, |e| matches!(e, HostEvent::Error(m) if m.contains("declined"))).await;
+    until(&mut hev, |e| matches!(e, HostEvent::Error(m) if m.contains("từ chối"))).await;
     assert!(h.devices().is_empty());
 
     // A fresh invite, accepted this time.
