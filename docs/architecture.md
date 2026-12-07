@@ -103,6 +103,6 @@ docs/
 
 ## Code hiện có
 
-- **Swift package ở gốc repo** (app macOS, ADO client, `SyncTests`) giữ nguyên cho tới khi lõi Rust chạy được; sau đó chuyển `Sources/FocusDesk` sang `apps/macos` bằng một commit riêng.
-- **`Tests/FocusDeskTests/SyncTests.swift`** là đặc tả hành vi để so khớp khi port ADO client và `focus` sang Rust.
+- **Swift package ở `apps/macos`** (app macOS, ADO client, `SyncTests`); `apps/ios` build UI điện thoại từ cùng nguồn `Sources/FocusDesk`.
+- **`apps/macos/Tests/FocusDeskTests/SyncTests.swift`** là đặc tả hành vi để so khớp khi port ADO client và `focus` sang Rust.
 - **Phiên bản tối thiểu:** xem [ADR 0005](adr/0005-minimum-os-versions.md).

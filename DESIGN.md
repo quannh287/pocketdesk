@@ -1,12 +1,12 @@
 # Design
 
-Pocketdesk's design system. Only **Lumen** runs today (the `Color` extension at the top of `Sources/FocusDesk/Views.swift`); the other themes are token tables picked in advance and not yet wired into code.
+Pocketdesk's design system. Only **Lumen** runs today (the `Color` extension at the top of `apps/macos/Sources/FocusDesk/Views.swift`); the other themes are token tables picked in advance and not yet wired into code.
 
 ## Principles
 
 - **Dark, warm, few colors.** One accent; everything else is a gray ramp.
 - **Focus screen is AMOLED black** (`ink`) in every dark theme, so the phone saves battery and the clock is the only bright thing.
-- **One font:** JetBrains Mono (OFL, bundled in `Sources/FocusDesk/Resources`).
+- **One font:** JetBrains Mono (OFL, bundled in `apps/macos/Sources/FocusDesk/Resources`).
 - **Stock macOS Liquid Glass** for buttons and panels; no hand-drawn glass.
 
 ## Tokens

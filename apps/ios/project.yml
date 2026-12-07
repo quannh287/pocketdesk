@@ -8,7 +8,7 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: ../../Sources/FocusDesk
+      - path: ../macos/Sources/FocusDesk
         excludes: ["Resources/JetBrainsMono-OFL.txt"]
     settings:
       base:

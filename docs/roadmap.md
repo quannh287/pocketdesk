@@ -33,7 +33,7 @@
 
 - **Mọi tác dụng phụ đi qua `app`** từ bước 2, dù lúc đó mới có người dùng cục bộ và điện thoại.
 - **Bí mật chỉ ở host** từ bước đầu; điện thoại không bao giờ có giá trị thật ngoài `reveal` có hạn.
-- **Giữ Swift package hiện tại** cho tới bước 5; chuyển `Sources/FocusDesk` sang `apps/macos` bằng một commit riêng.
+- **Swift package ở `apps/macos`** (đã chuyển khỏi gốc repo bằng một commit riêng).
 - **YAGNI:** mỗi crate chỉ tạo khi tới bước dùng nó.
 
 ## Câu hỏi mở

@@ -16,7 +16,7 @@
 - **Layout theo chiều rộng:** cửa sổ dưới 760pt dùng một cột (mobile); từ 760pt chia hai cột — cây task bên trái, panel mode + "Phiên tới" + nút bắt đầu bên phải.
 - **Màn đang focus:** nền đen AMOLED, đồng hồ cỡ lớn, cây task đang focus. Tự xoay ngang/dọc; cỡ chữ theo cạnh ngắn nhưng bị chặn để đồng hồ vừa cột ở màn 4:3.
 - **Vòng Pomodoro:** vòng đã xong lấp đầy, vòng hiện tại vẽ dần viền amber theo thời gian đã focus.
-- **Design:** bảng màu Lumen, font duy nhất JetBrains Mono (OFL, kèm trong `Sources/FocusDesk/Resources`), Liquid Glass có sẵn của macOS.
+- **Design:** bảng màu Lumen, font duy nhất JetBrains Mono (OFL, kèm trong `apps/macos/Sources/FocusDesk/Resources`), Liquid Glass có sẵn của macOS.
 
 ## Trạng thái
 
@@ -38,6 +38,7 @@ Báo lỗi bảo mật: dùng GitHub private vulnerability reporting, đừng m�
 ## Chạy
 
 ```sh
+cd apps/macos
 swift run                  # màn Focus Desk
 FOCUS_DEMO=1 swift run     # dữ liệu mẫu, mở thẳng màn đang focus (vòng 2, còn 9 phút), không gọi ADO
 swift test

@@ -63,7 +63,7 @@
 				3E23243734F8A9A455112627 /* Resources */,
 			);
 			name = FocusDesk;
-			path = ../../Sources/FocusDesk;
+			path = ../macos/Sources/FocusDesk;
 			sourceTree = "<group>";
 		};
 		CDCB3F13690DB72938AE703D = {
