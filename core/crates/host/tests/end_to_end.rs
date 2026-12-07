@@ -12,7 +12,10 @@ use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::time::timeout;
 
 fn temp_dir() -> PathBuf {
-    let d = std::env::temp_dir().join(format!("pocketdesk-test-{:016x}", rand_u64()));
+    // Tests share a process and macOS clocks tick in microseconds, so the counter keeps parallel dirs apart.
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let d = std::env::temp_dir().join(format!("pocketdesk-test-{:016x}-{n}", rand_u64()));
     std::fs::create_dir_all(&d).unwrap();
     d
 }
