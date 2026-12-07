@@ -1,0 +1,53 @@
+name: Publish core-ffi
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'core/**'
+      - 'apps/android/core-ffi/**'
+      - 'scripts/android-core.sh'
+      - '.github/workflows/publish-core-ffi.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: publish-core-ffi
+
+permissions:
+  contents: write
+
+jobs:
+  aar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        id: ndk
+        with:
+          path: ~/.cargo/bin/cargo-ndk
+          key: cargo-ndk-${{ runner.os }}-v1
+      - if: steps.ndk.outputs.cache-hit != 'true'
+        run: cargo install cargo-ndk --locked
+      - run: scripts/android-core.sh
+      - name: Build AAR
+        working-directory: apps/android
+        run: ./gradlew --no-daemon :core-ffi:assembleRelease
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="$(grep -m1 '^version' core/Cargo.toml | cut -d'"' -f2 | cut -d. -f1-2).${{ github.run_number }}"
+          cp apps/android/core-ffi/build/outputs/aar/core-ffi-release.aar "core-ffi-$VER.aar"
+          gh release create "core-ffi-v$VER" "core-ffi-$VER.aar" \
+            --title "core-ffi $VER" --notes "AAR built from ${{ github.sha }}" --target "${{ github.sha }}"

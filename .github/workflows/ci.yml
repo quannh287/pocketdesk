@@ -32,6 +32,7 @@ jobs:
               - '.github/workflows/ci.yml'
             android:
               - 'apps/android/**'
+              - '.github/workflows/publish-core-ffi.yml'
               - 'core/**'
               - 'scripts/android-core.sh'
               - '.github/workflows/ci.yml'
@@ -72,14 +73,20 @@ jobs:
         with:
           workspaces: core
       - uses: gradle/actions/setup-gradle@v4
-      - run: cargo install cargo-ndk --locked
+      - uses: actions/cache@v4
+        id: ndk
+        with:
+          path: ~/.cargo/bin/cargo-ndk
+          key: cargo-ndk-${{ runner.os }}-v1
+      - if: steps.ndk.outputs.cache-hit != 'true'
+        run: cargo install cargo-ndk --locked
       - name: Build core + regenerate bindings
         run: scripts/android-core.sh
       - name: Committed bindings are up to date
         run: git diff --exit-code -- apps/android/core-ffi/src/main/kotlin/uniffi
       - name: Unit tests + debug APK
         working-directory: apps/android
-        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+        run: ./gradlew --no-daemon -PuseLocalCore=true testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: pocketdesk-debug-apk
