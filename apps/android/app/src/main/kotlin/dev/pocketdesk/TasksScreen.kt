@@ -72,13 +72,13 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                     shape = CircleShape, colors = AssistChipDefaults.assistChipColors(containerColor = C.raise),
                     border = null,
                 )
-                IconButton(openSettings, Modifier.tid("tasks.settings", "Cài đặt")) { Text("⚙", style = t(18f, color = C.fg2)) }
+                IconButton(openSettings, Modifier.tid("tasks.settings", "Cài đặt")) { Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(22.dp), tint = C.fg2) }
             }
             TextField(
                 draft, { draft = it }, Modifier.fillMaxWidth().tid("tasks.add.field", "Thêm task"), singleLine = true,
                 textStyle = t(14f), shape = RoundedCornerShape(12.dp),
                 placeholder = { Text("Thêm task…", style = t(14f, color = C.fg3)) },
-                leadingIcon = { Text("+", style = t(16f, color = C.fg3)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(20.dp), tint = C.fg3) },
                 trailingIcon = { if (draft.isNotEmpty()) TextButton({ add() }, Modifier.tid("tasks.add.submit", "Thêm")) { Text("Thêm", style = t(13f, FontWeight.SemiBold, C.amber)) } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
                 colors = TextFieldDefaults.colors(focusedContainerColor = C.raise, unfocusedContainerColor = C.raise,
