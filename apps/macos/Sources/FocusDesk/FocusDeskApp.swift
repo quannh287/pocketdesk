@@ -6,6 +6,9 @@ struct FocusDeskApp: App {
     @UIApplicationDelegateAdaptor(OrientationDelegate.self) private var orientation
     #endif
     @State private var store = Store()
+    #if os(macOS)
+    @State private var host = HostModel()
+    #endif
 
     init() {
         #if os(macOS)
@@ -30,6 +33,17 @@ struct FocusDeskApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 960, height: 440)
+
+        Window("Điện thoại", id: "phone") {
+            PhoneView().environment(host)
+        }
+        .defaultSize(width: 500, height: 600)
+
+        MenuBarExtra {
+            PhoneMenu().environment(host)
+        } label: {
+            Image(systemName: host.isConnected ? "iphone.radiowaves.left.and.right" : "iphone")
+        }
 
         Settings { SettingsView().environment(store) }
         #else
