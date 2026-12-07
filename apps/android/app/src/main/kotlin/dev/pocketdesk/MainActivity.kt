@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
             val link by vm.link.collectAsState()
             val toast by vm.toast.collectAsState()
             var settings by remember { mutableStateOf(false) }
-            val focusing = f.isFocusing && link != Link.Unpaired
+            val focusing = f.isFocusing
 
             // Two screens only: Tasks (portrait) and Focus (landscape), driven by the host's `isFocusing`.
             LaunchedEffect(focusing) {
@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(toast) { toast?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.toastShown() } }
 
             val screen = when {
-                link == Link.Unpaired -> "pair"; focusing -> "focus"; settings -> "settings"; else -> "tasks"
+                focusing -> "focus"; settings -> "settings"; else -> "tasks"
             }
             Box(Modifier.fillMaxSize().background(C.graphite).semantics { testTagsAsResourceId = true }.tid("screen.$screen", state = "link=${link.name}")) {
                 // Material "fade through": old screen fades out, new one fades in while scaling up slightly.
@@ -69,7 +69,6 @@ class MainActivity : ComponentActivity() {
                     label = "screen",
                 ) { s ->
                     when (s) {
-                        "pair" -> SettingsScreen(vm, close = null)
                         "focus" -> FocusScreen(vm)
                         "settings" -> SettingsScreen(vm) { settings = false }
                         else -> TasksScreen(vm) { settings = true }

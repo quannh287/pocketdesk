@@ -50,6 +50,7 @@ import java.util.Date
 fun FocusScreen(vm: PocketCore) {
     val f by vm.focus.collectAsState()
     val link by vm.link.collectAsState()
+    val source by vm.source.collectAsState()
     var nowHost by remember { mutableLongStateOf(vm.hostNow()) }
     var shift by remember { mutableStateOf(Offset.Zero) }
     LaunchedEffect(Unit) { while (true) { nowHost = vm.hostNow(); delay(250) } }
@@ -106,7 +107,7 @@ fun FocusScreen(vm: PocketCore) {
                         1f, 0.55f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "dot",
                     )
                     Box(Modifier.size((1.3f * u).dp).graphicsLayer { scaleX = pulse; scaleY = pulse; alpha = 0.5f + pulse * 0.5f }
-                        .clip(CircleShape).background(if (link == Link.Connected) C.positive else C.accent))
+                        .clip(CircleShape).background(if (source == Source.Phone || link == Link.Connected) C.positive else C.accent))
                 }
             }
         }

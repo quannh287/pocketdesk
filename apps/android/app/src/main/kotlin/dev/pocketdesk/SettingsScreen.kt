@@ -32,13 +32,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/** Host info, pairing and theme, opened from the gear in the Tasks header; with no host it is the first-run screen. */
+/** Data source, host, pairing and theme; opened from the gear or the source chip in the Tasks header. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(vm: PocketCore, close: (() -> Unit)?) {
     val host by vm.host.collectAsState()
     val link by vm.link.collectAsState()
-    var page by remember { mutableStateOf(if (host == null) "pair" else "home") }
+    val source by vm.source.collectAsState()
+    var page by remember { mutableStateOf("home") }
     var picking by remember { mutableStateOf(false) }
     val home = page == "home"
     val back: (() -> Unit)? = if (!home && close != null) ({ page = "home" }) else close
@@ -69,6 +70,12 @@ fun SettingsScreen(vm: PocketCore, close: (() -> Unit)?) {
             label = "settingsPage",
         ) { p ->
             if (p == "home") Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Header("Nguồn dữ liệu")
+                Item("settings.source.phone", R.drawable.ic_smartphone, "Điện thoại", "Danh sách trên máy này", source == Source.Phone) { vm.selectSource(Source.Phone) }
+                // Mac needs a paired host; without one this row leads to pairing.
+                Item("settings.source.mac", R.drawable.ic_computer, "Mac", if (host != null) "Danh sách trên Mac · ${link.name}" else "Chưa ghép · chạm để ghép", source == Source.Mac) {
+                    if (!vm.selectSource(Source.Mac)) page = "pair"
+                }
                 Header("Mac")
                 Item("settings.host", R.drawable.ic_computer, "Host đã ghép", if (host != null) "Mac · ${link.name}" else "Chưa ghép") { page = "host" }
                 Item("settings.pair", R.drawable.ic_qr_code_scanner, "Ghép với Mac mới", "Dán lời mời từ Mac") { page = "pair" }
@@ -87,11 +94,12 @@ private fun Header(text: String) =
     Text(text, style = t(13f, FontWeight.Medium, C.accent), modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 4.dp))
 
 @Composable
-private fun Item(id: String, icon: Int, title: String, sub: String, go: () -> Unit) = ListItem(
+private fun Item(id: String, icon: Int, title: String, sub: String, selected: Boolean? = null, go: () -> Unit) = ListItem(
     headlineContent = { Text(title, style = t(15f, FontWeight.Medium)) },
     supportingContent = { Text(sub, style = t(12.5f, color = C.fg2)) },
     leadingContent = { Icon(painterResource(icon), null, tint = C.fg2) },
-    modifier = Modifier.tid(id, title).clickable(onClick = go),
+    trailingContent = if (selected == true) ({ Icon(painterResource(R.drawable.ic_check), null, tint = C.accent) }) else null,
+    modifier = Modifier.tid(id, title, selected?.let { if (it) "selected" else "not selected" }).clickable(onClick = go),
     colors = ListItemDefaults.colors(containerColor = C.graphite),
 )
 

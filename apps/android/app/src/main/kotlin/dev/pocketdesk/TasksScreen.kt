@@ -45,14 +45,14 @@ import androidx.compose.ui.unit.dp
 fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
     val f by vm.focus.collectAsState()
     val link by vm.link.collectAsState()
-    val host by vm.host.collectAsState()
+    val source by vm.source.collectAsState()
     var draft by remember { mutableStateOf("") }
     var collapsed by remember { mutableStateOf(setOf<Int>()) }
     var showsDone by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PTask?>(null) }
     var addingTo by remember { mutableStateOf<PTask?>(null) }
     var menuFor by remember { mutableStateOf<PTask?>(null) }
-    val canSend = link == Link.Connected
+    val canSend = source == Source.Phone || link == Link.Connected
 
     fun add() {
         val s = draft.trim()
@@ -61,15 +61,15 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
 
     Box(Modifier.fillMaxSize().background(C.graphite)) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        LinkBanner(link)
+        if (source == Source.Mac) LinkBanner(link)
         Column(Modifier.padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("${f.openTasks.size} việc · ${f.selected.size} đã chọn".uppercase(), style = t(11f, color = C.fg2), modifier = Modifier.tid("tasks.summary"))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Task của tôi", style = t(26f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
                 AssistChip(
-                    onClick = openSettings, modifier = Modifier.tid("tasks.host", "Mac", "link=${link.name}"),
-                    label = { Text(if (host != null) "Mac" else "Chưa ghép", style = t(12f, FontWeight.Medium, C.fg2)) },
-                    leadingIcon = { Box(Modifier.size(7.dp).clip(CircleShape).background(if (link == Link.Connected) C.positive else C.accent)) },
+                    onClick = openSettings, modifier = Modifier.tid("tasks.source", "Nguồn dữ liệu", "source=${source.name},link=${link.name}"),
+                    label = { Text(if (source == Source.Phone) "Điện thoại" else "Mac", style = t(12f, FontWeight.Medium, C.fg2)) },
+                    leadingIcon = { Box(Modifier.size(7.dp).clip(CircleShape).background(if (canSend) C.positive else C.accent)) },
                     shape = CircleShape, colors = AssistChipDefaults.assistChipColors(containerColor = C.raise),
                     border = null,
                 )
