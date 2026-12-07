@@ -105,12 +105,20 @@ fn estimate_arg(args: &Value) -> Result<Option<Option<f64>>, AckError> {
     match args.get("estimate") {
         None => Ok(None),
         Some(Value::Null) => Ok(Some(None)),
-        Some(v) => v.as_f64().filter(|h| h.is_finite() && *h > 0.0).map(|h| Some(Some(h))).ok_or(AckError::BadArgs),
+        Some(v) => v
+            .as_f64()
+            .filter(|h| h.is_finite() && *h > 0.0)
+            .map(|h| Some(Some(h)))
+            .ok_or(AckError::BadArgs),
     }
 }
 
 /// Like `estimate_arg`. The list shows two levels, so a parent must be a root and `child` must have no children.
-fn parent_arg(tasks: &[WorkItem], args: &Value, child: Option<u64>) -> Result<Option<Option<u64>>, AckError> {
+fn parent_arg(
+    tasks: &[WorkItem],
+    args: &Value,
+    child: Option<u64>,
+) -> Result<Option<Option<u64>>, AckError> {
     let p = match args.get("parentId") {
         None => return Ok(None),
         Some(Value::Null) => return Ok(Some(None)),
@@ -364,7 +372,12 @@ impl FocusModule {
                 let notes = notes_arg(args)?;
                 let estimate = estimate_arg(args)?;
                 let parent = parent_arg(&self.tasks, args, Some(id))?;
-                if title.is_none() && priority.is_none() && notes.is_none() && estimate.is_none() && parent.is_none() {
+                if title.is_none()
+                    && priority.is_none()
+                    && notes.is_none()
+                    && estimate.is_none()
+                    && parent.is_none()
+                {
                     return Err(AckError::BadArgs);
                 }
                 let t = self
@@ -498,7 +511,11 @@ impl Module for FocusModule {
         let changed = outcome != Tick::Idle;
         if changed {
             // A phone asleep in the background ticks late; credit the round up to where it ended, not to now.
-            self.settle(if outcome == Tick::FocusDone { focus_end } else { now_ms });
+            self.settle(if outcome == Tick::FocusDone {
+                focus_end
+            } else {
+                now_ms
+            });
             self.rev += 1;
         }
         changed
