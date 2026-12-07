@@ -46,9 +46,10 @@
 
 - **`rev`:** số tăng dần cho mỗi module, mỗi thay đổi +1. Client bỏ snapshot có `rev` cũ hơn bản đang giữ.
 - **Bản đầu chỉ có `snapshot`, không có `delta`.** State nhỏ (vài KB); thêm `delta` khi đo thấy băng thông hoặc pin là vấn đề.
-- **Module `focus`:** `tasks`[] (`id`, `title`, `type`, `state`, `priority`, `completedWork`, `parentId`), `selected`[], `currentId`, `done`[], `mode`, `phase`, `isRunning`, `endsAt`/`startedAt`/`remainingMs`, `round`, `syncedAt`, `error`?.
+- **Module `focus`:** `tasks`[] (`id`, `title`, `type`, `state`, `priority`, `completedWork`, `iteration`, `parentId`?), `selected`[], `currentId`, `done`[], `mode` (`pomodoro`|`timer`), `phase` (`focus`|`shortBreak`|`longBreak`), `isFocusing`, `isRunning`, `endsAt`/`startedAt`, `remainingMs` (Pomodoro tạm dừng hoặc đang chờ), `elapsedMs` (Timer tạm dừng), `round`, `pomodoros` (id → số vòng xong), `syncedAt`, `error`?. Đang chạy thì client tự tính đồng hồ từ `endsAt` (Pomodoro) hoặc `startedAt` (Timer). `collapsed` là trạng thái UI, không đồng bộ. Ví dụ ở `core/testvectors/focus_state.json`.
+- **Pha Pomodoro:** hết 25 phút → nghỉ ngắn 5 phút, vòng thứ 4 → nghỉ dài 15 phút; hết nghỉ thì dừng ở pha `focus` chờ `resume`, không tự chạy tiếp.
 - **Module `vault`:** `secrets`[] (`id`, `kind`, `label`, `hint` — vd. 4 ký tự cuối, `updatedAt`, `lastUsedAt`). **Không bao giờ chứa giá trị thật.**
-- **Lệnh `focus`:** `selectMode` {`mode`}, `startFocus`, `stopFocus`, `pause`, `resume`, `selectTask` {`taskId`}, `taskDone` {`taskId`}.
+- **Lệnh `focus`** (đều tầng thấp): `selectMode` {`mode`} (chỉ khi chưa focus), `startFocus` (cần ít nhất một task được chọn), `stopFocus`, `pause`, `resume`, `selectTask` {`taskId`}, `taskDone` {`taskId`}, `toggleSelected` {`taskId`}, `toggleGroup` {`groupId`}.
 - **Lệnh `vault`:** `reveal` {`secretId`}; các lệnh ghi/xoá bí mật không đi qua điện thoại ở bản đầu.
 - **Module `control`:** `state` gồm `volume` (0..100), `muted`, `media` (`playing`, `title`?), `capabilities`[] (lệnh host cho phép thiết bị này, để client ẩn nút không dùng được).
 - **Lệnh `control`:** `volume.set` {`level`}, `volume.mute` {`on`}, `media.playPause`, `media.next`, `media.previous`; lệnh nhóm rủi ro cao (`lock`, `sleep`) chỉ có khi `capabilities` liệt kê và cần xác nhận trên host. Danh sách lệnh cơ bản chưa chốt hết.

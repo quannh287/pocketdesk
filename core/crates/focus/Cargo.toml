@@ -3,3 +3,12 @@ name = "pocketdesk-focus"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+
+[dependencies]
+pocketdesk-app = { path = "../app" }
+pocketdesk-protocol = { path = "../protocol" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }

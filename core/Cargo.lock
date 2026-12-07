@@ -192,6 +192,13 @@ dependencies = [
 [[package]]
 name = "pocketdesk-focus"
 version = "0.1.0"
+dependencies = [
+ "pocketdesk-app",
+ "pocketdesk-protocol",
+ "serde",
+ "serde_json",
+ "tokio",
+]
 
 [[package]]
 name = "pocketdesk-mcp"

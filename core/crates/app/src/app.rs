@@ -49,6 +49,15 @@ impl App {
         let _ = self.changed.send(module.to_string());
     }
 
+    /// Lets time-driven modules advance; every module that changed is announced.
+    pub fn tick(&mut self, now_ms: i64) {
+        for (name, m) in &mut self.modules {
+            if m.tick(now_ms) {
+                let _ = self.changed.send(name.clone());
+            }
+        }
+    }
+
     /// The single entry point for side effects: lookup, authorize, approve, run, audit.
     pub async fn dispatch(&mut self, who: &Principal, module: &str, action: &str, args: &Value) -> Result<(), AckError> {
         let (outcome, res) = self.run(who, module, action, args).await;

@@ -13,5 +13,9 @@ pub trait Module: Send + Sync {
     fn snapshot(&self) -> (u64, Value);
     /// Risk tier of an action; `None` means the action does not exist.
     fn tier(&self, action: &str) -> Option<Tier>;
+    /// Time-driven changes (timer ended). Returns true if state changed; the host calls it about once a second.
+    fn tick(&mut self, _now_ms: i64) -> bool {
+        false
+    }
     fn command<'a>(&'a mut self, action: &'a str, args: &'a Value) -> BoxFuture<'a, Result<(), AckError>>;
 }

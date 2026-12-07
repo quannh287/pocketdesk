@@ -1,0 +1,148 @@
+//! Pure state machine on absolute millisecond timestamps; no I/O, time is passed in.
+
+use serde::{Deserialize, Serialize};
+
+pub const FOCUS_MS: i64 = 25 * 60_000;
+pub const SHORT_BREAK_MS: i64 = 5 * 60_000;
+pub const LONG_BREAK_MS: i64 = 15 * 60_000;
+/// A long break follows every Nth focus round.
+pub const ROUNDS_BEFORE_LONG: u32 = 4;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Mode {
+    Pomodoro,
+    Timer,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Phase {
+    Focus,
+    ShortBreak,
+    LongBreak,
+}
+
+impl Phase {
+    fn len_ms(self) -> i64 {
+        match self {
+            Phase::Focus => FOCUS_MS,
+            Phase::ShortBreak => SHORT_BREAK_MS,
+            Phase::LongBreak => LONG_BREAK_MS,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tick {
+    Idle,
+    /// A break started or ended.
+    Advanced,
+    /// A focus round just completed (the caller credits a pomodoro to the current task).
+    FocusDone,
+}
+
+/// While running, clients derive the clock from `ends_at` (Pomodoro) or `started_at` (Timer).
+/// `remaining_ms` and `elapsed_ms` are only meaningful while paused or waiting.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Timer {
+    pub mode: Mode,
+    pub phase: Phase,
+    pub focusing: bool,
+    pub running: bool,
+    pub started_at: Option<i64>,
+    pub ends_at: Option<i64>,
+    pub remaining_ms: i64,
+    pub elapsed_ms: i64,
+    pub round: u32,
+}
+
+impl Default for Timer {
+    fn default() -> Self {
+        Timer {
+            mode: Mode::Pomodoro,
+            phase: Phase::Focus,
+            focusing: false,
+            running: false,
+            started_at: None,
+            ends_at: None,
+            remaining_ms: FOCUS_MS,
+            elapsed_ms: 0,
+            round: 1,
+        }
+    }
+}
+
+impl Timer {
+    /// Changing mode mid-session is refused (returns false); same mode is a no-op.
+    pub fn set_mode(&mut self, mode: Mode) -> bool {
+        !self.focusing && {
+            self.mode = mode;
+            true
+        }
+    }
+
+    pub fn start(&mut self, now: i64) {
+        *self = Timer { mode: self.mode, focusing: true, running: true, started_at: Some(now), ..Timer::default() };
+        if self.mode == Mode::Pomodoro {
+            self.ends_at = Some(now + FOCUS_MS);
+        }
+    }
+
+    pub fn stop(&mut self) {
+        *self = Timer { mode: self.mode, ..Timer::default() };
+    }
+
+    pub fn pause(&mut self, now: i64) -> bool {
+        if !self.focusing || !self.running {
+            return false;
+        }
+        match self.mode {
+            Mode::Pomodoro => self.remaining_ms = (self.ends_at.unwrap_or(now) - now).max(0),
+            Mode::Timer => self.elapsed_ms = now - self.started_at.unwrap_or(now),
+        }
+        self.running = false;
+        self.ends_at = None;
+        self.started_at = None;
+        true
+    }
+
+    /// Also starts the next round after a break (the machine waits, it never self-starts a focus round).
+    pub fn resume(&mut self, now: i64) -> bool {
+        if !self.focusing || self.running {
+            return false;
+        }
+        match self.mode {
+            Mode::Pomodoro => {
+                self.ends_at = Some(now + self.remaining_ms);
+                self.started_at = Some(now - (self.phase.len_ms() - self.remaining_ms));
+            }
+            Mode::Timer => self.started_at = Some(now - self.elapsed_ms),
+        }
+        self.running = true;
+        self.remaining_ms = 0;
+        self.elapsed_ms = 0;
+        true
+    }
+
+    pub fn tick(&mut self, now: i64) -> Tick {
+        let due = self.running && self.mode == Mode::Pomodoro && self.ends_at.is_some_and(|e| now >= e);
+        if !due {
+            return Tick::Idle;
+        }
+        if self.phase == Phase::Focus {
+            self.phase = if self.round.is_multiple_of(ROUNDS_BEFORE_LONG) { Phase::LongBreak } else { Phase::ShortBreak };
+            self.started_at = Some(now);
+            self.ends_at = Some(now + self.phase.len_ms());
+            Tick::FocusDone
+        } else {
+            self.phase = Phase::Focus;
+            self.round += 1;
+            self.running = false;
+            self.started_at = None;
+            self.ends_at = None;
+            self.remaining_ms = FOCUS_MS;
+            Tick::Advanced
+        }
+    }
+}

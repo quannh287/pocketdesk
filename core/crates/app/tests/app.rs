@@ -26,6 +26,10 @@ impl Module for Counter {
             _ => None,
         }
     }
+    fn tick(&mut self, now_ms: i64) -> bool {
+        self.rev += 1;
+        now_ms > 0
+    }
     fn command<'a>(&'a mut self, action: &'a str, _: &'a Value) -> BoxFuture<'a, Result<(), AckError>> {
         Box::pin(async move {
             if action == "fail" {
@@ -82,6 +86,15 @@ fn dev() -> Principal {
 
 async fn run(f: &mut Fixture, who: &Principal, action: &str) -> Result<(), AckError> {
     f.app.dispatch(who, "focus", action, &json!({"secret": "hunter2"})).await
+}
+
+#[tokio::test]
+async fn tick_announces_only_modules_that_changed() {
+    let mut f = fixture(Answer::Yes);
+    f.app.tick(0);
+    assert!(f.rx.try_recv().is_err());
+    f.app.tick(1);
+    assert_eq!(f.rx.try_recv().as_deref(), Ok("focus"));
 }
 
 #[tokio::test]

@@ -1,0 +1,190 @@
+use pocketdesk_app::{App, ApprovalRequest, Approver, BoxFuture, Grant, MemoryAudit, Module, Principal, Tier};
+use pocketdesk_focus::*;
+use pocketdesk_protocol::AckError;
+use serde_json::{json, Value};
+use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::Arc;
+
+fn item(id: u64, state: &str, priority: u32, parent: Option<u64>) -> WorkItem {
+    WorkItem {
+        id,
+        title: format!("t{id}"),
+        kind: "Task".into(),
+        state: state.into(),
+        priority,
+        completed_work: 0.0,
+        iteration: "KAI\\Sprint 42".into(),
+        parent_id: parent,
+    }
+}
+
+fn clock() -> (Arc<AtomicI64>, Clock) {
+    let t = Arc::new(AtomicI64::new(1_000));
+    let c = t.clone();
+    (t, Arc::new(move || c.load(Ordering::SeqCst)))
+}
+
+/// 99 is a PBI with children 10, 11; 50 is a lone task; 7 points at a parent that is not loaded.
+fn tasks() -> Vec<WorkItem> {
+    vec![
+        item(99, "New", 2, None),
+        item(11, "Active", 3, Some(99)),
+        item(10, "New", 2, Some(99)),
+        item(50, "New", 1, None),
+        item(7, "New", 2, Some(404)),
+    ]
+}
+
+fn module() -> (Arc<AtomicI64>, FocusModule) {
+    let (t, c) = clock();
+    let mut m = FocusModule::new(c);
+    m.apply(tasks());
+    (t, m)
+}
+
+async fn run(m: &mut FocusModule, action: &str, args: Value) -> Result<(), AckError> {
+    m.command(action, &args).await
+}
+
+fn state(m: &FocusModule) -> Value {
+    m.snapshot().1
+}
+
+#[test]
+fn sort_is_active_then_priority_then_id() {
+    let sorted = sorted_for_focus(vec![item(10, "New", 2, None), item(99, "New", 2, None), item(11, "Active", 3, None)]);
+    assert_eq!(sorted.iter().map(|t| t.id).collect::<Vec<_>>(), [11, 10, 99]);
+}
+
+#[test]
+fn roots_include_items_whose_parent_is_missing() {
+    let t = tasks();
+    let ids: Vec<_> = roots(&t).iter().map(|r| r.id).collect();
+    assert_eq!(ids, [99, 50, 7]);
+    assert_eq!(children_of(&t, 99).len(), 2);
+}
+
+#[test]
+fn groups_hold_selected_children_and_lone_roots_stand_for_themselves() {
+    let t = tasks();
+    let sel = [11, 50, 99].into_iter().collect();
+    let g = focus_groups(&t, &sel);
+    assert_eq!(g.len(), 2, "the PBI 99 itself is not selected; only its child 11 is");
+    assert_eq!((g[0].id, g[0].parent.map(|p| p.id), g[0].items.iter().map(|i| i.id).collect::<Vec<_>>()), (99, Some(99), vec![11]));
+    assert_eq!((g[1].id, g[1].parent.is_none()), (50, true));
+}
+
+#[test]
+fn toggling_a_group_selects_then_clears_all_children() {
+    let t = tasks();
+    let mut sel = Default::default();
+    toggle_group(&t, &mut sel, 99);
+    assert_eq!(sel.iter().copied().collect::<Vec<_>>(), [10, 11]);
+    toggle_group(&t, &mut sel, 99);
+    assert!(sel.is_empty());
+}
+
+#[tokio::test]
+async fn apply_drops_stale_selection_and_moves_current() {
+    let (_, mut m) = module();
+    run(&mut m, "toggleSelected", json!({"taskId": 11})).await.unwrap();
+    run(&mut m, "toggleSelected", json!({"taskId": 50})).await.unwrap();
+    run(&mut m, "startFocus", Value::Null).await.unwrap();
+    assert_eq!(m.current_id(), Some(11));
+    m.apply(vec![item(50, "New", 1, None)]);
+    assert_eq!(state(&m)["selected"], json!([50]));
+    assert_eq!(m.current_id(), Some(50));
+}
+
+#[tokio::test]
+async fn start_needs_a_selection_then_sets_first_task_and_clears_done() {
+    let (_, mut m) = module();
+    assert_eq!(run(&mut m, "startFocus", Value::Null).await, Err(AckError::Failed));
+    run(&mut m, "toggleGroup", json!({"groupId": 99})).await.unwrap();
+    run(&mut m, "startFocus", Value::Null).await.unwrap();
+    let s = state(&m);
+    assert_eq!((s["currentId"].clone(), s["isFocusing"].clone(), s["isRunning"].clone()), (json!(11), json!(true), json!(true)));
+    assert_eq!(s["endsAt"], json!(1_000 + FOCUS_MS));
+}
+
+#[tokio::test]
+async fn done_advances_and_selecting_a_done_task_reopens_it() {
+    let (_, mut m) = module();
+    run(&mut m, "toggleGroup", json!({"groupId": 99})).await.unwrap();
+    run(&mut m, "startFocus", Value::Null).await.unwrap();
+    run(&mut m, "taskDone", json!({"taskId": 11})).await.unwrap();
+    assert_eq!((state(&m)["currentId"].clone(), state(&m)["done"].clone()), (json!(10), json!([11])));
+    run(&mut m, "selectTask", json!({"taskId": 11})).await.unwrap();
+    assert_eq!((state(&m)["currentId"].clone(), state(&m)["done"].clone()), (json!(11), json!([])));
+    run(&mut m, "taskDone", json!({"taskId": 11})).await.unwrap();
+    run(&mut m, "taskDone", json!({"taskId": 10})).await.unwrap();
+    assert_eq!(state(&m)["currentId"], Value::Null, "everything done");
+}
+
+#[tokio::test]
+async fn bad_args_and_unknown_ids_are_reported_without_changing_state() {
+    let (_, mut m) = module();
+    let rev = m.snapshot().0;
+    assert_eq!(run(&mut m, "selectTask", json!({})).await, Err(AckError::BadArgs));
+    assert_eq!(run(&mut m, "selectMode", json!({"mode": "x"})).await, Err(AckError::BadArgs));
+    assert_eq!(run(&mut m, "toggleSelected", json!({"taskId": 12345})).await, Err(AckError::Unknown));
+    assert_eq!(run(&mut m, "selectTask", json!({"taskId": 10})).await, Err(AckError::Unknown), "not selected");
+    assert_eq!(run(&mut m, "bogus", Value::Null).await, Err(AckError::Unknown));
+    assert_eq!(run(&mut m, "pause", Value::Null).await, Err(AckError::Failed), "not focusing");
+    assert_eq!(m.snapshot().0, rev);
+}
+
+#[tokio::test]
+async fn rev_grows_only_on_real_changes() {
+    let (_, mut m) = module();
+    let r0 = m.snapshot().0;
+    run(&mut m, "selectMode", json!({"mode": "pomodoro"})).await.unwrap();
+    assert_eq!(m.snapshot().0, r0, "same mode is a no-op");
+    run(&mut m, "selectMode", json!({"mode": "timer"})).await.unwrap();
+    assert_eq!(m.snapshot().0, r0 + 1);
+}
+
+#[tokio::test]
+async fn tick_credits_a_pomodoro_to_the_current_task() {
+    let (_, mut m) = module();
+    run(&mut m, "toggleSelected", json!({"taskId": 50})).await.unwrap();
+    run(&mut m, "startFocus", Value::Null).await.unwrap();
+    assert!(!m.tick(1_000 + FOCUS_MS - 1));
+    assert!(m.tick(1_000 + FOCUS_MS));
+    let s = state(&m);
+    assert_eq!((s["phase"].clone(), s["pomodoros"].clone()), (json!("shortBreak"), json!({"50": 1})));
+}
+
+#[tokio::test]
+async fn snapshot_matches_the_shared_vector() {
+    let (_, mut m) = module();
+    run(&mut m, "toggleGroup", json!({"groupId": 99})).await.unwrap();
+    run(&mut m, "startFocus", Value::Null).await.unwrap();
+    m.set_synced(900);
+    let path = format!("{}/../../testvectors/focus_state.json", env!("CARGO_MANIFEST_DIR"));
+    let expected: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    assert_eq!(state(&m), expected);
+    assert!(state(&m).get("collapsed").is_none(), "collapsed stays in the UI");
+}
+
+struct Yes;
+impl Approver for Yes {
+    fn approve<'a>(&'a self, _: &'a ApprovalRequest) -> BoxFuture<'a, bool> {
+        Box::pin(async { true })
+    }
+}
+
+#[tokio::test]
+async fn through_the_command_bus_grants_decide() {
+    let (_, m) = module();
+    let (mut app, mut rx) = App::new(Box::new(Yes), Arc::new(MemoryAudit::default()));
+    app.register(Box::new(m));
+    let phone = Principal::Device("phone".into());
+    let args = json!({"taskId": 50});
+
+    assert_eq!(app.dispatch(&phone, "focus", "toggleSelected", &args).await, Err(AckError::Denied));
+    app.grants.set(phone.clone(), Grant::tiers([Tier::Low]));
+    assert_eq!(app.dispatch(&phone, "focus", "toggleSelected", &args).await, Ok(()));
+    assert_eq!(rx.try_recv().as_deref(), Ok("focus"));
+    assert_eq!(app.snapshot("focus").unwrap().1["selected"], json!([50]));
+}

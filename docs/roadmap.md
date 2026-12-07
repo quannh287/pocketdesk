@@ -17,8 +17,8 @@
 
 ## Tiến độ
 
-- **Xong:** khung `core/`; `protocol`; `session` (handshake, keepalive, resync, lệnh idempotent, TLS 1.3 ghim vân tay, ghép cặp); `app` (Command bus, `Principal`, `Grants`, phê duyệt, kiểm toán).
-- **Kế tiếp:** `focus`, `ado`, `transport-lan`, `ffi`, USB, `vault`, `control`, `mcp`/`cli`.
+- **Xong:** khung `core/`; `protocol`; `session` (handshake, keepalive, resync, lệnh idempotent, TLS 1.3 ghim vân tay, ghép cặp); `app` (Command bus, `Principal`, `Grants`, phê duyệt, kiểm toán); `focus` (task, nhóm, Pomodoro/Timer, cài `Module`).
+- **Kế tiếp:** `ado`, `transport-lan`, `ffi`, USB, `vault`, `control`, `mcp`/`cli`.
 
 ## Quy tắc xuyên suốt
 

@@ -1,0 +1,69 @@
+{
+  "tasks": [
+    {
+      "id": 99,
+      "title": "t99",
+      "type": "Task",
+      "state": "New",
+      "priority": 2,
+      "completedWork": 0.0,
+      "iteration": "KAI\\Sprint 42"
+    },
+    {
+      "id": 11,
+      "title": "t11",
+      "type": "Task",
+      "state": "Active",
+      "priority": 3,
+      "completedWork": 0.0,
+      "iteration": "KAI\\Sprint 42",
+      "parentId": 99
+    },
+    {
+      "id": 10,
+      "title": "t10",
+      "type": "Task",
+      "state": "New",
+      "priority": 2,
+      "completedWork": 0.0,
+      "iteration": "KAI\\Sprint 42",
+      "parentId": 99
+    },
+    {
+      "id": 50,
+      "title": "t50",
+      "type": "Task",
+      "state": "New",
+      "priority": 1,
+      "completedWork": 0.0,
+      "iteration": "KAI\\Sprint 42"
+    },
+    {
+      "id": 7,
+      "title": "t7",
+      "type": "Task",
+      "state": "New",
+      "priority": 2,
+      "completedWork": 0.0,
+      "iteration": "KAI\\Sprint 42",
+      "parentId": 404
+    }
+  ],
+  "selected": [
+    10,
+    11
+  ],
+  "currentId": 11,
+  "done": [],
+  "mode": "pomodoro",
+  "phase": "focus",
+  "isFocusing": true,
+  "isRunning": true,
+  "endsAt": 1501000,
+  "startedAt": 1000,
+  "remainingMs": 1500000,
+  "elapsedMs": 0,
+  "round": 1,
+  "pomodoros": {},
+  "syncedAt": 900
+}
