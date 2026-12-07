@@ -7,6 +7,7 @@ Trạng thái: **đã đọc** (nội dung được lấy từ chính trang), **
 - [peetzweg/opendisplay](https://github.com/peetzweg/opendisplay) — đã đọc README. GPL-3.0; chỉ học thiết kế, không copy code.
 - [OpenDisplay PROTOCOL.md](https://github.com/peetzweg/opendisplay/blob/main/PROTOCOL.md) — đã đọc: framing, handshake, keepalive, reconnect.
 - **OSMates** (cục bộ: `/Users/quannh2871/Development/PERSONAL/osmates`, MIT) — đã đọc ADR 0012 (MCP server), 0031 (job), 0036 (bề mặt tool), 0077 (quyền, phê duyệt, lease). Nguồn cho [ADR 0006](adr/0006-agent-control-surface.md).
+- [ersinkoc/phonebox](https://github.com/ersinkoc/phonebox) — đã đọc README, `docs/GUIDE.md` (Security & privacy, AI agent permission prompts, Power standby), `ApprovalStore.cs`, `BrowserGuard.cs`. MIT. Nguồn cho bước 10–12 của [roadmap](roadmap.md).
 
 ## Chọn lõi và FFI
 
