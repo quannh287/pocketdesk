@@ -1,6 +1,6 @@
 # Design
 
-Pocketdesk's design system. Only **Lumen** runs today (the `Color` extension at the top of `apps/macos/Sources/FocusDesk/Views.swift`); the other themes are token tables picked in advance and not yet wired into code.
+Pocketdesk's design system. The user picks one of the four themes below in Settings on each device; Lumen is the default.
 
 ## Principles
 
@@ -43,12 +43,12 @@ Pocketdesk's design system. Only **Lumen** runs today (the `Color` extension at 
 - **Moss:** terminal-like, lime accent; easy to tell from Lumen at a glance on the Pomodoro ring.
 - **Paper:** the only light theme, for daytime on the Mac. `ink` is a light background here, so never use `ink` as text on the accent: use `onAccent`.
 
-## To make themes switchable
+## How themes are wired
 
-- **Collect the tokens into one `Theme` struct** (the 9 fields above) passed through `@Environment`; replace the `Color.fg`, `Color.amber`, ... scattered across `Views.swift`.
-- **Persist the choice** with `@AppStorage` like the existing settings (`Key.org`, ...) and add a picker to `SettingsView`.
-- **Remove the three hard-coded dark spots** before enabling Paper: `.preferredColorScheme(.dark)` (two places), the `Color.white.opacity(0.07)` divider, and `.tint(.white).foregroundStyle(.black)` on the start button.
-- **Switch `Color.ink` used as text on the accent** (check mark, mode-switch thumb) to `onAccent`.
+- **Swift:** `Theme` + `ThemeStore` (top of `Views.swift`). `Color.fg`, `Color.accent`, ... read the observable store, so any view that uses a token redraws on its own. Use `.preferredColorScheme(.app)`, never `.dark`.
+- **Android:** `Theme` + `C` in `Theme.kt`. `C.fg`, ... read a Compose state, so switching recomposes; `PocketTheme` rebuilds the Material scheme and system bar icons.
+- **Saved per device:** `UserDefaults` key `theme` on Apple, the `pocketdesk` SharedPreferences on Android.
+- **No hard-coded white/black** for UI: dividers use `fg` at 7%, and text on `accent` uses `onAccent`. The pairing QR keeps its white background so it stays scannable.
 
 ## Unverified
 

@@ -6,7 +6,7 @@ struct PocketHostView: View {
     @State private var confirmsForget = false
 
     private var statusColor: Color {
-        switch model.link { case .connected: Color.sage; case .lost: Color.amber; default: Color.fg3 }
+        switch model.link { case .connected: Color.positive; case .lost: Color.accent; default: Color.fg3 }
     }
 
     private var statusText: String {
@@ -38,7 +38,7 @@ struct PocketHostView: View {
                             .font(.app(12))
                         }
                     }
-                    Divider().overlay(Color.white.opacity(0.07))
+                    Divider().overlay(Color.fg.opacity(0.07))
                     detail("Vân tay", model.host.fingerprint)
                     detail("Giao thức", "pv \(model.host.pv)")
                     detail("Quyền", "Đọc · Thấp (xoá cần Mac xác nhận)")

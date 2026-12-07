@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 0)
         }
         startForegroundService(android.content.Intent(this, ListenerService::class.java))
+        C.load(this)
         setContent { PocketTheme {
             val f by vm.focus.collectAsState()
             val link by vm.link.collectAsState()

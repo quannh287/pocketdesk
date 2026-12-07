@@ -37,7 +37,7 @@ fun SettingsScreen(vm: PocketCore, close: (() -> Unit)?) {
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (page == "home") "Cài đặt" else if (page == "host") "Host" else "Ghép với Mac", style = t(26f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
-            if (close != null) Text(if (page == "home") "Xong" else "‹ Quay lại", style = t(14f, FontWeight.SemiBold, C.amber),
+            if (close != null) Text(if (page == "home") "Xong" else "‹ Quay lại", style = t(14f, FontWeight.SemiBold, C.accent),
                 modifier = Modifier.tid(if (page == "home") "settings.close" else "settings.back", if (page == "home") "Xong" else "Quay lại").clickable { if (page == "home") close() else page = "home" }.padding(8.dp))
         }
         AnimatedContent(
@@ -53,6 +53,8 @@ fun SettingsScreen(vm: PocketCore, close: (() -> Unit)?) {
             "home" -> {
                 Row(id = "settings.host", icon = "▭", title = "Host đã ghép", sub = if (host != null) "Mac · ${link.name}" else "Chưa ghép") { page = "host" }
                 Row(id = "settings.pair", icon = "▦", title = "Ghép với Mac mới", sub = "Dán lời mời từ Mac") { page = "pair" }
+                Text("GIAO DIỆN", style = t(11f, color = C.fg3))
+                ModeTabs(C.theme.name, { n -> C.pick(Theme.valueOf(n)) }, Theme.entries.map { it.name to it.name }, "settings.theme")
             }
             "host" -> HostPage(vm)
             else -> PairPage(vm) { page = "home"; close?.invoke() }
@@ -83,7 +85,7 @@ private fun HostPage(vm: PocketCore) {
         if (h == null) Text("Chưa ghép với Mac nào.", style = t(13f, color = C.fg2))
         else {
             Text("Mac", style = t(16f, FontWeight.SemiBold))
-            Text(when (link) { Link.Connected -> "● Đã kết nối"; Link.Lost -> "● Mất kết nối"; else -> "● Đang chờ Mac" }, style = t(12f, color = if (link == Link.Connected) C.sage else C.amber))
+            Text(when (link) { Link.Connected -> "● Đã kết nối"; Link.Lost -> "● Mất kết nối"; else -> "● Đang chờ Mac" }, style = t(12f, color = if (link == Link.Connected) C.positive else C.accent))
             Detail("Host id", h.hostId)
             Detail("Vân tay", h.fp.joinToString("") { "%02x".format(it) }.take(16) + "…")
             Detail("Cổng", PocketCore.PORT.toString())
@@ -127,15 +129,15 @@ private fun PairPage(vm: PocketCore, done: () -> Unit) {
     TextButton({
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.primaryClip?.getItemAt(0)?.text?.let { invite = it.toString() }
-    }, Modifier.tid("pair.paste", "Dán từ clipboard")) { Text("Dán từ clipboard", style = t(13f, FontWeight.Medium, C.amber)) }
+    }, Modifier.tid("pair.paste", "Dán từ clipboard")) { Text("Dán từ clipboard", style = t(13f, FontWeight.Medium, C.accent)) }
     Button(
         { if (vm.pair(invite)) done() }, Modifier.tid("pair.submit", "Ghép", if (valid) "enabled" else "disabled").fillMaxWidth().height(52.dp), enabled = valid,
-        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = C.ink, disabledContainerColor = Color(0x33FFFFFF), disabledContentColor = C.ink),
-    ) { Text("Ghép", style = t(15f, FontWeight.SemiBold, C.ink)) }
+        colors = ButtonDefaults.buttonColors(containerColor = C.fg, contentColor = C.graphite, disabledContainerColor = C.fg.copy(alpha = 0.2f), disabledContentColor = C.graphite),
+    ) { Text("Ghép", style = t(15f, FontWeight.SemiBold, C.graphite)) }
 }
 
 @Composable
 private fun Step(n: Int, text: String) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.size(22.dp).clip(CircleShape).background(C.amber), contentAlignment = Alignment.Center) { Text("$n", style = t(12f, FontWeight.SemiBold, C.ink)) }
+    Box(Modifier.size(22.dp).clip(CircleShape).background(C.accent), contentAlignment = Alignment.Center) { Text("$n", style = t(12f, FontWeight.SemiBold, C.onAccent)) }
     Text(text, style = t(13f))
 }

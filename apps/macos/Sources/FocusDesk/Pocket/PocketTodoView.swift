@@ -49,7 +49,7 @@ struct PocketTodoView: View {
                     Spacer()
                     Button(action: showHost) {
                         HStack(spacing: 6) {
-                            Circle().fill(model.link == .connected ? Color.sage : Color.amber).frame(width: 7, height: 7)
+                            Circle().fill(model.link == .connected ? Color.positive : Color.accent).frame(width: 7, height: 7)
                             Text(model.host.name).font(.app(12, .medium)).lineLimit(1)
                         }
                         .foregroundStyle(Color.fg2)
@@ -72,7 +72,7 @@ struct PocketTodoView: View {
                     .accessibilityIdentifier("tasks.add.field")
                     .submitLabel(.done).onSubmit(add)
                 if !draft.isEmpty {
-                    Button("Thêm", action: add).font(.app(13, .semibold)).foregroundStyle(Color.amber).accessibilityIdentifier("tasks.add.submit")
+                    Button("Thêm", action: add).font(.app(13, .semibold)).foregroundStyle(Color.accent).accessibilityIdentifier("tasks.add.submit")
                 }
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
@@ -205,7 +205,7 @@ struct PocketTodoView: View {
                         .multilineTextAlignment(.leading)
                     if waiting {
                         HStack(spacing: 6) { ProgressView().controlSize(.mini); Text("Xác nhận trên Mac…") }
-                            .font(.app(11)).foregroundStyle(Color.amber)
+                            .font(.app(11)).foregroundStyle(Color.accent)
                     } else {
                         meta(task, isParent: false)
                     }
@@ -225,7 +225,7 @@ struct PocketTodoView: View {
         .listRowBackground(Color.clear).listRowSeparator(.hidden)
         .listRowInsets(EdgeInsets(top: 1, leading: 12, bottom: 1, trailing: 12))
         .swipeActions(edge: .leading) {
-            Button { model.send("completeTask", ["taskId": task.id, "on": true, "rev": task.rev ?? 0]) } label: { Label("Xong", systemImage: "checkmark") }.tint(Color.sage)
+            Button { model.send("completeTask", ["taskId": task.id, "on": true, "rev": task.rev ?? 0]) } label: { Label("Xong", systemImage: "checkmark") }.tint(Color.positive)
         }
         .swipeActions(edge: .trailing) { deleteButton(task) }
         .contextMenu { menu(task) }
@@ -246,13 +246,13 @@ struct PocketTodoView: View {
         let enabled = !model.focusTasks.isEmpty && model.canSend
         return Button { startTick += 1; model.send("startFocus") } label: {
             HStack(spacing: 8) {
-                Image(systemName: "play.fill").font(.system(size: 11)).foregroundStyle(enabled ? Color.amber : Color.fg3)
+                Image(systemName: "play.fill").font(.system(size: 11)).foregroundStyle(enabled ? Color.accent : Color.fg3)
                 Text(verbatim: model.focus.isPomodoro ? "25:00" : "0:00↑").font(.app(13, .semibold))
             }
             .foregroundStyle(enabled ? Color.fg : Color.fg3)
             .padding(.horizontal, 18).frame(height: 44)
             .background(Color.graphite, in: .capsule)
-            .overlay(Capsule().strokeBorder(enabled ? Color.amber : Color.fg3, lineWidth: 1.5))
+            .overlay(Capsule().strokeBorder(enabled ? Color.accent : Color.fg3, lineWidth: 1.5))
         }
         .buttonStyle(PillPress())
         .sensoryFeedback(.impact(weight: .light), trigger: startTick)
@@ -290,13 +290,13 @@ struct EditSheet: View {
                 Button("Lưu") {
                     model.send("editTask", ["taskId": task.id, "title": title, "priority": priority, "rev": task.rev ?? 0]); dismiss()
                 }
-                .font(.app(14, .semibold)).foregroundStyle(Color.amber).disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
+                .font(.app(14, .semibold)).foregroundStyle(Color.accent).disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
                 .accessibilityIdentifier("dialog.confirm")
             }
         }
         .padding(24)
         .background(Color.graphite)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.app)
         .onAppear { title = task.title; priority = task.priority }
     }
 }

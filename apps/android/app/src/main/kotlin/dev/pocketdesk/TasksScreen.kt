@@ -69,7 +69,7 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                 AssistChip(
                     onClick = openSettings, modifier = Modifier.tid("tasks.host", "Mac", "link=${link.name}"),
                     label = { Text(if (host != null) "Mac" else "Chưa ghép", style = t(12f, FontWeight.Medium, C.fg2)) },
-                    leadingIcon = { Box(Modifier.size(7.dp).clip(CircleShape).background(if (link == Link.Connected) C.sage else C.amber)) },
+                    leadingIcon = { Box(Modifier.size(7.dp).clip(CircleShape).background(if (link == Link.Connected) C.positive else C.accent)) },
                     shape = CircleShape, colors = AssistChipDefaults.assistChipColors(containerColor = C.raise),
                     border = null,
                 )
@@ -80,12 +80,12 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                 textStyle = t(14f), shape = RoundedCornerShape(12.dp),
                 placeholder = { Text("Thêm task…", style = t(14f, color = C.fg2)) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_add), null, Modifier.size(20.dp), tint = C.fg2) },
-                trailingIcon = { if (draft.isNotEmpty()) TextButton({ add() }, Modifier.tid("tasks.add.submit", "Thêm")) { Text("Thêm", style = t(13f, FontWeight.SemiBold, C.amber)) } },
+                trailingIcon = { if (draft.isNotEmpty()) TextButton({ add() }, Modifier.tid("tasks.add.submit", "Thêm")) { Text("Thêm", style = t(13f, FontWeight.SemiBold, C.accent)) } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
                 colors = TextFieldDefaults.colors(focusedContainerColor = C.raise, unfocusedContainerColor = C.raise,
-                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.amber),
+                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.accent),
             )
-            ModeTabs(f.mode) { vm.send("selectMode", mapOf("mode" to it)) }
+            ModeTabs(f.mode, { vm.send("selectMode", mapOf("mode" to it)) })
             Text(if (f.isPomodoro) "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" else "Đếm lên, dừng khi bạn muốn", style = t(11.5f, color = C.fg2))
         }
 
@@ -147,7 +147,7 @@ private fun StartPill(on: Boolean, pomodoro: Boolean, modifier: Modifier, go: ()
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120), label = "pillScale")
-    val line by animateColorAsState(if (on) C.amber else C.fg3, tween(Motion.SHORT), label = "pillLine")
+    val line by animateColorAsState(if (on) C.accent else C.fg3, tween(Motion.SHORT), label = "pillLine")
     val text by animateColorAsState(if (on) C.fg else C.fg3, tween(Motion.SHORT), label = "pillText")
     val haptic = LocalHapticFeedback.current
     Row(
@@ -168,23 +168,22 @@ private fun TextDialog(title: String, initial: String, ok: String, dismiss: () -
     AlertDialog(onDismissRequest = dismiss, containerColor = C.raise,
         title = { Text(title, style = t(15f, FontWeight.SemiBold)) },
         text = { OutlinedTextField(text, { text = it }, Modifier.tid("dialog.field", title).fillMaxWidth(), singleLine = true, textStyle = t(14f)) },
-        confirmButton = { TextButton({ if (text.isNotBlank()) submit(text.trim()); dismiss() }, Modifier.tid("dialog.confirm", ok)) { Text(ok, style = t(14f, FontWeight.SemiBold, C.amber)) } },
+        confirmButton = { TextButton({ if (text.isNotBlank()) submit(text.trim()); dismiss() }, Modifier.tid("dialog.confirm", ok)) { Text(ok, style = t(14f, FontWeight.SemiBold, C.accent)) } },
         dismissButton = { TextButton(dismiss, Modifier.tid("dialog.cancel", "Huỷ")) { Text("Huỷ", style = t(14f, color = C.fg2)) } })
 }
 
 @Composable
-fun ModeTabs(mode: String, pick: (String) -> Unit) {
-    val items = listOf("pomodoro" to "Pomodoro", "timer" to "Timer")
+fun ModeTabs(mode: String, pick: (String) -> Unit, items: List<Pair<String, String>> = listOf("pomodoro" to "Pomodoro", "timer" to "Timer"), tag: String = "tasks.mode") {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         items.forEachIndexed { i, (id, label) ->
             val on = mode == id
             SegmentedButton(
                 on, { pick(id) }, SegmentedButtonDefaults.itemShape(i, items.size),
-                Modifier.tid("tasks.mode.$id", label, if (on) "selected" else "not selected"),
-                colors = SegmentedButtonDefaults.colors(activeContainerColor = C.amber, activeContentColor = C.ink, inactiveContainerColor = C.raise, inactiveContentColor = C.fg2,
-                    activeBorderColor = C.amber, inactiveBorderColor = C.raise),
+                Modifier.tid("$tag.$id", label, if (on) "selected" else "not selected"),
+                colors = SegmentedButtonDefaults.colors(activeContainerColor = C.accent, activeContentColor = C.onAccent, inactiveContainerColor = C.raise, inactiveContentColor = C.fg2,
+                    activeBorderColor = C.accent, inactiveBorderColor = C.raise),
                 icon = {},
-            ) { Text(label, style = t(13f, FontWeight.SemiBold, if (on) C.ink else C.fg2)) }
+            ) { Text(label, style = t(13f, FontWeight.SemiBold, if (on) C.onAccent else C.fg2)) }
         }
     }
 }
@@ -247,7 +246,7 @@ fun LinkBanner(link: Link) {
     // Keep the last text while the banner collapses, so it does not flip to another message mid-exit.
     var shown by remember { mutableStateOf(Link.Waiting) }
     if (link == Link.Waiting || link == Link.Lost) shown = link
-    val (text, color) = if (shown == Link.Lost) "Mất kết nối · timer vẫn đếm theo mốc cuối" to C.amber else "Đang chờ Mac…" to C.fg2
+    val (text, color) = if (shown == Link.Lost) "Mất kết nối · timer vẫn đếm theo mốc cuối" to C.accent else "Đang chờ Mac…" to C.fg2
     AnimatedVisibility(
         link == Link.Waiting || link == Link.Lost,
         enter = expandVertically(tween(Motion.MEDIUM, easing = Motion.enter)) + fadeIn(tween(Motion.MEDIUM)),

@@ -12,12 +12,12 @@ struct PocketFocusView: View {
             let u = min(geo.size.height / 100, clockWidth / 115)
             HStack(spacing: 0) {
                 taskColumn(u).frame(width: geo.size.width * 0.38)
-                Rectangle().fill(Color.white.opacity(0.07)).frame(width: 1)
+                Rectangle().fill(Color.fg.opacity(0.07)).frame(width: 1)
                 clockColumn(u).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(Color.ink.ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.app)
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .opacity(model.link == .lost ? 0.5 : 1)
@@ -82,7 +82,7 @@ struct PocketFocusView: View {
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 1.6 * u) {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in Text(verbatim: ctx.date.formatted(date: .omitted, time: .shortened)) }
-                Circle().fill(model.link == .connected ? Color.sage : Color.amber).frame(width: 1.3 * u, height: 1.3 * u)
+                Circle().fill(model.link == .connected ? Color.positive : Color.accent).frame(width: 1.3 * u, height: 1.3 * u)
             }
             .font(label(u)).foregroundStyle(Color.fg3)
             .padding(.top, 6 * u).padding(.trailing, 5 * u)
@@ -190,9 +190,9 @@ struct PocketRoundDots: View {
                     Circle().fill(Color.fg).scaleEffect(finished ? 1 : 0.001)
                     if current {
                         Circle().inset(by: line / 2).trim(from: 0, to: progress)
-                            .stroke(Color.amber, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                            .stroke(Color.accent, style: StrokeStyle(lineWidth: line, lineCap: .round))
                             .rotationEffect(.degrees(-90))
-                        Circle().fill(Color.amber).frame(width: size * 0.3, height: size * 0.3)
+                        Circle().fill(Color.accent).frame(width: size * 0.3, height: size * 0.3)
                     }
                 }
                 .frame(width: size, height: size)
@@ -214,9 +214,9 @@ struct PocketModeTabs: View {
                     withAnimation(.bouncy(duration: 0.4, extraBounce: 0.1)) { model.send("selectMode", ["mode": id]) }
                 } label: {
                     Label(title, systemImage: icon)
-                        .font(.app(13, .semibold)).foregroundStyle(on ? Color.ink : Color.fg2)
+                        .font(.app(13, .semibold)).foregroundStyle(on ? Color.onAccent : Color.fg2)
                         .padding(.vertical, 9).frame(maxWidth: .infinity)
-                        .background { if on { Capsule().fill(Color.amber).matchedGeometryEffect(id: "thumb", in: thumb) } }
+                        .background { if on { Capsule().fill(Color.accent).matchedGeometryEffect(id: "thumb", in: thumb) } }
                         .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)

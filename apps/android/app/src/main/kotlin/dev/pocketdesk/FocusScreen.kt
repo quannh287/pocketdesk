@@ -106,7 +106,7 @@ fun FocusScreen(vm: PocketCore) {
                         1f, 0.55f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "dot",
                     )
                     Box(Modifier.size((1.3f * u).dp).graphicsLayer { scaleX = pulse; scaleY = pulse; alpha = 0.5f + pulse * 0.5f }
-                        .clip(CircleShape).background(if (link == Link.Connected) C.sage else C.amber))
+                        .clip(CircleShape).background(if (link == Link.Connected) C.positive else C.accent))
                 }
             }
         }
@@ -186,8 +186,8 @@ private fun RoundDots(f: FocusState, u: Float, nowHost: Long) {
                 drawCircle(C.fg3, style = Stroke(line.toPx()))
                 if (fillScale > 0f) drawCircle(C.fg, radius = this.size.minDimension / 2 * fillScale)
                 if (current) {
-                    drawArc(C.amber, -90f, 360f * progress, false, style = Stroke(line.toPx(), cap = StrokeCap.Round))
-                    drawCircle(C.amber, radius = this.size.minDimension * 0.15f)
+                    drawArc(C.accent, -90f, 360f * progress, false, style = Stroke(line.toPx(), cap = StrokeCap.Round))
+                    drawCircle(C.accent, radius = this.size.minDimension * 0.15f)
                 }
             })
         }

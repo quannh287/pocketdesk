@@ -31,7 +31,7 @@ struct PairView: View {
                         Spacer()
                         if looksValid {
                             Text(verbatim: "hết hạn sau \(secondsLeft / 60):" + String(format: "%02d", secondsLeft % 60))
-                                .font(.app(11)).foregroundStyle(Color.amber)
+                                .font(.app(11)).foregroundStyle(Color.accent)
                         }
                     }
                     TextEditor(text: $invite)
@@ -50,14 +50,14 @@ struct PairView: View {
                     Button { invite = UIPasteboard.general.string ?? invite } label: {
                         Label("Dán từ clipboard", systemImage: "doc.on.clipboard").font(.app(13, .medium))
                     }
-                    .foregroundStyle(Color.amber)
+                    .foregroundStyle(Color.accent)
                     .accessibilityIdentifier("pair.paste")
                 }
 
                 Button { model.link = .waiting } label: {
                     Text("Ghép").fontWeight(.semibold).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
-                .glassButton(prominent: true).tint(.white).foregroundStyle(.black)
+                .glassButton(prominent: true).tint(Color.fg).foregroundStyle(Color.graphite)
                 .controlSize(.extraLarge)
                 .disabled(!looksValid)
                 .accessibilityIdentifier("pair.submit").accessibilityLabel("Ghép")
@@ -78,8 +78,8 @@ struct PairView: View {
 
     private func step(_ n: Int, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(verbatim: "\(n)").font(.app(12, .semibold)).foregroundStyle(Color.ink)
-                .frame(width: 22, height: 22).background(Color.amber, in: .circle)
+            Text(verbatim: "\(n)").font(.app(12, .semibold)).foregroundStyle(Color.onAccent)
+                .frame(width: 22, height: 22).background(Color.accent, in: .circle)
             Text(text).font(.app(13)).foregroundStyle(Color.fg)
         }
     }

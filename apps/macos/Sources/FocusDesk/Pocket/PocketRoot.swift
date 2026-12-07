@@ -17,8 +17,8 @@ struct PocketRoot: View {
             }
         }
         .environment(model)
-        .preferredColorScheme(.dark)
-        .tint(Color.amber)
+        .preferredColorScheme(.app)
+        .tint(Color.accent)
         .sheet(isPresented: $showsSettings) { PocketSettings().environment(model) }
         .fullScreenCover(isPresented: Binding(get: { model.focus.isFocusing && model.link != .unpaired }, set: { _ in })) {
             PocketFocusView().environment(model)
@@ -37,7 +37,7 @@ struct LinkBanner: View {
         case .waiting:
             banner("Đang chờ Mac…", color: Color.fg2, pulse: true).accessibilityIdentifier("link.banner").accessibilityValue("waiting")
         case .lost:
-            banner("Mất kết nối · timer vẫn đếm theo mốc cuối", color: Color.amber, pulse: false).accessibilityIdentifier("link.banner").accessibilityValue("lost")
+            banner("Mất kết nối · timer vẫn đếm theo mốc cuối", color: Color.accent, pulse: false).accessibilityIdentifier("link.banner").accessibilityValue("lost")
         default:
             EmptyView()
         }
@@ -59,7 +59,7 @@ struct LinkBanner: View {
 struct UpdateRequiredView: View {
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "arrow.down.app").font(.system(size: 44, weight: .light)).foregroundStyle(Color.amber)
+            Image(systemName: "arrow.down.app").font(.system(size: 44, weight: .light)).foregroundStyle(Color.accent)
             Text("Cần cập nhật ứng dụng").font(.app(20, .semibold)).foregroundStyle(Color.fg)
             Text("Mac đang chạy phiên bản giao thức mới hơn. Cập nhật PocketDesk trên điện thoại để tiếp tục.")
                 .font(.app(13)).foregroundStyle(Color.fg2).multilineTextAlignment(.center)
@@ -68,7 +68,7 @@ struct UpdateRequiredView: View {
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.ink)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.app)
     }
 }
 
@@ -99,12 +99,13 @@ struct PocketSettings: View {
             VStack(spacing: 10) {
                 row("desktopcomputer", "Host đã ghép", model.host.name, .host)
                 row("qrcode.viewfinder", "Ghép với Mac mới", "Dán lời mời từ Mac", .pair)
+                ThemePicker().pickerStyle(.segmented).padding(.top, 6)
                 Spacer()
             }
             .padding(20)
             .background(Color.graphite)
             .navigationTitle("Cài đặt").navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Xong") { dismiss() }.tint(Color.amber).accessibilityIdentifier("settings.close") }
+            .toolbar { Button("Xong") { dismiss() }.tint(Color.accent).accessibilityIdentifier("settings.close") }
             .navigationDestination(for: Page.self) { page in
                 switch page {
                 case .host: PocketHostView().background(Color.graphite)
@@ -112,7 +113,7 @@ struct PocketSettings: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.app)
         .onChange(of: model.link) { _, l in if l == .waiting && path.contains(.pair) { dismiss() } }
     }
 
