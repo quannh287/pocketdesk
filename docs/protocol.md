@@ -1,0 +1,71 @@
+# Protocol host ↔ client
+
+**Trạng thái:** đề xuất thiết kế, chưa duyệt. Học từ [OpenDisplay PROTOCOL.md](https://github.com/peetzweg/opendisplay/blob/main/PROTOCOL.md) (pv 3), không sao chép code.
+
+## Truyền tải
+
+- **Luồng byte hai chiều** do transport cung cấp ([ADR 0003](adr/0003-connection-roles-and-transports.md)), chạy **TLS 1.3 hai chiều** với ghim vân tay ([ADR 0004](adr/0004-security-pairing-and-secrets.md)).
+- **Điện thoại là listener, host là bên dial.** Protocol không phụ thuộc bên nào mở kết nối.
+- **Một phiên mỗi lần.** Kết nối mới chỉ thay phiên cũ sau khi gửi byte đầu tiên; kết nối im lặng bị bỏ.
+
+## Framing
+
+- **`[4 byte big-endian độ dài][payload]`,** độ dài không gồm header; payload 1..2^20−1 byte, ngoài khoảng đó là lỗi giao thức.
+- **Người nhận ghép lại** qua nhiều lần đọc (frame có thể bị tách hoặc gộp).
+- **Payload là JSON** có trường `type`. Đủ cho state nhỏ; đổi sang mã hoá nhị phân khi đo thấy cần (comment `ponytail:` ở chỗ mã hoá).
+
+## Phiên bản và khả năng
+
+- **`pv`:** chỉ tăng khi phá wire. Thêm type hoặc field thì không tăng. Thiếu `pv` coi như 1.
+- **Bỏ qua type và field lạ,** log tối đa một lần mỗi type; payload không parse được thì bỏ qua, không đóng kết nối.
+- **`hello.pv < welcome.min`** → host gửi `updateRequired`; client không được giả định host sẽ ngừng gửi.
+- **`features`:** danh sách module client hiển thị được (`focus`, `vault`, ...). Host chỉ gửi snapshot của module client khai báo.
+
+## Message
+
+**Client → host**
+
+- `hello` {`pv`, `id`, `name`, `panel` {`w`, `h`, `scale`}, `features`[]} — gửi trước tiên, gửi lại khi đổi (xoay, resize).
+- `ping` {`t`}
+- `sync` {`module`?} — xin snapshot đầy đủ (vừa vào hoặc quay lại từ nền).
+- `cmd` {`id`, `module`, `action`, `args`} — lệnh cấp ứng dụng.
+- `pair` {`proof`} — chỉ trong ghép cặp.
+- `closing`
+
+**Host → client**
+
+- `welcome` {`pv`, `min`, `hostId`, `name`}
+- `pong` {`t`, `mt`}
+- `snapshot` {`module`, `rev`, `hostNow`, `state`}
+- `ack` {`cmdId`, `ok`, `error`?} với `error` ∈ `denied`, `expired`, `unknown`, `badArgs`, `failed`
+- `secret` {`secretId`, `value`, `expiresAt`} — chỉ sau `reveal` được duyệt
+- `pairResult` {`ok`}
+- `updateRequired` {`message`}
+
+## State theo module
+
+- **`rev`:** số tăng dần cho mỗi module, mỗi thay đổi +1. Client bỏ snapshot có `rev` cũ hơn bản đang giữ.
+- **Bản đầu chỉ có `snapshot`, không có `delta`.** State nhỏ (vài KB); thêm `delta` khi đo thấy băng thông hoặc pin là vấn đề.
+- **Module `focus`:** `tasks`[] (`id`, `title`, `type`, `state`, `priority`, `completedWork`, `parentId`), `selected`[], `currentId`, `done`[], `mode`, `phase`, `isRunning`, `endsAt`/`startedAt`/`remainingMs`, `round`, `syncedAt`, `error`?.
+- **Module `vault`:** `secrets`[] (`id`, `kind`, `label`, `hint` — vd. 4 ký tự cuối, `updatedAt`, `lastUsedAt`). **Không bao giờ chứa giá trị thật.**
+- **Lệnh `focus`:** `selectMode` {`mode`}, `startFocus`, `stopFocus`, `pause`, `resume`, `selectTask` {`taskId`}, `taskDone` {`taskId`}.
+- **Lệnh `vault`:** `reveal` {`secretId`}; các lệnh ghi/xoá bí mật không đi qua điện thoại ở bản đầu.
+- **Module `control`:** `state` gồm `volume` (0..100), `muted`, `media` (`playing`, `title`?), `capabilities`[] (lệnh host cho phép thiết bị này, để client ẩn nút không dùng được).
+- **Lệnh `control`:** `volume.set` {`level`}, `volume.mute` {`on`}, `media.playPause`, `media.next`, `media.previous`; lệnh nhóm rủi ro cao (`lock`, `sleep`) chỉ có khi `capabilities` liệt kê và cần xác nhận trên host. Danh sách lệnh cơ bản chưa chốt hết.
+- **Lệnh agent (về sau):** liệt kê phiên agent, xem và trả lời yêu cầu phê duyệt; phạm vi xem [ADR 0006](adr/0006-agent-control-surface.md).
+
+## Lệnh
+
+- **Idempotent theo `id`:** gửi lại cùng `id` sau reconnect thì host không áp dụng hai lần; host nhớ kết quả `ack` gần đây.
+- **Host quyết định:** `ack` có thể là `denied` (không đủ quyền, hoặc người dùng từ chối trên host).
+- **State chỉ đổi khi host xác nhận:** client không cập nhật lạc quan; chờ `snapshot` mới.
+
+## Keepalive
+
+- **Mỗi bên gửi gì đó ít nhất mỗi ~5 giây;** client gửi `ping` mỗi 2 giây, host trả `pong`.
+- **Im lặng quá 5 giây** thì đóng luồng.
+
+## Giới hạn
+
+- Payload ≤ 1 MiB; số lệnh đang chờ `ack` mỗi phiên có trần (chốt khi cài đặt).
+- `secret` không được ghi log; log chỉ ghi `secretId` và kết quả.

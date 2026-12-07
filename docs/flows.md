@@ -1,0 +1,115 @@
+# Flow
+
+Mọi flow là đề xuất thiết kế, chưa duyệt. Message ở [protocol.md](protocol.md).
+
+## 1. Kết nối thường (đã ghép cặp)
+
+```
+Điện thoại                                Host
+  | mở listener, quảng bá (LAN)             |
+  |<----------- phát hiện, dial, mutual TLS |
+  |---- hello {pv,id,panel,features} ------>|
+  |<---- welcome {pv,min,hostId} -----------|
+  |<---- snapshot {module,rev,hostNow,state}|  // đầy đủ mỗi khi (re)connect
+  | (hiển thị, timer tự đếm)                |
+  |---- ping {t} mỗi 2s ------------------->|
+  |<---- pong {t,mt} -----------------------|
+```
+
+- **Hello đổi** (xoay, resize) → gửi lại `hello`.
+- **Quay lại từ nền** → gửi `sync`.
+- **`pv < min`** → host gửi `updateRequired`, client hiện thông báo cập nhật.
+
+## 2. Gửi lệnh
+
+```
+Điện thoại                                Host
+  |---- cmd {id,module,action,args} ------->|
+  |                                         | app: kiểm quyền (principal=device:<id>)
+  |                                         | ghi kiểm toán, chạy module
+  |<---- ack {cmdId,ok} --------------------|
+  |<---- snapshot {module,rev+1,...} -------|
+```
+
+- **Từ chối:** `ack {ok:false, error:"denied"}`, không đổi state.
+- **Gửi lại sau reconnect** cùng `id` thì host trả lại `ack` cũ.
+
+## 3. Reveal bí mật
+
+```
+Điện thoại                                Host (+ người dùng)
+  |---- cmd {id, vault, reveal, secretId} ->|
+  |                                         | kiểm quyền; hiện hộp xác nhận native
+  |                                         |<-- người dùng đồng ý / từ chối
+  |<---- ack {ok:true} --------------------|
+  |<---- secret {secretId,value,expiresAt} -|   // ~30 giây
+  | hiển thị; xoá khi hết hạn / vào nền     |
+```
+
+- **Từ chối hoặc hết hạn xác nhận:** `ack {ok:false, error:"denied"|"expired"}`.
+- **Giá trị không được lưu** ở client, không vào `snapshot`, không vào log.
+- **Mỗi lần reveal** ghi kiểm toán: thiết bị, `secretId`, kết quả, thời điểm.
+
+## 4. Mất kết nối
+
+- **Phát hiện:** im lặng quá 5 giây ở một phía thì đóng luồng.
+- **Điện thoại:** giữ giao diện cuối, làm mờ, timer đếm theo mốc cuối; không dial (là listener).
+- **Host:** thử lại sau ~1 giây, timeout 5 giây mỗi lần; sau 10 giây không được thì báo "mất kết nối" và giảm tần suất thử (vẫn quét Bonjour/USB).
+- **Kết nối lại:** chạy từ `hello`; lệnh chưa có `ack` gửi lại cùng `id`.
+
+## 5. Ghép cặp (một lần, mọi transport)
+
+```
+Host                                      Điện thoại
+  | sinh lời mời {hostId,hostFp,token,hạn} |
+  | hiện QR                                |
+  |                                        | quét QR: ghim hostFp, giữ token
+  |                                        | bật listener, quảng bá pair=1
+  |---- dial, mutual TLS ----------------->|
+  |<---- pair {proof=HMAC(token,phoneFp‖hostFp)}
+  | kiểm proof; ghim phoneFp; huỷ token    |
+  |---- pairResult {ok:true} ------------->|
+  |                                        | kiểm chứng chỉ host == hostFp đã ghim
+```
+
+- **Token** dùng một lần, hết hạn ngắn (đề xuất 2 phút).
+- **Thu hồi:** xoá thiết bị ở host (xoá vân tay, ngừng dial); quên host ở điện thoại (xoá vân tay, ngừng nhận).
+- **Cần review bảo mật** trước khi phát hành ([ADR 0004](adr/0004-security-pairing-and-secrets.md)).
+
+## 6. Phát hiện theo transport
+
+- **LAN:** điện thoại quảng bá Bonjour `_focusdesk._tcp` (TXT: `id`, `pv`, `pair`); host browse, lọc theo `id` đã ghép (hoặc `pair=1` khi đang ghép), dial.
+- **USB iOS:** host nghe attach/detach của usbmuxd; thấy iPhone đã ghép thì kết nối tới cổng listener, nhận một luồng TCP. App iOS phải ở foreground, giữ màn sáng.
+- **USB Android:** host theo dõi `adb track-devices`; có thiết bị thì chạy `adb -s <serial> forward tcp:<local> tcp:<port>`, rồi dial `127.0.0.1:<local>`. AOA là phương án thay thế ([ADR 0003](adr/0003-connection-roles-and-transports.md)).
+- **Ưu tiên:** USB trước LAN; rút cáp thì tự quay về LAN nếu đã ghép.
+
+## 7. Agent gọi lệnh (về sau, [ADR 0006](adr/0006-agent-control-surface.md))
+
+```
+Client agent --stdio MCP--> deskctl mcp --IPC cục bộ--> Host: app
+                                                         | principal = agent:<khoá client>
+                                                         | kiểm quyền theo module/action
+                                                         | hành động không hoàn tác: hiện phê duyệt, agent chờ
+                                                         | chạy module, ghi kiểm toán
+                                  <---- kết quả văn bản (id cần cho lệnh sau) hoặc job
+```
+
+- **Lệnh dài** trả `job` (id, trạng thái, tiến độ); tool `job_status`/`job_output`/`job_cancel` theo dõi; không giữ cuộc gọi quá ~30 giây.
+- **Lease:** một agent lái mỗi lần, hết hạn, gia hạn theo từng lệnh; người dùng chạm vào app thì agent tạm dừng.
+- **Bí mật:** `list` trả bản che; `reveal` cho agent là quyền riêng, phê duyệt từng lần.
+- **Cấp và thu hồi quyền** trong app host.
+
+## 8. Điều khiển Mac từ điện thoại
+
+```
+Điện thoại                                Host
+  |---- cmd {id, control, volume.set, 40} ->|
+  |                                         | app: tầng "thấp", thiết bị có quyền
+  |                                         | gọi SystemControl (native) đặt âm lượng
+  |<---- ack {cmdId,ok} --------------------|
+  |<---- snapshot {control,rev+1,volume:40}-|
+```
+
+- **Lệnh tầng cao** (khoá, ngủ): host hiện hộp xác nhận trước khi gọi `SystemControl`; từ chối trả `ack {ok:false, error:"denied"}`.
+- **Âm lượng đổi ở host** (phím, app khác) cũng phát `snapshot` mới, nên thanh trượt trên điện thoại luôn theo giá trị thật.
+- **Trả lời phê duyệt của agent từ điện thoại** là lệnh tầng cao: host phát yêu cầu chờ trong state, điện thoại gửi `cmd` duyệt/từ chối, host kiểm lại quyền rồi chuyển kết quả cho agent.

@@ -32,4 +32,4 @@ Lần đầu mở Settings (⌘,) và điền organization, project, team (tuỳ
 
 ## Cảm ơn
 
-Cảm ơn [OpenDisplay](https://github.com/peetzweg/opendisplay) của Philip Poloczek và các contributor: wire protocol công khai ([PROTOCOL.md](https://github.com/peetzweg/opendisplay/blob/main/PROTOCOL.md)) và cách chia vai "điện thoại listen, Mac dial" là nguồn cảm hứng chính cho thiết kế màn phụ của dự án này. Không có dòng code nào được sao chép; xem [docs/cross-platform-core-decision.md](docs/cross-platform-core-decision.md).
+Cảm ơn [OpenDisplay](https://github.com/peetzweg/opendisplay) của Philip Poloczek và các contributor: wire protocol công khai ([PROTOCOL.md](https://github.com/peetzweg/opendisplay/blob/main/PROTOCOL.md)) và cách chia vai "điện thoại listen, Mac dial" là nguồn cảm hứng chính cho thiết kế màn phụ của dự án này. Không có dòng code nào được sao chép; xem [docs/README.md](docs/README.md).

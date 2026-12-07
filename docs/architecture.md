@@ -1,0 +1,106 @@
+# Kiến trúc
+
+## Phạm vi sản phẩm
+
+App quản trị trên desktop (token, keystore, tasks, syncing, ...), với điện thoại vừa mirror UI vừa điều khiển lại máy host. Mỗi tính năng là một **module**:
+
+| Module | Việc | Trạng thái |
+|---|---|---|
+| `focus` | Task ADO + Pomodoro/Timer | Đang có bản Swift (macOS) |
+| `vault` | Token, keystore; che giá trị, `reveal` có phê duyệt | Thiết kế |
+| `sync` | Đồng bộ dữ liệu (phạm vi chưa chốt) | Chưa thiết kế |
+| `control` | Điều khiển host từ xa: âm lượng, media, các điều khiển cơ bản, agent | Thiết kế |
+
+## Vai trò
+
+- **Host** (macOS, Windows, Linux): giữ state, bí mật, gọi dịch vụ ngoài (ADO, ...), chạy logic; là nguồn sự thật và là bên có quyền từ chối.
+- **Client** (iPhone, Android): thin client, nhận `snapshot` và tự vẽ UI native, gửi lệnh về host (ADR 0002). Không giữ bí mật, không gọi dịch vụ ngoài. Đồng thời là **bộ điều khiển từ xa** của host (module `control`).
+- **Agent** (về sau): điều khiển host qua MCP (ADR 0006).
+- **Principal:** mọi lệnh tới host mang một trong `local-user`, `device:<id>`, `agent:<khoá client>`.
+
+## Các lớp
+
+```
+UI native (SwiftUI | WinUI | GTK | Compose)        MCP server (stdio)       điện thoại (qua session)
+        \                                                  |                       /
+         +------------------  adapter  --------------------+----------------------+
+                                       |
+                              app: Command bus + uỷ quyền + kiểm toán
+                                       |
+                         module: focus | vault | sync | control | ...  <- sans-io
+                                       |
+                 hạ tầng: ado | SecretStore (native) | session + transport-*
+```
+
+- **`app`:** nhận `Command {module, action, args}` cùng `Principal`, kiểm quyền, ghi kiểm toán, gọi module, trả kết quả và phát sự kiện đổi state.
+- **Module** (`focus`, `vault`): logic thuần (sans-io), test bằng dữ liệu thuần; sinh `state` cho client.
+- **Hạ tầng:** mọi I/O (HTTP tới ADO, kho bí mật của hệ điều hành, mạng) ở đây, tiêm vào module qua trait.
+
+## Cấu trúc repo (đề xuất)
+
+```
+core/                        Cargo workspace (lõi Rust dùng chung)
+  crates/
+    protocol/                kiểu message, framing, phiên bản (sans-io)
+    app/                     Command bus, Principal, quyền, kiểm toán
+    focus/                   task ADO (model, nhóm/sắp xếp), state machine Pomodoro/Timer
+    vault/                   mô hình bí mật, che giá trị, chính sách reveal
+    control/                 lệnh và state điều khiển host (âm lượng, media, ...), phân tầng rủi ro
+    sync/                    (phạm vi chưa chốt)
+    ado/                     ADO client (HTTP, WIQL, patch, retry), hàng đợi offline
+    session/                 TLS hai chiều, ghép cặp, handshake, keepalive, resync, reconnect
+    transport-lan/           Bonjour + TCP
+    transport-usb-ios/       usbmuxd
+    transport-usb-android/   adb forward (AOA nếu cần)
+    mcp/                     MCP server qua stdio (về sau)
+    cli/                     binary `deskctl` (tên tạm): `mcp`, quản lý quyền (về sau)
+    ffi/                     UniFFI cho Swift, Kotlin, C#
+apps/
+  macos/  windows/  linux/   host
+  ios/    android/           client
+scripts/                     build XCFramework, AAR, DLL; sinh binding
+docs/
+```
+
+- **Thư mục gốc là `core/`;** không đặt tên crate `core` vì trùng crate chuẩn `core::` của Rust.
+- **Phụ thuộc một chiều:** `apps/*` → binding của `ffi` → `app`, `session` → module (`focus`, `vault`), `protocol`; `ado` và `transport-*` là hạ tầng, module không import trực tiếp.
+- **Linux** gọi thẳng các crate Rust, không qua FFI.
+- **Dựng dần (YAGNI):** bắt đầu `protocol`, `app`, `focus`, `ffi`; còn lại thêm khi tới bước tương ứng ([roadmap](roadmap.md)).
+
+## Rust và native: ranh giới
+
+- **Rust:** protocol, session, TLS, ghép cặp, transport, state machine, logic module, ADO client, Command bus, uỷ quyền, kiểm toán, MCP.
+- **Native (UI):** hiển thị, animation, cửa sổ, menu, quyền hệ điều hành, hộp xác nhận, giữ màn sáng, vòng đời app.
+- **Native (dịch vụ) qua foreign trait của UniFFI:** `SecretStore` (Keychain, Credential Manager, Secret Service), `ApprovalPrompt` (hộp xác nhận), `SystemControl` (âm lượng, media, khoá màn hình, ... theo API từng hệ điều hành), thông báo. Rust gọi các trait này, không tự lưu bí mật và không tự gọi API hệ thống.
+- **Rust gọi ngược native bằng callback** khi state đổi hoặc kết nối đổi; native gọi vào Rust để gửi lệnh.
+
+## UI theo nền tảng
+
+| Nền tảng | UI | Vai trò | Dùng để |
+|---|---|---|---|
+| macOS | SwiftUI (Liquid Glass) | Host | Danh sách task, quản lý bí mật, Settings, ghép cặp thiết bị, quyền agent, trạng thái kết nối |
+| Windows | WinUI 3 + C# | Host | Như macOS (làm sau) |
+| Linux | GTK4 + libadwaita (Rust) | Host | Như macOS (làm sau) |
+| iPhone / iPad | SwiftUI | Client | Màn mirror: focus, bí mật đã che; nhận chạm |
+| Android | Jetpack Compose | Client | Như iPhone |
+
+## UI trên điện thoại khi mirror
+
+- **Không phải video:** điện thoại nhận `state` và tự vẽ bằng UI native.
+- **Màn Focus:** nền AMOLED đen, đồng hồ lớn, phase, cây task đang focus; chạm để xong, chọn task, pause/resume. Mất kết nối thì giữ hiển thị cuối, làm mờ, timer vẫn đếm theo mốc cuối.
+- **Màn bí mật (module `vault`):** danh sách đã che; xem giá trị thật là lệnh `reveal` cần host xác nhận, hết hạn ngắn.
+- **Màn điều khiển (module `control`):** âm lượng, tắt tiếng, media, và các điều khiển cơ bản khác; lệnh nguy hiểm (khoá, ngủ) cần quyền riêng và xác nhận trên host ([ADR 0004](adr/0004-security-pairing-and-secrets.md)).
+- **Thích ứng kích thước** theo size class (tablet đặt danh sách cạnh đồng hồ), không cần protocol mới.
+- **Tính năng mới** = module mới ở host + màn native mới ở client, bật bằng `features` trong `hello`.
+
+## Mô hình timer (module `focus`)
+
+- **Host giữ mốc tuyệt đối:** Pomodoro có `endsAt` (ms, đồng hồ host); Timer có `startedAt`; pause giữ `remainingMs`/`elapsedMs`. Không gửi từng giây.
+- **Client tự đếm** bằng `endsAt − (now + offset)`, với `offset = hostNow − phoneNow` lấy từ `snapshot` và `pong`; sai số cỡ nửa RTT, đủ cho hiển thị theo giây.
+- **Mất kết nối:** client tiếp tục đếm theo mốc cuối và làm mờ; host kết thúc pomodoro khi hết giờ dù client offline.
+
+## Code hiện có
+
+- **Swift package ở gốc repo** (app macOS, ADO client, `SyncTests`) giữ nguyên cho tới khi lõi Rust chạy được; sau đó chuyển `Sources/FocusDesk` sang `apps/macos` bằng một commit riêng.
+- **`Tests/FocusDeskTests/SyncTests.swift`** là đặc tả hành vi để so khớp khi port ADO client và `focus` sang Rust.
+- **Phiên bản tối thiểu:** xem [ADR 0005](adr/0005-minimum-os-versions.md).

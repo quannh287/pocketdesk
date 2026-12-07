@@ -1,0 +1,27 @@
+# Tài liệu thiết kế
+
+**Mục tiêu sản phẩm:** app quản trị (token, keystore, tasks, syncing, ...) có UI native trên từng desktop (macOS, Windows, Linux), cùng app trên iPhone/Android vừa mirror UI native vừa điều khiển lại máy host (âm lượng, agent, các điều khiển cơ bản). Về sau agent điều khiển được app, như OSMates. Phần lõi kết nối viết chung bằng Rust. ADO Focus Desk (task sprint + Pomodoro/Timer) là module đầu tiên.
+
+**Tech stack chốt:** Rust làm lõi dùng chung + UniFFI + UI native cho từng nền tảng. Ngày chốt: 2026-12-07.
+
+## Mục lục
+
+- [architecture.md](architecture.md) — vai trò host/client, cấu trúc repo, crate, ranh giới Rust và native
+- [protocol.md](protocol.md) — framing, handshake, message, state, phiên bản
+- [flows.md](flows.md) — kết nối, lệnh, reveal bí mật, mất kết nối, ghép cặp, từng transport
+- [roadmap.md](roadmap.md) — thứ tự làm, bản thử trước khi viết lõi, câu hỏi mở
+- [references.md](references.md) — nguồn đã đọc và trạng thái kiểm chứng
+
+## ADR
+
+- [0001 — Lõi Rust + UniFFI + UI native](adr/0001-rust-core-uniffi-native-ui.md)
+- [0002 — Điện thoại là thin client và bộ điều khiển từ xa, không stream video](adr/0002-thin-client-not-video.md)
+- [0003 — Vai trò kết nối và transport](adr/0003-connection-roles-and-transports.md)
+- [0004 — Bảo mật: ghép cặp, TLS, bí mật nằm ở host](adr/0004-security-pairing-and-secrets.md)
+- [0005 — Phiên bản hệ điều hành tối thiểu](adr/0005-minimum-os-versions.md)
+- [0006 — Agent điều khiển app qua MCP, mọi tác nhân qua một bề mặt lệnh có phân quyền](adr/0006-agent-control-surface.md)
+
+## Quy ước
+
+- **Trạng thái ADR:** Accepted (đã chốt), Proposed (đề xuất, chưa duyệt), Superseded.
+- **Mục "Chưa kiểm chứng"** trong mỗi tài liệu liệt kê điều chưa có nguồn xác nhận; đừng coi là sự thật.
