@@ -15,6 +15,8 @@ fn item(id: u64, state: &str, priority: u32, parent: Option<u64>) -> WorkItem {
         completed_work: 0.0,
         iteration: "KAI\\Sprint 42".into(),
         parent_id: parent,
+        notes: String::new(),
+        estimate: None,
         rev: 0,
     }
 }
@@ -283,4 +285,93 @@ async fn a_write_based_on_a_stale_rev_is_refused() {
     assert_eq!(run(&mut m, "editTask", json!({"taskId": 50, "rev": "1", "title": "x"})).await, Err(AckError::BadArgs));
     run(&mut m, "completeTask", json!({"taskId": 50, "on": true, "rev": 1})).await.unwrap();
     run(&mut m, "editTask", json!({"taskId": 50, "title": "no rev, local caller"})).await.unwrap();
+}
+
+#[tokio::test]
+async fn notes_and_estimate_are_set_cleared_and_validated() {
+    let (_, c) = clock();
+    let mut m = FocusModule::new(c);
+    run(&mut m, "addTask", json!({"title": "a", "notes": " see spec ", "estimate": 1.5})).await.unwrap();
+    let t = &state(&m)["tasks"][0];
+    assert_eq!((t["notes"].clone(), t["estimate"].clone(), t["rev"].clone()), (json!("see spec"), json!(1.5), json!(0)));
+
+    run(&mut m, "editTask", json!({"taskId": 1, "notes": "", "estimate": null, "rev": 0})).await.unwrap();
+    let t = &state(&m)["tasks"][0];
+    assert!(t.get("notes").is_none() && t.get("estimate").is_none(), "empty notes and no estimate are left out");
+    assert_eq!(t["rev"], json!(1));
+
+    for args in [json!({"taskId": 1, "estimate": 0}), json!({"taskId": 1, "estimate": -1}), json!({"taskId": 1, "estimate": "2"}),
+        json!({"taskId": 1, "notes": 5}), json!({"taskId": 1, "notes": "x".repeat(10_001)})] {
+        assert_eq!(run(&mut m, "editTask", args.clone()).await, Err(AckError::BadArgs), "{args}");
+    }
+}
+
+#[tokio::test]
+async fn parent_is_moved_cleared_and_kept_to_two_levels() {
+    let (_, c) = clock();
+    let mut m = FocusModule::new(c);
+    for t in ["a", "b", "c"] {
+        run(&mut m, "addTask", json!({"title": t})).await.unwrap();
+    }
+    run(&mut m, "editTask", json!({"taskId": 2, "parentId": 1})).await.unwrap();
+    assert_eq!(state(&m)["tasks"][1]["parentId"], json!(1));
+
+    for (args, err) in [
+        (json!({"taskId": 3, "parentId": 2}), AckError::BadArgs),
+        (json!({"taskId": 1, "parentId": 3}), AckError::BadArgs),
+        (json!({"taskId": 3, "parentId": 3}), AckError::BadArgs),
+        (json!({"taskId": 3, "parentId": 9}), AckError::Unknown),
+    ] {
+        assert_eq!(run(&mut m, "editTask", args.clone()).await, Err(err), "{args}");
+    }
+    assert_eq!(run(&mut m, "addTask", json!({"title": "d", "parentId": 2})).await, Err(AckError::BadArgs));
+
+    run(&mut m, "editTask", json!({"taskId": 2, "parentId": null})).await.unwrap();
+    assert!(state(&m)["tasks"][1].get("parentId").is_none());
+}
+
+#[test]
+fn saves_from_before_notes_and_estimate_still_load() {
+    let (_, c) = clock();
+    let mut m = FocusModule::new(c);
+    let old = json!({"tasks": [{"id": 1, "title": "old", "type": "Task", "state": "New", "priority": 2,
+        "completedWork": 0.0, "iteration": "", "rev": 0}], "nextId": 2, "selected": [], "pomodoros": {}});
+    assert!(m.restore(&old));
+}
+
+fn worked(m: &FocusModule, id: u64) -> f64 {
+    m.tasks().iter().find(|t| t.id == id).unwrap().completed_work
+}
+
+#[tokio::test]
+async fn focus_time_goes_to_the_task_that_was_current() {
+    let (t, mut m) = module();
+    run(&mut m, "toggleSelected", json!({"taskId": 50})).await.unwrap();
+    run(&mut m, "toggleSelected", json!({"taskId": 11})).await.unwrap();
+    run(&mut m, "startFocus", Value::Null).await.unwrap();
+    assert_eq!(m.current_id(), Some(11));
+
+    t.store(1_000 + 600_000, Ordering::SeqCst);
+    run(&mut m, "selectTask", json!({"taskId": 50})).await.unwrap();
+    assert_eq!(worked(&m, 11), 600_000.0 / 3_600_000.0, "10 minutes on 11 before switching");
+
+    t.store(1_000 + 900_000, Ordering::SeqCst);
+    run(&mut m, "pause", Value::Null).await.unwrap();
+    t.store(1_000 + 9_000_000, Ordering::SeqCst);
+    run(&mut m, "resume", Value::Null).await.unwrap();
+    assert_eq!(worked(&m, 50), 300_000.0 / 3_600_000.0, "paused time is not credited");
+
+    let rev = m.tasks().iter().find(|t| t.id == 50).unwrap().rev;
+    assert_eq!(rev, 0, "crediting time does not make a client's rev stale");
+}
+
+#[tokio::test]
+async fn a_late_tick_credits_only_up_to_the_end_of_the_round() {
+    let (_, mut m) = module();
+    run(&mut m, "toggleSelected", json!({"taskId": 50})).await.unwrap();
+    run(&mut m, "startFocus", Value::Null).await.unwrap();
+    assert!(m.tick(1_000 + FOCUS_MS + 3 * 3_600_000), "phone woke three hours late");
+    assert_eq!(worked(&m, 50), FOCUS_MS as f64 / 3_600_000.0);
+    assert!(m.tick(1_000 + FOCUS_MS + 4 * 3_600_000), "the break ends");
+    assert_eq!(worked(&m, 50), FOCUS_MS as f64 / 3_600_000.0, "the break is not credited");
 }

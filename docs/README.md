@@ -23,6 +23,7 @@
 - [0007 — Tên sản phẩm: Pocketdesk](adr/0007-product-name.md)
 - [0008 — Todo list cục bộ thay cho đồng bộ ADO](adr/0008-local-todo-instead-of-ado-sync.md)
 - [0009 — Điện thoại chạy độc lập; Mac là một nguồn dữ liệu](adr/0009-phone-standalone-sources.md)
+- [0010 — Thuộc tính của todo item và thao tác trên dòng task](adr/0010-todo-item-fields.md)
 
 ## Quy ước
 

@@ -13,6 +13,11 @@ pub struct WorkItem {
     pub iteration: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent_id: Option<u64>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub notes: String,
+    /// Hours, like `completed_work` and ADO.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub estimate: Option<f64>,
     /// Bumped on every edit; a client sends the one it saw so stale writes are refused.
     #[serde(default)]
     pub rev: u64,
