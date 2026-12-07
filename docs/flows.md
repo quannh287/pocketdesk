@@ -113,3 +113,11 @@ Client agent --stdio MCP--> deskctl mcp --IPC cục bộ--> Host: app
 - **Lệnh tầng cao** (khoá, ngủ): host hiện hộp xác nhận trước khi gọi `SystemControl`; từ chối trả `ack {ok:false, error:"denied"}`.
 - **Âm lượng đổi ở host** (phím, app khác) cũng phát `snapshot` mới, nên thanh trượt trên điện thoại luôn theo giá trị thật.
 - **Trả lời phê duyệt của agent từ điện thoại** là lệnh tầng cao: host phát yêu cầu chờ trong state, điện thoại gửi `cmd` duyệt/từ chối, host kiểm lại quyền rồi chuyển kết quả cho agent.
+
+## 9. Dùng điện thoại không có Mac ([ADR 0009](adr/0009-phone-standalone-sources.md))
+
+- **Mở app:** vào thẳng danh sách nguồn `Điện thoại`; không có màn ghép cặp chặn ở đầu.
+- **Lệnh:** UI gửi cùng `Command` như với Mac, nhưng vào `LocalEngine` ngay trên máy (`Principal::LocalUser`, không cần xác nhận); lưu `focus.json` trong thư mục riêng của app.
+- **Đồng hồ:** `LocalEngine` tự tick mỗi giây; đồng hồ của task trên điện thoại chạy trên điện thoại.
+- **Chọn nguồn:** Cài đặt › Nguồn dữ liệu. Chọn `Mac` khi chưa ghép thì mở trang ghép cặp; ghép xong tự chọn `Mac`, quên Mac thì quay về `Điện thoại`.
+- **Không gộp:** đổi nguồn chỉ đổi danh sách đang hiện; task của hai nguồn không bao giờ trộn.
