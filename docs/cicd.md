@@ -26,7 +26,7 @@
 - **Kết quả:** GitHub Release `core-ffi-v<major.minor>.<run_number>` kèm `core-ffi-<version>.aar`; version không ghi đè được nên mỗi lần là bản mới.
 - **App lấy AAR:** qua repo Ivy trỏ vào Release (repo public nên không cần token); `app` tự khai JNA và coroutines vì Release không có POM.
 - **Cờ `useLocalCore`** (`apps/android/gradle.properties`): `true` build `:core-ffi` từ nguồn, `false` lấy AAR theo `coreFfiVersion`. CI Android luôn truyền `true`.
-- **Hiện tại mặc định `true`:** chưa có Release nào. Sau Release đầu tiên, một PR nhỏ ghim `coreFfiVersion` và đổi mặc định sang `false`.
+- **Mặc định `false`:** `coreFfiVersion=0.1.1` (Release đầu tiên). Đổi code Rust thì dùng `-PuseLocalCore=true`, sau khi merge và có Release mới thì nâng `coreFfiVersion`.
 - **Vì sao Release thay vì GitHub Packages:** Packages bắt buộc token để đọc, kể cả repo public.
 
 ## Desktop
