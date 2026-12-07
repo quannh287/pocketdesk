@@ -2,7 +2,12 @@ package dev.pocketdesk
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -97,7 +102,11 @@ fun FocusScreen(vm: PocketCore) {
                 Row(Modifier.align(Alignment.TopEnd).padding(top = (6 * u).dp, end = (5 * u).dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy((1.6f * u).dp)) {
                     Text(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()), style = label())
-                    Box(Modifier.size((1.3f * u).dp).clip(CircleShape).background(if (link == Link.Connected) C.sage else C.amber))
+                    val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
+                        1f, 0.55f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "dot",
+                    )
+                    Box(Modifier.size((1.3f * u).dp).graphicsLayer { scaleX = pulse; scaleY = pulse; alpha = 0.5f + pulse * 0.5f }
+                        .clip(CircleShape).background(if (link == Link.Connected) C.sage else C.amber))
                 }
             }
         }
