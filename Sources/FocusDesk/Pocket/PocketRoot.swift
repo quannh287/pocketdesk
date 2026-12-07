@@ -4,7 +4,7 @@ import SwiftUI
 /// Phone app: pair once, then Tasks (portrait). A running session opens Focus in landscape on top.
 struct PocketRoot: View {
     @State private var model = PocketModel.launch()
-    @State private var showsHost = ProcessInfo.processInfo.environment["POCKET_TAB"] == "host"
+    @State private var showsSettings = ["host", "pair", "settings"].contains(ProcessInfo.processInfo.environment["POCKET_TAB"])
 
     var body: some View {
         ZStack {
@@ -12,14 +12,14 @@ struct PocketRoot: View {
             if model.link == .unpaired {
                 PairView()
             } else {
-                PocketTodoView(showHost: { showsHost = true })
+                PocketTodoView(showHost: { showsSettings = true })
                     .safeAreaInset(edge: .top, spacing: 0) { LinkBanner() }
             }
         }
         .environment(model)
         .preferredColorScheme(.dark)
         .tint(Color.amber)
-        .sheet(isPresented: $showsHost) { PocketHostView().environment(model).background(Color.graphite) }
+        .sheet(isPresented: $showsSettings) { PocketSettings().environment(model) }
         .fullScreenCover(isPresented: Binding(get: { model.focus.isFocusing && model.link != .unpaired }, set: { _ in })) {
             PocketFocusView().environment(model)
         }
@@ -77,6 +77,59 @@ enum PocketFormat {
     static func clock(_ ms: Int64, countingDown: Bool) -> String {
         let s = countingDown ? Int((Double(ms) / 1000).rounded(.up)) : Int(ms / 1000)
         return String(format: "%02d:%02d", s / 60, s % 60)
+    }
+}
+
+/// Entry point for host info and (re)pairing, opened from the gear in the Tasks header.
+struct PocketSettings: View {
+    @Environment(PocketModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var path: [Page] = {
+        switch ProcessInfo.processInfo.environment["POCKET_TAB"] {
+        case "pair": [.pair]
+        case "host": [.host]
+        default: []
+        }
+    }()
+
+    enum Page: Hashable { case host, pair }
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            VStack(spacing: 10) {
+                row("desktopcomputer", "Host đã ghép", model.host.name, .host)
+                row("qrcode.viewfinder", "Ghép với Mac mới", "Dán lời mời từ Mac", .pair)
+                Spacer()
+            }
+            .padding(20)
+            .background(Color.graphite)
+            .navigationTitle("Cài đặt").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Xong") { dismiss() }.tint(Color.amber) }
+            .navigationDestination(for: Page.self) { page in
+                switch page {
+                case .host: PocketHostView().background(Color.graphite)
+                case .pair: PairView().background(Color.graphite)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onChange(of: model.link) { _, l in if l == .waiting && path.contains(.pair) { dismiss() } }
+    }
+
+    private func row(_ icon: String, _ title: String, _ sub: String, _ page: Page) -> some View {
+        Button { path.append(page) } label: {
+            HStack(spacing: 14) {
+                Image(systemName: icon).font(.system(size: 20, weight: .light)).foregroundStyle(Color.fg).frame(width: 28)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.app(14, .medium)).foregroundStyle(Color.fg)
+                    Text(sub).font(.app(11.5)).foregroundStyle(Color.fg2)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(Color.fg3)
+            }
+            .padding(14).background(Color.raise, in: .rect(cornerRadius: 14)).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }
 #endif

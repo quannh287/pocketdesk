@@ -29,5 +29,7 @@ shot focus-lost lost focus
 shot todo idle todo
 shot todo-empty empty todo
 shot host idle host
+shot settings idle settings
+shot settings-pair idle pair
 shot waiting waiting focus
 shot update update focus

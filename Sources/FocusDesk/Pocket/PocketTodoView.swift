@@ -54,6 +54,11 @@ struct PocketTodoView: View {
                         .background(Color.raise, in: .capsule)
                     }
                     .buttonStyle(.plain)
+                    Button(action: showHost) {
+                        Image(systemName: "gearshape").font(.system(size: 15, weight: .medium)).foregroundStyle(Color.fg2)
+                            .frame(width: 34, height: 34).background(Color.raise, in: .circle)
+                    }
+                    .buttonStyle(.plain).accessibilityLabel("Cài đặt")
                 }
             }
             HStack(spacing: 10) {
