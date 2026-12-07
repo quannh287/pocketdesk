@@ -76,7 +76,7 @@ jobs:
       - name: Build core + regenerate bindings
         run: scripts/android-core.sh
       - name: Committed bindings are up to date
-        run: git diff --exit-code -- apps/android/app/src/main/kotlin/uniffi
+        run: git diff --exit-code -- apps/android/core-ffi/src/main/kotlin/uniffi
       - name: Unit tests + debug APK
         working-directory: apps/android
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
