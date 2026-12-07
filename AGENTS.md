@@ -20,4 +20,5 @@ Desktop admin app you drive from your phone. The first module is Focus (ADO spri
 - Icons: SF Symbols on iOS/macOS; on Android copy the Material Symbol into `res/drawable/ic_<name>.xml`. Never Unicode glyphs as icons.
 - The ADO PAT lives in the Keychain; never log it or write it to a file.
 - For UI changes, run `FOCUS_DEMO=1 swift run` in `apps/macos` and look at it before reporting done.
+- A change to business behavior (what the app does, its data model, protocol, flows or a decision) updates the docs in the same change: `README.md`, `docs/roadmap.md` progress, and whichever of `docs/protocol.md`, `docs/flows.md`, `docs/architecture.md` or an ADR it touches.
 - Commit with Conventional Commits; no agent attribution.
