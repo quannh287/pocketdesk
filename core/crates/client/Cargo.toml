@@ -1,0 +1,17 @@
+[package]
+name = "pocketdesk-client"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+pocketdesk-protocol = { path = "../protocol" }
+pocketdesk-session = { path = "../session" }
+pocketdesk-transport-lan = { path = "../transport-lan" }
+rand = "0.8"
+serde_json = "1"
+tokio = { version = "1", features = ["sync", "rt", "macros", "time", "net"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util", "io-util", "net"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring"] }

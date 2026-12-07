@@ -260,6 +260,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "pocketdesk-client"
+version = "0.1.0"
+dependencies = [
+ "pocketdesk-protocol",
+ "pocketdesk-session",
+ "pocketdesk-transport-lan",
+ "rand",
+ "serde_json",
+ "tokio",
+ "tokio-rustls",
+]
+
+[[package]]
 name = "pocketdesk-control"
 version = "0.1.0"
 
