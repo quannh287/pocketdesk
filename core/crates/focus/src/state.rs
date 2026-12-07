@@ -253,7 +253,16 @@ impl FocusModule {
                 if was {
                     self.timer.stop();
                 }
-                Ok(was)
+                // Done in a session is undoable until it ends (selectTask revives it); ending makes it the task's state.
+                let finished = std::mem::take(&mut self.done);
+                for &id in &finished {
+                    if let Some(t) = self.tasks.iter_mut().find(|t| t.id == id && !t.is_done()) {
+                        t.state = "Done".into();
+                        t.rev += 1;
+                    }
+                    self.forget(id);
+                }
+                Ok(was || !finished.is_empty())
             }
             "pause" => self.timer.pause(now).then_some(true).ok_or(AckError::Failed),
             "resume" => self.timer.resume(now).then_some(true).ok_or(AckError::Failed),

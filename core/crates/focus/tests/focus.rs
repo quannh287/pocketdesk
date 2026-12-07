@@ -125,6 +125,19 @@ async fn done_advances_and_selecting_a_done_task_reopens_it() {
 }
 
 #[tokio::test]
+async fn stopping_focus_completes_the_tasks_done_in_the_session() {
+    let (_, mut m) = module();
+    run(&mut m, "toggleGroup", json!({"groupId": 99})).await.unwrap();
+    run(&mut m, "startFocus", Value::Null).await.unwrap();
+    run(&mut m, "taskDone", json!({"taskId": 11})).await.unwrap();
+    run(&mut m, "stopFocus", Value::Null).await.unwrap();
+    let s = state(&m);
+    let t = s["tasks"].as_array().unwrap().iter().find(|t| t["id"] == 11).unwrap().clone();
+    assert_eq!((t["state"].clone(), t["rev"].clone()), (json!("Done"), json!(1)));
+    assert_eq!((s["selected"].clone(), s["done"].clone()), (json!([10]), json!([])));
+}
+
+#[tokio::test]
 async fn bad_args_and_unknown_ids_are_reported_without_changing_state() {
     let (_, mut m) = module();
     let rev = m.snapshot().0;
