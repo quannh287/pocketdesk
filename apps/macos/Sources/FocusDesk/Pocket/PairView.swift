@@ -13,14 +13,14 @@ struct PairView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Pocketdesk").font(.app(11)).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.fg2)
+                    Text("PocketDesk").font(.app(11)).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.fg2)
                     Text("Ghép với Mac").font(.app(30, .semibold)).foregroundStyle(Color.fg)
                     Text("Chỉ làm một lần. Điện thoại và Mac cần cùng Wi-Fi hoặc nối cáp USB.")
                         .font(.app(13)).foregroundStyle(Color.fg2)
                 }
 
                 VStack(alignment: .leading, spacing: 14) {
-                    step(1, "Trên Mac, mở Pocketdesk → Thiết bị → Ghép điện thoại mới.")
+                    step(1, "Trên Mac, mở PocketDesk → Thiết bị → Ghép điện thoại mới.")
                     step(2, "Sao chép lời mời (JSON) hiện ra, hoặc quét mã QR khi tính năng này có.")
                     step(3, "Dán vào ô bên dưới rồi bấm Ghép.")
                 }

@@ -61,7 +61,7 @@ struct UpdateRequiredView: View {
         VStack(spacing: 16) {
             Image(systemName: "arrow.down.app").font(.system(size: 44, weight: .light)).foregroundStyle(Color.amber)
             Text("Cần cập nhật ứng dụng").font(.app(20, .semibold)).foregroundStyle(Color.fg)
-            Text("Mac đang chạy phiên bản giao thức mới hơn. Cập nhật Pocketdesk trên điện thoại để tiếp tục.")
+            Text("Mac đang chạy phiên bản giao thức mới hơn. Cập nhật PocketDesk trên điện thoại để tiếp tục.")
                 .font(.app(13)).foregroundStyle(Color.fg2).multilineTextAlignment(.center)
             Text("Giao thức: điện thoại 1 · Mac tối thiểu 2").font(.app(11)).foregroundStyle(Color.fg3)
         }

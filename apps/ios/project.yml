@@ -1,10 +1,10 @@
-name: Pocketdesk
+name: PocketDesk
 options:
   bundleIdPrefix: dev.pocketdesk
   deploymentTarget:
     iOS: "18.0"
 targets:
-  Pocketdesk:
+  PocketDesk:
     type: application
     platform: iOS
     sources:
@@ -21,5 +21,5 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
-        INFOPLIST_KEY_CFBundleDisplayName: Pocketdesk
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Pocketdesk kết nối với Mac của bạn trong mạng nội bộ.
+        INFOPLIST_KEY_CFBundleDisplayName: PocketDesk
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: PocketDesk kết nối với Mac của bạn trong mạng nội bộ.

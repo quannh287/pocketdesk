@@ -20,7 +20,7 @@ struct FocusDeskApp: App {
 
     var body: some Scene {
         #if os(macOS)
-        Window("Focus Desk", id: "tasks") {
+        Window("PocketDesk", id: "tasks") {
             TaskListView().environment(store)
         }
         .defaultSize(width: 1040, height: 720)
