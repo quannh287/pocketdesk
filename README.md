@@ -50,7 +50,9 @@ scripts/macos-app.sh       # build PocketDesk.app, chép vào /Applications; --n
 
 Lần chạy đầu, app tự bật "Mở khi đăng nhập" để điện thoại luôn có host để nối; tắt trong Settings (⌘,) hoặc Cài đặt hệ thống › Mục đăng nhập. Bản ký ad-hoc, chỉ chạy trên máy đã build.
 
-Điện thoại Android: cắm cáp rồi `cd apps/android && ./gradlew installDebug`; APK debug là đủ, chưa cần bản ký release ([apps/android](apps/android/README.md)).
+Điện thoại Android: cắm cáp rồi `cd apps/android && ./gradlew installDebug` ([apps/android](apps/android/README.md)).
+
+Không muốn build: đẩy tag `v*` (hoặc chạy workflow `Release` bằng tay) để CI dựng APK và `PocketDesk.app` rồi tạo GitHub Release kèm cả hai. APK ký bằng khoá dev trong repo, app Mac ký ad-hoc — máy khác cài được nhưng phải bỏ quarantine: `xattr -dr com.apple.quarantine /Applications/PocketDesk.app`.
 
 Khi phát triển:
 
