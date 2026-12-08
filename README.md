@@ -1,6 +1,6 @@
 # Pocketdesk
 
-<img src="docs/brand/icon.svg" width="128" alt="Pocketdesk icon">
+<img src="docs/brand/icon-3d.svg" width="128" alt="Pocketdesk icon">
 
 **Pocketdesk** là app quản trị desktop điều khiển từ điện thoại (xem [docs/README.md](docs/README.md)). Module đầu tiên, **Focus** (trước đây ADO Focus Desk), là todo list + Pomodoro/Timer. App điện thoại dùng được một mình như app todo + focus; ghép với Mac (SwiftUI, macOS 26) thì Mac thành thêm một nguồn dữ liệu, chọn trong Cài đặt ([ADR 0009](docs/adr/0009-phone-standalone-sources.md)).
 
