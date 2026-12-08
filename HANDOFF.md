@@ -84,6 +84,20 @@ Finish the plugin with three thin files on top of `logic.lua`:
   - On disconnect, keep the last frame, show "mất kết nối từ HH:mm" and disable the buttons.
 - **`_meta.lua`:** `{ name = "pocketdesk", fullname = _("PocketDesk"), description = ... }`.
 
+## Nếu Kindle chưa (hoặc không) jailbreak được — phương án B
+
+Chưa làm gì cho phương án này; chỉ là hướng đi, cần người dùng chốt trước khi code.
+
+- **Kiểm tra trước:** firmware PW3 (Settings → Device Options → Device Info) có jailbreak được không, theo wizard trên kindlemodding.org. Nếu có, ưu tiên jailbreak; phương án B kém hơn rõ rệt.
+- **Còn lại gì khi không jailbreak:** chỉ có **Experimental Browser** của Kindle (WebKit cũ). Không chạy được plugin, không gọi `lipc`, không cài cert.
+- **Vướng 1 — TLS:** panel chỉ nhận TLS 1.3, trình duyệt Kindle nhiều khả năng chỉ hỗ trợ TLS 1.2, và cert tự ký sẽ bị cảnh báo hoặc chặn, không ghim được. Thực tế phải phục vụ **HTTP thường trên LAN**.
+- **Vướng 2 — màn hình ngủ:** screensaver bật sau vài phút. Mẹo `~ds` gõ vào ô tìm kiếm có thể đã bị bỏ ở firmware 5.x, cần thử trên máy. Nếu không tắt được thì panel chỉ dùng được khi chạm đánh thức.
+- **Vướng 3 — refresh:** trình duyệt flash toàn màn hình mỗi lần tải lại. Đồng hồ chỉ nên cập nhật theo phút (meta refresh 60 s), không có giây.
+- **Hình dạng đề xuất:** route `GET /kindle?t=<token>` trả **một trang HTML tĩnh, chỉ đọc**, render sẵn ở host (CSS đơn giản, không JS hiện đại), `<meta http-equiv="refresh" content="60">`. Không có nút lệnh, vì HTTP thường cộng token trong URL thì ai trên LAN cũng đọc lén được.
+- **Bảo mật:** đây là nới lỏng so với ADR (HTTP thường, token trong URL, bị lộ trong lịch sử trình duyệt). Giới hạn bằng: chỉ đọc, token riêng bật/tắt được ở Mac, mặc định tắt. Phải ghi rõ trong ADR 0017 như một biến thể, hoặc làm ADR riêng.
+- **Đã nghiên cứu (cộng đồng):** người dùng Kindle chưa jailbreak thường mở trang web đơn giản trong trình duyệt và chấp nhận màn ngủ. Còn bản jailbreak thì dùng `eips` vẽ PNG do server render (kiểu TRMNL).
+- **Hỏi người dùng trước khi làm:** chấp nhận HTTP chỉ đọc không? Có cần nút không (nếu có thì phải tìm cách khác như TLS 1.2 kèm chấp nhận cảnh báo cert)?
+
 ## Next Steps
 
 1. Write `apps/kindle/pocketdesk.koplugin/{_meta.lua,client.lua,main.lua}` as above. Use KOReader's `gettext` as `t` for `logic.mode_label` and `logic.actions`. The command for "Bắt đầu" is `start` with `{mode}`. Check the real focus action names in `core/crates/focus/src/state.rs` before hard-coding them (the logic uses `start`, `pause`, `resume`, `taskDone`, `stopFocus`). Verify each name exists, and fix `logic.lua` and its test if not.
