@@ -52,8 +52,15 @@ class MainActivity : ComponentActivity() {
                 setShowWhenLocked(focusing)
             }
             LaunchedEffect(focusing && f.isRunning) {
-                if (focusing && f.isRunning) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                val lit = focusing && f.isRunning
+                if (lit) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                // The screen stays on for a whole pomodoro, so dim it and pin 60 Hz; both are window
+                // overrides, so the system brightness and refresh rate come back on their own.
+                window.attributes = window.attributes.apply {
+                    screenBrightness = if (lit) 0.35f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                    preferredRefreshRate = if (lit) 60f else 0f
+                }
             }
             LaunchedEffect(toast) { toast?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_SHORT).show(); vm.toastShown() } }
 

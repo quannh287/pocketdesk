@@ -132,9 +132,20 @@ pub fn start_local(
     Ok(Arc::new(LocalEngine { inner }))
 }
 
+/// Runs this thread on an efficiency core: it only ticks timers and writes files.
+#[cfg(target_vendor = "apple")]
+fn utility_qos() {
+    // Safety: sets the QoS of the calling thread; no arguments to get wrong.
+    unsafe { libc::pthread_set_qos_class_self_np(libc::qos_class_t::QOS_CLASS_UTILITY, 0) };
+}
+
+#[cfg(not(target_vendor = "apple"))]
+fn utility_qos() {}
+
 /// Sleeps until the next timer deadline (or a command), never on a fixed beat; stops when the engine is dropped.
 fn spawn_ticker(sh: Arc<Shared>) {
     std::thread::spawn(move || {
+        utility_qos();
         let mut l = sh.local.lock().unwrap();
         while !l.stopped {
             l.app.tick(now_ms());

@@ -489,11 +489,13 @@ async fn supervise(
     };
     let mut failing_since: Option<Instant> = None;
     loop {
-        // Retry about every second, easing to every 5 seconds after 10 seconds without a session.
-        let interval = if failing_since.is_some_and(|t| t.elapsed() > Duration::from_secs(10)) {
-            5
-        } else {
-            1
+        // Retry every second, then 5 s after 10 s and 30 s after a minute without a session;
+        // an mDNS or USB sighting wakes the loop, so a long nap costs nothing but radio wakeups.
+        let idle = failing_since.map_or(Duration::ZERO, |t| t.elapsed());
+        let interval = match idle.as_secs() {
+            0..=9 => 1,
+            10..=59 => 5,
+            _ => 30,
         };
         tokio::select! {
             Some(found) = next_browse(&mut browser) => match found {
