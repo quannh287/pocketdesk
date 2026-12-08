@@ -15,6 +15,8 @@ final class HostModel {
     private(set) var devices: [DeviceRecord] = []
     private(set) var panels: [PanelRecord] = []
     private(set) var connected: Set<String> = []
+    /// Root of the Kindle currently mounted over USB, if any.
+    private(set) var kindleVolume: URL? = HostModel.mountedKindle()
     private(set) var invite: String?
     private(set) var inviteExpires: Date?
     var error: String?
@@ -42,6 +44,13 @@ final class HostModel {
     private var wantsInvite = false
 
     init() {
+        let nc = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {
+            // App-lifetime observer: the model lives as long as the app.
+            nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.kindleVolume = Self.mountedKindle() }
+            }
+        }
         Task { await start() }
     }
 
@@ -178,15 +187,29 @@ final class HostModel {
             do {
                 let setup = try await host.addPanel(name: "Kindle")
                 panels = host.panels()
+                if let url = kindleVolume?.appending(path: "pocketdesk.json") {
+                    try Data(setup.utf8).write(to: url, options: .atomic)
+                    NSWorkspace.shared.activateFileViewerSelecting([url])
+                    return
+                }
                 let save = NSSavePanel()
                 save.nameFieldStringValue = "pocketdesk.json"
-                save.message = String(localized: "Chép file này vào thư mục gốc của Kindle (cùng chỗ thư mục documents).")
+                save.message = String(localized: "Không thấy Kindle đang cắm. Chép file này vào thư mục gốc của Kindle (cùng chỗ thư mục documents).")
                 if save.runModal() == .OK, let url = save.url {
                     try Data(setup.utf8).write(to: url, options: .atomic)
                 }
             } catch {
                 self.error = String(localized: "Không thêm được Kindle: \(String(describing: error))")
             }
+        }
+    }
+
+    /// A USB-mounted Kindle shows up as a volume with `documents/` and `system/` at its root.
+    private static func mountedKindle() -> URL? {
+        let fm = FileManager.default
+        let volumes = fm.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
+        return volumes.first {
+            fm.fileExists(atPath: $0.appending(path: "documents").path) && fm.fileExists(atPath: $0.appending(path: "system").path)
         }
     }
 

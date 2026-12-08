@@ -494,11 +494,12 @@
       }
     },
     "Chép file này vào thư mục gốc của Kindle (cùng chỗ thư mục documents)." : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chép file này vào thư mục gốc của Kindle (cùng chỗ thư mục documents).",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chép file này vào thư mục gốc của Kindle (cùng chỗ thư mục documents)."
           }
         }
       }
@@ -979,6 +980,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ghép"
+          }
+        }
+      }
+    },
+    "Ghép Kindle đang cắm" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Ghép Kindle đang cắm",
+            "state" : "translated"
           }
         }
       }
@@ -1467,8 +1478,18 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không thêm được Kindle: %@",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không thêm được Kindle: %@"
+          }
+        }
+      }
+    },
+    "Không thấy Kindle đang cắm. Chép file này vào thư mục gốc của Kindle (cùng chỗ thư mục documents)." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thấy Kindle đang cắm. Chép file này vào thư mục gốc của Kindle (cùng chỗ thư mục documents)."
           }
         }
       }
@@ -1518,8 +1539,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Kindle",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Kindle"
           }
         }
       }
@@ -1528,8 +1549,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Kindle chỉ xem và điều khiển timer, task; không xoá được gì.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Kindle chỉ xem và điều khiển timer, task; không xoá được gì."
           }
         }
       }
@@ -1759,8 +1780,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Mac đổi chứng chỉ, quên mọi điện thoại và Kindle đã ghép. Từng máy phải ghép lại.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Mac đổi chứng chỉ, quên mọi điện thoại và Kindle đã ghép. Từng máy phải ghép lại."
           }
         }
       }
@@ -2089,8 +2110,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Quên Kindle",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Quên Kindle"
           }
         }
       }
@@ -2149,8 +2170,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Quên…",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Quên…"
           }
         }
       }
@@ -2460,8 +2481,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Thêm Kindle",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Thêm Kindle"
           }
         }
       }
@@ -2650,8 +2671,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Token trong file cài đặt của Kindle hết hiệu lực ngay. Muốn dùng lại thì thêm Kindle mới.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Token trong file cài đặt của Kindle hết hiệu lực ngay. Muốn dùng lại thì thêm Kindle mới."
           }
         }
       }
@@ -2980,8 +3001,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "chưa thấy kết nối",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "chưa thấy kết nối"
           }
         }
       }
@@ -3101,8 +3122,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "lần cuối %@",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "lần cuối %@"
           }
         }
       }

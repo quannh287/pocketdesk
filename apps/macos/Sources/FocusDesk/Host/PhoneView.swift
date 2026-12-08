@@ -38,7 +38,7 @@ struct DevicesPage: View {
         .navigationSubtitle(host.isConnected ? "\(host.connected.count) đang nối" : "Không có thiết bị nào đang nối")
         .toolbar {
             Button("Khoá mới", systemImage: "key.horizontal") { rotating = true }
-            Button("Thêm Kindle", systemImage: "book.closed") { host.addKindle() }
+            Button(host.kindleVolume == nil ? "Thêm Kindle" : "Ghép Kindle đang cắm", systemImage: host.kindleVolume == nil ? "book.closed" : "book.closed.fill") { host.addKindle() }
             Button("Ghép điện thoại", systemImage: "plus") { host.pairing = true }
         }
         .safeAreaInset(edge: .bottom) {
