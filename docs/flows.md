@@ -129,7 +129,8 @@ Client agent --stdio MCP--> deskctl mcp --IPC cục bộ--> Host: app
 
 - **Mở app:** cửa sổ chính, trang Tasks. Chưa có task thì hiện hướng dẫn "Thêm task…"; chân sidebar báo "Chưa ghép điện thoại", bấm vào sang trang Thiết bị.
 - **Focus hằng ngày:** tick task → chọn Pomodoro/Timer trên toolbar → Bắt đầu focus → mở cửa sổ Focus; menu bar hiện pha và giờ còn lại. Điện thoại đã ghép thấy cùng phiên.
-- **Chỉ thanh menu:** Settings › Hiển thị › `Chỉ thanh menu` ẩn icon Dock và không mở cửa sổ chính lúc khởi động. Mở cửa sổ, Focus và Cài đặt từ icon trên thanh menu; icon này luôn có ở cả hai chế độ.
+- **Cài đặt:** trang `Cài đặt` trong sidebar (mục Hệ thống), không có cửa sổ riêng; ⌘, và mục `Cài đặt…` trên menu bar đều chuyển cửa sổ chính sang trang này.
+- **Chỉ thanh menu:** Cài đặt › Hiển thị › `Chỉ thanh menu` ẩn icon Dock và không mở cửa sổ chính lúc khởi động. Mở cửa sổ, Focus và Cài đặt từ icon trên thanh menu; icon này luôn có ở cả hai chế độ.
 - **Thêm task:** ⌘N (File › Task mới) đưa con trỏ vào ô "Thêm task…", Return để thêm.
 - **Bảng kanban theo ngày:** nút Danh sách/Kanban trên toolbar. Cột là ngày trong tuần, ngày lấy từ ưu tiên (P1 = thứ 2 … P4 = thứ 5), kéo thẻ sang cột khác là đổi ưu tiên. Bộ lọc trên bảng: `Trong tuần` (T2–T6) hoặc `Cả tuần` (thêm T7, CN); thứ 6 trở đi chưa có ưu tiên nào ứng với nên không nhận thẻ. Không kéo được (bàn phím, VoiceOver) thì chuột phải thẻ › `Chuyển sang` › ngày, hoặc đổi `Ưu tiên` trong inspector.
 - **Sửa task:** chọn dòng → inspector (tên, ưu tiên, parent, ghi chú, ước lượng theo pomodoro; chữ gửi khi rời ô); chuột phải: Sửa, Thêm task con, Hoàn thành/Mở lại, Xoá.

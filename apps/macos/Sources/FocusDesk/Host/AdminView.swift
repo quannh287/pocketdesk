@@ -3,7 +3,7 @@ import SwiftUI
 import PocketHostFFI
 
 enum Page: String, CaseIterable, Identifiable {
-    case tasks, stats, sources, devices, activity
+    case tasks, stats, sources, devices, activity, settings
     var id: Self { self }
 
     var title: String {
@@ -13,6 +13,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .sources: String(localized: "Nguồn")
         case .devices: String(localized: "Thiết bị")
         case .activity: String(localized: "Hoạt động")
+        case .settings: String(localized: "Cài đặt")
         }
     }
 
@@ -23,6 +24,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .sources: "externaldrive"
         case .devices: "iphone"
         case .activity: "list.bullet.rectangle"
+        case .settings: "gearshape"
         }
     }
 }
@@ -31,7 +33,6 @@ enum Page: String, CaseIterable, Identifiable {
 struct AdminView: View {
     @Environment(HostModel.self) private var host
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         let page = Binding<Page?>(get: { host.page }, set: { if let p = $0 { host.page = p } })
@@ -45,12 +46,11 @@ struct AdminView: View {
                     row(.sources)
                     row(.devices, badge: host.connected.count)
                     row(.activity)
+                    row(.settings)
                 }
             }
             .navigationSplitViewColumnWidth(min: 190, ideal: 210)
             .safeAreaInset(edge: .bottom) { status }
-            // Settings is its own scene, so screenshots need a way in that is not the ⌘, keystroke.
-            .task { if ProcessInfo.processInfo.environment["FOCUS_SETTINGS"] != nil { openSettings() } }
         } detail: {
             Group {
                 switch host.page {
@@ -59,6 +59,7 @@ struct AdminView: View {
                 case .sources: SourcesPage()
                 case .devices: DevicesPage()
                 case .activity: ActivityPage()
+                case .settings: SettingsPage()
                 }
             }
             .overlay(alignment: .top) { errorBanner }

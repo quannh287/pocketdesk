@@ -29,7 +29,7 @@
 ## Trạng thái
 
 - **Android:** chạy độc lập với danh sách trên máy, hoặc nối Mac qua USB/Wi-Fi; mỗi nguồn giữ task, lựa chọn và đồng hồ riêng.
-- **Mac:** chạy lõi Rust (`HostEngine`); Tasks và Focus đọc/ghi qua `HostEngine`, cùng dữ liệu với điện thoại; hỏi xác nhận trước khi ghép cặp và trước lệnh tầng cao; trang Hoạt động đọc nhật ký kiểm toán; menu bar báo kết nối và đồng hồ focus; Settings chọn hiện app ở Dock và thanh menu hoặc chỉ thanh menu.
+- **Mac:** chạy lõi Rust (`HostEngine`); Tasks và Focus đọc/ghi qua `HostEngine`, cùng dữ liệu với điện thoại; hỏi xác nhận trước khi ghép cặp và trước lệnh tầng cao; trang Hoạt động đọc nhật ký kiểm toán; menu bar báo kết nối và đồng hồ focus; trang Cài đặt (sidebar, ⌘,) chọn hiện app ở Dock và thanh menu hoặc chỉ thanh menu.
 - **iOS:** UI có rồi nhưng chưa nối lõi Rust.
 - **ADO sync tạm bỏ** ([ADR 0008](docs/adr/0008-local-todo-instead-of-ado-sync.md)); tiến độ chi tiết ở [roadmap](docs/roadmap.md).
 
@@ -58,7 +58,7 @@ Cài app Mac để dùng hằng ngày:
 scripts/macos-app.sh       # build PocketDesk.app, chép vào /Applications; --no-install chỉ build
 ```
 
-Lần chạy đầu, app tự bật "Mở khi đăng nhập" để điện thoại luôn có host để nối; tắt trong Settings (⌘,) hoặc Cài đặt hệ thống › Mục đăng nhập. Bản ký ad-hoc, chỉ chạy trên máy đã build.
+Lần chạy đầu, app tự bật "Mở khi đăng nhập" để điện thoại luôn có host để nối; tắt trong trang Cài đặt (⌘,) hoặc Cài đặt hệ thống › Mục đăng nhập. Bản ký ad-hoc, chỉ chạy trên máy đã build.
 
 Điện thoại Android: cắm cáp rồi `cd apps/android && ./gradlew installDebug` ([apps/android](apps/android/README.md)).
 
