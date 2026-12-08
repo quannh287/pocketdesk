@@ -293,8 +293,25 @@ async fn tick_credits_a_pomodoro_to_the_current_task() {
     assert!(m.tick(1_000 + FOCUS_MS));
     let s = state(&m);
     assert_eq!(
-        (s["phase"].clone(), s["pomodoros"].clone()),
-        (json!("shortBreak"), json!({"50": 1}))
+        (
+            s["phase"].clone(),
+            s["overtime"].clone(),
+            s["pomodoros"].clone()
+        ),
+        (json!("focus"), json!(true), json!({"50": 1})),
+        "the round is credited at 25:00 but the clock keeps counting up"
+    );
+
+    assert!(m.tick(1_000 + FOCUS_MS + OVERTIME_MS));
+    let s = state(&m);
+    assert_eq!(
+        (
+            s["phase"].clone(),
+            s["overtime"].clone(),
+            s["pomodoros"].clone()
+        ),
+        (json!("shortBreak"), json!(false), json!({"50": 1})),
+        "the grace runs out and the break starts once"
     );
 }
 
@@ -728,10 +745,19 @@ async fn a_late_tick_credits_only_up_to_the_end_of_the_round() {
         "phone woke three hours late"
     );
     assert_eq!(worked(&m, 50), FOCUS_MS as f64 / 3_600_000.0);
+    assert!(
+        m.tick(1_000 + FOCUS_MS + 3 * 3_600_000),
+        "the grace is long past"
+    );
+    assert_eq!(
+        worked(&m, 50),
+        (FOCUS_MS + OVERTIME_MS) as f64 / 3_600_000.0,
+        "the sleep credits the grace at most, not three hours"
+    );
     assert!(m.tick(1_000 + FOCUS_MS + 4 * 3_600_000), "the break ends");
     assert_eq!(
         worked(&m, 50),
-        FOCUS_MS as f64 / 3_600_000.0,
+        (FOCUS_MS + OVERTIME_MS) as f64 / 3_600_000.0,
         "the break is not credited"
     );
 }

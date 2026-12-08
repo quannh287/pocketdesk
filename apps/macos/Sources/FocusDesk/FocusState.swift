@@ -46,6 +46,8 @@ struct FocusSnapshot: Codable, Sendable {
     var elapsedMs: Int64
     var totalMs: Int64
     var round: Int
+    /// Past 25:00 and still working: the clock counts up and the break waits (ADR 0016).
+    var overtime: Bool
     var pomodoros: [String: Int]
     var error: String?
 
@@ -53,7 +55,7 @@ struct FocusSnapshot: Codable, Sendable {
 
     static let empty = FocusSnapshot(tasks: [], selected: [], currentId: nil, done: [], mode: "pomodoro", phase: "focus",
                                      isFocusing: false, isRunning: false, endsAt: nil, startedAt: nil, remainingMs: 25 * 60_000,
-                                     elapsedMs: 0, totalMs: 25 * 60_000, round: 1, pomodoros: [:], error: nil)
+                                     elapsedMs: 0, totalMs: 25 * 60_000, round: 1, overtime: false, pomodoros: [:], error: nil)
 }
 
 struct FocusGroupView: Identifiable {
@@ -96,14 +98,24 @@ extension FocusSnapshot {
         return elapsedMs
     }
 
+    /// Minutes past the round, once 25:00 is gone.
+    func overtimeMs(now: Int64) -> Int64 { max(0, elapsedMs(now: now) - FocusSnapshot.focusMs) }
+
     func clockText(now: Int64) -> String {
+        if overtime {
+            let s = Int(overtimeMs(now: now) / 1000)
+            return String(format: "+%02d:%02d", s / 60, s % 60)
+        }
         let s = Int((isPomodoro ? remainingMs(now: now) : elapsedMs(now: now)) / 1000)
         return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%02d:%02d", s / 60, s % 60)
     }
 
+    static let focusMs: Int64 = 25 * 60_000
+
     var phaseLabel: String {
         switch (isPomodoro, phase) {
         case (false, _): String(localized: "Timer · đếm lên")
+        case (_, _) where overtime: String(localized: "Pomodoro · quá giờ")
         case (_, "shortBreak"): String(localized: "Nghỉ ngắn")
         case (_, "longBreak"): String(localized: "Nghỉ dài")
         default: String(localized: "Pomodoro · vòng \(round)/4")

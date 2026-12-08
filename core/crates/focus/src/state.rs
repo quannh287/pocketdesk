@@ -49,6 +49,7 @@ struct View<'a> {
     elapsed_ms: i64,
     total_ms: i64,
     round: u32,
+    overtime: bool,
     pomodoros: &'a BTreeMap<u64, u32>,
     synced_at: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -587,6 +588,7 @@ impl Module for FocusModule {
             elapsed_ms: t.elapsed_ms,
             total_ms: t.total_ms(),
             round: t.round,
+            overtime: t.overtime,
             pomodoros: &self.pomodoros,
             synced_at: self.synced_at,
             error: &self.error,
@@ -629,10 +631,11 @@ impl Module for FocusModule {
         let changed = outcome != Tick::Idle;
         if changed {
             // A phone asleep in the background ticks late; credit the round up to where it ended, not to now.
-            self.settle(if outcome == Tick::FocusDone {
-                focus_end
-            } else {
+            // Both ends of a round are stamped where the clock ran out, not where a sleeping phone woke up.
+            self.settle(if outcome == Tick::Advanced {
                 now_ms
+            } else {
+                focus_end
             });
             if outcome == Tick::FocusDone {
                 if let Some(last) = self.history.last_mut() {

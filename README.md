@@ -24,6 +24,7 @@
 
 - **Điện thoại (Android):** chạy độc lập hoặc nối Mac qua USB/Wi-Fi; mỗi nguồn giữ task, lựa chọn và đồng hồ riêng. Cây task 2 cấp, nhấn giữ để chọn task cần focus, chạm để sửa, vuốt để xong/xoá, chạm nút nổi để chạy Pomodoro, giữ để chạy Timer ([ADR 0015](docs/adr/0015-focus-mode-chosen-at-start.md)). Lọc theo ngày (T2–T5 lấy từ ưu tiên như kanban trên Mac, mặc định là hôm nay) và ô tìm task gõ gần đúng.
 - **Màn focus:** nền đen AMOLED, đồng hồ cỡ lớn, tự xoay ngang/dọc, vòng Pomodoro lấp dần theo thời gian đã focus. Vào Focus thì hạ sáng và ghim 60 Hz.
+- **Quá giờ:** hết 25 phút mà còn đang làm thì đồng hồ đếm lên thay vì nhảy sang nghỉ; bấm `Nghỉ` để chốt vòng, thời gian thật cộng vào task ([ADR 0016](docs/adr/0016-pomodoro-overtime.md)).
 - **Báo hết pha:** thông báo của hệ điều hành, kể cả khi app ở nền; lõi chỉ thức theo deadline nên đứng yên gần như không tốn pin. Chưa kiểm trên máy thật.
 - **Mac:** một cửa sổ quản trị có sidebar ([ADR 0011](docs/adr/0011-macos-admin-window.md)): Tasks (danh sách hoặc kanban theo ngày, ô tìm gõ gần đúng, inspector, ⌘N, ⌘⌫ rồi ⌘Z), Thống kê, Nguồn, Thiết bị, Hoạt động, Cài đặt (⌘,). Focus là cửa sổ rời; menu bar báo kết nối và đồng hồ; chọn hiện ở Dock hoặc chỉ thanh menu; tự mở khi đăng nhập.
 - **Thống kê:** focus hôm nay và 14 ngày, khung giờ hiệu quả, tỷ lệ hoàn thành vòng, thời gian thật so với ước lượng. Số liệu không rời khỏi máy ([ADR 0013](docs/adr/0013-local-analytics.md)).

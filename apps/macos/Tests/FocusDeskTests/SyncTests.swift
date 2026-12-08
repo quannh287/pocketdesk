@@ -91,3 +91,31 @@ struct FuzzySearchTests {
         #expect(f.roots(matching: "zzz").isEmpty)
     }
 }
+
+@Suite("Quá giờ")
+struct OvertimeTests {
+    /// Started 26 minutes ago, still in the round: the clock counts up past 25:00.
+    private var running: FocusSnapshot {
+        var f = FocusSnapshot.empty
+        f.isFocusing = true
+        f.isRunning = true
+        f.overtime = true
+        f.startedAt = 0
+        return f
+    }
+
+    @Test func clockCountsUpFromTheRoundEnd() {
+        #expect(running.clockText(now: 26 * 60_000) == "+01:00")
+        #expect(running.clockText(now: 25 * 60_000) == "+00:00")
+        #expect(running.phaseLabel == "Pomodoro · quá giờ")
+    }
+
+    @Test func aNormalRoundStillCountsDown() {
+        var f = FocusSnapshot.empty
+        f.isFocusing = true
+        f.isRunning = true
+        f.endsAt = 25 * 60_000
+        #expect(f.clockText(now: 24 * 60_000) == "01:00")
+        #expect(f.phaseLabel == "Pomodoro · vòng 1/4")
+    }
+}

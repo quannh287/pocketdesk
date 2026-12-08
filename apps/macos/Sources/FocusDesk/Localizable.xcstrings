@@ -1844,6 +1844,16 @@
         }
       }
     },
+    "Nghỉ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Nghỉ",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Nghỉ dài" : {
       "localizations" : {
         "vi" : {
@@ -1970,6 +1980,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pomodoro"
+          }
+        }
+      }
+    },
+    "Pomodoro · quá giờ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Pomodoro · quá giờ",
+            "state" : "translated"
           }
         }
       }

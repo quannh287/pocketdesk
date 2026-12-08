@@ -12,5 +12,6 @@ pub use history::{stats, DayStat, FocusRun, HISTORY_MAX, IMPORT_MAX};
 pub use model::{sorted_for_focus, WorkItem};
 pub use state::{Clock, FocusModule};
 pub use timer::{
-    Mode, Phase, Tick, Timer, FOCUS_MS, LONG_BREAK_MS, ROUNDS_BEFORE_LONG, SHORT_BREAK_MS,
+    Mode, Phase, Tick, Timer, FOCUS_MS, LONG_BREAK_MS, OVERTIME_MS, ROUNDS_BEFORE_LONG,
+    SHORT_BREAK_MS,
 };

@@ -43,10 +43,12 @@ fn focus_then_short_break_then_waits_for_the_user() {
     let mut t = Timer::default();
     t.start(0);
     assert_eq!(t.tick(FOCUS_MS), Tick::FocusDone);
+    assert_eq!(t.tick(FOCUS_MS + OVERTIME_MS), Tick::BreakStarted);
     assert_eq!((t.phase, t.running, t.round), (Phase::ShortBreak, true, 1));
-    assert_eq!(t.ends_at, Some(FOCUS_MS + SHORT_BREAK_MS));
+    let break_end = FOCUS_MS + OVERTIME_MS + SHORT_BREAK_MS;
+    assert_eq!(t.ends_at, Some(break_end));
 
-    assert_eq!(t.tick(FOCUS_MS + SHORT_BREAK_MS), Tick::Advanced);
+    assert_eq!(t.tick(break_end), Tick::Advanced);
     assert_eq!((t.phase, t.running, t.round), (Phase::Focus, false, 2));
     assert_eq!(t.remaining_ms, FOCUS_MS);
     assert_eq!(t.tick(i64::MAX), Tick::Idle, "no self-start after a break");
@@ -63,6 +65,8 @@ fn every_fourth_round_gets_a_long_break() {
     for round in 1..=ROUNDS_BEFORE_LONG {
         now += FOCUS_MS;
         assert_eq!(t.tick(now), Tick::FocusDone);
+        now += OVERTIME_MS;
+        assert_eq!(t.tick(now), Tick::BreakStarted);
         let expect = if round == ROUNDS_BEFORE_LONG {
             Phase::LongBreak
         } else {
@@ -109,8 +113,9 @@ fn a_break_refuses_the_flip() {
     let mut t = Timer::default();
     t.start(0);
     assert_eq!(t.tick(FOCUS_MS), Tick::FocusDone);
+    assert_eq!(t.tick(FOCUS_MS + OVERTIME_MS), Tick::BreakStarted);
     assert!(
-        !t.set_mode(Mode::Timer, FOCUS_MS + MIN),
+        !t.set_mode(Mode::Timer, FOCUS_MS + OVERTIME_MS + MIN),
         "nothing to carry out of a break"
     );
     assert_eq!(t.mode, Mode::Pomodoro);
@@ -123,4 +128,56 @@ fn mode_changes_freely_outside_a_session() {
     t.start(0);
     t.stop();
     assert!(t.set_mode(Mode::Pomodoro, MIN));
+}
+
+#[test]
+fn overtime_counts_up_until_you_stop() {
+    let mut t = Timer::default();
+    t.start(0);
+    assert_eq!(t.tick(FOCUS_MS), Tick::FocusDone);
+    assert_eq!((t.phase, t.overtime, t.running), (Phase::Focus, true, true));
+    assert_eq!(
+        t.started_at,
+        Some(0),
+        "the clock reads 25:xx, counting up from the round start"
+    );
+    assert_eq!(
+        t.tick(FOCUS_MS + MIN),
+        Tick::Idle,
+        "nothing happens while you keep working"
+    );
+
+    // Stopping work is what starts the break, so pause means "nghỉ" here.
+    assert!(t.pause(FOCUS_MS + 2 * MIN));
+    assert_eq!(
+        (t.phase, t.overtime, t.running),
+        (Phase::ShortBreak, false, true)
+    );
+    assert_eq!(t.ends_at, Some(FOCUS_MS + 2 * MIN + SHORT_BREAK_MS));
+}
+
+#[test]
+fn overtime_ends_on_its_own_after_the_grace() {
+    let mut t = Timer::default();
+    t.start(0);
+    assert_eq!(t.tick(FOCUS_MS), Tick::FocusDone);
+    assert_eq!(
+        t.ends_at,
+        Some(FOCUS_MS + OVERTIME_MS),
+        "the grace is bounded"
+    );
+    assert_eq!(t.tick(FOCUS_MS + OVERTIME_MS), Tick::BreakStarted);
+    assert_eq!((t.phase, t.overtime), (Phase::ShortBreak, false));
+    // Stamped where the grace ran out, not where a sleeping phone woke up.
+    assert_eq!(t.ends_at, Some(FOCUS_MS + OVERTIME_MS + SHORT_BREAK_MS));
+}
+
+#[test]
+fn leaving_overtime_for_the_stopwatch_keeps_counting() {
+    let mut t = Timer::default();
+    t.start(0);
+    t.tick(FOCUS_MS);
+    assert!(t.set_mode(Mode::Timer, FOCUS_MS + MIN));
+    assert_eq!((t.overtime, t.ends_at), (false, None));
+    assert_eq!(t.started_at, Some(0), "26 phút đã làm vẫn là 26 phút");
 }

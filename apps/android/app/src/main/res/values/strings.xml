@@ -16,6 +16,8 @@
     <string name="focus_switch_mode">Đổi chế độ</string>
     <string name="focus_no_tasks_left">Hết task trong phiên này</string>
     <string name="focus_pause">Tạm dừng</string>
+    <string name="focus_break_now">Nghỉ</string>
+    <string name="focus_overtime">Pomodoro · quá giờ</string>
     <string name="focus_resume">Tiếp tục</string>
     <string name="focus_done">Xong</string>
     <string name="focus_end">Kết thúc</string>
@@ -122,6 +124,8 @@
     <string name="notif_link_text">Đang chờ kết nối từ Mac</string>
     <string name="notif_timer_channel">Hết giờ</string>
     <string name="notif_focus_end_title">Hết phiên focus</string>
+    <string name="notif_overtime_end_title">Hết giờ bù</string>
+    <string name="notif_overtime_end_text">Vòng đã khép lại, tới lượt nghỉ.</string>
     <string name="notif_focus_end_text">Nghỉ một chút nhé</string>
     <string name="notif_break_end_title">Hết giờ nghỉ</string>
     <string name="notif_break_end_text">Sẵn sàng vào vòng tiếp theo</string>

@@ -106,7 +106,7 @@ struct PocketFocusView: View {
     private func controls(_ u: CGFloat) -> some View {
         GlassGroup {
             HStack(spacing: 1.4 * u) {
-                Button(model.focus.isRunning ? "Tạm dừng" : "Tiếp tục") { model.send(model.focus.isRunning ? "pause" : "resume") }.accessibilityIdentifier("focus.pause")
+                Button(model.focus.overtime ? "Nghỉ" : (model.focus.isRunning ? "Tạm dừng" : "Tiếp tục")) { model.send(model.focus.isRunning ? "pause" : "resume") }.accessibilityIdentifier("focus.pause")
                 if let t = model.current { Button("Xong") { model.send("taskDone", ["taskId": t.id]) }.accessibilityIdentifier("focus.done") }
                 Button("Kết thúc") { model.send("stopFocus") }.accessibilityIdentifier("focus.end")
             }

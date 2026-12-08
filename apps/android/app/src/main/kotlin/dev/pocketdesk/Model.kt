@@ -18,6 +18,7 @@ fun duration(hours: Double): String {
 }
 
 const val POMODORO_HOURS = 25.0 / 60
+const val FOCUS_MS = 25 * 60_000L
 
 /** Subsequence match, case and diacritics ignored: "ac" finds "[GAL] Activities". */
 fun fuzzy(text: String, query: String): Boolean {
@@ -50,6 +51,7 @@ data class FocusState(
     val elapsedMs: Long = 0,
     val totalMs: Long = 0,
     val round: Int = 1,
+    val overtime: Boolean = false,
     val pomodoros: Map<Int, Int> = emptyMap(),
 ) {
     val isPomodoro get() = mode == "pomodoro"
@@ -72,6 +74,9 @@ data class FocusState(
     } }
     val focusTasks by lazy { groups.flatMap { it.items } }
     val current get() = tasks.firstOrNull { it.id == currentId }
+
+    /** Milliseconds past the round, once 25:00 is gone. */
+    fun overtime(hostNow: Long) = maxOf(0, elapsed(hostNow) - FOCUS_MS)
 
     fun remaining(hostNow: Long) = if (isRunning && isPomodoro && endsAt != null) maxOf(0, endsAt - hostNow) else remainingMs
     fun elapsed(hostNow: Long) = if (isRunning && startedAt != null) maxOf(0, hostNow - startedAt) else elapsedMs
@@ -96,7 +101,7 @@ data class FocusState(
                 ts, ints("selected").toSet(), if (o.isNull("currentId")) null else o.optInt("currentId"), ints("done").toSet(),
                 o.optString("mode", "pomodoro"), o.optString("phase", "focus"), o.optBoolean("isFocusing"), o.optBoolean("isRunning"),
                 long("endsAt"), long("startedAt"), o.optLong("remainingMs"), o.optLong("elapsedMs"), o.optLong("totalMs"),
-                o.optInt("round", 1), pom,
+                o.optInt("round", 1), o.optBoolean("overtime"), pom,
             )
         }
     }

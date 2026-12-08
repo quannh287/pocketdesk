@@ -69,6 +69,7 @@
   "remainingMs": 1500000,
   "elapsedMs": 0,
   "round": 1,
+  "overtime": false,
   "pomodoros": {},
   "syncedAt": 900,
   "totalMs": 1500000
