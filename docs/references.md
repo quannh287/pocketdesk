@@ -20,6 +20,10 @@ Trạng thái: **đã đọc** (nội dung được lấy từ chính trang), **
 - [Crux](https://github.com/redbadger/crux), [crux_core](https://docs.rs/crux_core/latest/crux_core/), [crux_time](https://docs.rs/crux_time/latest/crux_time/), [issue #680](https://github.com/redbadger/crux/issues/680), [PR #628](https://github.com/redbadger/crux/pull/628) — đã đọc/tìm kiếm.
 - Ví dụ lõi Rust + UI native: [Tuist: Native edges](https://tuist.dev/blog/2026/11/02/native-edges), [bayaan-native](https://github.com/thebayaan/bayaan-native), [ai-assisted-rust-winui-swiftui-starter](https://github.com/DevPlus31/ai-assisted-rust-winui-swiftui-starter), [Suisui #405](https://github.com/albert-einshutoin/Suisui/issues/405) — tìm kiếm.
 
+## Điện màn hình
+
+- [Dash & Hu, "How much battery does dark mode save?" (MobiSys '21)](https://dl.acm.org/doi/pdf/10.1145/3458864.3467682), [Mobile Enerlytics](https://mobileenerlytics.com/dark-mode/) — đã đọc tóm tắt: độ sáng là đòn bẩy chính, nền tối chỉ thắng lớn ở độ sáng cao. Nguồn cho [điện màn hình OLED](oled-screen-power.md).
+
 ## Transport
 
 - [rsms/peertalk](https://github.com/rsms/peertalk), [crate `peertalk`](https://docs.rs/peertalk/latest/peertalk/) — tìm kiếm; độ chín của crate Rust chưa kiểm tra.
