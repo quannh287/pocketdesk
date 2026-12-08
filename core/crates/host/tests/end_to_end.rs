@@ -31,6 +31,7 @@ fn rand_u64() -> u64 {
 async fn host(dir: &std::path::Path) -> (HostEngine, UnboundedReceiver<HostEvent>) {
     HostEngine::start(HostConfig {
         dir: dir.to_path_buf(),
+        keys: pocketdesk_host::KeyStore::File,
         interactive: false,
         android_usb_port: None,
     })
@@ -41,6 +42,7 @@ async fn host(dir: &std::path::Path) -> (HostEngine, UnboundedReceiver<HostEvent
 async fn interactive_host(dir: &std::path::Path) -> (HostEngine, UnboundedReceiver<HostEvent>) {
     HostEngine::start(HostConfig {
         dir: dir.to_path_buf(),
+        keys: pocketdesk_host::KeyStore::File,
         interactive: true,
         android_usb_port: None,
     })
@@ -393,4 +395,45 @@ async fn begin_pairing_works_off_the_runtime() {
     std::thread::spawn(move || p.begin_pairing(invite))
         .join()
         .expect("begin_pairing must not panic without a runtime");
+}
+
+/// The real macOS Keychain, so it is opt-in: CI runs Linux, and a keychain prompt would
+/// hang the run. `cargo test -p pocketdesk-host -- --ignored keychain` on a Mac.
+/// Its own account name, so it never touches the identity the installed app uses.
+#[cfg(target_os = "macos")]
+#[tokio::test]
+#[ignore = "touches the login keychain"]
+async fn keychain_holds_the_identity_and_the_file_keeps_only_the_host_id() {
+    use pocketdesk_host::store::{load_or_create_identity, KeyStore};
+
+    let kc = KeyStore::Keychain("test-host-identity");
+    let dir = temp_dir();
+    let read = || std::fs::read_to_string(dir.join("identity.json")).unwrap();
+
+    // An install from an older build: the whole identity sits in identity.json.
+    let (id, identity) = load_or_create_identity(&dir, KeyStore::File).unwrap();
+    assert!(read().contains("\"key\""), "the file build writes the key");
+
+    // Opening it with the Keychain store moves the identity out of the file.
+    let (id2, identity2) = load_or_create_identity(&dir, kc).unwrap();
+    assert_eq!((id2, identity2.fp()), (id, identity.fp()), "same identity");
+    let migrated = read();
+    assert!(!migrated.contains("\"key\""), "key no longer in the file");
+    assert!(!migrated.contains("\"cert\""), "cert travels with the key");
+    assert!(migrated.contains("\"hostId\""));
+
+    // And it loads again from the Keychain alone.
+    let (_, again) = load_or_create_identity(&dir, kc).unwrap();
+    assert_eq!(again.fp(), identity.fp());
+
+    std::process::Command::new("security")
+        .args([
+            "delete-generic-password",
+            "-s",
+            "dev.pocketdesk.mac",
+            "-a",
+            "test-host-identity",
+        ])
+        .output()
+        .ok();
 }

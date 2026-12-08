@@ -26,10 +26,66 @@ fn unhex_vec(s: &str) -> Option<Vec<u8>> {
         .flatten()
 }
 
-/// Writes `identity.json` 0600. Used on first run and when the host rotates its key.
-pub fn save_identity(dir: &Path, host_id: &str, identity: &Identity) -> io::Result<()> {
+/// Where the host's own TLS identity lives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeyStore {
+    /// macOS login keychain, under this account name. What the shipped app uses.
+    Keychain(&'static str),
+    /// Inside `identity.json`, 0600. Tests and CI, which have no keychain to talk to.
+    File,
+}
+
+const SERVICE: &str = "dev.pocketdesk.mac";
+/// The account the shipped app stores its identity under.
+pub const ACCOUNT: &str = "host-identity-key";
+
+#[cfg(target_os = "macos")]
+fn keychain_entry(account: &str) -> io::Result<keyring_core::Entry> {
+    let store: std::sync::Arc<keyring_core::api::CredentialStore> =
+        apple_native_keyring_store::keychain::Store::new()
+            .map_err(|e| io::Error::other(format!("không mở được Keychain: {e}")))?;
+    keyring_core::Entry::new_in_store(&store, SERVICE, account)
+        .map_err(|e| io::Error::other(format!("không mở được mục Keychain: {e}")))
+}
+
+#[cfg(not(target_os = "macos"))]
+fn keychain_entry(_account: &str) -> io::Result<keyring_core::Entry> {
+    Err(io::Error::other("Keychain chỉ có trên macOS"))
+}
+
+/// Certificate and key travel together: a cert in one place and a key in another can drift
+/// apart (a restored backup, a deleted file) into a pair that only fails at the TLS handshake.
+fn pack(identity: &Identity) -> Value {
+    json!({"cert": hex(identity.cert_der()), "key": hex(identity.key_der())})
+}
+
+fn unpack(v: &Value) -> Option<Identity> {
+    Some(Identity::from_der(
+        unhex_vec(v["cert"].as_str()?)?,
+        unhex_vec(v["key"].as_str()?)?,
+    ))
+}
+
+/// Writes the identity. With `Keychain` the whole identity goes to the OS keystore and
+/// `identity.json` keeps only the host id, so a copy of the file no longer impersonates this Mac.
+pub fn save_identity(
+    dir: &Path,
+    host_id: &str,
+    identity: &Identity,
+    store: KeyStore,
+) -> io::Result<()> {
+    let mut body = json!({ "hostId": host_id });
+    match store {
+        KeyStore::File => {
+            let packed = pack(identity);
+            body["cert"] = packed["cert"].clone();
+            body["key"] = packed["key"].clone();
+        }
+        KeyStore::Keychain(account) => keychain_entry(account)?
+            .set_secret(pack(identity).to_string().as_bytes())
+            .map_err(|e| io::Error::other(format!("không lưu được khoá vào Keychain: {e}")))?,
+    }
     let path = dir.join("identity.json");
-    let body = json!({"hostId": host_id, "cert": hex(identity.cert_der()), "key": hex(identity.key_der())});
     write_atomic(&path, body.to_string().as_bytes())?;
     #[cfg(unix)]
     {
@@ -39,27 +95,33 @@ pub fn save_identity(dir: &Path, host_id: &str, identity: &Identity) -> io::Resu
     Ok(())
 }
 
-/// Host id plus TLS identity. Kept in a 0600 file for now; the OS keystore replaces it with the vault step.
-pub fn load_or_create_identity(dir: &Path) -> io::Result<(String, Identity)> {
-    let path = dir.join("identity.json");
-    if let Some(v) = read_json(&path) {
-        let parts = (|| {
-            let id = v["hostId"].as_str()?.to_string();
-            Some((
-                id,
-                Identity::from_der(
-                    unhex_vec(v["cert"].as_str()?)?,
-                    unhex_vec(v["key"].as_str()?)?,
-                ),
-            ))
-        })();
-        if let Some(found) = parts {
-            return Ok(found);
+fn read_identity(store: KeyStore, v: &Value) -> Option<Identity> {
+    match store {
+        KeyStore::File => unpack(v),
+        KeyStore::Keychain(account) => {
+            let raw = keychain_entry(account).ok()?.get_secret().ok()?;
+            unpack(&serde_json::from_slice::<Value>(&raw).ok()?)
+        }
+    }
+}
+
+/// Host id plus TLS identity, creating one on first run. An identity still written in
+/// `identity.json` by an older build is moved into `store` on the way through.
+pub fn load_or_create_identity(dir: &Path, store: KeyStore) -> io::Result<(String, Identity)> {
+    if let Some(v) = read_json(&dir.join("identity.json")) {
+        if let Some(id) = v["hostId"].as_str().map(str::to_string) {
+            // The file is the fallback only while migrating; after that the keychain is the truth.
+            if let Some(identity) = read_identity(store, &v).or_else(|| unpack(&v)) {
+                if v.get("key").is_some() && !matches!(store, KeyStore::File) {
+                    save_identity(dir, &id, &identity, store)?;
+                }
+                return Ok((id, identity));
+            }
         }
     }
     let identity = Identity::generate().map_err(|e| io::Error::other(format!("{e:?}")))?;
     let host_id = hex(&rand::random::<[u8; 8]>());
-    save_identity(dir, &host_id, &identity)?;
+    save_identity(dir, &host_id, &identity, store)?;
     Ok((host_id, identity))
 }
 

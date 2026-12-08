@@ -14,6 +14,7 @@ async fn main() -> std::io::Result<()> {
         .cloned()
         .unwrap_or_else(|| "pocketdesk-data".into());
     let (engine, mut events) = HostEngine::start(HostConfig {
+        keys: pocketdesk_host::KeyStore::File,
         dir: dir.into(),
         interactive: false,
         android_usb_port: (!args.iter().any(|a| a == "--no-usb")).then_some(47870),

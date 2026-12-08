@@ -54,7 +54,9 @@ final class HostModel {
         }
         do {
             let host = try await startHost(
-                settings: HostSettings(dir: dir.path, androidUsbPort: 47870),
+                // Demo keeps its key in the throwaway dir; sharing the Keychain item would
+                // hand a screenshot run the real host identity.
+                settings: HostSettings(dir: dir.path, useKeychain: !isDemo, androidUsbPort: 47870),
                 listener: Bridge { sink.yield($0) }
             )
             self.host = host

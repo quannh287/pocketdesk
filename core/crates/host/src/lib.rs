@@ -3,7 +3,7 @@
 
 mod ask;
 mod audit;
-mod store;
+pub mod store;
 
 use ask::{AskApprover, Asker};
 use pocketdesk_app::{App, AuditEntry, AuditSink, FileAudit, Grant, Outcome, Principal, Tier};
@@ -25,11 +25,13 @@ use tokio::sync::{mpsc, watch, Mutex as AsyncMutex, Notify};
 use tokio::task::JoinHandle;
 use tokio::time::sleep;
 
-pub use store::Device;
+pub use store::{Device, KeyStore};
 
 pub struct HostConfig {
     /// Where identity, devices, saved state and the audit log live.
     pub dir: PathBuf,
+    /// Where the host's TLS private key lives; the shipped app uses the Keychain.
+    pub keys: KeyStore,
     /// Ask the person at the Mac (via `HostEvent`s answered with `resolve`); `false` refuses approvals and accepts pairing.
     pub interactive: bool,
     /// Phone listener port to reach through `adb forward`; `None` turns USB off.
@@ -72,6 +74,7 @@ struct Candidate {
 struct Inner {
     audit: Arc<dyn AuditSink>,
     host_id: String,
+    keys: KeyStore,
     identity: Mutex<Identity>,
     dir: PathBuf,
     app: Arc<AsyncMutex<App>>,
@@ -227,7 +230,7 @@ impl HostEngine {
         cfg: HostConfig,
     ) -> io::Result<(HostEngine, mpsc::UnboundedReceiver<HostEvent>)> {
         std::fs::create_dir_all(&cfg.dir)?;
-        let (host_id, identity) = store::load_or_create_identity(&cfg.dir)?;
+        let (host_id, identity) = store::load_or_create_identity(&cfg.dir, cfg.keys)?;
         let devices = store::load_devices(&cfg.dir);
 
         let audit = Arc::new(FileAudit::open(&cfg.dir.join("audit.jsonl"))?);
@@ -250,6 +253,7 @@ impl HostEngine {
         let inner = Arc::new(Inner {
             audit,
             host_id,
+            keys: cfg.keys,
             identity: Mutex::new(identity),
             dir: cfg.dir,
             app: app.clone(),
@@ -330,7 +334,12 @@ impl HostEngine {
     /// which is the blunt revocation — use `forget_device` to drop one phone.
     pub async fn new_key(&self) -> io::Result<()> {
         let identity = Identity::generate().map_err(|e| io::Error::other(format!("{e:?}")))?;
-        store::save_identity(&self.inner.dir, &self.inner.host_id, &identity)?;
+        store::save_identity(
+            &self.inner.dir,
+            &self.inner.host_id,
+            &identity,
+            self.inner.keys,
+        )?;
         *self.inner.identity.lock().unwrap() = identity;
         let dropped: Vec<Device> = std::mem::take(&mut *self.inner.devices.lock().unwrap());
         self.inner.save_devices();
