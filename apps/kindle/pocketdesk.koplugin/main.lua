@@ -385,8 +385,11 @@ end
 
 local PocketDesk = WidgetContainer:extend{ name = "pocketdesk", is_doc_only = false }
 
+local LAUNCH_FLAG = "/mnt/us/.pocketdesk-launch" -- set by the KUAL entry
+
 function PocketDesk:init()
     self.ui.menu:registerToMainMenu(self)
+    if os.remove(LAUNCH_FLAG) then UIManager:nextTick(function() UIManager:show(Panel:new{}) end) end
 end
 
 function PocketDesk:addToMainMenu(menu_items)
