@@ -188,7 +188,14 @@ pub async fn start_client(
     let (engine, mut events) = ClientEngine::start(cfg).await.map_err(fail)?;
     tokio::spawn(async move {
         while let Some(e) = events.recv().await {
-            listener.on_event(to_ffi(e));
+            // A listener that throws must not take the whole stream down: the session would stay
+            // up, commands would still go out, and the phone would never see host state again.
+            let ev = to_ffi(e);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener.on_event(ev)))
+                .is_err()
+            {
+                eprintln!("pocketdesk: client listener panicked, dropping that event");
+            }
         }
     });
     Ok(Arc::new(PocketClient { engine }))

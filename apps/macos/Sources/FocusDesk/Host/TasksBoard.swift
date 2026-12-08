@@ -72,6 +72,8 @@ struct TasksBoard: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
+                // The board inset inherits the window accent; the toolbar pickers stay neutral, so match them.
+                .tint(Color.secondary)
                 .help("Trong tuần: T2–T6 · Cả tuần: thêm T7 và Chủ nhật")
                 Spacer(minLength: 0)
             }
