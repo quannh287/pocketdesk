@@ -72,6 +72,7 @@ async fn panel_reads_long_polls_and_runs_low_commands_only() {
     let host = engine().await;
     let setup: Value = serde_json::from_str(&host.add_panel("Kindle bàn").await.unwrap()).unwrap();
     let token = setup["token"].as_str().unwrap().to_string();
+    assert!(setup["tzMs"].is_i64());
     assert!(setup["cert"]
         .as_str()
         .unwrap()

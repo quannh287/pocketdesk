@@ -664,6 +664,7 @@ dependencies = [
  "apple-native-keyring-store",
  "httparse",
  "keyring-core",
+ "libc",
  "pocketdesk-app",
  "pocketdesk-client",
  "pocketdesk-focus",

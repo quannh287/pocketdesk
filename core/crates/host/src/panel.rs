@@ -97,8 +97,30 @@ pub fn setup_json(panel: &Panel, addr: SocketAddr, cert_der: &[u8]) -> String {
         "url": format!("https://{addr}"),
         "cert": pem(cert_der),
         "token": panel.token,
+        "tzMs": local_offset_ms(),
     })
     .to_string()
+}
+
+/// The Kindle has no timezone of its own, so it draws "today" in the Mac's.
+// ponytail: fixed at creation time; a DST change or travel means making the setup file again.
+#[cfg(unix)]
+#[allow(clippy::useless_conversion)] // tm_gmtoff is i32 on 32-bit Android
+fn local_offset_ms() -> i64 {
+    // SAFETY: localtime_r only writes into the zeroed `tm` we hand it.
+    unsafe {
+        let t = libc::time(std::ptr::null_mut());
+        let mut tm: libc::tm = std::mem::zeroed();
+        if libc::localtime_r(&t, &mut tm).is_null() {
+            return 0;
+        }
+        i64::from(tm.tm_gmtoff) * 1000
+    }
+}
+
+#[cfg(not(unix))]
+fn local_offset_ms() -> i64 {
+    0
 }
 
 /// The address other machines on the LAN reach this Mac at. Connecting a UDP socket only picks a
