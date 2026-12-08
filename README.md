@@ -14,7 +14,7 @@
 |---|---|---|
 | <img src="docs/screenshots/mac-tasks-kanban.png" width="420"> | <img src="docs/screenshots/ios-todo.png" width="150"> | <img src="docs/screenshots/ios-focus.png" width="330"> |
 
-Ảnh điện thoại chụp từ iOS Simulator với dữ liệu mẫu; app Android dùng cùng thiết kế.
+Ảnh điện thoại ở trên chụp từ iOS Simulator với dữ liệu mẫu; ảnh Android chụp trên máy thật (Samsung SM-A266B) nằm ở [docs/screenshots](docs/screenshots) (`android-*.png`).
 
 ## Đã có
 

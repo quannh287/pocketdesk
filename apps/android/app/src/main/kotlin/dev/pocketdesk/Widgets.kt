@@ -40,7 +40,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /** Stable id for agents and UI tests (exposed as resource-id), plus an optional spoken label and state. */
 fun Modifier.tid(id: String, label: String? = null, state: String? = null): Modifier =
@@ -97,12 +99,12 @@ fun Check(value: CheckValue, size: Dp = 18.dp) {
 }
 
 @Composable
-fun Pill(text: String, id: String, modifier: Modifier = Modifier, fill: Color = C.raise, color: Color = C.fg, onClick: () -> Unit) {
+fun Pill(text: String, id: String, modifier: Modifier = Modifier, fill: Color = C.raise, color: Color = C.fg, size: TextUnit = 13f.sp, onClick: () -> Unit) {
     FilledTonalButton(
         onClick, modifier.tid(id, text),
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = fill, contentColor = color),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-    ) { Text(text, style = t(13f, FontWeight.Medium, color)) }
+    ) { Text(text, style = t(size, FontWeight.Medium, color)) }
 }
 
 @Composable

@@ -65,25 +65,40 @@ fun FocusScreen(vm: PocketCore) {
     BoxWithConstraints(Modifier.fillMaxSize().background(C.ink)) {
         val u = minOf(maxHeight.value / 100f, maxWidth.value * 0.62f / 115f)
         val density = LocalDensity.current
-        // ponytail: the clock is sized from dp so it always fits the pane; every other label scales with the system font.
+        // ponytail: the clock is sized from dp so it always fits the pane.
         fun sp(x: Float) = with(density) { x.dp.toSp() }
-        fun label() = t(maxOf(9f, 3.4f * u), color = C.fg2)
+        // Labels follow the system font scale, but this landscape layout has no room past 1.5x — it clips the pills instead of scrolling.
+        val cap = minOf(density.fontScale, 1.5f) / density.fontScale
+        fun fs(x: Float) = (x * cap).sp
+        fun label() = t(fs(maxOf(9f, 3.4f * u)), color = C.fg2)
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.tid("focus.tasks").weight(0.38f).fillMaxHeight().padding(top = (8 * u).dp, start = (6 * u).dp, end = (3 * u).dp)) {
                 Text(stringResource(R.string.focus_header, f.focusTasks.count { it.id !in f.done }, f.focusTasks.size).uppercase(), style = label())
                 Spacer(Modifier.height((3.5f * u).dp))
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     f.groups.forEachIndexed { gi, g ->
-                        g.parent?.let { Text(it.title, style = t(maxOf(9f, 3.4f * u), color = C.fg2), maxLines = 1,
+                        g.parent?.let { Text(it.title, style = t(fs(maxOf(9f, 3.4f * u)), color = C.fg2), maxLines = 1,
                             modifier = Modifier.padding(top = if (gi == 0) 0.dp else (3 * u).dp)) }
                         g.items.forEachIndexed { i, item -> FocusRow(item, f, u, g.parent != null, i == g.items.lastIndex, vm) }
                     }
                 }
             }
             Box(Modifier.width(1.dp).fillMaxHeight().background(C.line))
-            Box(Modifier.weight(0.62f).fillMaxHeight().graphicsShift(shift), contentAlignment = Alignment.Center) {
+            Column(Modifier.weight(0.62f).fillMaxHeight().graphicsShift(shift)) {
+                val linked = source == Source.Phone || link == Link.Connected
+                Row(Modifier.align(Alignment.End).padding(top = (3 * u).dp, end = (5 * u).dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy((1.6f * u).dp)) {
+                    Text(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()), style = label())
+                    if (!linked) Text(linkText(link), style = t(fs(maxOf(9f, 3.4f * u)), color = C.accent))
+                    val pulse by if (linked) remember { mutableFloatStateOf(1f) } else rememberInfiniteTransition(label = "pulse").animateFloat(
+                        1f, 0.55f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "dot",
+                    )
+                    Box(Modifier.size((1.3f * u).dp).graphicsLayer { scaleX = pulse; scaleY = pulse; alpha = 0.5f + pulse * 0.5f }
+                        .clip(CircleShape).background(if (linked) C.positive else C.accent))
+                }
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((3 * u).dp)) {
-                    Text(modeLabel(f).uppercase(), style = t(maxOf(9f, 3.4f * u), color = C.fg), modifier = Modifier.tid("focus.mode"))
+                    Text(modeLabel(f).uppercase(), style = t(fs(maxOf(9f, 3.4f * u)), color = C.fg), modifier = Modifier.tid("focus.mode"))
                     val ms = if (f.isPomodoro) f.remaining(nowHost) else f.elapsed(nowHost)
                     AnimatedClock(
                         clock(ms, f.isPomodoro), f.isPomodoro, sp(34 * u), f.isRunning,
@@ -96,28 +111,18 @@ fun FocusScreen(vm: PocketCore) {
                     val cur = f.current
                     Row(horizontalArrangement = Arrangement.spacedBy((1.4f * u).dp), modifier = Modifier.padding(horizontal = (6 * u).dp)) {
                         if (cur != null) {
-                            Text("#${cur.id}", style = t(maxOf(10f, 4 * u), FontWeight.Medium, C.fg2))
-                            Text(cur.title, style = t(maxOf(10f, 4 * u), color = C.fg2), maxLines = 1)
-                        } else Text(stringResource(R.string.focus_no_tasks_left), style = t(maxOf(10f, 4 * u), color = C.fg2))
+                            Text("#${cur.id}", style = t(fs(maxOf(10f, 4 * u)), FontWeight.Medium, C.fg2))
+                            Text(cur.title, style = t(fs(maxOf(10f, 4 * u)), color = C.fg2), maxLines = 1)
+                        } else Text(stringResource(R.string.focus_no_tasks_left), style = t(fs(maxOf(10f, 4 * u)), color = C.fg2))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy((1.4f * u).dp), modifier = Modifier.padding(top = (1.5f * u).dp)) {
-                        Pill(stringResource(if (f.isRunning) R.string.focus_pause else R.string.focus_resume), "focus.pause") { vm.send(if (f.isRunning) "pause" else "resume") }
-                        if (cur != null) Pill(stringResource(R.string.focus_done), "focus.done") { vm.send("taskDone", mapOf("taskId" to cur.id)) }
-                        Pill(stringResource(R.string.focus_end), "focus.end", fill = Color.Transparent, color = C.fg2) {
+                        Pill(stringResource(if (f.isRunning) R.string.focus_pause else R.string.focus_resume), "focus.pause", size = fs(13f)) { vm.send(if (f.isRunning) "pause" else "resume") }
+                        if (cur != null) Pill(stringResource(R.string.focus_done), "focus.done", size = fs(13f)) { vm.send("taskDone", mapOf("taskId" to cur.id)) }
+                        Pill(stringResource(R.string.focus_end), "focus.end", fill = Color.Transparent, color = C.fg2, size = fs(13f)) {
                             if (f.isRunning) confirmEnd = true else vm.send("stopFocus")
                         }
                     }
                 }
-                val linked = source == Source.Phone || link == Link.Connected
-                Row(Modifier.align(Alignment.TopEnd).padding(top = (6 * u).dp, end = (5 * u).dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy((1.6f * u).dp)) {
-                    Text(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()), style = label())
-                    if (!linked) Text(linkText(link), style = t(maxOf(9f, 3.4f * u), color = C.accent))
-                    val pulse by if (linked) remember { mutableFloatStateOf(1f) } else rememberInfiniteTransition(label = "pulse").animateFloat(
-                        1f, 0.55f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "dot",
-                    )
-                    Box(Modifier.size((1.3f * u).dp).graphicsLayer { scaleX = pulse; scaleY = pulse; alpha = 0.5f + pulse * 0.5f }
-                        .clip(CircleShape).background(if (linked) C.positive else C.accent))
                 }
             }
         }
