@@ -684,6 +684,7 @@ struct ActivityPage: View {
         case "connected": "Kết nối"
         case "disconnected": "Ngắt kết nối"
         case "paired": "Ghép thiết bị"
+        case "newKey": "Tạo khoá mới"
         case "error": "Lỗi"
         default: action
         }

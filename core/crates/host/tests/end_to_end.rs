@@ -378,3 +378,14 @@ async fn a_phone_drops_an_invite_that_has_already_expired() {
         "an expired window never pairs anything"
     );
 }
+
+/// uniffi calls sync methods straight from the caller's thread, with no tokio runtime,
+/// so `begin_pairing` must not spawn. It did once, and only the phone showed it.
+#[tokio::test]
+async fn begin_pairing_works_off_the_runtime() {
+    let (p, _pev) = phone(Identity::generate().unwrap(), None, None).await;
+    let invite = pocketdesk_session::pair::Invite::new("h1", [4; 32]);
+    std::thread::spawn(move || p.begin_pairing(invite))
+        .join()
+        .expect("begin_pairing must not panic without a runtime");
+}

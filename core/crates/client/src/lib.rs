@@ -13,7 +13,7 @@ use std::io;
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
-use tokio::sync::{mpsc, watch};
+use tokio::sync::{mpsc, watch, Notify};
 use tokio::task::JoinHandle;
 
 pub struct ClientConfig {
@@ -83,6 +83,8 @@ struct Shared {
     events: mpsc::UnboundedSender<Event>,
     generation: watch::Sender<u64>,
     advertiser: Mutex<Option<lan::Advertiser>>,
+    /// Wakes the accept loop when an invite arrives, so it re-arms its expiry deadline.
+    wake: Notify,
     prefix: String,
     counter: AtomicU64,
 }
@@ -155,23 +157,41 @@ impl ClientEngine {
             events,
             generation: watch::channel(0).0,
             advertiser: Mutex::new(None),
+            wake: Notify::new(),
             prefix: format!("{:016x}", rand::random::<u64>()),
             counter: AtomicU64::new(0),
         });
         shared.advertise(port);
-        arm_invite_timeout(&shared);
         shared.emit(Event::Connection(ConnState::Waiting));
         let sh = shared.clone();
         let task = tokio::spawn(async move {
             loop {
-                match lan::accept(&listener).await {
-                    Ok(tcp) => {
+                let until = sh
+                    .invite
+                    .lock()
+                    .unwrap()
+                    .as_ref()
+                    .map(|i| i.remaining(now_ms()));
+                let accepted = match until {
+                    Some(w) => tokio::select! {
+                        r = lan::accept(&listener) => Some(r),
+                        _ = tokio::time::sleep(w) => { sh.expire_invite(); None }
+                        _ = sh.wake.notified() => None,
+                    },
+                    None => tokio::select! {
+                        r = lan::accept(&listener) => Some(r),
+                        _ = sh.wake.notified() => None,
+                    },
+                };
+                match accepted {
+                    Some(Ok(tcp)) => {
                         tokio::spawn(handle(sh.clone(), tcp));
                     }
-                    Err(e) => {
+                    Some(Err(e)) => {
                         sh.emit(Event::Error(format!("Không nhận được kết nối: {e}")));
                         tokio::time::sleep(std::time::Duration::from_secs(1)).await;
                     }
+                    None => {}
                 }
             }
         });
@@ -221,7 +241,7 @@ impl ClientEngine {
     pub fn begin_pairing(&self, invite: Invite) {
         *self.shared.invite.lock().unwrap() = Some(invite);
         self.shared.advertise(self.shared.port);
-        arm_invite_timeout(&self.shared);
+        self.shared.wake.notify_one();
     }
 
     /// Forgets the host: no further sessions are accepted until paired again.
@@ -229,25 +249,6 @@ impl ClientEngine {
         *self.shared.host.lock().unwrap() = None;
         self.shared.generation.send_modify(|g| *g += 1);
     }
-}
-
-/// Closes the pairing window on its own deadline; without this a scanned QR that nobody
-/// redeems leaves the phone accepting pairing connections forever.
-fn arm_invite_timeout(sh: &Arc<Shared>) {
-    let Some(wait) = sh
-        .invite
-        .lock()
-        .unwrap()
-        .as_ref()
-        .map(|i| i.remaining(now_ms()))
-    else {
-        return;
-    };
-    let sh = sh.clone();
-    tokio::spawn(async move {
-        tokio::time::sleep(wait).await;
-        sh.expire_invite();
-    });
 }
 
 async fn handle(sh: Arc<Shared>, tcp: tokio::net::TcpStream) {
