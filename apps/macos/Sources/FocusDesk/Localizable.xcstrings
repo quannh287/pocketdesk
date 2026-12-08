@@ -271,6 +271,16 @@
         }
       }
     },
+    "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task vẫn hỏi lại từng lần. Cài bằng `deskctl install`." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task vẫn hỏi lại từng lần. Cài bằng `deskctl install`.",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "App icon" : {
       "localizations" : {
         "vi" : {
@@ -311,6 +321,16 @@
         }
       }
     },
+    "Bắt đầu %lld task trên điện thoại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Bắt đầu %lld task trên điện thoại",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Bắt đầu focus" : {
       "localizations" : {
         "vi" : {
@@ -322,6 +342,7 @@
       }
     },
     "Bắt đầu với %lld task" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -387,6 +408,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cho phép"
+          }
+        }
+      }
+    },
+    "Cho phép 1 giờ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Cho phép 1 giờ",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Cho phép ra lệnh · còn %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Cho phép ra lệnh · còn %lld phút",
+            "state" : "translated"
           }
         }
       }
@@ -541,6 +582,16 @@
         }
       }
     },
+    "Chưa nối điện thoại · focus ngay trên Mac với %lld task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chưa nối điện thoại · focus ngay trên Mac với %lld task",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Chưa đặt" : {
       "localizations" : {
         "vi" : {
@@ -617,6 +668,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chỉ thanh menu"
+          }
+        }
+      }
+    },
+    "Chỉ đọc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chỉ đọc",
+            "state" : "translated"
           }
         }
       }
@@ -807,6 +868,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Focus"
+          }
+        }
+      }
+    },
+    "Focus trên điện thoại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Focus trên điện thoại",
+            "state" : "translated"
           }
         }
       }
@@ -1187,6 +1258,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kho khoá"
+          }
+        }
+      }
+    },
+    "Khoá lại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Khoá lại",
+            "state" : "translated"
           }
         }
       }
@@ -1621,6 +1702,16 @@
         }
       }
     },
+    "Mở cửa sổ Focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Mở cửa sổ Focus",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Mở lại" : {
       "localizations" : {
         "vi" : {
@@ -1707,6 +1798,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "P%lld"
+          }
+        }
+      }
+    },
+    "Phiên đang chạy trên điện thoại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Phiên đang chạy trên điện thoại",
+            "state" : "translated"
           }
         }
       }

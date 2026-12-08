@@ -1,6 +1,6 @@
 # ADR 0006 — Agent điều khiển app qua MCP, mọi tác nhân đi qua một bề mặt lệnh có phân quyền
 
-**Trạng thái:** Proposed (thiết kế ràng buộc từ bây giờ, triển khai sau). **Ngày:** 2026-12-07.
+**Trạng thái:** Accepted. **Ngày:** 2026-12-07; bản đầu chạy 2026-12-08 (socket cục bộ + `deskctl` + MCP, xem [agent.md](../agent.md)).
 
 ## Bối cảnh
 
@@ -20,6 +20,13 @@
 - **Việc dài chạy thành job** (id, trạng thái, tiến độ, huỷ được), không giữ cuộc gọi quá ~30 giây (OSMates ADR 0031).
 - **Nội dung do bên ngoài cung cấp là dữ liệu không tin cậy:** mô tả tool là văn bản cố định; không đưa tên token, nhãn, ghi chú hay dữ liệu ADO vào mô tả tool hay chỉ dẫn hệ thống.
 - **Kết quả tool văn bản trước,** chứa mọi id mà lệnh sau cần; schema tool đơn giản (object ở gốc, một kiểu mỗi node) để mọi client nhận.
+
+## Đã triển khai (2026-12-08)
+
+- `agent.sock` và `agent-token` (`0600`) trong thư mục host; token là cách xác thực người gọi trên macOS, thay cho chữ ký mã.
+- `deskctl` làm MCP server qua stdio với ba tool (`focus_state`, `focus_command`, `audit_tail`), mô tả là văn bản cố định.
+- **Lease thay cho profile:** mặc định agent chỉ đọc; người ở Mac bật ra lệnh theo thời hạn trong Settings › Agent. High vẫn hỏi từng lần, Top không cấp.
+- Job, quyền theo từng agent và named pipe cho Windows chưa làm.
 
 ## Phương án đã loại
 

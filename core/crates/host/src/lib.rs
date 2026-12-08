@@ -1,6 +1,8 @@
 //! Mac-side engine: identity, paired devices, the command bus with Focus, and the connection
 //! supervisor that finds phones, pairs, dials, and serves one session at a time.
 
+#[cfg(unix)]
+mod agent;
 mod ask;
 mod audit;
 pub mod store;
@@ -73,6 +75,10 @@ struct Candidate {
 
 struct Inner {
     audit: Arc<dyn AuditSink>,
+    /// Shared secret for the local agent socket; holding it proves the caller is this user.
+    agent_token: String,
+    /// Epoch ms until which an agent may run commands, set by the person at the Mac.
+    lease: Mutex<i64>,
     host_id: String,
     keys: KeyStore,
     identity: Mutex<Identity>,
@@ -250,8 +256,11 @@ impl HostEngine {
         }
         let app = Arc::new(AsyncMutex::new(app));
 
+        let agent_token = agent_token(&cfg.dir);
         let inner = Arc::new(Inner {
             audit,
+            agent_token,
+            lease: Mutex::new(0),
             host_id,
             keys: cfg.keys,
             identity: Mutex::new(identity),
@@ -291,6 +300,8 @@ impl HostEngine {
         if let Some(port) = cfg.android_usb_port {
             tasks.push(tokio::spawn(usb_loop(inner.clone(), port)));
         }
+        #[cfg(unix)]
+        tasks.push(tokio::spawn(agent::serve(inner.clone())));
         Ok((HostEngine { inner, tasks }, rx))
     }
 
@@ -390,6 +401,38 @@ impl HostEngine {
         audit::tail(&self.inner.dir.join("audit.jsonl"), limit)
     }
 
+    /// The secret an agent on this Mac needs for the local socket; also on disk as `agent-token`.
+    pub fn agent_token(&self) -> &str {
+        &self.inner.agent_token
+    }
+
+    /// Lets agents run commands for `minutes`; 0 ends the lease now. High-risk ones still ask.
+    pub fn set_agent_lease(&self, minutes: u32) {
+        let until = if minutes == 0 {
+            0
+        } else {
+            now_ms() + minutes as i64 * 60_000
+        };
+        *self.inner.lease.lock().unwrap() = until;
+        self.inner.audit.record(AuditEntry {
+            ts: now_ms(),
+            principal: Principal::LocalUser,
+            module: "agent".into(),
+            action: if until == 0 {
+                "lockAgent"
+            } else {
+                "leaseAgent"
+            }
+            .into(),
+            outcome: Outcome::Ok,
+        });
+    }
+
+    /// Epoch ms the agent lease runs to; 0 or past means agents may only read.
+    pub fn agent_lease_until(&self) -> i64 {
+        self.inner.lease_until()
+    }
+
     /// Adds an endpoint where a phone may be listening (a USB forward, or a fixed test address).
     pub fn add_candidate(&self, addr: SocketAddr, pair: bool) {
         self.inner
@@ -399,6 +442,18 @@ impl HostEngine {
             .insert(addr, Candidate { id: None, pair });
         self.inner.wake.notify_one();
     }
+}
+
+/// Without the socket the agent surface is simply off; a Mac that cannot write its own data dir
+/// has worse problems, and the UI shows the token as empty.
+#[cfg(unix)]
+fn agent_token(dir: &Path) -> String {
+    agent::load_or_create_token(dir).unwrap_or_default()
+}
+
+#[cfg(not(unix))]
+fn agent_token(_dir: &Path) -> String {
+    String::new()
 }
 
 /// Ticks timers and saves changed state; wakes only at the next deadline or on a change, never on a fixed beat.

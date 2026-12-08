@@ -82,6 +82,15 @@ final class HostModel {
         }
     }
 
+    /// Epoch ms the agent lease runs to; 0 means agents on this Mac may only read.
+    var agentLeaseUntil: Int64 { host?.agentLeaseUntil() ?? 0 }
+    var agentToken: String { host?.agentToken() ?? "" }
+
+    func setAgentLease(minutes: UInt32) {
+        host?.setAgentLease(minutes: minutes)
+        reloadAudit()
+    }
+
     func reloadAudit() {
         audit = host?.audit(limit: 500) ?? []
     }

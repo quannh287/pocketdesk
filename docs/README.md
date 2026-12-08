@@ -8,6 +8,7 @@
 
 - [architecture.md](architecture.md) — vai trò host/client, cấu trúc repo, crate, ranh giới Rust và native
 - [protocol.md](protocol.md) — framing, handshake, message, state, phiên bản
+- [agent.md](agent.md) — bề mặt cho agent: socket cục bộ, `deskctl`, MCP, lease
 - [flows.md](flows.md) — kết nối, lệnh, reveal bí mật, mất kết nối, ghép cặp, từng transport
 - [roadmap.md](roadmap.md) — thứ tự làm, bản thử trước khi viết lõi, câu hỏi mở
 - [cicd.md](cicd.md) — CI/CD: đang chạy gì, phát hành AAR, desktop, phần chưa làm
@@ -27,6 +28,7 @@
 - [0010 — Thuộc tính của todo item và thao tác trên dòng task](adr/0010-todo-item-fields.md)
 - [0011 — App Mac là một cửa sổ quản trị có sidebar; Focus là cửa sổ rời](adr/0011-macos-admin-window.md)
 - [0012 — Màn "Tuần": xếp task vào ngày và khung giờ theo nguồn](adr/0012-weekly-planner.md) (Proposed)
+- [0013 — Thống kê Focus chỉ nằm trên máy](adr/0013-local-analytics.md)
 - [0014 — Mọi chữ hiển thị đi qua cơ chế i18n của nền tảng](adr/0014-localization.md)
 
 ## Quy ước

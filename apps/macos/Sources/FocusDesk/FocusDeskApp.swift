@@ -54,9 +54,10 @@ struct FocusDeskApp: App {
                     Text("Ở chế độ chỉ thanh menu, mở cửa sổ và Cài đặt từ icon PocketDesk trên thanh menu.")
                 }
                 Section("Khởi động") { LoginItemToggle() }
+                AgentSection().environment(host)
             }
                 .formStyle(.grouped)
-                .frame(width: 420, height: 420)
+                .frame(width: 420, height: 560)
                 .preferredColorScheme(.app)
         }
         #else

@@ -4,5 +4,10 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[[bin]]
+name = "deskctl"
+path = "src/main.rs"
+
 [dependencies]
 pocketdesk-mcp = { path = "../mcp" }
+serde_json = "1"

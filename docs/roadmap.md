@@ -13,7 +13,7 @@
 8. **Module `vault`** với `SecretStore` native và luồng `reveal`.
 8b. **Module `control`:** `SystemControl` native cho macOS trước (âm lượng, media), phân tầng rủi ro, màn điều khiển trên client; lệnh tầng cao (khoá, ngủ) sau khi có luồng xác nhận trên host.
 9. **Host Windows** (WinUI 3 + C#), rồi **host Linux** (GTK4).
-10. **Agent:** `mcp` + `cli`, quyền theo agent, phê duyệt, lease, job.
+10. **Agent (bản đầu đã chạy 2026-12-08, xem [agent.md](agent.md)):** `mcp` + `cli` + socket cục bộ, lease do người ở Mac cấp, phê duyệt High từng lần. Còn lại: job cho việc dài, quyền theo từng agent, named pipe cho Windows.
     - **Cài hook vào config của tool khác** (vd. `~/.claude/settings.json`): giữ nguyên hook khác, để backup cạnh file; gỡ chỉ xoá entry của mình, file không có hook của mình thì để nguyên; không đi theo symlink (stow, home-manager) mà báo người dùng; đặt lại quyền `600` sau khi ghi.
 10b. **Tiết kiệm pin:** giảm số lần đánh thức CPU và radio; pin hao vì thức dậy thường xuyên, không phải vì ngôn ngữ. Làm theo thứ tự:
     - **Ticker ngủ tới deadline (đã làm):** `Module::next_tick` + `App::next_wake`; `LocalEngine` chờ trên `Condvar`, host gộp tick và persist vào `timekeeper` thức theo deadline hoặc khi state đổi. Chờ tối đa `MAX_NAP` = 30 s vì đồng hồ đơn điệu dừng khi máy ngủ.
@@ -68,6 +68,7 @@
 - **Chưa kiểm chứng:** nối lõi Rust vào app iOS, USB iOS.
 - **Tạm bỏ:** `ado` ([ADR 0008](adr/0008-local-todo-instead-of-ado-sync.md)); Focus có todo list cục bộ.
 - **Chưa làm về giao diện:** icon đơn sắc Android; chưa xem lại icon trên launcher/Dock thật.
+- **Agent điều khiển được Mac (2026-12-08, bước 10):** `agent.sock` + `agent-token` (`0600`) trong thư mục host, `deskctl` làm MCP server qua stdio với ba tool, `deskctl install/uninstall` sửa đúng entry của mình trong `~/.claude.json` (giữ server khác, có backup, từ chối symlink). Agent đọc được mọi lúc; ra lệnh cần lease bật trong Settings › Agent, `deleteTask` vẫn hỏi từng lần, mọi lệnh vào nhật ký với `agent:<nhãn>`. Đã kiểm: test e2e `mcp_over_socket` (JSON-RPC → socket → Focus thật) và `agent_socket` (token sai, không lease, hết lease), `deskctl install/uninstall` trên file config thật. Chưa nhìn tận mắt mục Settings › Agent vì màn Mac đang khoá.
 - **Kế tiếp:** chế độ độc lập cho iOS ([ADR 0009](adr/0009-phone-standalone-sources.md), cần nối lõi Rust vào app iOS; iOS làm giống Android); sửa quyền theo thiết bị trong trang Thiết bị; sau đó `vault`, `control`, `mcp`/`cli`; bước 11 trước khi phát hành.
 
 ## Quy tắc xuyên suốt

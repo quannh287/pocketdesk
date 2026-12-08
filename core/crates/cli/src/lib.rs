@@ -1,1 +1,0 @@
-//! deskctl (tentative name).
