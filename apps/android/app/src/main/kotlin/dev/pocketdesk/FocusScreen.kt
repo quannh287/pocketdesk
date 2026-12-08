@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -150,7 +151,7 @@ private fun FocusRow(task: PTask, f: FocusState, u: Float, child: Boolean, last:
     }
 }
 
-/** Each digit slides in the direction the clock moves, so the change reads as time passing. */
+/** Each digit rolls like an odometer in the direction the clock moves; clipped so the old digit never ghosts outside its cell. */
 @Composable
 private fun AnimatedClock(text: String, countingDown: Boolean, size: TextUnit, running: Boolean, modifier: Modifier) {
     val color by animateColorAsState(if (running) C.fg else C.fg3, tween(Motion.MEDIUM), label = "clockColor")
@@ -159,10 +160,11 @@ private fun AnimatedClock(text: String, countingDown: Boolean, size: TextUnit, r
             key(i) {
                 AnimatedContent(
                     ch,
+                    modifier = Modifier.clipToBounds(),
                     transitionSpec = {
                         val dir = if (countingDown) 1 else -1
-                        (slideInVertically(tween(Motion.MEDIUM, easing = Motion.enter)) { -it / 3 * dir } + fadeIn(tween(Motion.MEDIUM)))
-                            .togetherWith(slideOutVertically(tween(Motion.SHORT, easing = Motion.exit)) { it / 3 * dir } + fadeOut(tween(Motion.SHORT)))
+                        (slideInVertically(tween(180, easing = Motion.enter)) { -it * dir } + fadeIn(tween(120)))
+                            .togetherWith(slideOutVertically(tween(180, easing = Motion.exit)) { it * dir } + fadeOut(tween(120)))
                     },
                     label = "digit$i",
                 ) { c -> Text(c.toString(), style = t(size, FontWeight.ExtraLight, color)) }

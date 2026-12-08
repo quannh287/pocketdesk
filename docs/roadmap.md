@@ -36,6 +36,16 @@
     - **Script cài** kiểm SHA-256 bản tải về; chạy lại là cập nhật mà vẫn giữ pairing và cài đặt.
     - **Chế độ chờ của điện thoại:** có thời gian ân hạn (mặc định 30 giây) trước khi thôi giữ màn hình, không xin `WAKE_LOCK`; cài đặt hệ thống nào app đổi thì lưu giá trị cũ và trả lại khi tắt chế độ.
 
+13. **Màn phụ e-ink (Kindle) — đã chốt hướng (a):** dùng Kindle làm màn hiển thị thứ hai cho Focus, đặt cạnh máy Mac. Kindle **không chạy Android** (Linux + framework riêng), nên không có đường "cài APK"; host tự chạy một site nhỏ trong LAN cho trình duyệt Kindle mở. Ba hướng đã cân, **chốt (a)**:
+    - **(a) Trình duyệt thử nghiệm của Kindle (làm trước):** host mở một endpoint HTTP trong LAN trả về một trang HTML đơn sắc, không JS, `<meta http-equiv="refresh" content="15">`. Không cần jailbreak, không cần client mới. Rào: WebKit rất cũ, không nhận chứng chỉ tự ký nên phải là HTTP thuần, không có mDNS nên phải gõ tay `http://<ip>:<port>/<token>`. Trước khi viết gì: mở thử một trang tĩnh trên chính cái Kindle đang có.
+    - **(b) Host render sẵn ảnh (chưa làm):** host vẽ panel thành PNG 1-bit đúng kích thước màn; Kindle (đã jailbreak, KUAL + một script `eips`) kéo ảnh mỗi N giây. Bỏ được HTML/CSS trên thiết bị cổ, nhưng đổi lấy jailbreak theo từng bản firmware.
+    - **(c) KUAL extension native (chưa làm):** toàn quyền, partial refresh, nhưng phải nuôi theo firmware; chỉ làm nếu (a) và (b) đều không đủ.
+    - **Thiết kế cho e-ink, không port UI điện thoại:** làm mới tối đa ~1 lần/15 s, không chuyển động, không bóng đổ, không đồng hồ đếm từng giây (hiện số phút còn lại làm tròn). Nội dung đủ cho một màn liếc: task đang chạy, pha, số phút còn lại, 3 task kế tiếp, trạng thái nối. Ghosting ⇒ bố cục cố định, chỉ đổi chữ.
+    - **Vai trò `display` chỉ đọc:** thiết bị loại này không gửi `cmd`, nên không cần tầng quyền mới và không mở rộng bề mặt tấn công. Bấm để ra lệnh (nếu có) là bước sau, phải đi qua đúng luồng quyền như điện thoại.
+    - **Bảo mật (gắn với bước 11):** endpoint HTTP thuần phá mô hình mutual TLS, nên mặc định tắt, bind đúng một interface LAN, token một lần trong URL, chỉ đọc, và host hiện rõ là đang bật. Ghi vào [ADR 0004](adr/0004-security-pairing-and-secrets.md) khi chốt.
+    - **Không chỉ Kindle:** cùng một endpoint phục vụ được tablet cũ, Boox, reMarkable — Kindle chỉ là máy thử đầu tiên. Đừng viết gì riêng cho Kindle ở phía host.
+    - **Mốc dừng:** nếu (a) hiển thị được và đọc được ở khoảng cách tay với, dừng ở đó.
+
 ## Tiến độ
 
 - **Thống kê Focus (2026-12-08):** `focus.json` giữ lịch sử theo từng đoạn focus (tối đa 2000 bản ghi thô, cũ hơn gộp thành tổng theo ngày); điện thoại gửi phần chưa đồng bộ bằng `importHistory`, host tự gán nguồn. Trang Thống kê trên Mac đọc `FocusModule::query("stats")` (hôm nay/tuần, chuỗi ngày, tỉ lệ hoàn thành vòng, theo giờ, theo task); không gửi dữ liệu ra ngoài máy. `FileAudit` chuyển từ `host` sang `app` để `LocalEngine` trên điện thoại cũng ghi nhật ký dùng. Đã kiểm: `cargo test --workspace` 87 pass, trang Thống kê trên app Mac.
