@@ -192,7 +192,14 @@ impl FocusModule {
             .next_id
             .max(items.iter().map(|t| t.id).max().unwrap_or(0) + 1);
         self.tasks = items;
-        self.selected.retain(|id| ids.contains(id));
+        // A sync that marks a selected task done must clear it, or the apps keep a Start button that fails.
+        let open: BTreeSet<u64> = self
+            .tasks
+            .iter()
+            .filter(|t| !t.is_done())
+            .map(|t| t.id)
+            .collect();
+        self.selected.retain(|id| open.contains(id));
         if self.current_id.is_some_and(|id| !ids.contains(&id)) {
             self.current_id = self.first_focus_task();
         }

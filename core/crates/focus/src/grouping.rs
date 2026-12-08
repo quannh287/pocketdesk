@@ -7,16 +7,21 @@ pub struct FocusGroup<'a> {
     pub items: Vec<&'a WorkItem>,
 }
 
-/// Items with no parent, or whose parent is not in the list.
+/// Open items with no open parent. Done tasks are out: the phone and Mac lists hide them, so a
+/// parent whose children are all done draws as a leaf row and must be selectable as one.
 pub fn roots(tasks: &[WorkItem]) -> Vec<&WorkItem> {
-    tasks
-        .iter()
-        .filter(|t| t.parent_id.is_none_or(|p| !tasks.iter().any(|o| o.id == p)))
+    let open: Vec<&WorkItem> = tasks.iter().filter(|t| !t.is_done()).collect();
+    open.iter()
+        .filter(|t| t.parent_id.is_none_or(|p| !open.iter().any(|o| o.id == p)))
+        .copied()
         .collect()
 }
 
 pub fn children_of(tasks: &[WorkItem], id: u64) -> Vec<&WorkItem> {
-    tasks.iter().filter(|t| t.parent_id == Some(id)).collect()
+    tasks
+        .iter()
+        .filter(|t| t.parent_id == Some(id) && !t.is_done())
+        .collect()
 }
 
 /// Select every child of the group, or deselect them all when they were all selected.
@@ -41,7 +46,7 @@ pub fn focus_groups<'a>(tasks: &'a [WorkItem], selected: &BTreeSet<u64>) -> Vec<
             let pool = if leaf { vec![root] } else { kids };
             let items: Vec<_> = pool
                 .into_iter()
-                .filter(|t| selected.contains(&t.id) && !t.is_done())
+                .filter(|t| selected.contains(&t.id))
                 .collect();
             (!items.is_empty()).then(|| FocusGroup {
                 id: root.id,
