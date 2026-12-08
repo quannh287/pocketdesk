@@ -11,8 +11,20 @@ android {
         applicationId = "dev.pocketdesk.app"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = (providers.gradleProperty("versionCode").orNull ?: "1").toInt()
+        versionName = providers.gradleProperty("versionName").orNull ?: "0.1"
+    }
+    signingConfigs {
+        // ponytail: committed key with a public password, so release APKs stay upgradable; swap for a keystore from CI secrets before distributing outside the team.
+        create("dev") {
+            storeFile = file("dev.keystore")
+            storePassword = "pocketdesk"
+            keyAlias = "pocketdesk"
+            keyPassword = "pocketdesk"
+        }
+    }
+    buildTypes {
+        release { signingConfig = signingConfigs.getByName("dev") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
