@@ -304,13 +304,17 @@ struct TasksPage: View {
             if f.isFocusing {
                 Button("Mở Focus", systemImage: "arrow.up.forward.app") { openWindow(id: "focus") }
             } else {
-                Button("Bắt đầu focus", systemImage: "play.fill") {
+                let onPhone = host.isConnected
+                Button(onPhone ? "Focus trên điện thoại" : "Bắt đầu focus", systemImage: onPhone ? "iphone.radiowaves.left.and.right" : "play.fill") {
                     host.send("startFocus")
-                    openWindow(id: "focus")
+                    // A connected phone mirrors the session full-screen on its own; the Mac window would only duplicate it.
+                    if !onPhone { openWindow(id: "focus") }
                 }
                 .labelStyle(.titleAndIcon)
                 .disabled(f.selected.isEmpty)
-                .help(f.selected.isEmpty ? "Chọn ít nhất 1 task" : "Bắt đầu với \(f.selected.count) task")
+                .help(f.selected.isEmpty ? "Chọn ít nhất 1 task"
+                      : onPhone ? "Bắt đầu \(f.selected.count) task trên điện thoại (Mở Focus nếu muốn xem trên Mac)"
+                      : "Chưa nối điện thoại · focus ngay trên Mac với \(f.selected.count) task")
             }
         }
         ToolbarItem {
