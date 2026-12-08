@@ -29,6 +29,8 @@ struct FocusView: View {
         .scaleEffect(appeared ? 1 : 0.985)
         .onAppear { withAnimation(.smooth(duration: 0.4)) { appeared = true } }
         .onChange(of: host.focus.isFocusing) { _, on in if !on { dismissWindow(id: "focus") } }
+        // A phone joining mid-session takes over the screen; the Mac window stops mirroring it.
+        .onChange(of: host.isConnected) { _, on in if on { dismissWindow(id: "focus") } }
         .preferredColorScheme(.app)
     }
 
