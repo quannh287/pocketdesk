@@ -348,7 +348,17 @@ async fn route(inner: &Arc<Inner>, req: Request) -> Vec<u8> {
             reply(200, focus(inner, after, tz).await)
         }
         ("POST", "/v1/cmd") => match serde_json::from_slice::<Value>(&req.body) {
-            Ok(cmd) => reply(200, command(inner, &panel, &cmd).await),
+            Ok(cmd) => {
+                let mut ack = command(inner, &panel, &cmd).await;
+                // Piggy-backing the snapshot saves the client a second TLS handshake.
+                if let Some(tz) = param(&req.query, "tzMs") {
+                    if let (Some(a), Some(snap)) = (ack.as_object_mut(), snapshot(inner, tz).await)
+                    {
+                        a.extend(snap.as_object().cloned().unwrap_or_default());
+                    }
+                }
+                reply(200, ack)
+            }
             Err(_) => reply(400, json!({"error": "badJson"})),
         },
         _ => reply(404, json!({"error": "notFound"})),
@@ -360,27 +370,24 @@ async fn focus(inner: &Arc<Inner>, after: Option<u64>, tz: i64) -> Value {
     let mut changed = inner.state_rev.subscribe();
     let deadline = Instant::now() + LONG_POLL;
     loop {
-        let snap = {
-            let app = inner.app.lock().await;
-            app.snapshot("focus").map(|(rev, state)| {
-                (
-                    rev,
-                    state,
-                    app.query("focus", "today", &json!({"tzMs": tz})),
-                )
-            })
-        };
-        let Some((rev, state, today)) = snap else {
+        let Some(snap) = snapshot(inner, tz).await else {
             return json!({"error": "unknownModule"});
         };
-        if after != Some(rev) || Instant::now() >= deadline {
-            return json!({"rev": rev, "hostNow": now_ms(), "state": state, "today": today});
+        if after != snap["rev"].as_u64() || Instant::now() >= deadline {
+            return snap;
         }
         tokio::select! {
             r = changed.changed() => if r.is_err() { return json!({"error": "closed"}) },
             _ = sleep(deadline.saturating_duration_since(Instant::now())) => {}
         }
     }
+}
+
+async fn snapshot(inner: &Arc<Inner>, tz: i64) -> Option<Value> {
+    let app = inner.app.lock().await;
+    let (rev, state) = app.snapshot("focus")?;
+    let today = app.query("focus", "today", &json!({"tzMs": tz}));
+    Some(json!({"rev": rev, "hostNow": now_ms(), "state": state, "today": today}))
 }
 
 async fn command(inner: &Arc<Inner>, panel: &Panel, cmd: &Value) -> Value {
@@ -399,12 +406,28 @@ async fn command(inner: &Arc<Inner>, panel: &Panel, cmd: &Value) -> Value {
     }
     let module = cmd["module"].as_str().unwrap_or("focus");
     let action = cmd["action"].as_str().unwrap_or_default();
-    let res = inner
-        .app
-        .lock()
-        .await
-        .dispatch(&panel.principal(), module, action, &cmd["args"])
-        .await;
+    let mut res = Ok(());
+    // `pre` lets one request carry the setup step (e.g. selectMode) before the action.
+    for step in cmd["pre"].as_array().into_iter().flatten() {
+        let a = step["action"].as_str().unwrap_or_default();
+        res = inner
+            .app
+            .lock()
+            .await
+            .dispatch(&panel.principal(), module, a, &step["args"])
+            .await;
+        if res.is_err() {
+            break;
+        }
+    }
+    if res.is_ok() {
+        res = inner
+            .app
+            .lock()
+            .await
+            .dispatch(&panel.principal(), module, action, &cmd["args"])
+            .await;
+    }
     let ack = match res {
         Ok(()) => json!({"cmdId": id, "ok": true}),
         Err(e) => json!({"cmdId": id, "ok": false, "error": e}),

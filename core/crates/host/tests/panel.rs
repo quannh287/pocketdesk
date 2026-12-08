@@ -125,6 +125,17 @@ async fn panel_reads_long_polls_and_runs_low_commands_only() {
         .len();
     assert_eq!(tasks, 2, "a retried command id ran twice");
 
+    let two = json!({"id": "c3", "module": "focus", "action": "addTask", "args": {"title": "x"},
+        "pre": [{"action": "selectMode", "args": {"mode": "timer"}}]});
+    let (_, ack) = call(at, "POST", "/v1/cmd?tzMs=0", &token, Some(two)).await;
+    assert_eq!(ack["ok"], json!(true));
+    assert_eq!(
+        ack["state"]["mode"],
+        json!("timer"),
+        "pre step or snapshot missing"
+    );
+    assert!(ack["hostNow"].is_number() && ack["today"].is_object());
+
     let del = json!({"id": "c2", "module": "focus", "action": "deleteTask", "args": {"taskId": 1}});
     let (_, ack) = call(at, "POST", "/v1/cmd", &token, Some(del)).await;
     assert_eq!(ack["error"], json!("denied"));
