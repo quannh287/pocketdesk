@@ -33,13 +33,13 @@ object TimerAlarm {
     class Receiver : BroadcastReceiver() {
         override fun onReceive(ctx: Context, intent: Intent) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Hết giờ", NotificationManager.IMPORTANCE_HIGH))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.notif_timer_channel), NotificationManager.IMPORTANCE_HIGH))
             val focus = intent.getStringExtra("phase") == "focus"
             val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             nm.notify(NOTIFICATION_ID, Notification.Builder(ctx, CHANNEL)
                 .setSmallIcon(ctx.applicationInfo.icon)
-                .setContentTitle(if (focus) "Hết phiên focus" else "Hết giờ nghỉ")
-                .setContentText(if (focus) "Nghỉ một chút nhé" else "Sẵn sàng vào vòng tiếp theo")
+                .setContentTitle(ctx.getString(if (focus) R.string.notif_focus_end_title else R.string.notif_break_end_title))
+                .setContentText(ctx.getString(if (focus) R.string.notif_focus_end_text else R.string.notif_break_end_text))
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_ALARM)

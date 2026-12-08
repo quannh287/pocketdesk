@@ -75,7 +75,7 @@ class PocketCore(private val app: Application) : ClientListener {
             local = startLocal(File(app.filesDir, "local").path, LocalListener())
             if (_source.value == Source.Phone) reload()
         } catch (e: Exception) {
-            _toast.value = "Không mở được danh sách trên máy: ${e.message}"
+            _toast.value = app.getString(R.string.error_local_list, e.message)
         }
         try {
             client = startClient(
@@ -85,7 +85,7 @@ class PocketCore(private val app: Application) : ClientListener {
             )
             Log.i("Pocketdesk", "listening on ${client?.port()}")
         } catch (e: Exception) {
-            _toast.value = "Không khởi động được: ${e.message}"
+            _toast.value = app.getString(R.string.error_start, e.message)
         }
     }
 
@@ -143,9 +143,9 @@ class PocketCore(private val app: Application) : ClientListener {
     }
 
     private fun ackText(error: String?) = when (error) {
-        "denied" -> "Mac từ chối lệnh"
-        "conflict" -> "Task vừa đổi ở máy khác, xem lại rồi thử lại"
-        else -> "Lỗi: $error"
+        "denied" -> app.getString(R.string.ack_denied)
+        "conflict" -> app.getString(R.string.ack_conflict)
+        else -> app.getString(R.string.ack_error, error)
     }
 
     val canSend get() = _source.value == Source.Phone || _link.value == Link.Connected
@@ -168,7 +168,7 @@ class PocketCore(private val app: Application) : ClientListener {
 
     fun pair(inviteJson: String): Boolean = try {
         client?.beginPairing(inviteJson); _link.value = Link.Waiting; true
-    } catch (e: Exception) { _toast.value = "Lời mời không hợp lệ"; false }
+    } catch (e: Exception) { _toast.value = app.getString(R.string.pair_invite_invalid); false }
 
     fun forgetHost() { client?.forgetHost(); saveHost(null); everConnected = false; _link.value = Link.Unpaired; selectSource(Source.Phone) }
     fun toastShown() { _toast.value = null }
