@@ -35,12 +35,12 @@ pub enum KeyStore {
     File,
 }
 
-const SERVICE: &str = "dev.pocketdesk.mac";
 /// The account the shipped app stores its identity under.
 pub const ACCOUNT: &str = "host-identity-key";
 
 #[cfg(target_os = "macos")]
 fn keychain_entry(account: &str) -> io::Result<keyring_core::Entry> {
+    const SERVICE: &str = "dev.pocketdesk.mac";
     let store: std::sync::Arc<keyring_core::api::CredentialStore> =
         apple_native_keyring_store::keychain::Store::new()
             .map_err(|e| io::Error::other(format!("không mở được Keychain: {e}")))?;
