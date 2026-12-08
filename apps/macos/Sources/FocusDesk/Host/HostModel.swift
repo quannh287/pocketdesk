@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import CoreImage.CIFilterBuiltins
+import IOKit.usb
 import Observation
 import PocketHostFFI
 
@@ -13,7 +14,10 @@ final class HostModel {
     }
 
     private(set) var devices: [DeviceRecord] = []
+    private(set) var panels: [PanelRecord] = []
     private(set) var connected: Set<String> = []
+    /// Root of the Kindle currently mounted over USB, if any.
+    private(set) var kindleVolume: URL? = HostModel.mountedKindle()
     private(set) var invite: String?
     private(set) var inviteExpires: Date?
     var error: String?
@@ -41,6 +45,13 @@ final class HostModel {
     private var wantsInvite = false
 
     init() {
+        let nc = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {
+            // App-lifetime observer: the model lives as long as the app.
+            nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.kindleVolume = Self.mountedKindle() }
+            }
+        }
         Task { await start() }
     }
 
@@ -64,6 +75,7 @@ final class HostModel {
             )
             self.host = host
             devices = host.devices()
+            panels = host.panels()
             agentLeaseUntil = host.agentLeaseUntil()
             if wantsInvite { newInvite() }
             if isDemo { await seedDemo() }
@@ -169,6 +181,66 @@ final class HostModel {
         }
     }
 
+    /// Creates a Kindle panel and asks where to save its setup file (copied onto the Kindle over USB).
+    func addKindle() {
+        Task {
+            guard let host else { return }
+            do {
+                let setup = try await host.addPanel(name: NSFullUserName(), serial: Self.kindleSerial())
+                panels = host.panels()
+                if let url = kindleVolume?.appending(path: "pocketdesk.json") {
+                    try Data(setup.utf8).write(to: url, options: .atomic)
+                    NSWorkspace.shared.activateFileViewerSelecting([url])
+                    return
+                }
+                let save = NSSavePanel()
+                save.nameFieldStringValue = "pocketdesk.json"
+                save.message = String(localized: "Không thấy Kindle đang cắm. Chép file này vào thư mục gốc của Kindle (cùng chỗ thư mục documents).")
+                if save.runModal() == .OK, let url = save.url {
+                    try Data(setup.utf8).write(to: url, options: .atomic)
+                }
+            } catch {
+                self.error = String(localized: "Không thêm được Kindle: \(String(describing: error))")
+            }
+        }
+    }
+
+    /// A USB-mounted Kindle shows up as a volume with `documents/` and `system/` at its root.
+    private static func mountedKindle() -> URL? {
+        let fm = FileManager.default
+        let volumes = fm.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
+        return volumes.first {
+            fm.fileExists(atPath: $0.appending(path: "documents").path) && fm.fileExists(atPath: $0.appending(path: "system").path)
+        }
+    }
+
+    /// The Kindle's USB serial (vendor 0x1949 = Amazon), the one id that survives reformatting.
+    private static func kindleSerial() -> String? {
+        let match = IOServiceMatching("IOUSBHostDevice") as NSMutableDictionary
+        match["idVendor"] = 0x1949
+        var it: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, match, &it) == KERN_SUCCESS else { return nil }
+        defer { IOObjectRelease(it) }
+        while case let dev = IOIteratorNext(it), dev != 0 {
+            defer { IOObjectRelease(dev) }
+            if let s = IORegistryEntryCreateCFProperty(dev, "kUSBSerialNumberString" as CFString, nil, 0)?.takeRetainedValue() as? String {
+                return s
+            }
+        }
+        return nil
+    }
+
+    func reloadPanels() {
+        panels = host?.panels() ?? []
+    }
+
+    func forgetKindle(_ panel: PanelRecord) {
+        Task {
+            try? await host?.forgetPanel(id: panel.id)
+            panels = host?.panels() ?? []
+        }
+    }
+
     /// New key: a fresh host identity, so every phone is unpaired and must scan a new QR.
     func newKey() {
         Task {
@@ -183,6 +255,7 @@ final class HostModel {
             invite = nil
         case .newKey:
             devices = []
+            panels = []
             connected = []
             invite = nil
             reloadAudit()
@@ -190,7 +263,7 @@ final class HostModel {
         case .disconnected(let fp): connected.remove(fp)
         case .error(let m):
             // Retry chatter from the supervisor is not worth a banner.
-            if ["Ghép không", "Không lưu", "Lời mời", "Bạn đã từ chối"].contains(where: m.hasPrefix) { error = m }
+            if ["Ghép không", "Không lưu", "Lời mời", "Bạn đã từ chối", "Không mở được cổng"].contains(where: m.hasPrefix) { error = m }
         case .stateChanged(let module):
             // Stats fold over the whole history, so they are recomputed only while that page is open.
             if module == "focus" { Task { await reloadFocus(); if page == .stats { await reloadStats() } } }

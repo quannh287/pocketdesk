@@ -1,0 +1,11 @@
+{
+	"items": [
+	{
+		"name": "PocketDesk",
+		"priority": 0,
+		"action": "/mnt/us/extensions/pocketdesk/bin/start.sh",
+		"status": false,
+		"internal": "status Start PocketDesk"
+	}
+	]
+}

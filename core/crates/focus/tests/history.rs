@@ -217,3 +217,27 @@ fn a_save_from_before_history_existed_still_loads() {
     assert!(m.restore(&old));
     assert_eq!(stats_of(&m)["totalMs"], 0);
 }
+
+#[test]
+fn today_clips_runs_to_the_local_day_and_counts_finished_rounds() {
+    let midnight = 20 * DAY - TZ;
+    let run = |from: i64, to: i64, seq: u64, done: bool| FocusRun {
+        from,
+        to,
+        task: 1,
+        seq,
+        mode: Mode::Pomodoro,
+        done,
+        src: None,
+    };
+    let history = vec![
+        run(midnight - 10 * MIN, midnight + 15 * MIN, 1, true),
+        run(midnight + HOUR, midnight + HOUR + 25 * MIN, 2, true),
+        run(midnight + 2 * HOUR, midnight + 2 * HOUR + 5 * MIN, 3, false),
+    ];
+    let t = today(&history, midnight + 3 * HOUR, TZ);
+    assert_eq!(t["focusMs"], json!(45 * MIN));
+    assert_eq!(t["rounds"], json!(2));
+    assert_eq!(t["runs"][0], json!([midnight, midnight + 15 * MIN]));
+    assert_eq!(t["runs"].as_array().unwrap().len(), 3);
+}

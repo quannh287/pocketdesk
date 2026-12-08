@@ -122,6 +122,15 @@ pub struct HostSettings {
 }
 
 #[derive(uniffi::Record)]
+pub struct PanelRecord {
+    pub id: String,
+    pub name: String,
+    pub created_at: i64,
+    /// Epoch ms of the panel's last request since the app started; `None` = not seen yet.
+    pub last_seen: Option<i64>,
+}
+
+#[derive(uniffi::Record)]
 pub struct SnapshotRecord {
     pub rev: u64,
     pub state_json: String,
@@ -146,6 +155,8 @@ pub async fn start_host(
         },
         interactive: true,
         android_usb_port: (settings.android_usb_port != 0).then_some(settings.android_usb_port),
+        // Binds only once a Kindle is added, so a Mac without one opens no port.
+        panel_port: Some(pocketdesk_host::panel::DEFAULT_PORT),
     };
     let (engine, mut events) = HostEngine::start(cfg).await.map_err(fail)?;
     tokio::spawn(async move {
@@ -212,6 +223,32 @@ impl PocketHost {
             .await
             .unwrap_or(serde_json::Value::Null)
             .to_string()
+    }
+
+    /// Adds a Kindle panel; returns the setup file (JSON with url, pinned cert, token) to copy onto it.
+    pub async fn add_panel(
+        &self,
+        name: String,
+        serial: Option<String>,
+    ) -> Result<String, HostFfiError> {
+        self.engine.add_panel(&name, serial).await.map_err(fail)
+    }
+
+    pub fn panels(&self) -> Vec<PanelRecord> {
+        self.engine
+            .panels()
+            .into_iter()
+            .map(|(id, name, created_at, last_seen)| PanelRecord {
+                id,
+                name,
+                created_at,
+                last_seen,
+            })
+            .collect()
+    }
+
+    pub async fn forget_panel(&self, id: String) -> Result<(), HostFfiError> {
+        self.engine.forget_panel(&id).await.map_err(fail)
     }
 
     /// Newest first.

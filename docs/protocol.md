@@ -69,6 +69,15 @@
 - **Im lặng quá 30 giây** thì đóng luồng; link rớt im lặng (không có RST) được phát hiện chậm nhất sau chừng ấy.
 - **Handshake và ghép cặp:** mỗi bước chờ trả lời tối đa 5 giây.
 
+## Panel (Kindle, [ADR 0017](adr/0017-kindle-panel.md))
+
+Bề mặt HTTPS riêng, ngoài phiên. Cổng `47731`, TLS 1.3 một chiều, `Authorization: Bearer <token>`; sai token trả 401 `{"error":"badToken"}`. Mỗi panel có grant Read + Low.
+
+- **`GET /v1/focus?after=<rev>&tzMs=<ms>`:** trả `{rev, hostNow, state, today}`. Có `after` bằng `rev` hiện tại thì giữ tối đa 50 giây đến khi đổi; không có `after` thì trả ngay. `today` = `{focusMs, rounds, runs:[[from,to]]}` theo ngày địa phương (`tzMs` là lệch UTC).
+- **`POST /v1/cmd {id, module, action, args}`:** trả `{cmdId, ok, error?}`. `id` trùng trong 32 lệnh gần nhất trả lại ack cũ, không chạy lại. `pre: [{action, args}]` chạy trước `action` (dừng ở bước lỗi đầu tiên); thêm `?tzMs=` thì ack kèm luôn `{rev, hostNow, state, today}` để client khỏi poll lại.
+- **Giới hạn:** 8 kết nối, request ≤ 64 KiB, đọc quá 10 giây thì đóng.
+- **Cài đặt:** Mac ghi `pocketdesk.json` `{name, url, cert, token, tzMs}` (`tzMs` là lệch UTC của Mac lúc tạo, vì Kindle không có múi giờ riêng); ghi vào `/mnt/us/` của Kindle. Panel lưu thêm `serial` USB của Kindle; ghép lại cùng serial thì thay panel cũ và thu hồi token cũ.
+
 ## Giới hạn
 
 - Payload ≤ 1 MiB; số lệnh đang chờ `ack` mỗi phiên có trần (chốt khi cài đặt).

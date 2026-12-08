@@ -613,6 +613,11 @@ impl Module for FocusModule {
     fn query(&self, name: &str, args: &Value) -> Option<Value> {
         match name {
             "stats" => Some(self.stats(args.get("tzMs").and_then(Value::as_i64).unwrap_or(0))),
+            "today" => Some(crate::history::today(
+                &self.history,
+                self.now(),
+                args.get("tzMs").and_then(Value::as_i64).unwrap_or(0),
+            )),
             "unsentHistory" => serde_json::to_value(self.unsent_history()).ok(),
             _ => None,
         }

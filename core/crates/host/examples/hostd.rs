@@ -1,5 +1,6 @@
 //! Runs the host engine in a terminal: prints a pairing QR with `--pair`, then logs events.
-//! `cargo run -p pocketdesk-host --example hostd -- [--dir DIR] [--pair] [--no-usb]`
+//! `cargo run -p pocketdesk-host --example hostd -- [--dir DIR] [--pair] [--no-usb] [--kindle]`
+//! `--kindle` adds a Kindle panel and writes its setup file to `DIR/pocketdesk.json`.
 
 use pocketdesk_host::{HostConfig, HostEngine};
 use qrcode::{render::unicode, QrCode};
@@ -18,6 +19,7 @@ async fn main() -> std::io::Result<()> {
         dir: dir.into(),
         interactive: false,
         android_usb_port: (!args.iter().any(|a| a == "--no-usb")).then_some(47870),
+        panel_port: Some(pocketdesk_host::panel::DEFAULT_PORT),
     })
     .await?;
     println!(
@@ -27,6 +29,15 @@ async fn main() -> std::io::Result<()> {
     );
     for d in engine.devices() {
         println!("paired device: {} ({})", d.name, d.id);
+    }
+    if args.iter().any(|a| a == "--kindle") {
+        let setup = engine.add_panel("Kindle", None).await?;
+        let path = engine.dir().join("pocketdesk.json");
+        std::fs::write(&path, setup)?;
+        println!(
+            "Kindle setup file: {} (copy it to the Kindle root)",
+            path.display()
+        );
     }
     if args.iter().any(|a| a == "--pair") {
         let json = engine.create_invite().to_json();

@@ -29,6 +29,7 @@ async fn agent_reads_always_commands_only_under_a_lease() {
         keys: pocketdesk_host::KeyStore::File,
         interactive: false,
         android_usb_port: None,
+        panel_port: None,
     })
     .await
     .unwrap();

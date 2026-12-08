@@ -5,6 +5,7 @@
 mod agent;
 mod ask;
 mod audit;
+pub mod panel;
 pub mod store;
 
 use ask::{AskApprover, Asker};
@@ -38,6 +39,8 @@ pub struct HostConfig {
     pub interactive: bool,
     /// Phone listener port to reach through `adb forward`; `None` turns USB off.
     pub android_usb_port: Option<u16>,
+    /// HTTPS port for Kindle panels (ADR 0016); `None` turns the surface off. Binds only once a panel exists.
+    pub panel_port: Option<u16>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -93,6 +96,15 @@ struct Inner {
     /// Any module changed: re-arm the timer deadline and save.
     changed: Notify,
     revoke: watch::Sender<u64>,
+    /// Bumped on every module change; panel long-polls wait on it.
+    state_rev: watch::Sender<u64>,
+    panels: Mutex<Vec<panel::Panel>>,
+    panel_port: Option<u16>,
+    panel_added: Notify,
+    panel_addr: Mutex<Option<SocketAddr>>,
+    /// Panel id → last request, epoch ms. Memory only: it is a liveness hint for the UI.
+    panel_seen: Mutex<HashMap<String, i64>>,
+    panel_cmds: Mutex<panel::SeenCmds>,
 }
 
 pub struct HostEngine {
@@ -268,6 +280,10 @@ impl HostEngine {
             app.grants
                 .set(Principal::Device(hex(&d.fp)), device_grant());
         }
+        let panels = panel::load(&cfg.dir);
+        for p in &panels {
+            app.grants.set(p.principal(), panel::grant());
+        }
         let app = Arc::new(AsyncMutex::new(app));
 
         let agent_token = agent_token(&cfg.dir);
@@ -288,6 +304,13 @@ impl HostEngine {
             wake: Notify::new(),
             changed: Notify::new(),
             revoke: watch::channel(0).0,
+            state_rev: watch::channel(0).0,
+            panels: Mutex::new(panels),
+            panel_port: cfg.panel_port,
+            panel_added: Notify::new(),
+            panel_addr: Mutex::new(None),
+            panel_seen: Mutex::new(HashMap::new()),
+            panel_cmds: Mutex::new(Default::default()),
         });
         let host = Host::new(
             SharedApp {
@@ -305,6 +328,7 @@ impl HostEngine {
                 while let Some(m) = app_updates.recv().await {
                     tee.emit(HostEvent::StateChanged(m.clone()));
                     tee.changed.notify_one();
+                    tee.state_rev.send_modify(|n| *n += 1);
                     let _ = fwd.send(m);
                 }
             }),
@@ -316,6 +340,9 @@ impl HostEngine {
         }
         #[cfg(unix)]
         tasks.push(tokio::spawn(agent::serve(inner.clone())));
+        if let Some(port) = cfg.panel_port {
+            tasks.push(tokio::spawn(panel::serve(inner.clone(), port)));
+        }
         Ok((HostEngine { inner, tasks }, rx))
     }
 
@@ -355,7 +382,7 @@ impl HostEngine {
         self.inner.revoke.send_modify(|g| *g += 1);
     }
 
-    /// New key: a fresh TLS identity and no paired devices. Every phone must scan a new QR,
+    /// New key: a fresh TLS identity, no paired devices and no Kindle panels. Every phone must scan a new QR,
     /// which is the blunt revocation — use `forget_device` to drop one phone.
     pub async fn new_key(&self) -> io::Result<()> {
         let identity = Identity::generate().map_err(|e| io::Error::other(format!("{e:?}")))?;
@@ -369,10 +396,16 @@ impl HostEngine {
         let dropped: Vec<Device> = std::mem::take(&mut *self.inner.devices.lock().unwrap());
         self.inner.save_devices();
         *self.inner.invite.lock().unwrap() = None;
+        // Panels pinned the old certificate, so their setup files are dead too; drop their tokens.
+        let panels: Vec<panel::Panel> = std::mem::take(&mut *self.inner.panels.lock().unwrap());
+        panel::save(&self.inner.dir, &[])?;
         {
             let mut app = self.inner.app.lock().await;
             for d in &dropped {
                 app.grants.revoke(&Principal::Device(hex(&d.fp)));
+            }
+            for p in &panels {
+                app.grants.revoke(&p.principal());
             }
         }
         // Wakes `try_session`, which now finds no paired device and ends the live session.
@@ -446,6 +479,81 @@ impl HostEngine {
     /// Epoch ms the agent lease runs to; 0 or past means agents may only read.
     pub fn agent_lease_until(&self) -> i64 {
         self.inner.lease_until()
+    }
+
+    /// Creates a Kindle panel and returns the setup file to copy onto it (url, pinned cert, token).
+    /// Only the person at the Mac calls this; agents and devices have no route to it.
+    pub async fn add_panel(&self, name: &str, serial: Option<String>) -> io::Result<String> {
+        let port = self
+            .inner
+            .panel_port
+            .ok_or_else(|| io::Error::other("Kindle panel is off"))?;
+        let serial = serial.filter(|s| !s.is_empty());
+        let p = panel::new_panel(name, serial);
+        let addr = SocketAddr::new(panel::lan_ip()?, port);
+        let replaced: Vec<panel::Panel> = {
+            let mut list = self.inner.panels.lock().unwrap();
+            let (old, keep) = list
+                .drain(..)
+                .partition(|q| p.serial.is_some() && q.serial == p.serial);
+            *list = keep;
+            list.push(p.clone());
+            panel::save(&self.inner.dir, &list)?;
+            old
+        };
+        {
+            let mut app = self.inner.app.lock().await;
+            for q in &replaced {
+                app.grants.revoke(&q.principal());
+            }
+            app.grants.set(p.principal(), panel::grant());
+        }
+        self.inner.audit_local("addPanel");
+        self.inner.panel_added.notify_one();
+        let cert = self.inner.identity.lock().unwrap().cert_der().to_vec();
+        Ok(panel::setup_json(&p, addr, &cert))
+    }
+
+    /// `(id, name, created_at, last_seen)`; tokens never leave the engine after `add_panel`.
+    pub fn panels(&self) -> Vec<(String, String, i64, Option<i64>)> {
+        let seen = self.inner.panel_seen.lock().unwrap();
+        self.inner
+            .panels
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|p| {
+                (
+                    p.id.clone(),
+                    p.name.clone(),
+                    p.created_at,
+                    seen.get(&p.id).copied(),
+                )
+            })
+            .collect()
+    }
+
+    /// Revokes a panel: its token stops working on the next request.
+    pub async fn forget_panel(&self, id: &str) -> io::Result<()> {
+        let gone = {
+            let mut list = self.inner.panels.lock().unwrap();
+            let gone: Vec<_> = list.iter().filter(|p| p.id == id).cloned().collect();
+            list.retain(|p| p.id != id);
+            panel::save(&self.inner.dir, &list)?;
+            gone
+        };
+        let mut app = self.inner.app.lock().await;
+        for p in &gone {
+            app.grants.revoke(&p.principal());
+        }
+        drop(app);
+        self.inner.audit_local("forgetPanel");
+        Ok(())
+    }
+
+    /// Where the panel surface listens, once it has bound (tests use port 0).
+    pub fn panel_addr(&self) -> Option<SocketAddr> {
+        *self.inner.panel_addr.lock().unwrap()
     }
 
     /// Adds an endpoint where a phone may be listening (a USB forward, or a fixed test address).

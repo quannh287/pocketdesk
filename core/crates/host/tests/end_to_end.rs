@@ -34,6 +34,7 @@ async fn host(dir: &std::path::Path) -> (HostEngine, UnboundedReceiver<HostEvent
         keys: pocketdesk_host::KeyStore::File,
         interactive: false,
         android_usb_port: None,
+        panel_port: None,
     })
     .await
     .unwrap()
@@ -45,6 +46,7 @@ async fn interactive_host(dir: &std::path::Path) -> (HostEngine, UnboundedReceiv
         keys: pocketdesk_host::KeyStore::File,
         interactive: true,
         android_usb_port: None,
+        panel_port: None,
     })
     .await
     .unwrap()
