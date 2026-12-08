@@ -483,24 +483,31 @@ impl HostEngine {
 
     /// Creates a Kindle panel and returns the setup file to copy onto it (url, pinned cert, token).
     /// Only the person at the Mac calls this; agents and devices have no route to it.
-    pub async fn add_panel(&self, name: &str) -> io::Result<String> {
+    pub async fn add_panel(&self, name: &str, serial: Option<String>) -> io::Result<String> {
         let port = self
             .inner
             .panel_port
             .ok_or_else(|| io::Error::other("Kindle panel is off"))?;
-        let p = panel::new_panel(name);
+        let serial = serial.filter(|s| !s.is_empty());
+        let p = panel::new_panel(name, serial);
         let addr = SocketAddr::new(panel::lan_ip()?, port);
-        {
+        let replaced: Vec<panel::Panel> = {
             let mut list = self.inner.panels.lock().unwrap();
+            let (old, keep) = list
+                .drain(..)
+                .partition(|q| p.serial.is_some() && q.serial == p.serial);
+            *list = keep;
             list.push(p.clone());
             panel::save(&self.inner.dir, &list)?;
+            old
+        };
+        {
+            let mut app = self.inner.app.lock().await;
+            for q in &replaced {
+                app.grants.revoke(&q.principal());
+            }
+            app.grants.set(p.principal(), panel::grant());
         }
-        self.inner
-            .app
-            .lock()
-            .await
-            .grants
-            .set(p.principal(), panel::grant());
         self.inner.audit_local("addPanel");
         self.inner.panel_added.notify_one();
         let cert = self.inner.identity.lock().unwrap().cert_der().to_vec();

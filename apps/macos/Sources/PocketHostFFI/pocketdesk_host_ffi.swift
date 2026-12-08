@@ -838,7 +838,7 @@ public protocol PocketHostProtocol: AnyObject, Sendable {
     /**
      * Adds a Kindle panel; returns the setup file (JSON with url, pinned cert, token) to copy onto it.
      */
-    func addPanel(name: String) async throws  -> String
+    func addPanel(name: String, serial: String?) async throws  -> String
     
     /**
      * Epoch ms the agent lease runs to; 0 or in the past means read-only.
@@ -951,12 +951,12 @@ open class PocketHost: PocketHostProtocol, @unchecked Sendable {
     /**
      * Adds a Kindle panel; returns the setup file (JSON with url, pinned cert, token) to copy onto it.
      */
-open func addPanel(name: String)async throws  -> String  {
+open func addPanel(name: String, serial: String?)async throws  -> String  {
     return
         try  await uniffiRustCallAsync(
             rustFutureFunc: {
                 uniffi_pocketdesk_host_ffi_fn_method_pockethost_add_panel(
-                        self.uniffiCloneHandle(),FfiConverterString.lower(name)
+                        self.uniffiCloneHandle(),FfiConverterString.lower(name),FfiConverterOptionString.lower(serial)
                 )
             },
             pollFunc: ffi_pocketdesk_host_ffi_rust_future_poll_rust_buffer,
@@ -2005,7 +2005,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_pocketdesk_host_ffi_checksum_method_hostlistener_on_event() != 64824) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_add_panel() != 25744) {
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_add_panel() != 3817) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_agent_lease_until() != 63583) {

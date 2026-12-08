@@ -291,7 +291,7 @@ void uniffi_pocketdesk_host_ffi_fn_free_pockethost(uint64_t handle, RustCallStat
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_FN_METHOD_POCKETHOST_ADD_PANEL
 #define UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_FN_METHOD_POCKETHOST_ADD_PANEL
-uint64_t uniffi_pocketdesk_host_ffi_fn_method_pockethost_add_panel(uint64_t ptr, RustBuffer name
+uint64_t uniffi_pocketdesk_host_ffi_fn_method_pockethost_add_panel(uint64_t ptr, RustBuffer name, RustBuffer serial
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_FN_METHOD_POCKETHOST_AGENT_LEASE_UNTIL

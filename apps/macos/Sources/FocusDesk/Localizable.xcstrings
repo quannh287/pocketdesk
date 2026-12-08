@@ -988,8 +988,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Ghép Kindle đang cắm",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Ghép Kindle đang cắm"
           }
         }
       }

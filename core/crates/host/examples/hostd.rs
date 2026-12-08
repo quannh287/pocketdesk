@@ -31,7 +31,7 @@ async fn main() -> std::io::Result<()> {
         println!("paired device: {} ({})", d.name, d.id);
     }
     if args.iter().any(|a| a == "--kindle") {
-        let setup = engine.add_panel("Kindle").await?;
+        let setup = engine.add_panel("Kindle", None).await?;
         let path = engine.dir().join("pocketdesk.json");
         std::fs::write(&path, setup)?;
         println!(

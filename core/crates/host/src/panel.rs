@@ -34,6 +34,9 @@ pub struct Panel {
     pub name: String,
     pub token: String,
     pub created_at: i64,
+    /// The device's USB serial; re-pairing the same Kindle replaces its panel instead of adding one.
+    #[serde(default)]
+    pub serial: Option<String>,
 }
 
 impl Panel {
@@ -72,7 +75,7 @@ pub fn save(dir: &std::path::Path, list: &[Panel]) -> io::Result<()> {
     std::fs::rename(tmp, path)
 }
 
-pub fn new_panel(name: &str) -> Panel {
+pub fn new_panel(name: &str, serial: Option<String>) -> Panel {
     let name: String = name.trim().chars().take(40).collect();
     Panel {
         id: format!("{:08x}", rand::random::<u32>()),
@@ -87,6 +90,7 @@ pub fn new_panel(name: &str) -> Panel {
             rand::random::<u128>()
         ),
         created_at: now_ms(),
+        serial,
     }
 }
 

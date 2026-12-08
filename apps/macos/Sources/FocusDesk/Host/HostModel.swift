@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import CoreImage.CIFilterBuiltins
+import IOKit.usb
 import Observation
 import PocketHostFFI
 
@@ -185,7 +186,7 @@ final class HostModel {
         Task {
             guard let host else { return }
             do {
-                let setup = try await host.addPanel(name: "Kindle")
+                let setup = try await host.addPanel(name: "Kindle", serial: Self.kindleSerial())
                 panels = host.panels()
                 if let url = kindleVolume?.appending(path: "pocketdesk.json") {
                     try Data(setup.utf8).write(to: url, options: .atomic)
@@ -211,6 +212,22 @@ final class HostModel {
         return volumes.first {
             fm.fileExists(atPath: $0.appending(path: "documents").path) && fm.fileExists(atPath: $0.appending(path: "system").path)
         }
+    }
+
+    /// The Kindle's USB serial (vendor 0x1949 = Amazon), the one id that survives reformatting.
+    private static func kindleSerial() -> String? {
+        let match = IOServiceMatching("IOUSBHostDevice") as NSMutableDictionary
+        match["idVendor"] = 0x1949
+        var it: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, match, &it) == KERN_SUCCESS else { return nil }
+        defer { IOObjectRelease(it) }
+        while case let dev = IOIteratorNext(it), dev != 0 {
+            defer { IOObjectRelease(dev) }
+            if let s = IORegistryEntryCreateCFProperty(dev, "kUSBSerialNumberString" as CFString, nil, 0)?.takeRetainedValue() as? String {
+                return s
+            }
+        }
+        return nil
     }
 
     func reloadPanels() {

@@ -70,7 +70,8 @@ async fn call(
 #[tokio::test(flavor = "multi_thread")]
 async fn panel_reads_long_polls_and_runs_low_commands_only() {
     let host = engine().await;
-    let setup: Value = serde_json::from_str(&host.add_panel("Kindle bàn").await.unwrap()).unwrap();
+    let setup: Value =
+        serde_json::from_str(&host.add_panel("Kindle bàn", None).await.unwrap()).unwrap();
     let token = setup["token"].as_str().unwrap().to_string();
     assert!(setup["tzMs"].is_i64());
     assert!(setup["cert"]
@@ -131,5 +132,26 @@ async fn panel_reads_long_polls_and_runs_low_commands_only() {
     let id = host.panels()[0].0.clone();
     host.forget_panel(&id).await.unwrap();
     let (status, _) = call(at, "GET", "/v1/focus", &token, None).await;
+    assert_eq!(status, 401);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn re_pairing_the_same_serial_replaces_its_panel() {
+    let host = engine().await;
+    let first: Value =
+        serde_json::from_str(&host.add_panel("Kindle", Some("G090".into())).await.unwrap())
+            .unwrap();
+    host.add_panel("Kindle", Some("G090".into())).await.unwrap();
+    host.add_panel("Kindle", Some("G091".into())).await.unwrap();
+    assert_eq!(host.panels().len(), 2);
+    let a = addr(&host).await;
+    let (status, _) = call(
+        a,
+        "GET",
+        "/v1/focus",
+        first["token"].as_str().unwrap(),
+        None,
+    )
+    .await;
     assert_eq!(status, 401);
 }

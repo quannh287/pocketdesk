@@ -226,8 +226,12 @@ impl PocketHost {
     }
 
     /// Adds a Kindle panel; returns the setup file (JSON with url, pinned cert, token) to copy onto it.
-    pub async fn add_panel(&self, name: String) -> Result<String, HostFfiError> {
-        self.engine.add_panel(&name).await.map_err(fail)
+    pub async fn add_panel(
+        &self,
+        name: String,
+        serial: Option<String>,
+    ) -> Result<String, HostFfiError> {
+        self.engine.add_panel(&name, serial).await.map_err(fail)
     }
 
     pub fn panels(&self) -> Vec<PanelRecord> {
