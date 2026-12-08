@@ -48,6 +48,8 @@ class MainActivity : ComponentActivity() {
                 requestedOrientation = if (focusing) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 val bars = WindowInsetsControllerCompat(window, window.decorView)
                 if (focusing) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
+                // Focus shows over the keyguard without unlocking it; leaving Focus still needs the PIN.
+                setShowWhenLocked(focusing)
             }
             LaunchedEffect(focusing && f.isRunning) {
                 if (focusing && f.isRunning) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
