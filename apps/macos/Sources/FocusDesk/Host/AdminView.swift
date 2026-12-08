@@ -3,12 +3,13 @@ import SwiftUI
 import PocketHostFFI
 
 enum Page: String, CaseIterable, Identifiable {
-    case tasks, sources, devices, activity
+    case tasks, stats, sources, devices, activity
     var id: Self { self }
 
     var title: String {
         switch self {
         case .tasks: "Tasks"
+        case .stats: "Thống kê"
         case .sources: "Nguồn"
         case .devices: "Thiết bị"
         case .activity: "Hoạt động"
@@ -18,6 +19,7 @@ enum Page: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .tasks: "checklist"
+        case .stats: "chart.bar"
         case .sources: "externaldrive"
         case .devices: "iphone"
         case .activity: "list.bullet.rectangle"
@@ -34,7 +36,10 @@ struct AdminView: View {
         let page = Binding<Page?>(get: { host.page }, set: { if let p = $0 { host.page = p } })
         NavigationSplitView {
             List(selection: page) {
-                Section("Focus") { row(.tasks, badge: host.focus.openTasks.count) }
+                Section("Focus") {
+                    row(.tasks, badge: host.focus.openTasks.count)
+                    row(.stats)
+                }
                 Section("Hệ thống") {
                     row(.sources)
                     row(.devices, badge: host.connected.count)
@@ -47,6 +52,7 @@ struct AdminView: View {
             Group {
                 switch host.page {
                 case .tasks: TasksPage()
+                case .stats: StatsPage()
                 case .sources: SourcesPage()
                 case .devices: DevicesPage()
                 case .activity: ActivityPage()
@@ -544,10 +550,58 @@ struct SourcesPage: View {
 
 struct ActivityPage: View {
     @Environment(HostModel.self) private var host
-    @State private var deniedOnly = false
+    @State private var mode = Mode.all
+
+    enum Mode: String, CaseIterable { case all, failed, rollup }
 
     var body: some View {
-        let rows = host.audit.enumerated().map { Entry(id: $0.offset, r: $0.element) }.filter { !deniedOnly || $0.r.outcome != "Ok" }
+        if mode == .rollup { rollup } else { log }
+    }
+
+    private struct Use: Identifiable {
+        let id: String, used: Int, bad: Int
+    }
+
+    /// Which commands actually get used, and which have never run once: the list that says what to delete.
+    @ViewBuilder private var rollup: some View {
+        let counts = Dictionary(grouping: host.audit) { "\($0.module).\($0.action)" }
+            .map { Use(id: $0.key, used: $0.value.count, bad: $0.value.filter { $0.outcome != "Ok" }.count) }
+            .sorted { $0.used > $1.used }
+        let unused = Self.known.filter { k in !counts.contains { $0.id == k } }
+        Table(counts, columns: {
+            TableColumn("Lệnh") { Text(command($0.id)).help($0.id) }
+            TableColumn("Số lần") { Text("\($0.used)").monospacedDigit() }.width(min: 70, ideal: 80)
+            TableColumn("Không thành công") { r in
+                Text("\(r.bad)").monospacedDigit().foregroundStyle(r.bad == 0 ? Color.fg3 : Color.accent)
+            }
+            .width(min: 120, ideal: 140)
+        })
+        .navigationTitle("Hoạt động")
+        .navigationSubtitle("\(counts.count) lệnh đã dùng · \(unused.count) chưa bao giờ")
+        .safeAreaInset(edge: .bottom) {
+            if !unused.isEmpty {
+                Text("Chưa dùng bao giờ: " + unused.map(command).joined(separator: ", "))
+                    .font(.callout)
+                    .foregroundStyle(Color.fg2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(.bar)
+            }
+        }
+        .toolbar { toolbar }
+        .onAppear { host.reloadAudit() }
+    }
+
+    /// Every action the core accepts, so the rollup can name the ones nothing ever calls.
+    private static let known = [
+        "focus.addTask", "focus.editTask", "focus.deleteTask", "focus.completeTask",
+        "focus.toggleSelected", "focus.toggleGroup", "focus.selectMode", "focus.startFocus",
+        "focus.stopFocus", "focus.pause", "focus.resume", "focus.selectTask", "focus.taskDone",
+        "focus.importHistory", "focus.markExported",
+    ]
+
+    @ViewBuilder private var log: some View {
+        let rows = host.audit.enumerated().map { Entry(id: $0.offset, r: $0.element) }.filter { mode == .all || $0.r.outcome != "Ok" }
         // Audit is newest first, so consecutive runs of one day are the day groups.
         let days = rows.reduce(into: [(day: String, rows: [Entry])]()) { acc, e in
             let d = viDay(e.date)
@@ -571,21 +625,26 @@ struct ActivityPage: View {
         }
         .overlay {
             if rows.isEmpty {
-                ContentUnavailableView(deniedOnly ? "Không có lệnh bị chặn" : "Chưa có hoạt động", systemImage: "list.bullet.rectangle",
+                ContentUnavailableView(mode == .failed ? "Không có lệnh bị chặn" : "Chưa có hoạt động", systemImage: "list.bullet.rectangle",
                                        description: Text("Mọi lệnh từ Mac, điện thoại và agent đều được ghi ở đây."))
             }
         }
         .navigationTitle("Hoạt động")
         .navigationSubtitle("\(host.audit.count) lệnh gần nhất")
-        .toolbar {
-            Picker("Lọc", selection: $deniedOnly) {
-                Text("Tất cả").tag(false)
-                Text("Không thành công").tag(true)
+        .toolbar { toolbar }
+        .onAppear { host.reloadAudit() }
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItemGroup {
+            Picker("Lọc", selection: $mode) {
+                Text("Tất cả").tag(Mode.all)
+                Text("Không thành công").tag(Mode.failed)
+                Text("Tổng hợp").tag(Mode.rollup)
             }
             .pickerStyle(.segmented)
             Button("Làm mới", systemImage: "arrow.clockwise") { host.reloadAudit() }
         }
-        .onAppear { host.reloadAudit() }
     }
 
     private struct Entry: Identifiable {
@@ -602,7 +661,12 @@ struct ActivityPage: View {
     }
 
     // Unknown actions (new modules) fall back to the raw name; the tooltip always has it.
-    private func command(_ action: String) -> String {
+    private func command(_ key: String) -> String {
+        let action = String(key.split(separator: ".").last ?? "")
+        return label(action)
+    }
+
+    private func label(_ action: String) -> String {
         switch action {
         case "addTask": "Thêm task"
         case "editTask": "Sửa task"
@@ -617,6 +681,12 @@ struct ActivityPage: View {
         case "resume": "Tiếp tục"
         case "selectTask": "Chuyển task"
         case "taskDone": "Xong task trong phiên"
+        case "importHistory": "Nhận lịch sử từ điện thoại"
+        case "markExported": "Đánh dấu đã gửi lịch sử"
+        case "connected": "Kết nối"
+        case "disconnected": "Ngắt kết nối"
+        case "paired": "Ghép thiết bị"
+        case "error": "Lỗi"
         default: action
         }
     }

@@ -13,7 +13,8 @@
 | <img src="docs/screenshots/mac-sources.png" width="300"> | <img src="docs/screenshots/mac-devices-pair.png" width="300"> | <img src="docs/screenshots/mac-activity.png" width="300"> |
 
 - **Tasks trên điện thoại:** danh sách task 2 cấp, nhấn giữ để chọn task cần focus (lúc đó mới hiện nút bắt đầu), chạm để sửa, vuốt để xong/xoá, chọn mode Pomodoro / Timer.
-- **App Mac = quản trị + Focus** ([ADR 0011](docs/adr/0011-macos-admin-window.md)): một cửa sổ có sidebar — Tasks, Nguồn, Thiết bị, Hoạt động; chỉ Focus là cửa sổ rời.
+- **App Mac = quản trị + Focus** ([ADR 0011](docs/adr/0011-macos-admin-window.md)): một cửa sổ có sidebar — Tasks, Thống kê, Nguồn, Thiết bị, Hoạt động; chỉ Focus là cửa sổ rời.
+- **Thống kê:** focus hôm nay và 14 ngày, khung giờ hiệu quả, tỷ lệ hoàn thành vòng Pomodoro, thời gian thật so với ước lượng. Điện thoại và Mac đều ghi, chỉ Mac hiển thị; số liệu không rời khỏi máy ([ADR 0013](docs/adr/0013-local-analytics.md), [PRIVACY.md](PRIVACY.md)).
 - **Tasks trên Mac:** cây task 2 cấp, tick để chọn vào phiên, inspector bên phải để sửa (tên, ghi chú, ước lượng, ưu tiên, parent), ⌘N thêm, ⌘⌫ xoá rồi ⌘Z hoàn tác. Cùng danh sách với điện thoại đã ghép.
 - **Màn đang focus:** nền đen AMOLED, đồng hồ cỡ lớn, cây task đang focus. Tự xoay ngang/dọc; cỡ chữ theo cạnh ngắn nhưng bị chặn để đồng hồ vừa cột ở màn 4:3.
 - **Vòng Pomodoro:** vòng đã xong lấp đầy, vòng hiện tại vẽ dần viền amber theo thời gian đã focus.
@@ -37,6 +38,8 @@ Thiết kế ở [ADR 0004](docs/adr/0004-security-pairing-and-secrets.md); lõi
 - **Phân tầng lệnh:** đọc, thấp, cao, tối cao; quyền cấp theo thiết bị, mặc định tắt; tầng cao trở lên cần xác nhận trên host mỗi lần.
 - **Host có quyền từ chối** mọi lệnh và ghi nhật ký kiểm toán (thiết bị, lệnh, kết quả, thời điểm); thu hồi thiết bị ở host bất kỳ lúc nào.
 - **Chưa làm:** nút huỷ ghép cặp mọi thiết bị, ghép cặp không cần camera, chống CSRF/DNS rebinding cho IPC cục bộ; xem bước 11 của [roadmap](docs/roadmap.md).
+
+**Không có kết nối ra ngoài nào** — không analytics, không crash reporter, không relay; chi tiết ở [PRIVACY.md](PRIVACY.md).
 
 Báo lỗi bảo mật: dùng GitHub private vulnerability reporting, đừng mở issue công khai.
 

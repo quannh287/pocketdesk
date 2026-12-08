@@ -14,5 +14,5 @@ UI native: Jetpack Compose (client), minSdk 31. Bước 6.
 - **Lệnh:** `scripts/android-core.sh` (build `.so` bản release cho `arm64-v8a`, `x86_64` vào `core-ffi/src/main/jniLibs`, sinh lại binding `uniffi/pocketdesk_ffi.kt`), rồi `cd apps/android && ./gradlew -PuseLocalCore=true installDebug`.
 - **Binding là file commit:** đổi API công khai của `ffi` thì commit cả file `.kt` sinh ra; CI báo lỗi nếu nó lệch.
 - **Máy ảo x86 hay thiết bị arm64:** chỉ hai ABI trên được dựng; máy 32-bit không chạy được.
-- **Sau khi merge:** workflow `Publish core-ffi` tạo Release mới; nâng `coreFfiVersion` lên bản mới nhất để người khác khỏi dựng lại.
+- **Sau khi merge:** workflow `Publish core-ffi` tạo Release mới; nâng `coreFfiVersion` lên bản mới nhất để người khác khỏi dựng lại. Khi FFI vừa có hàm mới, build mặc định (`useLocalCore=false`) **không compile được** cho tới lúc nâng — dùng `-PuseLocalCore=true` trong lúc chờ.
 

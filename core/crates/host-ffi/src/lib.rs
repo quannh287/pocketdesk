@@ -188,6 +188,15 @@ impl PocketHost {
             })
     }
 
+    /// Focus statistics as JSON; `tz_ms` is the viewer's UTC offset, which the core has no way to know.
+    pub async fn focus_stats(&self, tz_ms: i64) -> String {
+        self.engine
+            .query("focus", "stats", serde_json::json!({ "tzMs": tz_ms }))
+            .await
+            .unwrap_or(serde_json::Value::Null)
+            .to_string()
+    }
+
     /// Newest first.
     pub fn audit(&self, limit: u32) -> Vec<AuditRecord> {
         let s = |v: &serde_json::Value, k: &str| v[k].as_str().unwrap_or_default().to_string();

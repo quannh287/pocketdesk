@@ -1,3 +1,4 @@
+use crate::history::{self, Daily, FocusRun, IMPORT_MAX};
 use crate::{focus_tasks, toggle_group, Mode, Phase, Tick, Timer, WorkItem};
 use pocketdesk_app::{BoxFuture, Module, Tier};
 use pocketdesk_protocol::AckError;
@@ -19,6 +20,12 @@ pub struct FocusModule {
     done: BTreeSet<u64>,
     pomodoros: BTreeMap<u64, u32>,
     timer: Timer,
+    history: Vec<FocusRun>,
+    daily: Daily,
+    /// Identifies the current focus round, so a pause splits a record but not a round.
+    run_seq: u64,
+    /// Watermark for `importHistory`: runs up to here were already pushed to a host.
+    exported_to: i64,
     /// Start of focus time not yet added to the current task's `completed_work`.
     credited_at: Option<i64>,
     synced_at: Option<i64>,
@@ -56,6 +63,14 @@ struct Persisted {
     next_id: u64,
     selected: BTreeSet<u64>,
     pomodoros: BTreeMap<u64, u32>,
+    #[serde(default)]
+    history: Vec<FocusRun>,
+    #[serde(default)]
+    daily: Daily,
+    #[serde(default)]
+    run_seq: u64,
+    #[serde(default)]
+    exported_to: i64,
 }
 
 /// `Ok(None)` when absent; a present title must be a non-blank string.
@@ -150,6 +165,10 @@ impl FocusModule {
             done: BTreeSet::new(),
             pomodoros: BTreeMap::new(),
             timer: Timer::default(),
+            history: Vec::new(),
+            daily: Daily::new(),
+            run_seq: 0,
+            exported_to: 0,
             credited_at: None,
             synced_at: None,
             error: None,
@@ -197,6 +216,10 @@ impl FocusModule {
             next_id: self.next_id,
             selected: self.selected.clone(),
             pomodoros: self.pomodoros.clone(),
+            history: self.history.clone(),
+            daily: self.daily.clone(),
+            run_seq: self.run_seq,
+            exported_to: self.exported_to,
         };
         serde_json::to_value(p).unwrap_or(Value::Null)
     }
@@ -210,6 +233,10 @@ impl FocusModule {
         self.next_id = p.next_id.max(top);
         self.selected = p.selected;
         self.pomodoros = p.pomodoros;
+        self.history = p.history;
+        self.daily = p.daily;
+        self.run_seq = p.run_seq;
+        self.exported_to = p.exported_to;
         self.tasks = p.tasks;
         self.rev += 1;
         true
@@ -231,6 +258,19 @@ impl FocusModule {
             if let Some(t) = self.tasks.iter_mut().find(|t| t.id == id) {
                 t.completed_work += (now - since).max(0) as f64 / 3_600_000.0;
             }
+            history::push(
+                &mut self.history,
+                &mut self.daily,
+                FocusRun {
+                    from: since,
+                    to: now,
+                    task: id,
+                    seq: self.run_seq,
+                    mode: self.timer.mode,
+                    done: false,
+                    src: None,
+                },
+            );
         }
         self.credited_at = (self.timer.running && self.timer.phase == Phase::Focus).then_some(now);
     }
@@ -265,6 +305,7 @@ impl FocusModule {
                 let first = self.first_focus_task().ok_or(AckError::Failed)?;
                 self.done.clear();
                 self.current_id = Some(first);
+                self.run_seq += 1;
                 self.timer.start(now);
                 Ok(true)
             }
@@ -452,8 +493,65 @@ impl FocusModule {
                 }
                 Ok(true)
             }
+            "markExported" => {
+                let to = args.get("to").and_then(Value::as_i64).ok_or(AckError::BadArgs)?;
+                self.mark_exported(to);
+                Ok(true)
+            }
+            "importHistory" => {
+                let runs = args
+                    .get("runs")
+                    .and_then(Value::as_array)
+                    .ok_or(AckError::BadArgs)?;
+                if runs.len() > IMPORT_MAX {
+                    return Err(AckError::BadArgs);
+                }
+                let mut known: BTreeSet<(i64, u64)> = self
+                    .history
+                    .iter()
+                    .filter(|r| r.src.is_some())
+                    .map(|r| (r.from, r.seq))
+                    .collect();
+                let mut added = 0;
+                for v in runs {
+                    let mut r: FocusRun =
+                        serde_json::from_value(v.clone()).map_err(|_| AckError::BadArgs)?;
+                    // The host decides the source; it never trusts a field the phone sent.
+                    r.src = Some("device".into());
+                    if r.to <= r.from || !known.insert((r.from, r.seq)) {
+                        continue;
+                    }
+                    self.history.push(r);
+                    added += 1;
+                }
+                if added > 0 {
+                    self.history.sort_by_key(|r| r.from);
+                    history::trim(&mut self.history, &mut self.daily);
+                }
+                Ok(added > 0)
+            }
             _ => Err(AckError::Unknown),
         }
+    }
+
+    /// The numbers behind the macOS Stats page; `tz_ms` is the viewer's UTC offset.
+    pub fn stats(&self, tz_ms: i64) -> Value {
+        history::stats(&self.history, &self.daily, &self.tasks, self.now(), tz_ms)
+    }
+
+    /// Runs this engine has not pushed to a host yet, capped to one batch.
+    pub fn unsent_history(&self) -> Vec<FocusRun> {
+        self.history
+            .iter()
+            .filter(|r| r.src.is_none() && r.to > self.exported_to)
+            .take(IMPORT_MAX)
+            .cloned()
+            .collect()
+    }
+
+    /// Moves the export watermark after a host acked an `importHistory` batch.
+    pub fn mark_exported(&mut self, to: i64) {
+        self.exported_to = self.exported_to.max(to);
     }
 }
 
@@ -491,13 +589,21 @@ impl Module for FocusModule {
             "deleteTask" => Some(Tier::High),
             "selectMode" | "startFocus" | "stopFocus" | "pause" | "resume" | "selectTask"
             | "taskDone" | "toggleSelected" | "toggleGroup" | "addTask" | "editTask"
-            | "completeTask" => Some(Tier::Low),
+            | "completeTask" | "importHistory" | "markExported" => Some(Tier::Low),
             _ => None,
         }
     }
 
     fn persisted(&self) -> Option<Value> {
         Some(FocusModule::persisted(self))
+    }
+
+    fn query(&self, name: &str, args: &Value) -> Option<Value> {
+        match name {
+            "stats" => Some(self.stats(args.get("tzMs").and_then(Value::as_i64).unwrap_or(0))),
+            "unsentHistory" => serde_json::to_value(self.unsent_history()).ok(),
+            _ => None,
+        }
     }
 
     fn tick(&mut self, now_ms: i64) -> bool {
@@ -507,6 +613,8 @@ impl Module for FocusModule {
             if let Some(id) = self.current_id {
                 *self.pomodoros.entry(id).or_insert(0) += 1;
             }
+        } else if outcome == Tick::Advanced {
+            self.run_seq += 1;
         }
         let changed = outcome != Tick::Idle;
         if changed {
@@ -516,6 +624,11 @@ impl Module for FocusModule {
             } else {
                 now_ms
             });
+            if outcome == Tick::FocusDone {
+                if let Some(last) = self.history.last_mut() {
+                    last.done = last.src.is_none() && last.seq == self.run_seq;
+                }
+            }
             self.rev += 1;
         }
         changed

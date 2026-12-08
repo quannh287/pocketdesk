@@ -1,7 +1,7 @@
 //! The phone's own Focus list (ADR 0009): the same `App` + `FocusModule` the host runs, saved in the app's data dir.
 
 use crate::{ack_name, ClientEvent, ClientListener, MirrorRecord};
-use pocketdesk_app::{App, ApprovalRequest, Approver, AuditEntry, AuditSink, BoxFuture, Principal};
+use pocketdesk_app::{App, ApprovalRequest, Approver, BoxFuture, FileAudit, Principal};
 use pocketdesk_focus::FocusModule;
 use serde_json::Value;
 use std::collections::{BTreeSet, HashMap};
@@ -22,12 +22,6 @@ impl Approver for NoApprover {
     fn approve<'a>(&'a self, _: &'a ApprovalRequest) -> BoxFuture<'a, bool> {
         Box::pin(async { false })
     }
-}
-
-/// The phone's owner is the only principal; there is nobody to audit.
-struct NoAudit;
-impl AuditSink for NoAudit {
-    fn record(&self, _: AuditEntry) {}
 }
 
 struct Local {
@@ -99,7 +93,9 @@ pub fn start_local(
 ) -> Result<Arc<LocalEngine>, crate::FfiError> {
     let dir = PathBuf::from(dir);
     std::fs::create_dir_all(&dir).map_err(crate::fail)?;
-    let (mut app, changed) = App::new(Box::new(NoApprover), Arc::new(NoAudit));
+    // Nobody else drives this engine, so the log is a usage log, not a security one.
+    let audit = Arc::new(FileAudit::open(&dir.join("audit.jsonl")).map_err(crate::fail)?);
+    let (mut app, changed) = App::new(Box::new(NoApprover), audit);
     let mut focus = FocusModule::new(Arc::new(now_ms));
     if let Some(saved) = std::fs::read(dir.join("focus.json"))
         .ok()
@@ -176,6 +172,18 @@ impl LocalEngine {
         res.err().map(ack_name)
     }
 
+    /// Focus runs this phone has not pushed to a host yet, as a JSON array; empty when there is nothing to send.
+    pub fn unsent_history(&self) -> String {
+        self.inner
+            .local
+            .lock()
+            .unwrap()
+            .app
+            .query("focus", "unsentHistory", &Value::Null)
+            .unwrap_or(Value::Null)
+            .to_string()
+    }
+
     pub fn snapshot(&self, module: String) -> Option<MirrorRecord> {
         let l = self.inner.local.lock().unwrap();
         l.app.snapshot(&module).map(|(rev, state)| MirrorRecord {
@@ -208,6 +216,35 @@ mod tests {
         let s: Value =
             serde_json::from_str(&e.snapshot("focus".into()).unwrap().state_json).unwrap();
         s["tasks"].as_array().unwrap().clone()
+    }
+
+    #[test]
+    fn the_phone_logs_what_it_runs_and_keeps_history_for_the_mac() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().to_str().unwrap().to_string();
+        let events = Arc::new(Events(StdMutex::new(vec![]), StdMutex::new(None)));
+        let e = start_local(path.clone(), events.clone()).unwrap();
+        assert_eq!(e.unsent_history(), "[]", "nothing to push before any focus");
+
+        e.send("focus".into(), "addTask".into(), r#"{"title":"a"}"#.into());
+        e.send("focus".into(), "toggleSelected".into(), r#"{"taskId":1}"#.into());
+        e.send("focus".into(), "startFocus".into(), "{}".into());
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        e.send("focus".into(), "stopFocus".into(), "{}".into());
+
+        let log = std::fs::read_to_string(dir.path().join("audit.jsonl")).unwrap();
+        assert_eq!(log.lines().count(), 4, "one line per command: {log}");
+        assert!(log.contains(r#""action":"startFocus""#));
+
+        let runs: Vec<Value> = serde_json::from_str(&e.unsent_history()).unwrap();
+        assert_eq!(runs.len(), 1, "one round, one record");
+        let to = runs[0]["to"].as_i64().unwrap();
+        e.send(
+            "focus".into(),
+            "markExported".into(),
+            format!("{{\"to\":{to}}}"),
+        );
+        assert_eq!(e.unsent_history(), "[]", "the watermark holds across a reconnect");
     }
 
     #[test]

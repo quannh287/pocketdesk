@@ -788,6 +788,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_pocketdesk_ffi_checksum_method_localengine_snapshot(
     ): Int
+    external fun uniffi_pocketdesk_ffi_checksum_method_localengine_unsent_history(
+    ): Int
     external fun ffi_pocketdesk_ffi_uniffi_contract_version(
     ): Int
 
@@ -843,6 +845,8 @@ internal object UniffiLib {
     external fun uniffi_pocketdesk_ffi_fn_method_localengine_send(`ptr`: Long,`module`: RustBuffer.ByValue,`action`: RustBuffer.ByValue,`argsJson`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_pocketdesk_ffi_fn_method_localengine_snapshot(`ptr`: Long,`module`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_pocketdesk_ffi_fn_method_localengine_unsent_history(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_pocketdesk_ffi_fn_func_generate_identity(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1006,6 +1010,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_pocketdesk_ffi_checksum_method_localengine_snapshot() and 0xFFFF) != 61612) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_pocketdesk_ffi_checksum_method_localengine_unsent_history() and 0xFFFF) != 37045) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -1885,6 +1892,11 @@ public interface LocalEngineInterface {
     
     fun `snapshot`(`module`: kotlin.String): MirrorRecord?
     
+    /**
+     * Focus runs this phone has not pushed to a host yet, as a JSON array; empty when there is nothing to send.
+     */
+    fun `unsentHistory`(): kotlin.String
+    
     companion object
 }
 
@@ -2021,6 +2033,22 @@ open class LocalEngine: Disposable, AutoCloseable, LocalEngineInterface
         it,
         
         FfiConverterString.lower(`module`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Focus runs this phone has not pushed to a host yet, as a JSON array; empty when there is nothing to send.
+     */override fun `unsentHistory`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_pocketdesk_ffi_fn_method_localengine_unsent_history(
+        it,
+        _status)
 }
     }
     )

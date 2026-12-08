@@ -31,7 +31,7 @@
     - **Lệnh `control`:** danh sách từ chối cứng ở host (không phụ thuộc quyền đã cấp); mỗi lệnh mới phải có tầng trước khi thêm; clipboard (nếu có) bật riêng từng chiều, mặc định tắt.
     - **Truy cập từ xa:** transport qua Tailscale cùng mutual TLS; không relay đám mây ([ADR 0003](adr/0003-connection-roles-and-transports.md)).
     - **Kiểm chứng:** test cho từ chối lệnh vượt tầng, token hết hạn/phát lại, thiết bị bị thu hồi; thư viện TLS/QR trên mobile đã thử ghim chứng chỉ tự ký.
-    - **Công khai:** `SECURITY.md` và bật private vulnerability reporting trên GitHub; README ghi rõ thiết kế ghép cặp đã review hay chưa. `PRIVACY.md` liệt kê mọi kết nối ra ngoài và cách tắt từng cái.
+    - **Công khai:** `SECURITY.md` và bật private vulnerability reporting trên GitHub; README ghi rõ thiết kế ghép cặp đã review hay chưa. **`PRIVACY.md` đã có** (2026-12-08): hiện không có kết nối ra ngoài nào; cập nhật khi ADO sync quay lại.
 12. **Phát hành và vận hành:**
     - **Script cài** kiểm SHA-256 bản tải về; chạy lại là cập nhật mà vẫn giữ pairing và cài đặt.
     - **Chế độ chờ của điện thoại:** có thời gian ân hạn (mặc định 30 giây) trước khi thôi giữ màn hình, không xin `WAKE_LOCK`; cài đặt hệ thống nào app đổi thì lưu giá trị cũ và trả lại khi tắt chế độ.

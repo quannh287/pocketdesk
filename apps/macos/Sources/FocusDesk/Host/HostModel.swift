@@ -20,6 +20,7 @@ final class HostModel {
     private(set) var focus = FocusSnapshot.empty
     private(set) var focusRev: UInt64 = 0
     private(set) var audit: [AuditRecord] = []
+    private(set) var stats = FocusStats()
     /// Where `focus.json`, devices and `audit.jsonl` live.
     private(set) var dir: URL?
 
@@ -83,6 +84,14 @@ final class HostModel {
         audit = host?.audit(limit: 500) ?? []
     }
 
+    /// The core keeps no timezone, so the viewer's offset decides which local day each run lands in.
+    func reloadStats() async {
+        let tz = Int64(TimeZone.current.secondsFromGMT()) * 1000
+        guard let json = await host?.focusStats(tzMs: tz),
+              let s = try? JSONDecoder().decode(FocusStats.self, from: Data(json.utf8)) else { return }
+        stats = s
+    }
+
     private func reloadFocus() async {
         guard let snap = await host?.snapshot(module: "focus"), snap.rev >= focusRev,
               let state = try? JSONDecoder().decode(FocusSnapshot.self, from: Data(snap.stateJson.utf8)) else { return }
@@ -106,6 +115,30 @@ final class HostModel {
             ("toggleSelected", #"{"taskId":3}"#),
         ] + (ProcessInfo.processInfo.environment["FOCUS_DEMO"] == "focus" ? [("startFocus", "{}")] : [])
         for (action, args) in cmds { try? await host.localCommand(module: "focus", action: action, argsJson: args) }
+        try? await host.localCommand(module: "focus", action: "importHistory", argsJson: demoHistory())
+    }
+
+    /// Two weeks of plausible rounds so the Stats page has something to draw in demo mode.
+    private func demoHistory() -> String {
+        let cal = Calendar.current
+        var seq = 0
+        var runs: [[String: Any]] = []
+        for day in 0..<14 where day % 5 != 3 {
+            let midnight = cal.startOfDay(for: cal.date(byAdding: .day, value: -day, to: Date()) ?? Date())
+            for (hour, rounds) in [(9, 3), (14, 2), (21, 1)] {
+                for r in 0..<rounds {
+                    seq += 1
+                    let start = Int(midnight.timeIntervalSince1970 * 1000) + hour * 3_600_000 + r * 30 * 60_000
+                    if start > Int(Date().timeIntervalSince1970 * 1000) { continue }
+                    let done = (seq + day) % 4 != 0
+                    runs.append([
+                        "from": start, "to": start + (done ? 25 : 11) * 60_000,
+                        "task": [2, 3, 4][seq % 3], "seq": seq, "mode": "pomodoro", "done": done,
+                    ])
+                }
+            }
+        }
+        return String(data: try! JSONSerialization.data(withJSONObject: ["runs": runs]), encoding: .utf8)!
     }
 
     func newInvite() {
@@ -133,7 +166,8 @@ final class HostModel {
             // Retry chatter from the supervisor is not worth a banner.
             if ["Ghép không", "Không lưu", "Lời mời", "Bạn đã từ chối"].contains(where: m.hasPrefix) { error = m }
         case .stateChanged(let module):
-            if module == "focus" { Task { await reloadFocus() } }
+            // Stats fold over the whole history, so they are recomputed only while that page is open.
+            if module == "focus" { Task { await reloadFocus(); if page == .stats { await reloadStats() } } }
             reloadAudit()
         case .pairRequested(let id, let device, let fp): enqueue(.pair(id: id, device: device, fp: fp))
         case .approvalRequested(let id, let device, let module, let action): enqueue(.approve(id: id, device: device, module: module, action: action))
