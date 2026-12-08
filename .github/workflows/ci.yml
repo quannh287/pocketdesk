@@ -18,6 +18,7 @@ jobs:
     outputs:
       core: ${{ steps.f.outputs.core }}
       android: ${{ steps.f.outputs.android }}
+      macos: ${{ steps.f.outputs.macos }}
     steps:
       - uses: actions/checkout@v4
       - id: f
@@ -27,6 +28,12 @@ jobs:
             core:
               - 'core/**'
               - 'scripts/android-core.sh'
+              - '.github/workflows/ci.yml'
+            macos:
+              - 'apps/macos/**'
+              - 'core/**'
+              - 'scripts/macos-core.sh'
+              - 'scripts/macos-app.sh'
               - '.github/workflows/ci.yml'
             android:
               - 'apps/android/**'
@@ -91,5 +98,21 @@ jobs:
           path: apps/android/app/build/outputs/apk/debug/*.apk
           retention-days: 7
 
-  # TBD: macos-app (macos-26: scripts/macos-core.sh, swift build, swift test)
+  macos-app:
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # macos-app.sh stamps the version from git describe.
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+      - working-directory: apps/macos
+        run: swift test
+      # The same release build as release.yml, so a compiler crash shows up here, not at tag time.
+      - run: scripts/macos-app.sh --no-install
+
   # TBD: ios-simulator (macos-26: xcodegen, xcodebuild -sdk iphonesimulator)
