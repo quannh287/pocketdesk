@@ -2,8 +2,8 @@
 //! UI layers read `snapshot()` and call `send()`; they never touch sockets or TLS.
 
 use pocketdesk_protocol::{AckError, Message, Panel};
-use pocketdesk_session::pair::{client_pair, Invite};
 use pocketdesk_session::now_ms;
+use pocketdesk_session::pair::{client_pair, Invite};
 use pocketdesk_session::tls::{self, Fp, Identity, Trust};
 use pocketdesk_session::{run_client, ClientInfo, Error};
 use pocketdesk_transport_lan as lan;
@@ -119,7 +119,9 @@ impl Shared {
         *inv = None;
         drop(inv);
         self.advertise(self.port);
-        self.emit(Event::Error("Lời mời đã hết hạn, hãy quét lại mã QR".into()));
+        self.emit(Event::Error(
+            "Lời mời đã hết hạn, hãy quét lại mã QR".into(),
+        ));
         true
     }
 
