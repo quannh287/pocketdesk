@@ -155,11 +155,23 @@ final class HostModel {
         }
     }
 
+    /// New key: a fresh host identity, so every phone is unpaired and must scan a new QR.
+    func newKey() {
+        Task {
+            do { try await host?.newKey() } catch { self.error = "Không tạo được khoá mới: \(error)" }
+        }
+    }
+
     private func handle(_ e: HostEvent) {
         switch e {
         case .paired:
             devices = host?.devices() ?? []
             invite = nil
+        case .newKey:
+            devices = []
+            connected = []
+            invite = nil
+            reloadAudit()
         case .connected(let fp): connected.insert(fp)
         case .disconnected(let fp): connected.remove(fp)
         case .error(let m):

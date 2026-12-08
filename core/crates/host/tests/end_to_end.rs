@@ -337,3 +337,60 @@ async fn local_commands_announce_state_and_reach_the_audit_tail() {
     assert_eq!(tail[0]["principal"], "local");
     std::fs::remove_dir_all(dir).ok();
 }
+
+#[tokio::test]
+async fn new_key_unpairs_every_phone_and_a_new_qr_pairs_again() {
+    let dir = temp_dir();
+    let (h, mut hev) = host(&dir).await;
+    let (p, mut pev) = phone(Identity::generate().unwrap(), None, Some(h.create_invite())).await;
+    h.add_candidate(addr(p.port()), true);
+    until(&mut hev, |e| matches!(e, HostEvent::Paired(_))).await;
+    until(&mut pev, |e| *e == Event::Connection(ConnState::Connected)).await;
+
+    h.new_key().await.unwrap();
+    assert!(h.devices().is_empty(), "new key forgets every device");
+    until(&mut hev, |e| *e == HostEvent::NewKey).await;
+    // The live session ends, and the phone's pinned host fingerprint no longer matches.
+    until(&mut pev, |e| *e == Event::Connection(ConnState::Waiting)).await;
+    assert!(
+        h.audit(10).iter().any(|e| e["action"] == "newKey"),
+        "the rotation is in the audit log"
+    );
+
+    // Scanning the new QR pairs the same phone again, now on the new key.
+    p.begin_pairing(h.create_invite());
+    until(&mut hev, |e| matches!(e, HostEvent::Paired(_))).await;
+    until(&mut pev, |e| *e == Event::Connection(ConnState::Connected)).await;
+    assert_eq!(h.devices().len(), 1);
+
+    // Pairing the same phone again replaces its row instead of listing it twice.
+    p.begin_pairing(h.create_invite());
+    until(&mut hev, |e| matches!(e, HostEvent::Paired(_))).await;
+    assert_eq!(h.devices().len(), 1, "one row per fingerprint");
+}
+
+#[tokio::test]
+async fn a_phone_drops_an_invite_that_has_already_expired() {
+    let mut stale = pocketdesk_session::pair::Invite::new("h1", [3; 32]);
+    stale.expires_at = pocketdesk_session::now_ms() - 1;
+    let (p, mut pev) = phone(Identity::generate().unwrap(), None, Some(stale)).await;
+    let Event::Error(msg) = until(&mut pev, |e| matches!(e, Event::Error(_))).await else {
+        unreachable!()
+    };
+    assert!(msg.contains("hết hạn"), "got {msg}");
+    assert!(
+        p.paired_host().is_none(),
+        "an expired window never pairs anything"
+    );
+}
+
+/// uniffi calls sync methods straight from the caller's thread, with no tokio runtime,
+/// so `begin_pairing` must not spawn. It did once, and only the phone showed it.
+#[tokio::test]
+async fn begin_pairing_works_off_the_runtime() {
+    let (p, _pev) = phone(Identity::generate().unwrap(), None, None).await;
+    let invite = pocketdesk_session::pair::Invite::new("h1", [4; 32]);
+    std::thread::spawn(move || p.begin_pairing(invite))
+        .join()
+        .expect("begin_pairing must not panic without a runtime");
+}

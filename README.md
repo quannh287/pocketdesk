@@ -36,8 +36,9 @@ Thiết kế ở [ADR 0004](docs/adr/0004-security-pairing-and-secrets.md); lõi
 - **Ghép cặp một lần:** host hiện QR, điện thoại quét; token dùng một lần có hạn, chứng minh bằng HMAC.
 - **Bí mật chỉ ở host:** nằm trong Keychain; điện thoại chỉ thấy bản che. Xem giá trị thật cần host xác nhận và chỉ hiện trong thời gian ngắn.
 - **Phân tầng lệnh:** đọc, thấp, cao, tối cao; quyền cấp theo thiết bị, mặc định tắt; tầng cao trở lên cần xác nhận trên host mỗi lần.
-- **Host có quyền từ chối** mọi lệnh và ghi nhật ký kiểm toán (thiết bị, lệnh, kết quả, thời điểm); thu hồi thiết bị ở host bất kỳ lúc nào.
-- **Chưa làm:** nút huỷ ghép cặp mọi thiết bị, ghép cặp không cần camera, chống CSRF/DNS rebinding cho IPC cục bộ; xem bước 11 của [roadmap](docs/roadmap.md).
+- **Host có quyền từ chối** mọi lệnh và ghi nhật ký kiểm toán (thiết bị, lệnh, kết quả, thời điểm).
+- **Thu hồi:** quên từng thiết bị, hoặc **Khoá mới** đổi chứng chỉ Mac và quên mọi điện thoại cùng lúc; phiên đang chạy bị cắt ngay.
+- **Chưa làm:** ghép cặp không cần camera, khoá host vào Keychain, chống CSRF/DNS rebinding cho IPC cục bộ; xem bước 11 của [roadmap](docs/roadmap.md).
 
 **Không có kết nối ra ngoài nào** — không analytics, không crash reporter, không relay; chi tiết ở [PRIVACY.md](PRIVACY.md).
 

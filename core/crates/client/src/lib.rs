@@ -2,6 +2,7 @@
 //! UI layers read `snapshot()` and call `send()`; they never touch sockets or TLS.
 
 use pocketdesk_protocol::{AckError, Message, Panel};
+use pocketdesk_session::now_ms;
 use pocketdesk_session::pair::{client_pair, Invite};
 use pocketdesk_session::tls::{self, Fp, Identity, Trust};
 use pocketdesk_session::{run_client, ClientInfo, Error};
@@ -12,7 +13,7 @@ use std::io;
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
-use tokio::sync::{mpsc, watch};
+use tokio::sync::{mpsc, watch, Notify};
 use tokio::task::JoinHandle;
 
 pub struct ClientConfig {
@@ -82,6 +83,8 @@ struct Shared {
     events: mpsc::UnboundedSender<Event>,
     generation: watch::Sender<u64>,
     advertiser: Mutex<Option<lan::Advertiser>>,
+    /// Wakes the accept loop when an invite arrives, so it re-arms its expiry deadline.
+    wake: Notify,
     prefix: String,
     counter: AtomicU64,
 }
@@ -105,6 +108,21 @@ impl Shared {
 
     fn local_now(&self) -> i64 {
         self.start.elapsed().as_millis() as i64
+    }
+
+    /// Drops an expired invite, so the phone stops advertising `pair=1` and stops accepting the window.
+    fn expire_invite(&self) -> bool {
+        let mut inv = self.invite.lock().unwrap();
+        if !inv.as_ref().is_some_and(|i| i.expired(now_ms())) {
+            return false;
+        }
+        *inv = None;
+        drop(inv);
+        self.advertise(self.port);
+        self.emit(Event::Error(
+            "Lời mời đã hết hạn, hãy quét lại mã QR".into(),
+        ));
+        true
     }
 
     fn advertise(&self, port: u16) {
@@ -141,6 +159,7 @@ impl ClientEngine {
             events,
             generation: watch::channel(0).0,
             advertiser: Mutex::new(None),
+            wake: Notify::new(),
             prefix: format!("{:016x}", rand::random::<u64>()),
             counter: AtomicU64::new(0),
         });
@@ -149,14 +168,32 @@ impl ClientEngine {
         let sh = shared.clone();
         let task = tokio::spawn(async move {
             loop {
-                match lan::accept(&listener).await {
-                    Ok(tcp) => {
+                let until = sh
+                    .invite
+                    .lock()
+                    .unwrap()
+                    .as_ref()
+                    .map(|i| i.remaining(now_ms()));
+                let accepted = match until {
+                    Some(w) => tokio::select! {
+                        r = lan::accept(&listener) => Some(r),
+                        _ = tokio::time::sleep(w) => { sh.expire_invite(); None }
+                        _ = sh.wake.notified() => None,
+                    },
+                    None => tokio::select! {
+                        r = lan::accept(&listener) => Some(r),
+                        _ = sh.wake.notified() => None,
+                    },
+                };
+                match accepted {
+                    Some(Ok(tcp)) => {
                         tokio::spawn(handle(sh.clone(), tcp));
                     }
-                    Err(e) => {
+                    Some(Err(e)) => {
                         sh.emit(Event::Error(format!("Không nhận được kết nối: {e}")));
                         tokio::time::sleep(std::time::Duration::from_secs(1)).await;
                     }
+                    None => {}
                 }
             }
         });
@@ -206,6 +243,7 @@ impl ClientEngine {
     pub fn begin_pairing(&self, invite: Invite) {
         *self.shared.invite.lock().unwrap() = Some(invite);
         self.shared.advertise(self.shared.port);
+        self.shared.wake.notify_one();
     }
 
     /// Forgets the host: no further sessions are accepted until paired again.
@@ -217,6 +255,8 @@ impl ClientEngine {
 
 async fn handle(sh: Arc<Shared>, tcp: tokio::net::TcpStream) {
     let me = sh.identity.fp();
+    // The timer may not have run (app restarted with a saved invite); never pair on a stale one.
+    sh.expire_invite();
     let invite = sh.invite.lock().unwrap().clone();
     if let Some(inv) = invite {
         let res = async {

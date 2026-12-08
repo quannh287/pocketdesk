@@ -859,6 +859,11 @@ public protocol PocketHostProtocol: AnyObject, Sendable {
     func localCommand(module: String, action: String, argsJson: String) async throws 
     
     /**
+     * New key: a fresh host identity, every phone unpaired and asked to scan a new QR.
+     */
+    func newKey() async throws 
+    
+    /**
      * Answers a `PairRequested` or `ApprovalRequested` event.
      */
     func resolve(id: UInt64, answer: Bool) 
@@ -1004,6 +1009,25 @@ open func localCommand(module: String, action: String, argsJson: String)async th
             rustFutureFunc: {
                 uniffi_pocketdesk_host_ffi_fn_method_pockethost_local_command(
                         self.uniffiCloneHandle(),FfiConverterString.lower(module),FfiConverterString.lower(action),FfiConverterString.lower(argsJson)
+                )
+            },
+            pollFunc: ffi_pocketdesk_host_ffi_rust_future_poll_void,
+            completeFunc: ffi_pocketdesk_host_ffi_rust_future_complete_void,
+            freeFunc: ffi_pocketdesk_host_ffi_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeHostFfiError_lift
+        )
+}
+    
+    /**
+     * New key: a fresh host identity, every phone unpaired and asked to scan a new QR.
+     */
+open func newKey()async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_pocketdesk_host_ffi_fn_method_pockethost_new_key(
+                        self.uniffiCloneHandle()
                 )
             },
             pollFunc: ffi_pocketdesk_host_ffi_rust_future_poll_void,
@@ -1365,6 +1389,10 @@ public enum HostEvent: Equatable, Hashable {
     )
     case stateChanged(module: String
     )
+    /**
+     * The host rotated its key; every device was unpaired.
+     */
+    case newKey
 
 
 
@@ -1406,6 +1434,8 @@ public struct FfiConverterTypeHostEvent: FfiConverterRustBuffer {
         
         case 7: return .stateChanged(module: try FfiConverterString.read(from: &buf)
         )
+        
+        case 8: return .newKey
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -1454,6 +1484,10 @@ public struct FfiConverterTypeHostEvent: FfiConverterRustBuffer {
             writeInt(&buf, Int32(7))
             FfiConverterString.write(module, into: &buf)
             
+        
+        case .newKey:
+            writeInt(&buf, Int32(8))
+        
         }
     }
 }
@@ -1725,6 +1759,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_local_command() != 42848) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_new_key() != 2550) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_resolve() != 29842) {

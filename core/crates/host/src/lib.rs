@@ -58,6 +58,8 @@ pub enum HostEvent {
     Error(String),
     /// A module's state changed (any principal, or a timer phase); read it with `snapshot`.
     StateChanged(String),
+    /// The host rotated its key: every device was unpaired, reload the device list.
+    NewKey,
 }
 
 /// A place a phone may be listening: found by mDNS, or supplied (USB forwards, tests).
@@ -70,7 +72,7 @@ struct Candidate {
 struct Inner {
     audit: Arc<dyn AuditSink>,
     host_id: String,
-    identity: Identity,
+    identity: Mutex<Identity>,
     dir: PathBuf,
     app: Arc<AsyncMutex<App>>,
     devices: Arc<Mutex<Vec<Device>>>,
@@ -152,6 +154,7 @@ impl Inner {
                 Some((Principal::Device(who.clone()), "disconnected", Outcome::Ok))
             }
             HostEvent::Paired(d) => Some((Principal::Device(hex(&d.fp)), "paired", Outcome::Ok)),
+            HostEvent::NewKey => Some((Principal::LocalUser, "newKey", Outcome::Ok)),
             HostEvent::Error(_) => Some((Principal::LocalUser, "error", Outcome::Failed)),
             _ => None,
         };
@@ -247,7 +250,7 @@ impl HostEngine {
         let inner = Arc::new(Inner {
             audit,
             host_id,
-            identity,
+            identity: Mutex::new(identity),
             dir: cfg.dir,
             app: app.clone(),
             devices,
@@ -297,7 +300,10 @@ impl HostEngine {
 
     /// Opens a pairing window (2 minutes) and returns the invite to show as a QR code.
     pub fn create_invite(&self) -> Invite {
-        let invite = Invite::new(self.inner.host_id.clone(), self.inner.identity.fp());
+        let invite = Invite::new(
+            self.inner.host_id.clone(),
+            self.inner.identity.lock().unwrap().fp(),
+        );
         *self.inner.invite.lock().unwrap() = Some(PendingInvite::new(invite.clone()));
         self.inner.wake.notify_one();
         invite
@@ -318,6 +324,27 @@ impl HostEngine {
             .grants
             .revoke(&Principal::Device(hex(fp)));
         self.inner.revoke.send_modify(|g| *g += 1);
+    }
+
+    /// New key: a fresh TLS identity and no paired devices. Every phone must scan a new QR,
+    /// which is the blunt revocation — use `forget_device` to drop one phone.
+    pub async fn new_key(&self) -> io::Result<()> {
+        let identity = Identity::generate().map_err(|e| io::Error::other(format!("{e:?}")))?;
+        store::save_identity(&self.inner.dir, &self.inner.host_id, &identity)?;
+        *self.inner.identity.lock().unwrap() = identity;
+        let dropped: Vec<Device> = std::mem::take(&mut *self.inner.devices.lock().unwrap());
+        self.inner.save_devices();
+        *self.inner.invite.lock().unwrap() = None;
+        {
+            let mut app = self.inner.app.lock().await;
+            for d in &dropped {
+                app.grants.revoke(&Principal::Device(hex(&d.fp)));
+            }
+        }
+        // Wakes `try_session`, which now finds no paired device and ends the live session.
+        self.inner.revoke.send_modify(|g| *g += 1);
+        self.inner.emit(HostEvent::NewKey);
+        Ok(())
     }
 
     /// Answers a `PairRequested` or `ApprovalRequested` event.
@@ -500,7 +527,8 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
             continue;
         };
         // The phone is not known yet; the proof binds its fingerprint instead.
-        let Ok((stream, phone_fp)) = tls::connect(tcp, &inner.identity, Trust::Any).await else {
+        let me = inner.identity.lock().unwrap().clone();
+        let Ok((stream, phone_fp)) = tls::connect(tcp, &me, Trust::Any).await else {
             continue;
         };
         let label = cand
@@ -522,7 +550,12 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
                     name: id,
                     fp: phone_fp,
                 };
-                inner.devices.lock().unwrap().push(device.clone());
+                {
+                    // Re-pairing the same phone (after a new key) replaces its row, never adds a second.
+                    let mut devices = inner.devices.lock().unwrap();
+                    devices.retain(|d| d.fp != phone_fp);
+                    devices.push(device.clone());
+                }
                 inner.save_devices();
                 inner
                     .app
@@ -566,8 +599,8 @@ async fn try_session(
         let Ok(tcp) = lan::dial(addr).await else {
             continue;
         };
-        let Ok((stream, peer)) = tls::connect(tcp, &inner.identity, Trust::Only(fps.clone())).await
-        else {
+        let me = inner.identity.lock().unwrap().clone();
+        let Ok((stream, peer)) = tls::connect(tcp, &me, Trust::Only(fps.clone())).await else {
             continue;
         };
         let who = hex(&peer);
