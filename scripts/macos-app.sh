@@ -1,0 +1,61 @@
+#!/bin/sh
+# Builds PocketDesk.app (Rust core linked statically) and installs it to /Applications.
+# Usage: scripts/macos-app.sh [--no-install]
+set -eu
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+OUT="$ROOT/apps/macos/build"
+APP="$OUT/PocketDesk.app"
+VERSION=$(git -C "$ROOT" describe --tags --always 2>/dev/null || echo 0.1.0)
+
+# Without this cargo targets the build machine's macOS and ld warns the app may not launch on 26.
+export MACOSX_DEPLOYMENT_TARGET=26.0
+"$ROOT/scripts/macos-core.sh"
+cd "$ROOT/apps/macos"
+swift build -c release
+BIN=$(swift build -c release --show-bin-path)
+
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN/FocusDesk" "$APP/Contents/MacOS/PocketDesk"
+# Bundle.module looks in Bundle.main.resourceURL first.
+cp -R "$BIN/FocusDesk_FocusDesk.bundle" "$APP/Contents/Resources/"
+
+SET="$OUT/AppIcon.iconset"
+rm -rf "$SET" && mkdir -p "$SET"
+for s in 16 32 128 256 512; do
+  sips -z $s $s Sources/FocusDesk/Resources/AppIcon.png --out "$SET/icon_${s}x${s}.png" >/dev/null
+  sips -z $((s * 2)) $((s * 2)) Sources/FocusDesk/Resources/AppIcon.png --out "$SET/icon_${s}x${s}@2x.png" >/dev/null
+done
+iconutil -c icns "$SET" -o "$APP/Contents/Resources/AppIcon.icns"
+rm -rf "$SET"
+
+cat >"$APP/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>dev.pocketdesk.mac</string>
+  <key>CFBundleName</key><string>PocketDesk</string>
+  <key>CFBundleDisplayName</key><string>PocketDesk</string>
+  <key>CFBundleExecutable</key><string>PocketDesk</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$VERSION</string>
+  <key>LSMinimumSystemVersion</key><string>26.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSLocalNetworkUsageDescription</key><string>PocketDesk nói chuyện với điện thoại đã ghép trong cùng mạng Wi-Fi.</string>
+  <key>NSBonjourServices</key><array><string>_pocketdesk._tcp</string></array>
+</dict>
+</plist>
+EOF
+
+# Ad-hoc signature: enough for SMAppService and for running on this Mac, not for distribution.
+codesign --force --sign - "$APP"
+echo "Built $APP"
+
+[ "${1:-}" = "--no-install" ] && exit 0
+osascript -e 'quit app id "dev.pocketdesk.mac"' 2>/dev/null || true
+rm -rf /Applications/PocketDesk.app
+ditto "$APP" /Applications/PocketDesk.app
+echo "Installed /Applications/PocketDesk.app"

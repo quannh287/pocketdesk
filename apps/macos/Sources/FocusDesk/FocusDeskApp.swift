@@ -13,6 +13,7 @@ struct FocusDeskApp: App {
         #if os(macOS)
         // `swift run` binaries launch as background agents without a Dock icon or windows in front
         NSApplication.shared.setActivationPolicy(.regular)
+        LoginItem.registerOnce()
         AppIconStyle.current.apply()
         #endif
         Font.registerAppFont()
@@ -45,9 +46,10 @@ struct FocusDeskApp: App {
                     ThemePicker()
                     AppIconPicker()
                 }
+                Section("Khởi động") { LoginItemToggle() }
             }
                 .formStyle(.grouped)
-                .frame(width: 420, height: 200)
+                .frame(width: 420, height: 280)
                 .preferredColorScheme(.app)
         }
         #else
