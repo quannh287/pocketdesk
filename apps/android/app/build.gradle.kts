@@ -51,12 +51,5 @@ dependencies {
     // Play Services scans in its own UI, so the app needs no CAMERA permission and no
     // camera preview of its own; the scanner module is downloaded on demand, not bundled.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
-    if (providers.gradleProperty("useLocalCore").get().toBoolean()) {
-        implementation(project(":core-ffi"))
-    } else {
-        // The Release AAR has no POM, so its dependencies are declared here; keep them equal to core-ffi/build.gradle.kts.
-        implementation("dev.pocketdesk:core-ffi:${providers.gradleProperty("coreFfiVersion").get()}@aar")
-        implementation("net.java.dev.jna:jna:5.17.0@aar")
-        implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-    }
+    implementation(project(":core-ffi"))
 }

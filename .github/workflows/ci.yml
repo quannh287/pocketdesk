@@ -35,7 +35,6 @@ jobs:
               - 'scripts/macos-app.sh'
             android:
               - 'apps/android/**'
-              - '.github/workflows/publish-core-ffi.yml'
               - 'core/**'
               - 'scripts/android-core.sh'
               - '.github/workflows/ci.yml'
@@ -89,7 +88,7 @@ jobs:
         run: git diff --exit-code -- apps/android/core-ffi/src/main/kotlin/uniffi
       - name: Unit tests + debug APK
         working-directory: apps/android
-        run: ./gradlew --no-daemon -PuseLocalCore=true testDebugUnitTest assembleDebug
+        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: pocketdesk-debug-apk
