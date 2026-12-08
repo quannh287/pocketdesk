@@ -33,7 +33,7 @@
 Thiết kế ở [ADR 0004](docs/adr/0004-security-pairing-and-secrets.md); lõi Rust đã cài phần lớn, **chưa có ai review độc lập** nên đừng dùng cho dữ liệu nhạy cảm thật.
 
 - **Mã hoá và xác thực hai chiều:** TLS 1.3 mutual trên mọi transport (kể cả USB), chứng chỉ tự ký ghim vân tay SHA-256.
-- **Ghép cặp một lần:** host hiện QR, điện thoại quét; token dùng một lần có hạn, chứng minh bằng HMAC.
+- **Ghép cặp một lần:** host hiện QR, điện thoại quét bằng camera ngay trong app (dán lời mời vẫn là đường dự phòng); token dùng một lần có hạn, chứng minh bằng HMAC.
 - **Bí mật chỉ ở host:** khoá TLS của Mac nằm trong Keychain, không còn trong file; điện thoại chỉ thấy bản che. Xem giá trị thật cần host xác nhận và chỉ hiện trong thời gian ngắn.
 - **Phân tầng lệnh:** đọc, thấp, cao, tối cao; quyền cấp theo thiết bị, mặc định tắt; tầng cao trở lên cần xác nhận trên host mỗi lần.
 - **Host có quyền từ chối** mọi lệnh và ghi nhật ký kiểm toán (thiết bị, lệnh, kết quả, thời điểm).

@@ -2,6 +2,11 @@ package dev.pocketdesk
 
 import android.content.ClipboardManager
 import android.content.Context
+import com.google.android.gms.common.api.CommonStatusCodes
+import com.google.android.gms.common.api.ApiException
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -167,14 +172,26 @@ private fun Detail(k: String, v: String) = Row(Modifier.fillMaxWidth(), vertical
 private fun PairPage(vm: PocketCore, done: () -> Unit) {
     val ctx = LocalContext.current
     var invite by remember { mutableStateOf("") }
+    var scanError by remember { mutableStateOf<String?>(null) }
     val valid = invite.contains("\"hostId\"") && invite.contains("\"token\"")
     Text("Chỉ làm một lần. Điện thoại và Mac cần cùng Wi-Fi hoặc nối cáp USB.", style = t(13f, color = C.fg2))
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Step(1, "Trên Mac, mở Pocketdesk → Thiết bị → Ghép điện thoại mới.")
-        Step(2, "Sao chép lời mời (JSON) hiện ra.")
-        Step(3, "Dán vào ô bên dưới rồi bấm Ghép.")
+        Step(2, "Bấm Quét mã QR rồi hướng camera vào mã trên Mac.")
     }
-    Text("LỜI MỜI", style = t(11f, color = C.fg3))
+    Button(
+        {
+            scanError = null
+            scanInvite(ctx, { scanError = it }) { raw ->
+                invite = raw
+                if (vm.pair(raw)) done() else scanError = "Lời mời không đọc được hoặc đã hết hạn."
+            }
+        },
+        Modifier.tid("pair.scan", "Quét mã QR").fillMaxWidth().height(52.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = C.accent, contentColor = C.onAccent),
+    ) { Text("Quét mã QR", style = t(15f, FontWeight.SemiBold, C.onAccent)) }
+    scanError?.let { Text(it, style = t(12.5f, color = C.accent)) }
+    Text("HOẶC DÁN LỜI MỜI", style = t(11f, color = C.fg3))
     OutlinedTextField(
         invite, { invite = it }, Modifier.tid("pair.invite", "Lời mời").fillMaxWidth(), minLines = 5, maxLines = 5, textStyle = t(12f),
         placeholder = { Text("""{"hostId":"…","hostFp":"…","token":"…"}""", style = t(12f, color = C.fg3)) },
@@ -188,6 +205,21 @@ private fun PairPage(vm: PocketCore, done: () -> Unit) {
         { if (vm.pair(invite)) done() }, Modifier.tid("pair.submit", "Ghép", if (valid) "enabled" else "disabled").fillMaxWidth().height(52.dp), enabled = valid,
         colors = ButtonDefaults.buttonColors(containerColor = C.fg, contentColor = C.graphite, disabledContainerColor = C.fg.copy(alpha = 0.2f), disabledContentColor = C.graphite),
     ) { Text("Ghép", style = t(15f, FontWeight.SemiBold, C.graphite)) }
+}
+
+// Play Services owns the camera UI, so a cancel or a missing scanner module must leave the paste field usable.
+private fun scanInvite(ctx: Context, onError: (String) -> Unit, onScan: (String) -> Unit) {
+    val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+    GmsBarcodeScanning.getClient(ctx, options).startScan()
+        .addOnSuccessListener { code -> code.rawValue?.let(onScan) ?: onError("Mã QR trống.") }
+        .addOnCanceledListener { }
+        .addOnFailureListener { e ->
+            val code = (e as? ApiException)?.statusCode
+            onError(
+                if (code == CommonStatusCodes.NETWORK_ERROR) "Cần mạng để tải bộ quét lần đầu. Thử lại hoặc dán lời mời."
+                else "Không mở được bộ quét trên máy này. Dán lời mời bên dưới."
+            )
+        }
 }
 
 @Composable

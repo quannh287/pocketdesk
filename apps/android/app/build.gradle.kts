@@ -48,6 +48,9 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
+    // Play Services scans in its own UI, so the app needs no CAMERA permission and no
+    // camera preview of its own; the scanner module is downloaded on demand, not bundled.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     if (providers.gradleProperty("useLocalCore").get().toBoolean()) {
         implementation(project(":core-ffi"))
     } else {
