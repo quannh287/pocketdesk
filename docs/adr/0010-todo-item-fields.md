@@ -15,11 +15,11 @@
 - **Timer cộng vào `completed_work`:** cuối mỗi pha focus, hoặc khi dừng Timer, cộng thời gian focus thực của task đang chạy. UI hiện "đã làm / ước lượng". Khi đồng bộ ADO thì cộng thêm vào giá trị trên server, không ghi đè.
 - **Hiện các field đã có:** cho sửa `priority` (1–4, 1 cao nhất, giống ADO) và chọn parent. Danh sách chỉ 2 cấp, nên parent phải là task gốc và task đang có con thì không có parent; host từ chối bằng `badArgs`.
 - **Không thêm field trạng thái:** done là `state == "Done"` (như hiện tại); in progress là task đang chạy timer (`currentId`). Lưu riêng thì dễ lệch khi app bị tắt giữa phiên.
-- **Bỏ ô nhập ở đầu danh sách, chỉ còn nút Thêm nổi:** task chủ yếu được đồng bộ từ nguồn, nhập tay là phụ.
+- **Bỏ ô nhập ở đầu danh sách, chỉ còn một nút nổi:** task chủ yếu được đồng bộ từ nguồn, nhập tay là phụ. Nút nổi mang hành động chính theo ngữ cảnh — chưa chọn gì thì là Thêm task, đang chọn thì mở rộng thành Bắt đầu focus (Android, 2026-12-08).
 - **Protocol chỉ thêm, không đổi:** `addTask`/`editTask` nhận `notes`, `estimate`; snapshot có thêm hai field này. Client cũ bỏ qua field lạ nên không cần tăng phiên bản; cập nhật `docs/protocol.md` và `core/testvectors`.
 - **Sửa task bằng UI native:** iOS là sheet `Form`, Android là `ModalBottomSheet`, macOS là sheet. Android mở bằng chạm vào dòng; iOS mở bằng vuốt (Sửa) vì chạm vẫn là chọn task.
 - **Thao tác nhanh trên dòng bằng vuốt:** iOS dùng `.swipeActions` (Sửa, Xoá); Android dùng `SwipeToDismissBox` (vuốt phải xong, vuốt trái xoá) cho cả dòng cha, bỏ menu nhấn giữ (thêm task con bằng ô Thuộc trong sheet); macOS giữ menu chuột phải. Xoá task nguồn Mac vẫn cần xác nhận trên host (ADR 0008); nguồn điện thoại hiện Undo thay cho hộp thoại.
-- **Nhấn giữ để chọn task cần focus (Android):** nhấn giữ một dòng thì vào chế độ chọn; lúc đó ô tick và nút bắt đầu focus mới hiện (có hiệu ứng), chạm để chọn thêm, Back hoặc "Bỏ chọn" để thoát. Không chọn gì thì danh sách gọn, chạm để sửa. Chế độ chọn suy ra từ `selected` khác rỗng, không phải trạng thái riêng.
+- **Nhấn giữ để chọn task cần focus (Android):** nhấn giữ một dòng thì vào chế độ chọn; lúc đó ô tick hiện ra và nút nổi đổi sang Bắt đầu focus, chạm để chọn thêm, Back hoặc "Bỏ chọn" để thoát. Không chọn gì thì danh sách gọn, chạm để sửa. Chế độ chọn suy ra từ `selected` khác rỗng, không phải trạng thái riêng.
 
 ## Phương án đã loại
 
