@@ -11,3 +11,6 @@ core/target/
 .gradle/
 local.properties
 apps/android/**/jniLibs/
+
+# unslop-anything: keep the reports, not the demo screenshots
+.unslop-anything/visits/*-shots/
