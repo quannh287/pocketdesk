@@ -128,6 +128,7 @@ Client agent --stdio MCP--> deskctl mcp --IPC cục bộ--> Host: app
 
 - **Mở app:** cửa sổ chính, trang Tasks. Chưa có task thì hiện hướng dẫn "Thêm task…"; chân sidebar báo "Chưa ghép điện thoại", bấm vào sang trang Thiết bị.
 - **Focus hằng ngày:** tick task → chọn Pomodoro/Timer trên toolbar → Bắt đầu focus → mở cửa sổ Focus; menu bar hiện pha và giờ còn lại. Điện thoại đã ghép thấy cùng phiên.
+- **Chỉ thanh menu:** Settings › Hiển thị › `Chỉ thanh menu` ẩn icon Dock và không mở cửa sổ chính lúc khởi động. Mở cửa sổ, Focus và Cài đặt từ icon trên thanh menu; icon này luôn có ở cả hai chế độ.
 - **Thêm task:** ⌘N (File › Task mới) đưa con trỏ vào ô "Thêm task…", Return để thêm.
 - **Sửa task:** chọn dòng → inspector (tên, ưu tiên, parent, ghi chú, ước lượng theo pomodoro; chữ gửi khi rời ô); chuột phải: Sửa, Thêm task con, Hoàn thành/Mở lại, Xoá.
 - **Xoá task:** ⌘⌫ (Edit › Xoá task) hoặc nút thùng rác. Task không có con xoá ngay, ⌘Z thêm lại (id mới, không giữ trạng thái chọn); task có con hỏi "Xoá cả task con" / "Giữ lại".

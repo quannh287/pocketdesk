@@ -147,6 +147,7 @@ private struct PairSheet: View {
 struct PhoneMenu: View {
     @Environment(HostModel.self) private var host
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         let f = host.focus
@@ -162,6 +163,12 @@ struct PhoneMenu: View {
             host.pairing = true
             open("main")
         }
+        // Menu-bar-only mode has no app menu, so this is the only way back into Settings.
+        Button("Cài đặt…") {
+            openSettings()
+            NSApp.activate()
+        }
+        .keyboardShortcut(",")
         Divider()
         Button("Thoát PocketDesk") { NSApp.terminate(nil) }
     }
