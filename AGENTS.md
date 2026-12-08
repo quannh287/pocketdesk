@@ -14,6 +14,7 @@ Desktop admin app you drive from your phone. The first module is Focus (ADO spri
 - `cd apps/macos && swift run` / `swift test` — Swift app; `FOCUS_DEMO=1 swift run` runs the host on a temp dir with sample tasks (`FOCUS_DEMO=focus` also starts a session). For screenshots: `FOCUS_PAGE=sources|devices|activity`, `FOCUS_TASK=<id>` (inspector), `FOCUS_PAIR=1` (QR sheet), `-theme paper`.
 - `scripts/macos-core.sh` — rebuild the Rust host and Swift bindings after changing `core/crates/host*`.
 - `cd core && cargo test` — Rust core.
+- `cd core && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace` — cổng bắt buộc trước khi mở PR chạm `core/`; đúng ba lệnh CI chạy, đừng để CI bắt hộ.
 
 ## Conventions
 
