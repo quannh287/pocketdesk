@@ -1,10 +1,12 @@
 //! `deskctl`: the agent's way into PocketDesk — an MCP server over stdio, plus the same
 //! commands by hand. See docs/adr/0006-agent-control-surface.md.
 
+mod targets;
+
 use pocketdesk_mcp::{host_dir, serve_stdio, Agent};
 use serde_json::{json, Value};
 use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use targets::{State, Target};
 
 const USAGE: &str = "\
 deskctl — PocketDesk agent surface
@@ -13,10 +15,12 @@ deskctl — PocketDesk agent surface
   deskctl state [module]            print a module's state as JSON
   deskctl do <module> <action> [json]
   deskctl audit [limit]
-  deskctl install [config]          add deskctl to an MCP config (default ~/.claude.json)
-  deskctl uninstall [config]        remove only our entry again
+  deskctl status                    which agents on this Mac point here
+  deskctl install [agent|path]      register with every agent found, or just one
+  deskctl uninstall [agent|path]    remove only our entry again
 
-Env: POCKETDESK_DIR overrides the host data dir.
+Agents: claude, codex, antigravity, gemini, opencode; anything else takes a config path.
+Env: POCKETDESK_DIR overrides the host data dir, POCKETDESK_AGENT the name in the audit log.
 ";
 
 fn main() -> std::process::ExitCode {
@@ -47,8 +51,9 @@ fn run() -> io::Result<()> {
                 .map_err(|e| io::Error::other(format!("tham số không phải JSON: {e}")))?;
             show(agent()?.command(module, action, cmd_args)?)
         }
-        Some("install") => install(&config_path(arg(1))),
-        Some("uninstall") => uninstall(&config_path(arg(1))),
+        Some("status") => status(),
+        Some("install") => register(arg(1), true),
+        Some("uninstall") => register(arg(1), false),
         _ => {
             print!("{USAGE}");
             Ok(())
@@ -75,85 +80,47 @@ fn show(v: Value) -> io::Result<()> {
     }
 }
 
-fn config_path(arg: Option<&str>) -> PathBuf {
-    match arg {
-        Some(p) => PathBuf::from(p),
-        None => PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".claude.json"),
+/// One line per agent: key, name, path, state. The app's Settings page reads this.
+fn status() -> io::Result<()> {
+    for t in targets::all() {
+        println!(
+            "{}\t{}\t{}\t{}",
+            t.key,
+            t.label,
+            t.path.display(),
+            t.state().word()
+        );
     }
+    Ok(())
 }
 
-/// Keeps every other server in the file: read, change one key, write back.
-fn edit_config(path: &Path, change: impl FnOnce(&mut Value) -> bool) -> io::Result<()> {
-    // A symlink usually means the file is managed (stow, home-manager); writing through it
-    // would edit the real dotfile behind the owner's back.
-    if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
-        return Err(io::Error::other(format!(
-            "{} là symlink; sửa file gốc rồi chạy lại",
-            path.display()
-        )));
-    }
-    let existing = std::fs::read(path).ok();
-    let mut config: Value = match &existing {
-        Some(bytes) => serde_json::from_slice(bytes)
-            .map_err(|e| io::Error::other(format!("{} không phải JSON: {e}", path.display())))?,
-        None => json!({}),
+/// No argument means every agent that already has a config here; a key or a path means that one.
+fn register(which: Option<&str>, install: bool) -> io::Result<()> {
+    let chosen: Vec<Target> = match which {
+        None => targets::all()
+            .into_iter()
+            .filter(|t| t.state() != State::Missing)
+            .collect(),
+        Some(a) => vec![targets::find(a).unwrap_or_else(|| targets::from_path(a))],
     };
-    if !config.is_object() {
-        return Err(io::Error::other(format!(
-            "{} không phải object JSON",
-            path.display()
-        )));
-    }
-    if !change(&mut config) {
-        println!("{}: không có gì để đổi", path.display());
+    if chosen.is_empty() {
+        println!(
+            "Không thấy config của agent nào; truyền đường dẫn nếu agent của bạn để chỗ khác."
+        );
         return Ok(());
     }
-    // A config can hold other servers' tokens, so the backup is as closed as the file itself.
-    if let Some(bytes) = &existing {
-        let backup = path.with_extension("pocketdesk-backup");
-        std::fs::write(&backup, bytes)?;
-        lock_down(&backup)?;
-    }
-    let tmp = path.with_extension("pocketdesk-tmp");
-    std::fs::write(&tmp, serde_json::to_vec_pretty(&config)?)?;
-    lock_down(&tmp)?;
-    std::fs::rename(&tmp, path)?;
-    println!("{}: đã cập nhật", path.display());
-    Ok(())
-}
-
-#[cfg(unix)]
-fn lock_down(path: &Path) -> io::Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
-}
-
-#[cfg(not(unix))]
-fn lock_down(_path: &Path) -> io::Result<()> {
-    Ok(())
-}
-
-fn install(path: &Path) -> io::Result<()> {
     let exe = std::env::current_exe()?;
-    edit_config(path, |config| {
-        let servers = config
-            .as_object_mut()
-            .unwrap()
-            .entry("mcpServers")
-            .or_insert_with(|| json!({}));
-        let entry = json!({"command": exe.to_string_lossy(), "args": ["mcp"]});
-        if servers.get("pocketdesk") == Some(&entry) {
-            return false;
+    for t in chosen {
+        let changed = if install {
+            t.install(&exe)
+        } else {
+            t.uninstall()
+        };
+        match changed {
+            Ok(true) => println!("{}: đã cập nhật ({})", t.label, t.path.display()),
+            Ok(false) => println!("{}: không có gì để đổi", t.label),
+            Err(e) => eprintln!("{}: {e}", t.label),
         }
-        servers["pocketdesk"] = entry;
-        true
-    })
-}
-
-fn uninstall(path: &Path) -> io::Result<()> {
-    edit_config(path, |config| {
-        config["mcpServers"]
-            .as_object_mut()
-            .is_some_and(|s| s.remove("pocketdesk").is_some())
-    })
+    }
+    Ok(())
 }

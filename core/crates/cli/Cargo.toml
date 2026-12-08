@@ -11,3 +11,4 @@ path = "src/main.rs"
 [dependencies]
 pocketdesk-mcp = { path = "../mcp" }
 serde_json = "1"
+toml_edit = "0.23"

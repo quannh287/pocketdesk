@@ -17,6 +17,9 @@ BIN=$(swift build -c release --show-bin-path)
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/FocusDesk" "$APP/Contents/MacOS/PocketDesk"
+# The agent surface ships with the app so Settings can register it without a Rust toolchain.
+cargo build --release --manifest-path "$ROOT/core/Cargo.toml" -p pocketdesk-cli
+cp "$ROOT/core/target/release/deskctl" "$APP/Contents/MacOS/deskctl"
 # Bundle.module looks in Bundle.main.resourceURL first.
 cp -R "$BIN/FocusDesk_FocusDesk.bundle" "$APP/Contents/Resources/"
 # SwiftUI looks strings up in Bundle.main, not in the SwiftPM resource bundle, so the catalog is compiled next to the executable.

@@ -81,14 +81,21 @@ fn tools() -> Value {
         },
         {
             "name": "focus_command",
-            "description": "Run one Focus command. Actions: addTask, editTask, completeTask, selectTask, start, pause, resume, stop, deleteTask. Needs an agent lease, which the person at the Mac grants; deleteTask also asks them every time.",
+            "description": "Run one Focus command. Arguments per action, all ids are the numeric `id` from focus_state:\n\
+    - addTask {title, parentId?, priority? 1-4, notes?, estimate? hours}\n\
+    - editTask {taskId, title?, parentId?, priority?, notes?, estimate?}\n\
+    - completeTask {taskId, on: true|false}\n\
+    - deleteTask {taskId}\n\
+    - selectTask {taskId} · toggleSelected {taskId} · toggleGroup {groupId} · taskDone {taskId}\n\
+    - selectMode {mode: \"pomodoro\"|\"timer\"} · startFocus {} · stopFocus {} · pause {} · resume {}\n\
+    Add `rev` from focus_state to a task command to be refused when the task changed meanwhile. Commands need an agent lease, which the person at the Mac grants; deleteTask also asks them every time.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "action": {"type": "string", "description": "Command name, for example addTask."},
-                    "args": {"type": "object", "description": "Command arguments, for example {\"title\": \"Write the report\"}."},
+                    "action": {"type": "string", "description": "Command name, for example completeTask."},
+                    "args": {"type": "object", "description": "Arguments for that action, for example {\"taskId\": 5, \"on\": true}."},
                 },
-                "required": ["action"],
+                "required": ["action", "args"],
             },
         },
         {
@@ -125,7 +132,11 @@ fn call_tool(agent: &Agent, params: &Value) -> Value {
     match reply {
         Err(e) => failed(e.to_string()),
         Ok(r) if r["ok"] == json!(true) => text(&r["result"]),
-        // `denied` here means no lease yet: the person at the Mac has to allow agents first.
+        // `Denied` means no lease yet; `BadArgs` means the action exists but the keys are wrong,
+        // which costs an agent a round of guessing unless the reply says where to look.
+        Ok(r) if r["error"] == json!("BadArgs") => failed(
+            "BadArgs: sai tên tham số. Xem phần liệt kê theo từng action trong mô tả của focus_command (ví dụ completeTask cần {taskId, on}).".into(),
+        ),
         Ok(r) => failed(format!("PocketDesk từ chối: {}", r["error"])),
     }
 }

@@ -23,7 +23,7 @@
 - **Báo hết pha:** thông báo của hệ điều hành, kể cả khi app ở nền; lõi chỉ thức theo deadline nên đứng yên gần như không tốn pin. Chưa kiểm trên máy thật.
 - **Mac:** một cửa sổ quản trị có sidebar ([ADR 0011](docs/adr/0011-macos-admin-window.md)): Tasks (danh sách hoặc kanban theo ngày, inspector, ⌘N, ⌘⌫ rồi ⌘Z), Thống kê, Nguồn, Thiết bị, Hoạt động, Cài đặt (⌘,). Focus là cửa sổ rời; menu bar báo kết nối và đồng hồ; chọn hiện ở Dock hoặc chỉ thanh menu; tự mở khi đăng nhập.
 - **Thống kê:** focus hôm nay và 14 ngày, khung giờ hiệu quả, tỷ lệ hoàn thành vòng, thời gian thật so với ước lượng. Số liệu không rời khỏi máy ([ADR 0013](docs/adr/0013-local-analytics.md)).
-- **Agent chạy cùng máy:** MCP server qua `deskctl` đọc task và nhật ký; ra lệnh cần bạn bật lease có hạn trong Cài đặt › Agent ([agent.md](docs/agent.md)).
+- **Agent chạy cùng máy:** MCP server qua `deskctl` cho Claude Code, Codex, Antigravity, Gemini CLI, OpenCode — cài/gỡ ngay trong Cài đặt › Agent; agent đọc task và nhật ký tự do, ra lệnh cần bạn bật lease có hạn ([agent.md](docs/agent.md)).
 - **Design:** bảng màu Lumen, font JetBrains Mono, Liquid Glass của macOS ([DESIGN.md](DESIGN.md)); chữ hiển thị đi qua i18n, hiện có tiếng Việt ([ADR 0014](docs/adr/0014-localization.md)).
 
 ## Roadmap
