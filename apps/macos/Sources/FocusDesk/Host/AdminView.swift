@@ -203,7 +203,7 @@ struct TasksPage: View {
         let f = host.focus
         return Group {
             if isBoard {
-                TasksBoard(scope: $scope, picked: $picked) { AnyView(menu($0)) }
+                TasksBoard(scope: scope, picked: $picked) { AnyView(menu($0)) }
             } else {
                 list
             }
@@ -279,6 +279,15 @@ struct TasksPage: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         let f = host.focus
+        if isBoard {
+            ToolbarItem(placement: .principal) {
+                Picker("Phạm vi", selection: $scope) {
+                    ForEach(BoardScope.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .help("Trong tuần: T2–T6 · Cả tuần: thêm T7 và Chủ nhật")
+            }
+        }
         ToolbarItem {
             Picker("Kiểu hiển thị", selection: $isBoard) {
                 Label("Danh sách", systemImage: "list.bullet").tag(false)

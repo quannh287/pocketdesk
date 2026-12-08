@@ -393,6 +393,16 @@
         }
       }
     },
+    "CN" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CN"
+          }
+        }
+      }
+    },
     "Chi tiết" : {
       "localizations" : {
         "vi" : {
@@ -537,8 +547,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chưa có điện thoại",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chưa có điện thoại"
           }
         }
       }
@@ -607,8 +617,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chưa làm",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chưa làm"
           }
         }
       }
@@ -1548,8 +1558,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Kết thúc phiên focus?",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Kết thúc phiên focus?"
           }
         }
       }
@@ -1828,8 +1838,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Mục này cần bản cài trong /Applications (scripts/macos-app.sh).",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Mục này cần bản cài trong /Applications (scripts/macos-app.sh)."
           }
         }
       }
@@ -2138,8 +2148,68 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Sự cố hệ thống",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Sự cố hệ thống"
+          }
+        }
+      }
+    },
+    "T2" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T2"
+          }
+        }
+      }
+    },
+    "T3" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T3"
+          }
+        }
+      }
+    },
+    "T4" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T4"
+          }
+        }
+      }
+    },
+    "T5" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T5"
+          }
+        }
+      }
+    },
+    "T6" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T6"
+          }
+        }
+      }
+    },
+    "T7" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T7"
           }
         }
       }
@@ -2189,7 +2259,17 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Theo giờ trong ngày · toàn bộ lịch sử",
+            "state" : "translated",
+            "value" : "Theo giờ trong ngày · toàn bộ lịch sử"
+          }
+        }
+      }
+    },
+    "Thg %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Thg %lld",
             "state" : "translated"
           }
         }
@@ -2261,6 +2341,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thành công"
+          }
+        }
+      }
+    },
+    "Tháng %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tháng %lld"
           }
         }
       }
@@ -2495,6 +2585,16 @@
         }
       }
     },
+    "Tuần %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuần %lld"
+          }
+        }
+      }
+    },
     "Tác nhân" : {
       "localizations" : {
         "vi" : {
@@ -2629,8 +2729,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Vòng đang chạy sẽ tính là bỏ dở.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Vòng đang chạy sẽ tính là bỏ dở."
           }
         }
       }
@@ -2816,6 +2916,7 @@
       }
     },
     "hôm nay" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -2839,8 +2940,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "không tìm thấy deskctl trong app bundle",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "không tìm thấy deskctl trong app bundle"
           }
         }
       }
@@ -3019,8 +3120,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đang làm",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đang làm"
           }
         }
       }
@@ -3099,8 +3200,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Điện thoại đã kết nối",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Điện thoại đã kết nối"
           }
         }
       }
@@ -3119,8 +3220,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đã bỏ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đã bỏ"
           }
         }
       }
@@ -3179,8 +3280,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đã xử lý",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đã xử lý"
           }
         }
       }
@@ -3189,8 +3290,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đã đóng",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đã đóng"
           }
         }
       }
@@ -3229,8 +3330,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Để sau",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Để sau"
           }
         }
       }
