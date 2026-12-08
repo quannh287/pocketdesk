@@ -51,7 +51,7 @@ eq(tl[1][2], 0.1, "ends 09:00")
 eq(L.duration(102 * MIN), "1h42", "duration")
 
 -- Buttons follow the state.
-eq(L.actions({ isFocusing = false }, t)[1][2], "start", "idle starts")
+eq(L.actions({ isFocusing = false }, t)[1][2], "startFocus", "idle starts")
 eq(L.actions(s, t)[1][1], "Tiếp tục", "paused resumes")
 eq(L.actions({ isFocusing = true, isRunning = true, overtime = true }, t)[1][1], "Nghỉ", "overtime break")
 

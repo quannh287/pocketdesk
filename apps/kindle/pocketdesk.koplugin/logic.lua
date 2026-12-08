@@ -145,12 +145,12 @@ function M.tz_ms(now_s)
     return os.difftime(now_s, os.time(os.date("!*t", now_s))) * 1000
 end
 
--- The buttons under the clock, as {label, action, args}; mirrors the Android pills.
+-- The buttons under the clock, as {label, action, args}; startFocus carries `mode`, sent first as selectMode.
 function M.actions(s, t)
     if not s.isFocusing then
         return {
-            { t("Bắt đầu Pomodoro"), "start", { mode = "pomodoro" } },
-            { t("Bắt đầu Timer"), "start", { mode = "timer" } },
+            { t("Bắt đầu Pomodoro"), "startFocus", { mode = "pomodoro" } },
+            { t("Bắt đầu Timer"), "startFocus", { mode = "timer" } },
         }
     end
     local out = {}

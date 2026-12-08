@@ -493,6 +493,16 @@
         }
       }
     },
+    "Chép file này vào thư mục gốc của Kindle (cùng chỗ thư mục documents)." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chép file này vào thư mục gốc của Kindle (cùng chỗ thư mục documents).",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Chưa cài" : {
       "localizations" : {
         "vi" : {
@@ -1453,6 +1463,16 @@
         }
       }
     },
+    "Không thêm được Kindle: %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Không thêm được Kindle: %@",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Không tìm thấy deskctl trong app." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1490,6 +1510,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Khởi động"
+          }
+        }
+      }
+    },
+    "Kindle" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Kindle",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Kindle chỉ xem và điều khiển timer, task; không xoá được gì." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Kindle chỉ xem và điều khiển timer, task; không xoá được gì.",
+            "state" : "translated"
           }
         }
       }
@@ -1705,11 +1745,22 @@
       }
     },
     "Mac đổi chứng chỉ và quên mọi điện thoại đã ghép. Từng máy phải quét lại mã QR." : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mac đổi chứng chỉ và quên mọi điện thoại đã ghép. Từng máy phải quét lại mã QR."
+          }
+        }
+      }
+    },
+    "Mac đổi chứng chỉ, quên mọi điện thoại và Kindle đã ghép. Từng máy phải ghép lại." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Mac đổi chứng chỉ, quên mọi điện thoại và Kindle đã ghép. Từng máy phải ghép lại.",
+            "state" : "translated"
           }
         }
       }
@@ -1848,8 +1899,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Nghỉ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Nghỉ"
           }
         }
       }
@@ -1988,8 +2039,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Pomodoro · quá giờ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Pomodoro · quá giờ"
           }
         }
       }
@@ -2030,6 +2081,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quên %@?"
+          }
+        }
+      }
+    },
+    "Quên Kindle" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Quên Kindle",
+            "state" : "translated"
           }
         }
       }
@@ -2080,6 +2141,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quên “%@”?"
+          }
+        }
+      }
+    },
+    "Quên…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Quên…",
+            "state" : "translated"
           }
         }
       }
@@ -2385,6 +2456,16 @@
         }
       }
     },
+    "Thêm Kindle" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Thêm Kindle",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Thêm task" : {
       "localizations" : {
         "vi" : {
@@ -2561,6 +2642,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Todo cục bộ do bạn tạo, lưu trên Mac. Điện thoại đã ghép thấy cùng danh sách này."
+          }
+        }
+      }
+    },
+    "Token trong file cài đặt của Kindle hết hiệu lực ngay. Muốn dùng lại thì thêm Kindle mới." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Token trong file cài đặt của Kindle hết hiệu lực ngay. Muốn dùng lại thì thêm Kindle mới.",
+            "state" : "translated"
           }
         }
       }
@@ -2885,6 +2976,16 @@
         }
       }
     },
+    "chưa thấy kết nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "chưa thấy kết nối",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "chạy %@.%@" : {
       "localizations" : {
         "vi" : {
@@ -2992,6 +3093,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "lost"
+          }
+        }
+      }
+    },
+    "lần cuối %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "lần cuối %@",
+            "state" : "translated"
           }
         }
       }

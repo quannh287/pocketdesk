@@ -30,6 +30,7 @@
 - [0012 — Màn "Tuần": xếp task vào ngày và khung giờ theo nguồn](adr/0012-weekly-planner.md) (Proposed)
 - [0013 — Thống kê Focus chỉ nằm trên máy](adr/0013-local-analytics.md)
 - [0014 — Mọi chữ hiển thị đi qua cơ chế i18n của nền tảng](adr/0014-localization.md)
+- [0017 — Kindle đã jailbreak là một panel: HTTPS riêng, token riêng, chỉ Read + Low](adr/0017-kindle-panel.md)
 
 ## Quy ước
 

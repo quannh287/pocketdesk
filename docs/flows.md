@@ -75,6 +75,7 @@ Host                                      Điện thoại
 
 - **Token** dùng một lần, hết hạn ngắn (đề xuất 2 phút).
 - **Hỏi sau khi proof đúng:** máy không có lời mời không bao giờ làm hiện hộp xác nhận; điện thoại chờ `pairResult` tới 65 giây để người dùng kịp trả lời. Từ chối cũng huỷ token.
+- **Thêm Kindle ([ADR 0017](adr/0017-kindle-panel.md)):** Thiết bị → Thêm Kindle → lưu `pocketdesk.json` → chép vào thư mục gốc của Kindle (đã cài KOReader + plugin) → mở PocketDesk trong menu KOReader. Quên Kindle → xác nhận → token hết hiệu lực ngay.
 - **Thu hồi:** xoá thiết bị ở host (xoá vân tay, ngừng dial); quên host ở điện thoại (xoá vân tay, ngừng nhận).
 - **Cần review bảo mật** trước khi phát hành ([ADR 0004](adr/0004-security-pairing-and-secrets.md)).
 
