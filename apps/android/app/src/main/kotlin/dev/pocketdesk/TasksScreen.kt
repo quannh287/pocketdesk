@@ -286,7 +286,7 @@ private fun EditSheet(task: PTask?, parents: List<PTask>?, dismiss: () -> Unit, 
                     save((if (task == null) fields else fields + mapOf("taskId" to task.id, "rev" to task.rev)) + moved)
                     dismiss()
                 },
-                Modifier.fillMaxWidth().height(48.dp).tid("edit.save", stringResource(R.string.save)), enabled = title.isNotBlank(),
+                Modifier.fillMaxWidth().height(48.dp).tid("edit.save", stringResource(if (task == null) R.string.add else R.string.save)), enabled = title.isNotBlank(),
             ) { Text(stringResource(if (task == null) R.string.add else R.string.save), style = t(15f, FontWeight.SemiBold, C.onAccent)) }
         }
     }
