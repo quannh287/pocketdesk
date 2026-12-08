@@ -18,6 +18,9 @@
     <string name="focus_resume">Tiếp tục</string>
     <string name="focus_done">Xong</string>
     <string name="focus_end">Kết thúc</string>
+    <string name="focus_end_title">Kết thúc phiên?</string>
+    <string name="focus_end_message">Vòng đang chạy sẽ bị huỷ và không hoàn tác được.</string>
+    <string name="focus_end_confirm">Kết thúc</string>
     <string name="focus_mode_timer">Timer · đếm lên</string>
     <string name="focus_mode_pomodoro_round">Pomodoro · vòng %1$d/4</string>
     <string name="focus_short_break">Nghỉ ngắn</string>
@@ -31,6 +34,7 @@
     <string name="tasks_mode_hint_pomodoro">25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài</string>
     <string name="tasks_mode_hint_timer">Đếm lên, dừng khi bạn muốn</string>
     <string name="tasks_empty">Chưa có task nào\nBấm + để thêm, hoặc chọn nguồn Mac trong Cài đặt.</string>
+    <string name="tasks_empty_disconnected">Chưa lấy được danh sách từ Mac\nKiểm tra kết nối rồi thử lại.</string>
     <string name="tasks_done">Đã xong</string>
     <string name="tasks_done_count">Đã xong · %1$d</string>
     <string name="tasks_deleted">Đã xoá “%1$s”</string>
@@ -60,13 +64,16 @@
     <string name="link_connected">Đã kết nối</string>
     <string name="link_lost">Mất kết nối</string>
     <string name="link_waiting">Đang chờ Mac</string>
+    <string name="link_update_required">Cần cập nhật app</string>
+    <string name="link_unpaired">Chưa ghép</string>
+    <string name="link_cannot_send">Mất kết nối với Mac · chưa gửi được</string>
 
     <string name="settings_host_title">Host</string>
     <string name="settings_pair_title">Ghép với Mac</string>
     <string name="settings_source_phone_sub">Danh sách trên máy này</string>
     <string name="settings_source_mac_sub">Danh sách trên Mac · %1$s</string>
     <string name="settings_source_mac_unpaired">Chưa ghép · chạm để ghép</string>
-    <string name="settings_section_mac">Mac</string>
+    <string name="settings_section_mac">Kết nối</string>
     <string name="settings_host">Host đã ghép</string>
     <string name="settings_host_sub">Mac · %1$s</string>
     <string name="settings_host_unpaired">Chưa ghép</string>

@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -64,6 +65,16 @@ fun Modifier.scrollbar(state: LazyListState, width: Dp = 3.dp): Modifier {
         drawRoundRect(C.fg3, Offset(size.width - w, top), Size(w, thumb), CornerRadius(w / 2), alpha = alpha)
     }
 }
+
+/** One spelling of the link state for every screen; `Link.name` must never reach the UI. */
+@Composable
+fun linkText(link: Link): String = stringResource(when (link) {
+    Link.Connected -> R.string.link_connected
+    Link.Lost -> R.string.link_lost
+    Link.Unpaired -> R.string.link_unpaired
+    Link.UpdateRequired -> R.string.link_update_required
+    Link.Waiting -> R.string.link_waiting
+})
 
 enum class CheckValue { Off, On, Mixed }
 

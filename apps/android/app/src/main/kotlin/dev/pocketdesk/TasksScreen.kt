@@ -118,7 +118,7 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
         Box(Modifier.weight(1f).fillMaxWidth()) { Crossfade(f.tasks.isEmpty(), animationSpec = tween(Motion.MEDIUM), label = "tasksOrEmpty") { empty ->
         if (empty) {
             Box(Modifier.fillMaxSize().tid("tasks.empty"), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.tasks_empty), style = t(13f, color = C.fg2))
+                Text(stringResource(if (canSend) R.string.tasks_empty else R.string.tasks_empty_disconnected), style = t(13f, color = C.fg2))
             }
         // navigationBarsPadding: the FAB and start pill are inset too, so 88dp alone leaves the last row under them.
         } else {
