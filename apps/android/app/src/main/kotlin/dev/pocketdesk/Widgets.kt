@@ -61,7 +61,8 @@ fun Modifier.scrollbar(state: LazyListState, width: Dp = 3.dp): Modifier {
         if (alpha == 0f || total == 0 || seen >= total) return@drawWithContent
         val w = width.toPx()
         val thumb = (size.height * seen / total).coerceAtLeast(w * 10)
-        val top = (size.height - thumb) * state.firstVisibleItemIndex / (total - seen).toFloat()
+        val first = state.firstVisibleItemIndex + (state.firstVisibleItemScrollOffset / (info.visibleItemsInfo.firstOrNull()?.size ?: 1).toFloat())
+        val top = (size.height - thumb) * (first / (total - seen).toFloat()).coerceIn(0f, 1f)
         drawRoundRect(C.fg3, Offset(size.width - w, top), Size(w, thumb), CornerRadius(w / 2), alpha = alpha)
     }
 }

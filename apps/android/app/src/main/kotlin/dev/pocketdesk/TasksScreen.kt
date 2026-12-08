@@ -376,7 +376,7 @@ private fun ParentRow(task: PTask, kids: List<PTask>, f: FocusState, open: Boole
                 }
             }
         }
-        Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.tid("tasks.group.${task.id}.toggle", stringResource(R.string.tasks_group_collapse), if (open) "expanded" else "collapsed").clip(CircleShape).clickable(onClick = toggle).padding(6.dp).size(20.dp).graphicsLayer { rotationZ = turn }, tint = C.fg2)
+        Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.tid("tasks.group.${task.id}.toggle", stringResource(R.string.tasks_group_collapse), if (open) "expanded" else "collapsed").minimumInteractiveComponentSize().clip(CircleShape).clickable(onClick = toggle).padding(6.dp).size(20.dp).graphicsLayer { rotationZ = turn }, tint = C.fg2)
     }
 }
 

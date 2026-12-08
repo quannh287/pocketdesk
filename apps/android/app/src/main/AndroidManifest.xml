@@ -9,7 +9,7 @@
     <!-- A Pomodoro timer is an alarm/timer app; Android 13+ grants USE_EXACT_ALARM, 12 grants SCHEDULE_EXACT_ALARM. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
-    <application android:name=".PocketApp" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:theme="@android:style/Theme.Material.NoActionBar">
+    <application android:name=".PocketApp" android:enableOnBackInvokedCallback="true" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
             >
             <intent-filter>
