@@ -272,11 +272,22 @@
       }
     },
     "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task vẫn hỏi lại từng lần. Cài bằng `deskctl install`." : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task vẫn hỏi lại từng lần. Cài bằng `deskctl install`."
+          }
+        }
+      }
+    },
+    "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task vẫn hỏi lại từng lần. Cài xong phải khởi động lại agent thì nó mới thấy PocketDesk." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task vẫn hỏi lại từng lần. Cài xong phải khởi động lại agent thì nó mới thấy PocketDesk.",
+            "state" : "translated"
           }
         }
       }
@@ -472,6 +483,16 @@
         }
       }
     },
+    "Chưa cài" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chưa cài",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Chưa có hoạt động" : {
       "localizations" : {
         "vi" : {
@@ -528,6 +549,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chưa dùng bao giờ: %@"
+          }
+        }
+      }
+    },
+    "Chưa dùng trên máy này" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chưa dùng trên máy này",
+            "state" : "translated"
           }
         }
       }
@@ -748,6 +779,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chủ đề màu"
+          }
+        }
+      }
+    },
+    "Cài" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Cài",
+            "state" : "translated"
           }
         }
       }
@@ -1028,6 +1069,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gõ vào ô “Thêm task…” rồi nhấn Return."
+          }
+        }
+      }
+    },
+    "Gỡ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Gỡ",
+            "state" : "translated"
           }
         }
       }
@@ -1368,6 +1419,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không thành công"
+          }
+        }
+      }
+    },
+    "Không tìm thấy deskctl trong app." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Không tìm thấy deskctl trong app.",
+            "state" : "translated"
           }
         }
       }
@@ -2938,6 +2999,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đánh dấu đã gửi lịch sử"
+          }
+        }
+      }
+    },
+    "Đã cài" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đã cài",
+            "state" : "translated"
           }
         }
       }
