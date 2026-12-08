@@ -46,7 +46,7 @@ jobs:
       - name: Build signed APK
         working-directory: apps/android
         run: |
-          ./gradlew --no-daemon -PuseLocalCore=true \
+          ./gradlew --no-daemon \
             -PversionName="${TAG#v}" -PversionCode="${{ github.run_number }}" \
             assembleRelease
           mv app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/PocketDesk-${TAG#v}.apk"
