@@ -31,6 +31,7 @@
 - [0013 — Thống kê Focus chỉ nằm trên máy](adr/0013-local-analytics.md)
 - [0014 — Mọi chữ hiển thị đi qua cơ chế i18n của nền tảng](adr/0014-localization.md)
 - [0017 — Kindle đã jailbreak là một panel: HTTPS riêng, token riêng, chỉ Read + Low](adr/0017-kindle-panel.md)
+- [0018 — Kindle monitor: Mac vẽ sẵn ảnh, Kindle chỉ kéo và hiển thị (Proposed, dự phòng của 0017)](adr/0018-kindle-monitor.md)
 
 ## Quy ước
 
