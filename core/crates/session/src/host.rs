@@ -2,13 +2,15 @@ use crate::conn::Conn;
 use crate::{now_ms, Error, HANDSHAKE, SILENCE};
 use pocketdesk_protocol::{AckError, Message, PV};
 use serde_json::Value;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::future::Future;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::mpsc;
-use tokio::time::{sleep_until, timeout, Instant};
+use tokio::time::{sleep, sleep_until, timeout, Duration, Instant};
 
 const ACK_CACHE: usize = 256;
+/// A snapshot the app was too busy to read is retried after this, not dropped.
+const RETRY: Duration = Duration::from_millis(50);
 
 pub trait HostApp: Send {
     /// `(rev, state)` of a module, or `None` if unknown.
@@ -101,8 +103,11 @@ impl<A: HostApp> Host<A> {
             .await?;
             return Err(Error::UpdateRequired);
         }
+        let mut dirty: BTreeSet<String> = BTreeSet::new();
         for m in features.clone() {
-            self.send_snapshot(&mut conn, &m, true).await?;
+            if !self.send_snapshot(&mut conn, &m, true).await? {
+                dirty.insert(m);
+            }
         }
 
         let mut deadline = Instant::now() + SILENCE;
@@ -115,14 +120,16 @@ impl<A: HostApp> Host<A> {
                         Message::Ping { t } => conn.send(&Message::Pong { t, mt: now_ms() }).await?,
                         Message::Hello { features: f, .. } => features = f,
                         Message::Sync { module } => match module {
-                            Some(m) if features.contains(&m) => self.send_snapshot(&mut conn, &m, true).await?,
+                            Some(m) if features.contains(&m) => { if !self.send_snapshot(&mut conn, &m, true).await? { dirty.insert(m); } }
                             Some(_) => {}
-                            None => for m in features.clone() { self.send_snapshot(&mut conn, &m, true).await?; },
+                            None => for m in features.clone() {
+                                if !self.send_snapshot(&mut conn, &m, true).await? { dirty.insert(m); }
+                            },
                         },
                         Message::Cmd { id, module, action, args } => {
                             queue.push_back(Cmd { id, module, action, args });
                             while let Some(c) = queue.pop_front() {
-                                self.handle_cmd(&mut conn, peer, c, &mut queue, &mut deadline).await?;
+                                self.handle_cmd(&mut conn, peer, c, &mut queue, &mut deadline, &mut dirty).await?;
                             }
                         }
                         Message::Closing => return Ok(()),
@@ -130,8 +137,17 @@ impl<A: HostApp> Host<A> {
                     }
                 }
                 Some(m) = updates.recv() => {
-                    if features.contains(&m) {
-                        self.send_snapshot(&mut conn, &m, false).await?;
+                    if features.contains(&m) && !self.send_snapshot(&mut conn, &m, false).await? {
+                        dirty.insert(m);
+                    }
+                }
+                // The local UI holds the app lock while it notifies, so the change that just
+                // happened on the Mac is exactly the one the phone would never hear about.
+                _ = sleep(RETRY), if !dirty.is_empty() => {
+                    for m in std::mem::take(&mut dirty) {
+                        if !self.send_snapshot(&mut conn, &m, true).await? {
+                            dirty.insert(m);
+                        }
                     }
                 }
                 _ = sleep_until(deadline) => return Err(Error::Timeout),
@@ -146,6 +162,7 @@ impl<A: HostApp> Host<A> {
         c: Cmd,
         queue: &mut VecDeque<Cmd>,
         deadline: &mut Instant,
+        dirty: &mut BTreeSet<String>,
     ) -> Result<(), Error> {
         if let Some((_, ack)) = self.acks.iter().find(|(k, _)| *k == c.id) {
             // Resent after a reconnect: answer again, never apply twice.
@@ -182,8 +199,10 @@ impl<A: HostApp> Host<A> {
         self.acks.push_back((c.id, ack.clone()));
         conn.send(&ack).await?;
         // A refused or failed command leaves state untouched, so there is nothing new to show.
-        if matches!(ack, Message::Ack { ok: true, .. }) {
-            self.send_snapshot(conn, &c.module, false).await?;
+        if matches!(ack, Message::Ack { ok: true, .. })
+            && !self.send_snapshot(conn, &c.module, false).await?
+        {
+            dirty.insert(c.module);
         }
         Ok(())
     }
@@ -194,20 +213,21 @@ impl<A: HostApp> Host<A> {
         conn: &mut Conn<T>,
         module: &str,
         force: bool,
-    ) -> Result<(), Error> {
-        if let Some((rev, state)) = self.app.snapshot(module) {
-            if !force && self.sent.get(module) == Some(&rev) {
-                return Ok(());
-            }
-            self.sent.insert(module.to_string(), rev);
-            conn.send(&Message::Snapshot {
-                module: module.into(),
-                rev,
-                host_now: now_ms(),
-                state,
-            })
-            .await?;
+    ) -> Result<bool, Error> {
+        let Some((rev, state)) = self.app.snapshot(module) else {
+            return Ok(false);
+        };
+        if !force && self.sent.get(module) == Some(&rev) {
+            return Ok(true);
         }
-        Ok(())
+        self.sent.insert(module.to_string(), rev);
+        conn.send(&Message::Snapshot {
+            module: module.into(),
+            rev,
+            host_now: now_ms(),
+            state,
+        })
+        .await?;
+        Ok(true)
     }
 }

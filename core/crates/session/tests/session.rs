@@ -1,6 +1,8 @@
 use pocketdesk_protocol::*;
 use pocketdesk_session::*;
 use serde_json::{json, Value};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{duplex, AsyncWriteExt};
 use tokio::sync::mpsc::{unbounded_channel as chan, UnboundedReceiver, UnboundedSender};
@@ -10,10 +12,15 @@ use tokio::time::sleep;
 struct Counter {
     rev: u64,
     applied: u32,
+    /// Stands in for the app lock the Mac's own UI holds while it notifies.
+    busy: Arc<AtomicBool>,
 }
 
 impl HostApp for Counter {
     fn snapshot(&self, m: &str) -> Option<(u64, Value)> {
+        if self.busy.swap(false, Ordering::SeqCst) {
+            return None;
+        }
         (m == "focus").then(|| (self.rev, json!({ "n": self.applied })))
     }
     async fn command(&mut self, _: &str, m: &str, a: &str, _: &Value) -> Result<(), AckError> {
@@ -45,7 +52,19 @@ fn info() -> ClientInfo {
 }
 
 fn host() -> Host<Counter> {
-    Host::new(Counter { rev: 1, applied: 0 }, "h1", "Mac")
+    host_busy(Arc::new(AtomicBool::new(false)))
+}
+
+fn host_busy(busy: Arc<AtomicBool>) -> Host<Counter> {
+    Host::new(
+        Counter {
+            rev: 1,
+            applied: 0,
+            busy,
+        },
+        "h1",
+        "Mac",
+    )
 }
 
 struct Pair {
@@ -53,7 +72,7 @@ struct Pair {
     client: JoinHandle<Result<(), Error>>,
     out: UnboundedSender<Message>,
     ev: UnboundedReceiver<Message>,
-    _updates: UnboundedSender<String>,
+    updates: UnboundedSender<String>,
 }
 
 fn connect(
@@ -74,7 +93,7 @@ fn connect(
         client,
         out,
         ev,
-        _updates: updates_tx,
+        updates: updates_tx,
     }
 }
 
@@ -227,7 +246,15 @@ async fn silent_host_is_dropped_after_5s() {
 async fn old_client_gets_update_required() {
     let (a, mut b) = duplex(1024);
     let (_tx, mut rx) = chan();
-    let mut h = Host::new(Counter { rev: 1, applied: 0 }, "h", "n");
+    let mut h = Host::new(
+        Counter {
+            rev: 1,
+            applied: 0,
+            busy: Arc::new(AtomicBool::new(false)),
+        },
+        "h",
+        "n",
+    );
     h.set_min(2);
     let t = tokio::spawn(async move { h.serve(a, "peer", &mut rx).await });
     let hello = br#"{"type":"hello","pv":1,"id":"a","name":"n","panel":{"w":1,"h":1,"scale":1.0},"features":[]}"#;
@@ -282,4 +309,18 @@ async fn slow_command_does_not_starve_keepalive() {
         Some(Message::Ack { ok: true, .. })
     ));
     assert!(!host.is_finished() && !client.is_finished());
+}
+
+/// A change made on the Mac notifies while its own UI still holds the app lock, so the first read
+/// comes back empty; without a retry the phone never hears that focus started.
+#[tokio::test(start_paused = true)]
+async fn a_snapshot_the_app_was_busy_for_is_retried() {
+    let busy = Arc::new(AtomicBool::new(false));
+    let (tx, rx) = chan();
+    let mut p = connect(host_busy(busy.clone()), rx, tx);
+    p.ev.recv().await; // welcome
+    p.ev.recv().await; // first snapshot
+    busy.store(true, Ordering::SeqCst);
+    p.updates.send("focus".into()).unwrap();
+    assert!(matches!(p.ev.recv().await, Some(Message::Snapshot { .. })));
 }
