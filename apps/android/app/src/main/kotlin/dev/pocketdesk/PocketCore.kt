@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.pocketdesk_ffi.*
 import java.io.File
@@ -25,6 +26,8 @@ class PocketCore(private val app: Application) : ClientListener {
     private var client: PocketClient? = null
     private var local: LocalEngine? = null
     private var everConnected = false
+    private var exportCmd: String? = null
+    private var exportTo = 0L
 
     private val _focus = MutableStateFlow(FocusState())
     val focus: StateFlow<FocusState> = _focus.asStateFlow()
@@ -88,15 +91,22 @@ class PocketCore(private val app: Application) : ClientListener {
 
     override fun onEvent(event: ClientEvent) {
         when (event) {
-            is ClientEvent.Connection -> _link.update {
-                when (event.state) {
-                    ConnectionState.CONNECTED -> { everConnected = true; Link.Connected }
-                    ConnectionState.UPDATE_REQUIRED -> Link.UpdateRequired
-                    ConnectionState.WAITING -> if (_host.value == null && it == Link.Unpaired) it else if (everConnected) Link.Lost else Link.Waiting
+            is ClientEvent.Connection -> {
+                // Outside `update`: that lambda may re-run on contention and would send the batch twice.
+                if (event.state == ConnectionState.CONNECTED) pushHistory()
+                _link.update {
+                    when (event.state) {
+                        ConnectionState.CONNECTED -> { everConnected = true; Link.Connected }
+                        ConnectionState.UPDATE_REQUIRED -> Link.UpdateRequired
+                        ConnectionState.WAITING -> if (_host.value == null && it == Link.Unpaired) it else if (everConnected) Link.Lost else Link.Waiting
+                    }
                 }
             }
             is ClientEvent.Snapshot -> if (event.module == "focus" && _source.value == Source.Mac) reload()
-            is ClientEvent.Ack -> if (!event.ok) _toast.value = ackText(event.error)
+            is ClientEvent.Ack -> when {
+                event.cmdId == exportCmd -> { if (event.ok) local?.send("focus", "markExported", JSONObject().put("to", exportTo).toString()); exportCmd = null }
+                !event.ok -> _toast.value = ackText(event.error)
+            }
             is ClientEvent.Paired -> { saveHost(event.host); selectSource(Source.Mac) }
             is ClientEvent.Error -> { Log.w("Pocketdesk", event.message); _toast.value = event.message }
         }
@@ -110,6 +120,19 @@ class PocketCore(private val app: Application) : ClientListener {
                 is ClientEvent.Error -> _toast.value = event.message
                 else -> {}
             }
+        }
+    }
+
+    /** Focus done in standalone mode lives only on the phone; the Mac Stats page needs it too. */
+    private fun pushHistory() {
+        try {
+            val runs = JSONArray(local?.unsentHistory()?.takeIf { it.isNotBlank() } ?: return)
+            if (runs.length() == 0) return
+            exportTo = 0
+            for (i in 0 until runs.length()) exportTo = maxOf(exportTo, runs.getJSONObject(i).getLong("to"))
+            exportCmd = client?.send("focus", "importHistory", JSONObject().put("runs", runs).toString())
+        } catch (e: Exception) {
+            Log.w("Pocketdesk", "không gửi được lịch sử focus", e)
         }
     }
 

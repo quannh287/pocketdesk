@@ -25,6 +25,11 @@ pub trait Module: Send + Sync {
     fn next_tick(&self) -> Option<i64> {
         None
     }
+    /// Read-only extras the host UI asks for by name (stats, pending exports). No protocol
+    /// message reaches this, so it never goes on the wire and is not audited.
+    fn query(&self, _name: &str, _args: &Value) -> Option<Value> {
+        None
+    }
     fn command<'a>(
         &'a mut self,
         action: &'a str,

@@ -6,8 +6,7 @@ mod audit;
 mod store;
 
 use ask::{AskApprover, Asker};
-use audit::FileAudit;
-use pocketdesk_app::{App, Grant, Principal, Tier};
+use pocketdesk_app::{App, AuditEntry, AuditSink, FileAudit, Grant, Outcome, Principal, Tier};
 use pocketdesk_focus::FocusModule;
 use pocketdesk_protocol::AckError;
 use pocketdesk_session::pair::{hex, host_pair, Invite, PendingInvite, DECLINED};
@@ -69,6 +68,7 @@ struct Candidate {
 }
 
 struct Inner {
+    audit: Arc<dyn AuditSink>,
     host_id: String,
     identity: Identity,
     dir: PathBuf,
@@ -141,7 +141,29 @@ fn device_grant() -> Grant {
 }
 
 impl Inner {
+    /// Every host event goes through here, so this is also where the connection ones reach
+    /// the log: pairing and link health are not commands and would otherwise leave no trace.
     fn emit(&self, e: HostEvent) {
+        let logged = match &e {
+            HostEvent::Connected(who) => {
+                Some((Principal::Device(who.clone()), "connected", Outcome::Ok))
+            }
+            HostEvent::Disconnected(who) => {
+                Some((Principal::Device(who.clone()), "disconnected", Outcome::Ok))
+            }
+            HostEvent::Paired(d) => Some((Principal::Device(hex(&d.fp)), "paired", Outcome::Ok)),
+            HostEvent::Error(_) => Some((Principal::LocalUser, "error", Outcome::Failed)),
+            _ => None,
+        };
+        if let Some((principal, action, outcome)) = logged {
+            self.audit.record(AuditEntry {
+                ts: now_ms(),
+                principal,
+                module: "session".into(),
+                action: action.into(),
+                outcome,
+            });
+        }
         let _ = self.events.send(e);
     }
 
@@ -209,7 +231,8 @@ impl HostEngine {
         let devices = Arc::new(Mutex::new(devices));
         let (events, rx) = mpsc::unbounded_channel();
         let asker = Asker::new(events.clone(), devices.clone(), cfg.interactive);
-        let (mut app, mut app_updates) = App::new(Box::new(AskApprover(asker.clone())), audit);
+        let (mut app, mut app_updates) =
+            App::new(Box::new(AskApprover(asker.clone())), audit.clone());
         let mut focus = FocusModule::new(Arc::new(now_ms));
         if let Some(saved) = store::read_json(&cfg.dir.join("focus.json")) {
             focus.restore(&saved);
@@ -222,6 +245,7 @@ impl HostEngine {
         let app = Arc::new(AsyncMutex::new(app));
 
         let inner = Arc::new(Inner {
+            audit,
             host_id,
             identity,
             dir: cfg.dir,
@@ -318,6 +342,11 @@ impl HostEngine {
 
     pub async fn snapshot(&self, module: &str) -> Option<(u64, Value)> {
         self.inner.app.lock().await.snapshot(module)
+    }
+
+    /// Local read-only extras from a module (focus stats); see `Module::query`.
+    pub async fn query(&self, module: &str, name: &str, args: Value) -> Option<Value> {
+        self.inner.app.lock().await.query(module, name, &args)
     }
 
     /// The newest `limit` audit entries, newest first.

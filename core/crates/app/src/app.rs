@@ -58,6 +58,11 @@ impl App {
         self.modules.get(module).map(|m| m.snapshot())
     }
 
+    /// Local read-only extras; see `Module::query`.
+    pub fn query(&self, module: &str, name: &str, args: &Value) -> Option<Value> {
+        self.modules.get(module)?.query(name, args)
+    }
+
     /// For changes that do not come from a command (timer ended, ADO sync finished).
     pub fn notify(&self, module: &str) {
         let _ = self.changed.send(module.to_string());

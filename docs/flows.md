@@ -123,6 +123,7 @@ Client agent --stdio MCP--> deskctl mcp --IPC cục bộ--> Host: app
 - **Đồng hồ:** `LocalEngine` chỉ thức lúc pha Pomodoro hết (tối đa mỗi 30 giây, vì đồng hồ đơn điệu dừng khi máy ngủ) hoặc khi có lệnh; UI tự đếm từ `endsAt`. Hết pha thì hệ điều hành báo (Android `AlarmManager`, iOS `UNNotificationRequest`), app không cần thức ở nền.
 - **Chọn nguồn:** Cài đặt › Nguồn dữ liệu. Chọn `Mac` khi chưa ghép thì mở trang ghép cặp; ghép xong tự chọn `Mac`, quên Mac thì quay về `Điện thoại`.
 - **Không gộp:** đổi nguồn chỉ đổi danh sách đang hiện; task của hai nguồn không bao giờ trộn.
+- **Lịch sử focus đi một chiều về Mac:** khi điện thoại nối lại, phần lịch sử của nguồn `Điện thoại` chưa gửi đi theo một lệnh `focus.importHistory`; `ack` ok thì điện thoại dời watermark. Gửi lại sau khi rớt mạng là vô hại, host khử trùng. Task thì vẫn không trộn ([ADR 0013](adr/0013-local-analytics.md)).
 
 ## 10. App Mac ([ADR 0011](adr/0011-macos-admin-window.md))
 
@@ -135,6 +136,7 @@ Client agent --stdio MCP--> deskctl mcp --IPC cục bộ--> Host: app
 - **Ghép điện thoại:** Thiết bị → Ghép điện thoại → sheet QR đếm ngược 2 phút → điện thoại quét → hộp xác nhận native → sheet tự đóng, máy mới hiện "Đang nối".
 - **Lệnh tầng cao từ điện thoại** (xoá task): hộp xác nhận native trên Mac; kết quả vào trang Hoạt động.
 - **Thu hồi:** Thiết bị → chọn máy → inspector → Quên thiết bị → xác nhận; phiên bị ngắt ngay.
-- **Kiểm toán:** Hoạt động nhóm theo ngày, tên lệnh tiếng Việt (di chuột thấy `module.action`); lọc "Không thành công" để xem lệnh bị từ chối hoặc hết hạn.
+- **Kiểm toán:** Hoạt động nhóm theo ngày, tên lệnh tiếng Việt (di chuột thấy `module.action`); lọc "Không thành công" để xem lệnh bị từ chối hoặc hết hạn, "Tổng hợp" để đếm số lần mỗi lệnh và thấy lệnh chưa ai dùng. Nối và ngắt kết nối cũng vào đây.
+- **Thống kê:** trang Thống kê gộp lịch sử focus ngay trên máy — hôm nay, 14 ngày, theo giờ, tỷ lệ hoàn thành vòng, điểm bỏ dở, Pomodoro/Timer, Mac/điện thoại, thời gian thật so với ước lượng. Chỉ tính lại khi trang đang mở.
 - **Nguồn:** Mac này (đang dùng, số task, `rev`, lưu lần cuối, thư mục); Azure DevOps tạm dừng; điện thoại nào đang nhận cập nhật.
 - **Cập nhật khi điện thoại sửa:** host phát `StateChanged {module}`, Mac đọc lại snapshot.

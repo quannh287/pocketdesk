@@ -847,6 +847,11 @@ public protocol PocketHostProtocol: AnyObject, Sendable {
     
     func devices()  -> [DeviceRecord]
     
+    /**
+     * Focus statistics as JSON; `tz_ms` is the viewer's UTC offset, which the core has no way to know.
+     */
+    func focusStats(tzMs: Int64) async  -> String
+    
     func forgetDevice(fp: String) async throws 
     
     func hostId()  -> String
@@ -946,6 +951,26 @@ open func devices() -> [DeviceRecord]  {
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
+}
+    
+    /**
+     * Focus statistics as JSON; `tz_ms` is the viewer's UTC offset, which the core has no way to know.
+     */
+open func focusStats(tzMs: Int64)async  -> String  {
+    return
+        try!  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_pocketdesk_host_ffi_fn_method_pockethost_focus_stats(
+                        self.uniffiCloneHandle(),FfiConverterInt64.lower(tzMs)
+                )
+            },
+            pollFunc: ffi_pocketdesk_host_ffi_rust_future_poll_rust_buffer,
+            completeFunc: ffi_pocketdesk_host_ffi_rust_future_complete_rust_buffer,
+            freeFunc: ffi_pocketdesk_host_ffi_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterString.lift,
+            errorHandler: nil
+            
+        )
 }
     
 open func forgetDevice(fp: String)async throws   {
@@ -1688,6 +1713,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_devices() != 62984) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_focus_stats() != 47197) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_forget_device() != 64055) {
