@@ -301,10 +301,13 @@ struct TasksPage: View {
             .help(f.isPomodoro ? "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" : "Đếm lên, dừng khi bạn muốn")
         }
         ToolbarItem {
+            let onPhone = host.isConnected
             if f.isFocusing {
+                // Focusing on the phone: the Mac stays out of the way, no window to open.
                 Button("Mở Focus", systemImage: "arrow.up.forward.app") { openWindow(id: "focus") }
+                    .disabled(onPhone)
+                    .help(onPhone ? "Phiên đang chạy trên điện thoại" : "Mở cửa sổ Focus")
             } else {
-                let onPhone = host.isConnected
                 Button(onPhone ? "Focus trên điện thoại" : "Bắt đầu focus", systemImage: onPhone ? "iphone.radiowaves.left.and.right" : "play.fill") {
                     host.send("startFocus")
                     // A connected phone mirrors the session full-screen on its own; the Mac window would only duplicate it.
@@ -313,7 +316,7 @@ struct TasksPage: View {
                 .labelStyle(.titleAndIcon)
                 .disabled(f.selected.isEmpty)
                 .help(f.selected.isEmpty ? "Chọn ít nhất 1 task"
-                      : onPhone ? "Bắt đầu \(f.selected.count) task trên điện thoại (Mở Focus nếu muốn xem trên Mac)"
+                      : onPhone ? "Bắt đầu \(f.selected.count) task trên điện thoại"
                       : "Chưa nối điện thoại · focus ngay trên Mac với \(f.selected.count) task")
             }
         }
