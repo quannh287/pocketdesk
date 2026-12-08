@@ -16,11 +16,17 @@ HTTP thuần cho trình duyệt Kindle bị loại: token lộ trên LAN và tro
 - **Chỉ Read + Low.** Panel không có chỗ hiện hộp xác nhận nên không bao giờ chạm tầng Medium/High; `deleteTask` trả `denied`. Mọi lệnh vẫn đi qua `dispatch` và vào Hoạt động.
 - **Đổi khoá host thì mọi panel bị xoá** (như thiết bị đã ghép).
 - **Lệnh có `id` do client sinh;** host nhớ 32 ack gần nhất mỗi panel để gửi lại sau khi mất phản hồi không chạy hai lần.
-- **Phía Kindle poll ngắn (~15 s), không long-poll.** KOReader đơn luồng, một HTTP chặn sẽ đứng cả UI. Host vẫn hỗ trợ long-poll 50 s cho client khác.
+- **Phía Kindle poll ngắn, không long-poll:** 15 s khi rảnh, 30 s khi đồng hồ đang chạy. KOReader đơn luồng, một HTTP chặn sẽ đứng cả UI và đồng hồ từng giây. Host vẫn hỗ trợ long-poll 50 s cho client khác.
+- **Giờ lấy từ host.** Kindle giữ `offset = hostNow − giờ máy` sau mỗi poll và tính đồng hồ từ `endsAt`, nên đồng hồ Kindle sai không ảnh hưởng; sai số còn lại cỡ ±1 s.
+- **Múi giờ của Mac nằm trong file cài đặt** (`tzMs`) vì Kindle thường chạy UTC.
+- **Ghép bằng cách ghi thẳng file.** Cắm Kindle, app Mac tìm ổ có `documents/` + `system/` và ghi `pocketdesk.json` vào gốc; không thấy ổ thì hỏi chỗ lưu để chép tay. Token không hiện ra ngoài file này.
+- **Chọn task bằng checkbox:** ô vuông gửi `toggleSelected`, phần còn lại của hàng gửi `selectTask`; cả hai là Low.
 
 ## Hệ quả
 
 - **Cần jailbreak** (KUAL + KOReader). Máy không jailbreak được thì chưa có đường; HTTP chỉ đọc là biến thể có thể làm riêng và phải có ADR riêng vì nới lỏng mô hình này.
 - **Giới hạn host:** 8 kết nối, request ≤ 64 KiB, đọc quá 10 s thì đóng.
 - **Địa chỉ LAN ghi lúc tạo file cài đặt;** đổi IP thì tạo lại.
-- **Chưa kiểm chứng trên máy thật:** LuaSec ghim cert, ghosting/refresh, screensaver, pin, kích thước vùng chạm.
+- **Đã chạy trên Paperwhite 3 thật** (firmware 5.16.2.1.1): kết nối, ghim cert, vẽ theo thiết kế, refresh vùng kèm full flash mỗi 10 phút để chống ghosting.
+- **Chưa kiểm chứng:** pin khi để cắm lâu, checkbox/chạm hàng, đứng hình lúc poll (đã có log thời gian poll), OTA: bật Wi-Fi có thể làm firmware tự cập nhật và mất jailbreak, chưa chặn.
+- **Chưa có dữ liệu host** cho ô Agent/Lịch và lưới ngày của sprint trong mock.
