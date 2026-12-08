@@ -31,10 +31,8 @@ jobs:
               - '.github/workflows/ci.yml'
             macos:
               - 'apps/macos/**'
-              - 'core/**'
               - 'scripts/macos-core.sh'
               - 'scripts/macos-app.sh'
-              - '.github/workflows/ci.yml'
             android:
               - 'apps/android/**'
               - '.github/workflows/publish-core-ffi.yml'
@@ -110,6 +108,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: core
+      # swift test links libpocketdesk_host_ffi.a, so the core builds first.
+      - run: scripts/macos-core.sh
       - working-directory: apps/macos
         run: swift test
       # The same release build as release.yml, so a compiler crash shows up here, not at tag time.
