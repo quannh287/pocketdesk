@@ -34,8 +34,10 @@ struct PocketTodoView: View {
         }
         .animation(.snappy, value: model.focus.tasks.isEmpty)
         .background(Color.graphite)
-        .overlay(alignment: .bottomLeading) { startPill }
-        .overlay(alignment: .bottomTrailing) { addButton }
+        // safeAreaInset, not overlay: the List insets itself so the buttons never cover the last row.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(alignment: .bottom) { startPill; Spacer(minLength: 12); addButton }
+        }
         .sheet(item: $sheet) { EditSheet(task: $0.task).environment(model) }
         .alert("Thêm task con", isPresented: Binding(get: { addingChildTo != nil }, set: { if !$0 { addingChildTo = nil } })) {
             TextField("Tên task", text: $childDraft).accessibilityIdentifier("dialog.field")
@@ -131,7 +133,6 @@ struct PocketTodoView: View {
         }
         .listStyle(.plain)
         .animation(.snappy, value: model.focus.tasks.map(\.id))
-        .contentMargins(.bottom, 80, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .scrollIndicators(.never)
     }
