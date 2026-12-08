@@ -362,6 +362,11 @@ async fn new_key_unpairs_every_phone_and_a_new_qr_pairs_again() {
     until(&mut hev, |e| matches!(e, HostEvent::Paired(_))).await;
     until(&mut pev, |e| *e == Event::Connection(ConnState::Connected)).await;
     assert_eq!(h.devices().len(), 1);
+
+    // Pairing the same phone again replaces its row instead of listing it twice.
+    p.begin_pairing(h.create_invite());
+    until(&mut hev, |e| matches!(e, HostEvent::Paired(_))).await;
+    assert_eq!(h.devices().len(), 1, "one row per fingerprint");
 }
 
 #[tokio::test]

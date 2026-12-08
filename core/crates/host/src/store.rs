@@ -82,7 +82,12 @@ pub fn load_devices(dir: &Path) -> Vec<Device> {
                 name: d["name"].as_str()?.into(),
             })
         })
-        .collect()
+        // An older build appended a row per pairing; keep the newest row for each fingerprint.
+        .fold(Vec::new(), |mut acc: Vec<Device>, d| {
+            acc.retain(|x| x.fp != d.fp);
+            acc.push(d);
+            acc
+        })
 }
 
 pub fn save_devices(dir: &Path, devices: &[Device]) -> io::Result<()> {

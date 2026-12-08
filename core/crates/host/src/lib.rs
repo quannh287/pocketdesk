@@ -550,7 +550,12 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
                     name: id,
                     fp: phone_fp,
                 };
-                inner.devices.lock().unwrap().push(device.clone());
+                {
+                    // Re-pairing the same phone (after a new key) replaces its row, never adds a second.
+                    let mut devices = inner.devices.lock().unwrap();
+                    devices.retain(|d| d.fp != phone_fp);
+                    devices.push(device.clone());
+                }
                 inner.save_devices();
                 inner
                     .app
