@@ -131,7 +131,7 @@ Client agent --stdio MCP--> deskctl mcp --IPC cục bộ--> Host: app
 - **Focus hằng ngày:** tick task → chọn Pomodoro/Timer trên toolbar → Bắt đầu focus → mở cửa sổ Focus; menu bar hiện pha và giờ còn lại. Điện thoại đã ghép thấy cùng phiên.
 - **Chỉ thanh menu:** Settings › Hiển thị › `Chỉ thanh menu` ẩn icon Dock và không mở cửa sổ chính lúc khởi động. Mở cửa sổ, Focus và Cài đặt từ icon trên thanh menu; icon này luôn có ở cả hai chế độ.
 - **Thêm task:** ⌘N (File › Task mới) đưa con trỏ vào ô "Thêm task…", Return để thêm.
-- **Bảng kanban theo ngày:** nút Danh sách/Kanban trên toolbar. Cột là ngày trong tuần, ngày lấy từ ưu tiên (P1 = thứ 2 … P4 = thứ 5), kéo thẻ sang cột khác là đổi ưu tiên. Bộ lọc trên bảng: `Trong tuần` (T2–T6) hoặc `Cả tuần` (thêm T7, CN); thứ 6 trở đi chưa có ưu tiên nào ứng với nên không nhận thẻ.
+- **Bảng kanban theo ngày:** nút Danh sách/Kanban trên toolbar. Cột là ngày trong tuần, ngày lấy từ ưu tiên (P1 = thứ 2 … P4 = thứ 5), kéo thẻ sang cột khác là đổi ưu tiên. Bộ lọc trên bảng: `Trong tuần` (T2–T6) hoặc `Cả tuần` (thêm T7, CN); thứ 6 trở đi chưa có ưu tiên nào ứng với nên không nhận thẻ. Không kéo được (bàn phím, VoiceOver) thì chuột phải thẻ › `Chuyển sang` › ngày, hoặc đổi `Ưu tiên` trong inspector.
 - **Sửa task:** chọn dòng → inspector (tên, ưu tiên, parent, ghi chú, ước lượng theo pomodoro; chữ gửi khi rời ô); chuột phải: Sửa, Thêm task con, Hoàn thành/Mở lại, Xoá.
 - **Xoá task:** ⌘⌫ (Edit › Xoá task) hoặc nút thùng rác. Task không có con xoá ngay, ⌘Z thêm lại (id mới, không giữ trạng thái chọn); task có con hỏi "Xoá cả task con" / "Giữ lại".
 - **Ghép điện thoại:** Thiết bị → Ghép điện thoại → sheet QR đếm ngược 2 phút → điện thoại quét → hộp xác nhận native → sheet tự đóng, máy mới hiện "Đang nối".

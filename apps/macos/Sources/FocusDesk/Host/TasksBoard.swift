@@ -91,6 +91,8 @@ struct TasksBoard: View {
         .padding(10)
         .background(day == .today ? AnyShapeStyle(Color.accent.opacity(0.07)) : AnyShapeStyle(.quaternary.opacity(0.25)), in: .rect(cornerRadius: 10))
         .opacity(day.priority == nil ? 0.6 : 1)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(day.title + (day == .today ? ", hôm nay" : ""))
         // Int is not Transferable, so a card carries its id as text.
         .dropDestination(for: String.self) { items, _ in
             guard let p = day.priority else { return false }
@@ -105,15 +107,20 @@ struct TasksBoard: View {
     private func header(_ day: TaskDay, count: Int, minutes: Int) -> some View {
         HStack(spacing: 6) {
             Text(day.title).font(.subheadline).fontWeight(.semibold)
+            if day == .today {
+                Text("hôm nay").font(.caption).foregroundStyle(Color.accent)
+            }
             if let p = day.priority {
                 Text(verbatim: "P\(p)").font(.caption).foregroundStyle(Color.accent)
             } else {
                 Image(systemName: "lock").font(.caption).foregroundStyle(.tertiary)
                     .help("Chỉ P1–P4 xếp được ngày, nên ngày này chưa nhận task")
+                    .accessibilityLabel("Khoá, ngày này chưa nhận task")
             }
             Spacer(minLength: 0)
             Text(minutes > 0 ? "\(count) · \(minutes) phút" : "\(count)")
                 .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                .accessibilityLabel(minutes > 0 ? "\(count) task, \(minutes) phút" : "\(count) task")
         }
     }
 
@@ -132,7 +139,20 @@ struct TasksBoard: View {
         .overlay(RoundedRectangle(cornerRadius: 9).stroke(.separator))
         .contentShape(.rect)
         .onTapGesture { picked = root.id }
-        .contextMenu { menu(root) }
+        .contextMenu {
+            menu(root)
+            Divider()
+            // The only other way to change the day is dragging, which VoiceOver and the keyboard cannot do.
+            Menu("Chuyển sang") {
+                ForEach(TaskDay.allCases.filter { $0.priority != nil }) { day in
+                    Button(day.title) { host.send("editTask", ["taskId": root.id, "priority": day.priority!]) }
+                        .disabled(day.priority == root.priority)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(root.title)
+        .accessibilityAction(named: "Mở chi tiết") { picked = root.id }
         .draggable(String(root.id)) {
             Text(root.title).font(.caption).padding(6).background(.regularMaterial, in: .rect(cornerRadius: 6))
         }
