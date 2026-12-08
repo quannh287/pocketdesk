@@ -114,7 +114,8 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
             Box(Modifier.fillMaxSize().tid("tasks.empty"), contentAlignment = Alignment.Center) {
                 Text("Chưa có task nào\nBấm + để thêm, hoặc chọn nguồn Mac trong Cài đặt.", style = t(13f, color = C.fg3))
             }
-        } else LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp), contentPadding = PaddingValues(bottom = 88.dp)) {
+        // navigationBarsPadding: the FAB and start pill are inset too, so 88dp alone leaves the last row under them.
+        } else LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp).navigationBarsPadding(), contentPadding = PaddingValues(bottom = 88.dp)) {
             for (root in f.roots.filter { it.id !in hidden }) {
                 val kids = f.children(root.id).filter { it.id !in hidden }
                 if (kids.isEmpty()) item(key = root.id) { Swipe({ complete(root) }, { delete(root) }, Modifier.animateItem()) { TaskRow(root, f, false, selecting, { editing = it }, vm) } }
