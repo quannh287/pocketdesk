@@ -21,6 +21,7 @@ Desktop admin app you drive from your phone. The first module is Focus (ADO spri
 
 - UI uses the tokens in `DESIGN.md`; do not hard-code new colors.
 - Icons: SF Symbols on iOS/macOS; on Android copy the Material Symbol into `res/drawable/ic_<name>.xml`. Never Unicode glyphs as icons.
+- New code and new UI use i18n: user-visible text (labels, accessibility descriptions, toasts, notifications, errors) is never a literal in UI code. Android: add it to `res/values/strings.xml` and read it with `stringResource` / `getString`, using positional args (`%1$s`) rather than concatenation. Swift: `String(localized:)` / String Catalog (not set up yet, so existing macOS/iOS text is still inline). Only the default Vietnamese `values/` exists; add a language by adding `values-<lang>/`, not by touching code. Logs and test ids are not user text.
 - The ADO PAT lives in the Keychain; never log it or write it to a file.
 - For UI changes, run `FOCUS_DEMO=1 swift run` in `apps/macos` and look at it before reporting done.
 - A change to business behavior (what the app does, its data model, protocol, flows or a decision) updates the docs in the same change: `README.md`, `docs/roadmap.md` progress, and whichever of `docs/protocol.md`, `docs/flows.md`, `docs/architecture.md` or an ADR it touches.
