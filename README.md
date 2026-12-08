@@ -1,6 +1,6 @@
 # Pocketdesk
 
-<img src="docs/brand/icon.svg" width="128" alt="Pocketdesk icon">
+<img src="docs/brand/icon-3d.svg" width="128" alt="Pocketdesk icon">
 
 **Pocketdesk** là app quản trị desktop điều khiển từ điện thoại (xem [docs/README.md](docs/README.md)). Module đầu tiên, **Focus** (trước đây ADO Focus Desk), là todo list + Pomodoro/Timer. App điện thoại dùng được một mình như app todo + focus; ghép với Mac (SwiftUI, macOS 26) thì Mac thành thêm một nguồn dữ liệu, chọn trong Cài đặt ([ADR 0009](docs/adr/0009-phone-standalone-sources.md)).
 
@@ -42,14 +42,24 @@ Báo lỗi bảo mật: dùng GitHub private vulnerability reporting, đừng m�
 
 ## Chạy
 
+Cài app Mac để dùng hằng ngày:
+
 ```sh
-cd apps/macos
-swift run                  # màn Focus Desk
-FOCUS_DEMO=1 swift run     # dữ liệu mẫu, mở thẳng màn đang focus (vòng 2, còn 9 phút), không gọi ADO
-swift test
+scripts/macos-app.sh       # build PocketDesk.app, chép vào /Applications; --no-install chỉ build
 ```
 
-Lần đầu mở Settings (⌘,) và điền organization, project, team (tuỳ chọn) và một Personal Access Token có quyền **Work Items (Read & write)**. PAT được lưu trong Keychain.
+Lần chạy đầu, app tự bật "Mở khi đăng nhập" để điện thoại luôn có host để nối; tắt trong Settings (⌘,) hoặc Cài đặt hệ thống › Mục đăng nhập. Bản ký ad-hoc, chỉ chạy trên máy đã build.
+
+Điện thoại Android: cắm cáp rồi `cd apps/android && ./gradlew installDebug`; APK debug là đủ, chưa cần bản ký release ([apps/android](apps/android/README.md)).
+
+Khi phát triển:
+
+```sh
+cd apps/macos
+swift run                  # app Mac, không có login item
+FOCUS_DEMO=1 swift run     # dữ liệu mẫu trong thư mục tạm
+swift test
+```
 
 ## Cảm ơn
 

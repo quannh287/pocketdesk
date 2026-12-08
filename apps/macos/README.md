@@ -10,4 +10,5 @@ Lõi Rust (host) được link vào app:
 
 ```
 scripts/macos-core.sh     # build core/crates/host-ffi và sinh binding Swift; chạy trước swift build
+scripts/macos-app.sh      # đóng gói PocketDesk.app (lõi link tĩnh, .icns, ký ad-hoc) rồi cài vào /Applications
 ```

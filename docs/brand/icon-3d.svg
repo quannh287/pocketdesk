@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx=".3" cy=".22" r="1">
+      <stop offset="0" stop-color="#FFF9EE"/>
+      <stop offset=".6" stop-color="#FCE9CC"/>
+      <stop offset="1" stop-color="#F4D2A2"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFC24E"/>
+      <stop offset=".55" stop-color="#FFA21F"/>
+      <stop offset="1" stop-color="#E9800C"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4A2E14"/>
+      <stop offset="1" stop-color="#2B190A"/>
+    </linearGradient>
+    <!-- clay = light rim top-left, shaded rim bottom-right, both inside the shape -->
+    <filter id="clay" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="24" result="b"/>
+      <feOffset in="b" dx="-28" dy="-32" result="od"/>
+      <feComposite in="SourceAlpha" in2="od" operator="out" result="rd"/>
+      <feFlood flood-color="#B4600C" flood-opacity=".7"/>
+      <feComposite in2="rd" operator="in" result="dark"/>
+      <feOffset in="b" dx="22" dy="26" result="ol"/>
+      <feComposite in="SourceAlpha" in2="ol" operator="out" result="rl"/>
+      <feFlood flood-color="#FFF1C8" flood-opacity=".8"/>
+      <feComposite in2="rl" operator="in" result="light"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="dark"/><feMergeNode in="light"/></feMerge>
+    </filter>
+    <filter id="clay-sm" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="b"/>
+      <feOffset in="b" dx="-7" dy="-8" result="od"/>
+      <feComposite in="SourceAlpha" in2="od" operator="out" result="rd"/>
+      <feFlood flood-color="#B4600C" flood-opacity=".75"/>
+      <feComposite in2="rd" operator="in" result="dark"/>
+      <feOffset in="b" dx="6" dy="7" result="ol"/>
+      <feComposite in="SourceAlpha" in2="ol" operator="out" result="rl"/>
+      <feFlood flood-color="#FFF0C8"/>
+      <feComposite in2="rl" operator="in" result="light"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="dark"/><feMergeNode in="light"/></feMerge>
+    </filter>
+    <!-- recessed screen: shadow falls on the top-left inner edge -->
+    <filter id="inset" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="14" result="b"/>
+      <feOffset in="b" dx="16" dy="20" result="o"/>
+      <feComposite in="SourceAlpha" in2="o" operator="out" result="r"/>
+      <feFlood flood-color="#120A03" flood-opacity=".85"/>
+      <feComposite in2="r" operator="in" result="s"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="s"/></feMerge>
+    </filter>
+    <filter id="drop" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="18" dy="44" stdDeviation="38" flood-color="#9A5410" flood-opacity=".38"/>
+    </filter>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
+  </defs>
+
+  <g id="background">
+    <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
+  </g>
+
+  <g id="phone">
+    <ellipse cx="540" cy="868" rx="210" ry="40" fill="#B26A1C" opacity=".35" filter="url(#blur)"/>
+    <g transform="rotate(-8 512 520)">
+      <rect x="332" y="210" width="360" height="620" rx="112" fill="url(#body)" filter="url(#drop)"/>
+      <rect x="332" y="210" width="360" height="620" rx="112" fill="url(#body)" filter="url(#clay)"/>
+      <rect x="386" y="264" width="252" height="512" rx="64" fill="url(#screen)" filter="url(#inset)"/>
+      <rect x="482" y="288" width="60" height="18" rx="9" fill="#FFB13B" filter="url(#clay-sm)"/>
+
+      <g filter="url(#clay-sm)">
+        <rect x="492" y="412" width="40" height="34" rx="9" fill="#FFB13B"/>
+        <rect x="476" y="388" width="72" height="30" rx="15" fill="#FFC254"/>
+      </g>
+      <circle cx="512" cy="556" r="92" fill="none" stroke="#5C3A1A" stroke-width="36"/>
+      <path d="M512 464A92 92 0 1 1 432.3 510" fill="none" stroke="#FFB13B" stroke-width="36" stroke-linecap="round" filter="url(#clay-sm)"/>
+      <path d="M512 556L466 529" stroke="#FFC254" stroke-width="22" stroke-linecap="round" filter="url(#clay-sm)"/>
+      <circle cx="512" cy="556" r="22" fill="#FFC254" filter="url(#clay-sm)"/>
+    </g>
+  </g>
+</svg>

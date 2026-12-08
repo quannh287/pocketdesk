@@ -13,9 +13,8 @@ struct FocusDeskApp: App {
         #if os(macOS)
         // `swift run` binaries launch as background agents without a Dock icon or windows in front
         NSApplication.shared.setActivationPolicy(.regular)
-        if let url = Bundle.module.url(forResource: "AppIcon", withExtension: "png", subdirectory: "Resources"), let icon = NSImage(contentsOf: url) {
-            NSApplication.shared.applicationIconImage = icon
-        }
+        LoginItem.registerOnce()
+        AppIconStyle.current.apply()
         #endif
         Font.registerAppFont()
     }
@@ -42,9 +41,15 @@ struct FocusDeskApp: App {
         }
 
         Settings {
-            Form { Section("Giao diện") { ThemePicker() } }
+            Form {
+                Section("Giao diện") {
+                    ThemePicker()
+                    AppIconPicker()
+                }
+                Section("Khởi động") { LoginItemToggle() }
+            }
                 .formStyle(.grouped)
-                .frame(width: 420, height: 160)
+                .frame(width: 420, height: 280)
                 .preferredColorScheme(.app)
         }
         #else
