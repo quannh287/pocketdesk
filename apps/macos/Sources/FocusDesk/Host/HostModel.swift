@@ -205,7 +205,7 @@ final class HostModel {
         img.lockFocus()
         NSGraphicsContext.current?.imageInterpolation = .none
         rep.draw(in: NSRect(origin: .zero, size: rep.size))
-        if let url = Bundle.module.url(forResource: "AppIcon", withExtension: "png", subdirectory: "Resources"), let logo = NSImage(contentsOf: url) {
+        if let logo = AppIconStyle.current.image {
             let side = rep.size.width * 0.22
             let box = NSRect(x: (rep.size.width - side) / 2, y: (rep.size.height - side) / 2, width: side, height: side)
             NSColor.white.setFill()
