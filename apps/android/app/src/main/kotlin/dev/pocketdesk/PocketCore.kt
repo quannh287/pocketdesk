@@ -104,7 +104,9 @@ class PocketCore(private val app: Application) : ClientListener {
             }
             is ClientEvent.Snapshot -> if (event.module == "focus" && _source.value == Source.Mac) reload()
             is ClientEvent.Ack -> when {
-                event.cmdId == exportCmd -> { if (event.ok) local?.send("focus", "markExported", JSONObject().put("to", exportTo).toString()); exportCmd = null }
+                // Off this thread: it belongs to the client's tokio runtime, and `send` blocks on its
+                // own runtime there, which panics and kills the stream of events to the UI.
+                event.cmdId == exportCmd -> { if (event.ok) scope.launch { local?.send("focus", "markExported", JSONObject().put("to", exportTo).toString()) }; exportCmd = null }
                 !event.ok -> _toast.value = ackText(event.error)
             }
             is ClientEvent.Paired -> { saveHost(event.host); selectSource(Source.Mac) }
