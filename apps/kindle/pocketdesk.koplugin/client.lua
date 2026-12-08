@@ -23,7 +23,7 @@ function Client.new()
     if not out then return nil, "cannot write cert" end
     out:write(cfg.cert)
     out:close()
-    return setmetatable({ url = cfg.url, token = cfg.token, name = cfg.name, pem = pem }, Client)
+    return setmetatable({ url = cfg.url, token = cfg.token, name = cfg.name, pem = pem, tz_ms = tonumber(cfg.tzMs), seconds = cfg.seconds ~= false }, Client)
 end
 
 function Client:request(method, path, body)
