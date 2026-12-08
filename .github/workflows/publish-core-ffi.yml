@@ -15,6 +15,7 @@ concurrency:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   aar:
@@ -48,6 +49,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VER="$(grep -m1 '^version' core/Cargo.toml | cut -d'"' -f2 | cut -d. -f1-2).${{ github.run_number }}"
+          echo "VER=$VER" >>"$GITHUB_ENV"
           cp apps/android/core-ffi/build/outputs/aar/core-ffi-release.aar "core-ffi-$VER.aar"
           gh release create "core-ffi-v$VER" "core-ffi-$VER.aar" \
             --title "core-ffi $VER" --notes "AAR built from ${{ github.sha }}" --target "${{ github.sha }}"
+
+      # ponytail: CI bỏ qua PR của github.token; đổi sang PAT/app token nếu cần check chạy trên PR này.
+      - name: Bump coreFfiVersion
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sed -i "s/^coreFfiVersion=.*/coreFfiVersion=$VER/" apps/android/gradle.properties
+          if git diff --quiet; then exit 0; fi
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git switch -c "chore/core-ffi-$VER"
+          git commit -am "chore(android): use the core-ffi $VER release AAR"
+          git push -u origin "chore/core-ffi-$VER"
+          gh pr create --base main --title "chore(android): use the core-ffi $VER release AAR" \
+            --body "Tự động sau khi publish core-ffi $VER từ ${{ github.sha }}."
