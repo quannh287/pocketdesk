@@ -152,6 +152,8 @@ class PocketCore(private val app: Application) : ClientListener {
     fun hostNow(): Long = if (_source.value == Source.Phone) System.currentTimeMillis() else client?.hostNowMs() ?: System.currentTimeMillis()
 
     fun send(action: String, args: Map<String, Any?> = emptyMap()) {
+        // Every write routes through here; without this the Mac source drops them silently.
+        if (!canSend) { _toast.value = app.getString(R.string.link_cannot_send); return }
         val json = JSONObject(args).toString()
         if (_source.value == Source.Phone) local?.send("focus", action, json)?.let { _toast.value = ackText(it) }
         else client?.send("focus", action, json)

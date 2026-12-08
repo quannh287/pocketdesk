@@ -1,7 +1,6 @@
 package dev.pocketdesk
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -15,8 +14,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -33,6 +30,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,7 +44,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -91,37 +89,44 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
     Box(Modifier.fillMaxSize().background(C.graphite)) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         if (source == Source.Mac) LinkBanner(link)
-        Column(Modifier.padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.tasks_summary, f.openTasks.size, f.selected.size).uppercase(), style = t(11f, color = C.fg2), modifier = Modifier.weight(1f).tid("tasks.summary"))
-                AnimatedVisibility(selecting, enter = fadeIn(tween(Motion.SHORT)), exit = fadeOut(tween(Motion.SHORT))) {
-                    Text(stringResource(R.string.tasks_clear_selection), style = t(12f, FontWeight.SemiBold, C.accent), modifier = Modifier.tid("tasks.clear", stringResource(R.string.tasks_clear_selection)).clip(CircleShape).clickable { clearSelection() }.padding(horizontal = 8.dp, vertical = 2.dp))
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.tasks_title), style = t(26f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
-                AssistChip(
-                    onClick = openSettings, modifier = Modifier.tid("tasks.source", stringResource(R.string.data_source), "source=${source.name},link=${link.name}"),
-                    label = { Text(stringResource(if (source == Source.Phone) R.string.source_phone else R.string.source_mac), style = t(12f, FontWeight.Medium, C.fg2)) },
-                    leadingIcon = { Box(Modifier.size(7.dp).clip(CircleShape).background(if (canSend) C.positive else C.accent)) },
-                    shape = CircleShape, colors = AssistChipDefaults.assistChipColors(containerColor = C.raise),
-                    border = null,
-                )
-                IconButton(openSettings, Modifier.tid("tasks.settings", stringResource(R.string.settings))) { Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(22.dp), tint = C.fg2) }
-            }
-            ModeTabs(f.mode) { vm.send("selectMode", mapOf("mode" to it)) }
-            Text(stringResource(if (f.isPomodoro) R.string.tasks_mode_hint_pomodoro else R.string.tasks_mode_hint_timer), style = t(11.5f, color = C.fg2))
+        // Only the title bar stays put; the summary, tabs and hint scroll away with the list.
+        Row(Modifier.padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.tasks_title), style = t(26f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
+            AssistChip(
+                onClick = openSettings, modifier = Modifier.tid("tasks.source", stringResource(R.string.data_source), "source=${source.name},link=${link.name}"),
+                label = { Text(stringResource(if (source == Source.Phone) R.string.source_phone else R.string.source_mac), style = t(12f, FontWeight.Medium, C.fg2)) },
+                leadingIcon = { Box(Modifier.size(7.dp).clip(CircleShape).background(if (canSend) C.positive else C.accent)) },
+                shape = CircleShape, colors = AssistChipDefaults.assistChipColors(containerColor = C.raise),
+                border = null,
+            )
+            IconButton(openSettings, Modifier.tid("tasks.settings", stringResource(R.string.settings))) { Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(22.dp), tint = C.fg2) }
         }
 
-        Box(Modifier.weight(1f).fillMaxWidth()) { Crossfade(f.tasks.isEmpty(), animationSpec = tween(Motion.MEDIUM), label = "tasksOrEmpty") { empty ->
-        if (empty) {
-            Box(Modifier.fillMaxSize().tid("tasks.empty"), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.tasks_empty), style = t(13f, color = C.fg3))
+        // navigationBarsPadding: the FAB is inset too, so 88dp alone leaves the last row under it.
+        val listState = rememberLazyListState()
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp).navigationBarsPadding().scrollbar(listState), state = listState, contentPadding = PaddingValues(bottom = 88.dp)) {
+            item(key = "chrome", contentType = "chrome") {
+                Column(Modifier.padding(horizontal = 8.dp).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.tasks_summary, f.openTasks.count { it.id !in hidden }, f.selected.size).uppercase(), style = t(11f, color = C.fg2), modifier = Modifier.weight(1f).tid("tasks.summary"))
+                        AnimatedVisibility(selecting, enter = fadeIn(tween(Motion.SHORT)), exit = fadeOut(tween(Motion.SHORT))) {
+                            Text(stringResource(R.string.tasks_clear_selection), style = t(12f, FontWeight.SemiBold, C.accent),
+                                modifier = Modifier.tid("tasks.clear", stringResource(R.string.tasks_clear_selection)).minimumInteractiveComponentSize().clip(CircleShape).clickable { clearSelection() }.padding(horizontal = 8.dp, vertical = 2.dp))
+                        }
+                    }
+                    ModeTabs(f.mode) { vm.send("selectMode", mapOf("mode" to it)) }
+                    // The Pomodoro definition only matters while a mode is being chosen; otherwise name the real first step.
+                    Text(
+                        stringResource(if (!selecting) R.string.tasks_hint_select else if (f.isPomodoro) R.string.tasks_mode_hint_pomodoro else R.string.tasks_mode_hint_timer),
+                        style = t(11.5f, color = C.fg2),
+                    )
+                }
             }
-        // navigationBarsPadding: the FAB and start pill are inset too, so 88dp alone leaves the last row under them.
-        } else {
-            val listState = rememberLazyListState()
-            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp).navigationBarsPadding().scrollbar(listState), state = listState, contentPadding = PaddingValues(bottom = 88.dp)) {
+            if (f.tasks.isEmpty()) item(key = "empty", contentType = "empty") {
+                Box(Modifier.fillParentMaxHeight(0.6f).fillMaxWidth().tid("tasks.empty"), contentAlignment = Alignment.Center) {
+                    Text(stringResource(if (canSend) R.string.tasks_empty else R.string.tasks_empty_disconnected), style = t(13f, color = C.fg2))
+                }
+            } else {
             for (root in f.roots.filter { it.id !in hidden }) {
                 val kids = f.children(root.id).filter { it.id !in hidden }
                 if (kids.isEmpty()) item(key = root.id, contentType = "task") { Swipe({ complete(root) }, { delete(root) }, Modifier.animateItem()) { TaskRow(root, f, false, selecting, { editing = it }, vm) } }
@@ -140,8 +145,8 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                     val turn by animateFloatAsState(if (showsDone) 0f else -90f, tween(Motion.MEDIUM, easing = Motion.enter), label = "doneChevron")
                     Row(Modifier.tid("tasks.done.toggle", stringResource(R.string.tasks_done), if (showsDone) "expanded" else "collapsed").clickable { showsDone = !showsDone }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.size(16.dp).graphicsLayer { rotationZ = turn }, tint = C.fg3)
-                        Text(stringResource(R.string.tasks_done_count, f.doneTasks.size).uppercase(), style = t(11f, color = C.fg3))
+                        Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.size(16.dp).graphicsLayer { rotationZ = turn }, tint = C.fg2)
+                        Text(stringResource(R.string.tasks_done_count, f.doneTasks.size).uppercase(), style = t(11f, color = C.fg2))
                     }
                 }
                 if (showsDone) items(f.doneTasks.size) { i ->
@@ -149,54 +154,33 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                     Row(Modifier.tid("tasks.done.${d.id}", d.title).fillMaxWidth().clickable { vm.send("completeTask", mapOf("taskId" to d.id, "on" to false, "rev" to d.rev)) }.padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Check(CheckValue.On)
-                        Text(d.title, style = t(13f, color = C.fg3).copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough))
+                        Text(d.title, style = t(13f, color = C.fg2).copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough))
                     }
                 }
             }
+            }
         }
-        }
-        } }
     }
     SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 64.dp)) {
-        Snackbar(it, containerColor = C.fg, contentColor = C.graphite, actionColor = C.accent)
+        Snackbar(it, containerColor = C.fg, contentColor = C.graphite, actionColor = C.graphite)
     }
-    AnimatedVisibility(
-        selecting, Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 20.dp, bottom = 20.dp),
-        enter = scaleIn(tween(Motion.MEDIUM, easing = Motion.enter), initialScale = 0.6f) + fadeIn(tween(Motion.MEDIUM)),
-        exit = scaleOut(tween(Motion.SHORT, easing = Motion.exit), targetScale = 0.6f) + fadeOut(tween(Motion.SHORT)),
-    ) { StartPill(f.focusTasks.isNotEmpty() && canSend, f.isPomodoro, Modifier) { vm.send("startFocus") } }
-    // Tasks mostly arrive from sources (ADR 0009); manual entry is one button, not a permanent field.
-    FloatingActionButton(
-        { creating = true }, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 14.dp).tid("tasks.add", stringResource(R.string.edit_add_title)),
+    // Starting focus is the app's point (ADR 0010 makes manual entry secondary), so it owns the FAB once tasks are picked.
+    val haptic = LocalHapticFeedback.current
+    ExtendedFloatingActionButton(
+        text = { Text(if (f.isPomodoro) "25:00" else "0:00", style = t(14f, FontWeight.SemiBold, C.onAccent)) },
+        icon = { Icon(painterResource(if (selecting) R.drawable.ic_play_arrow else R.drawable.ic_add), null) },
+        onClick = { if (selecting) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.send("startFocus") } else creating = true },
+        modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 14.dp)
+            .tid(if (selecting) "tasks.start" else "tasks.add", stringResource(if (selecting) R.string.tasks_start_focus else R.string.edit_add_title)),
+        expanded = selecting,
         containerColor = C.accent, contentColor = C.onAccent,
-    ) { Icon(painterResource(R.drawable.ic_add), null) }
+    )
     }
 
     // Two levels only: a parent is an open root, and a task with children cannot move under another.
     fun parents(task: PTask?) = if (task != null && f.children(task.id).isNotEmpty()) null else f.openTasks.filter { it.parentId == null && it.id != task?.id }
     editing?.let { task -> EditSheet(task, parents(task), { editing = null }) { vm.send("editTask", it) } }
     if (creating) EditSheet(null, parents(null), { creating = false }) { vm.send("addTask", it) }
-}
-
-@Composable
-private fun StartPill(on: Boolean, pomodoro: Boolean, modifier: Modifier, go: () -> Unit) {
-    val src = remember { MutableInteractionSource() }
-    val pressed by src.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120), label = "pillScale")
-    val line by animateColorAsState(if (on) C.accent else C.fg3, tween(Motion.SHORT), label = "pillLine")
-    val text by animateColorAsState(if (on) C.fg else C.fg3, tween(Motion.SHORT), label = "pillText")
-    val haptic = LocalHapticFeedback.current
-    Row(
-        modifier.tid("tasks.start", stringResource(R.string.tasks_start_focus), if (on) "enabled" else "disabled").graphicsLayer { scaleX = scale; scaleY = scale }
-            .height(44.dp).clip(CircleShape).background(C.graphite).border(1.5.dp, line, CircleShape)
-            .clickable(src, null, enabled = on) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); go() }
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(painterResource(R.drawable.ic_play_arrow), null, Modifier.size(20.dp), tint = line)
-        Text(if (pomodoro) "25:00" else "0:00", style = t(13f, FontWeight.SemiBold, text))
-        if (!pomodoro) Icon(painterResource(R.drawable.ic_arrow_upward), null, Modifier.size(14.dp).offset(x = (-4).dp), tint = text)
-    }
 }
 
 @Composable
@@ -264,13 +248,17 @@ private fun EditSheet(task: PTask?, parents: List<PTask>?, dismiss: () -> Unit, 
     if (task == null) LaunchedEffect(Unit) { focusTitle.requestFocus() }
     // Partial expansion cuts the form off on first open, before the keyboard pushes it up.
     ModalBottomSheet(dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = C.raise) {
-        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)).verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Text(stringResource(if (task == null) R.string.edit_add_title else R.string.edit_edit_title), style = t(18f, FontWeight.SemiBold))
             OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth().focusRequester(focusTitle).tid("edit.title", stringResource(R.string.edit_name)), singleLine = true, textStyle = t(15f),
                 label = { Text(stringResource(R.string.edit_name), style = t(12f)) })
             OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth().tid("edit.notes", stringResource(R.string.edit_notes)), minLines = 3, maxLines = 6, textStyle = t(14f),
                 label = { Text(stringResource(R.string.edit_notes), style = t(12f)) })
-            Text(stringResource(R.string.edit_priority), style = t(11f, color = C.fg3))
+            Text(stringResource(R.string.edit_priority), style = t(11f, color = C.fg2))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 (1..4).forEach { p ->
                     SegmentedButton(priority == p, { priority = p }, SegmentedButtonDefaults.itemShape(p - 1, 4), Modifier.tid("edit.priority.$p", "P$p"), icon = {},
@@ -298,7 +286,7 @@ private fun EditSheet(task: PTask?, parents: List<PTask>?, dismiss: () -> Unit, 
                     save((if (task == null) fields else fields + mapOf("taskId" to task.id, "rev" to task.rev)) + moved)
                     dismiss()
                 },
-                Modifier.fillMaxWidth().height(48.dp).tid("edit.save", stringResource(R.string.save)), enabled = title.isNotBlank(),
+                Modifier.fillMaxWidth().height(48.dp).tid("edit.save", stringResource(if (task == null) R.string.add else R.string.save)), enabled = title.isNotBlank(),
             ) { Text(stringResource(if (task == null) R.string.add else R.string.save), style = t(15f, FontWeight.SemiBold, C.onAccent)) }
         }
     }
@@ -388,7 +376,7 @@ private fun ParentRow(task: PTask, kids: List<PTask>, f: FocusState, open: Boole
                 }
             }
         }
-        Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.tid("tasks.group.${task.id}.toggle", stringResource(R.string.tasks_group_collapse), if (open) "expanded" else "collapsed").clip(CircleShape).clickable(onClick = toggle).padding(6.dp).size(20.dp).graphicsLayer { rotationZ = turn }, tint = C.fg2)
+        Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.tid("tasks.group.${task.id}.toggle", stringResource(R.string.tasks_group_collapse), if (open) "expanded" else "collapsed").minimumInteractiveComponentSize().clip(CircleShape).clickable(onClick = toggle).padding(6.dp).size(20.dp).graphicsLayer { rotationZ = turn }, tint = C.fg2)
     }
 }
 

@@ -36,10 +36,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /** Stable id for agents and UI tests (exposed as resource-id), plus an optional spoken label and state. */
 fun Modifier.tid(id: String, label: String? = null, state: String? = null): Modifier =
@@ -60,10 +63,21 @@ fun Modifier.scrollbar(state: LazyListState, width: Dp = 3.dp): Modifier {
         if (alpha == 0f || total == 0 || seen >= total) return@drawWithContent
         val w = width.toPx()
         val thumb = (size.height * seen / total).coerceAtLeast(w * 10)
-        val top = (size.height - thumb) * state.firstVisibleItemIndex / (total - seen).toFloat()
+        val first = state.firstVisibleItemIndex + (state.firstVisibleItemScrollOffset / (info.visibleItemsInfo.firstOrNull()?.size ?: 1).toFloat())
+        val top = (size.height - thumb) * (first / (total - seen).toFloat()).coerceIn(0f, 1f)
         drawRoundRect(C.fg3, Offset(size.width - w, top), Size(w, thumb), CornerRadius(w / 2), alpha = alpha)
     }
 }
+
+/** One spelling of the link state for every screen; `Link.name` must never reach the UI. */
+@Composable
+fun linkText(link: Link): String = stringResource(when (link) {
+    Link.Connected -> R.string.link_connected
+    Link.Lost -> R.string.link_lost
+    Link.Unpaired -> R.string.link_unpaired
+    Link.UpdateRequired -> R.string.link_update_required
+    Link.Waiting -> R.string.link_waiting
+})
 
 enum class CheckValue { Off, On, Mixed }
 
@@ -85,12 +99,12 @@ fun Check(value: CheckValue, size: Dp = 18.dp) {
 }
 
 @Composable
-fun Pill(text: String, id: String, modifier: Modifier = Modifier, fill: Color = C.raise, color: Color = C.fg, onClick: () -> Unit) {
+fun Pill(text: String, id: String, modifier: Modifier = Modifier, fill: Color = C.raise, color: Color = C.fg, size: TextUnit = 13f.sp, onClick: () -> Unit) {
     FilledTonalButton(
         onClick, modifier.tid(id, text),
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = fill, contentColor = color),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-    ) { Text(text, style = t(13f, FontWeight.Medium, color)) }
+    ) { Text(text, style = t(size, FontWeight.Medium, color)) }
 }
 
 @Composable

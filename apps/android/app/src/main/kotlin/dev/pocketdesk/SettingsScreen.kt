@@ -80,12 +80,12 @@ fun SettingsScreen(vm: PocketCore, close: (() -> Unit)?) {
                 Item("settings.source.phone", R.drawable.ic_smartphone, stringResource(R.string.source_phone), stringResource(R.string.settings_source_phone_sub), source == Source.Phone) { vm.selectSource(Source.Phone) }
                 // Mac needs a paired host; without one this row leads to pairing.
                 Item("settings.source.mac", R.drawable.ic_computer, stringResource(R.string.source_mac),
-                    if (host != null) stringResource(R.string.settings_source_mac_sub, link.name) else stringResource(R.string.settings_source_mac_unpaired), source == Source.Mac) {
+                    if (host != null) stringResource(R.string.settings_source_mac_sub, linkText(link)) else stringResource(R.string.settings_source_mac_unpaired), source == Source.Mac) {
                     if (!vm.selectSource(Source.Mac)) page = "pair"
                 }
                 Header(stringResource(R.string.settings_section_mac))
                 Item("settings.host", R.drawable.ic_computer, stringResource(R.string.settings_host),
-                    if (host != null) stringResource(R.string.settings_host_sub, link.name) else stringResource(R.string.settings_host_unpaired)) { page = "host" }
+                    if (host != null) stringResource(R.string.settings_host_sub, linkText(link)) else stringResource(R.string.settings_host_unpaired)) { page = "host" }
                 Item("settings.pair", R.drawable.ic_qr_code_scanner, stringResource(R.string.settings_pair), stringResource(R.string.settings_pair_sub)) { page = "pair" }
                 Header(stringResource(R.string.settings_section_appearance))
                 Item("settings.theme", R.drawable.ic_palette, stringResource(R.string.settings_theme), C.theme.name) { picking = true }
@@ -146,7 +146,7 @@ private fun HostPage(vm: PocketCore) {
             val status = if (link == Link.Connected) C.positive else C.accent
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(status))
-                Text(stringResource(when (link) { Link.Connected -> R.string.link_connected; Link.Lost -> R.string.link_lost; else -> R.string.link_waiting }), style = t(12f, color = status))
+                Text(linkText(link), style = t(12f, color = status))
             }
             Detail(stringResource(R.string.host_id), h.hostId)
             Detail(stringResource(R.string.host_fingerprint), h.fp.joinToString("") { "%02x".format(it) }.take(16) + "…")
