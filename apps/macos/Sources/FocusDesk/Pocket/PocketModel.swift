@@ -149,7 +149,7 @@ extension PocketModel {
     static func emptyFocus(tasks: [PTask]) -> FocusSnapshot {
         FocusSnapshot(tasks: tasks, selected: [2, 3, 6], currentId: nil, done: [], mode: "pomodoro", phase: "focus",
                    isFocusing: false, isRunning: false, endsAt: nil, startedAt: nil, remainingMs: 25 * 60_000,
-                   elapsedMs: 0, totalMs: 25 * 60_000, round: 1, pomodoros: [:], error: nil)
+                   elapsedMs: 0, totalMs: 25 * 60_000, round: 1, overtime: false, pomodoros: [:], error: nil)
     }
 
     /// Scenarios for design review: `POCKET_DEMO=pair|idle|focus|paused|break|todo|host|lost|waiting|update|empty`.

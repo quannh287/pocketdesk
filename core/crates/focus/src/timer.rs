@@ -5,6 +5,9 @@ use serde::{Deserialize, Serialize};
 pub const FOCUS_MS: i64 = 25 * 60_000;
 pub const SHORT_BREAK_MS: i64 = 5 * 60_000;
 pub const LONG_BREAK_MS: i64 = 15 * 60_000;
+/// How long a finished round keeps counting up before the break starts on its own. Without a bound,
+/// a phone that slept through the round would credit the sleep as work (ADR 0016).
+pub const OVERTIME_MS: i64 = 5 * 60_000;
 /// A long break follows every Nth focus round.
 pub const ROUNDS_BEFORE_LONG: u32 = 4;
 
@@ -38,8 +41,10 @@ pub enum Tick {
     Idle,
     /// A break started or ended.
     Advanced,
-    /// A focus round just completed (the caller credits a pomodoro to the current task).
+    /// A focus round just completed (the caller credits a pomodoro to the current task); overtime starts.
     FocusDone,
+    /// Overtime ran out and the break began; the round was already credited at `FocusDone`.
+    BreakStarted,
 }
 
 /// While running, clients derive the clock from `ends_at` (Pomodoro) or `started_at` (Timer).
@@ -55,6 +60,8 @@ pub struct Timer {
     pub remaining_ms: i64,
     pub elapsed_ms: i64,
     pub round: u32,
+    /// Past 25:00 and still working: the clock counts up and the break waits for you (ADR 0016).
+    pub overtime: bool,
 }
 
 impl Default for Timer {
@@ -69,6 +76,7 @@ impl Default for Timer {
             remaining_ms: FOCUS_MS,
             elapsed_ms: 0,
             round: 1,
+            overtime: false,
         }
     }
 }
@@ -83,11 +91,53 @@ impl Timer {
         }
     }
 
-    /// Changing mode mid-session is refused (returns false); same mode is a no-op.
-    pub fn set_mode(&mut self, mode: Mode) -> bool {
-        !self.focusing && {
+    /// Flipping mid-session carries the time already spent in this round over to the other clock;
+    /// a break has nothing to carry, so it is refused there.
+    pub fn set_mode(&mut self, mode: Mode, now: i64) -> bool {
+        if !self.focusing {
             self.mode = mode;
-            true
+            return true;
+        }
+        if self.phase != Phase::Focus {
+            return false;
+        }
+        let spent = self.spent_ms(now);
+        self.mode = mode;
+        match mode {
+            Mode::Timer => {
+                self.overtime = false;
+                self.remaining_ms = 0;
+                self.ends_at = None;
+                if self.running {
+                    self.started_at = Some(now - spent);
+                } else {
+                    self.elapsed_ms = spent;
+                }
+            }
+            Mode::Pomodoro => {
+                self.elapsed_ms = 0;
+                // Past 25 minutes the round is already over: `tick` then ends it on the next poll.
+                let left = (FOCUS_MS - spent).max(0);
+                if self.running {
+                    self.started_at = Some(now - spent);
+                    self.ends_at = Some(now + left);
+                    self.remaining_ms = 0;
+                } else {
+                    self.remaining_ms = left;
+                }
+            }
+        }
+        true
+    }
+
+    /// Time spent in the current round, read from whichever clock is showing it.
+    fn spent_ms(&self, now: i64) -> i64 {
+        if self.running {
+            return (now - self.started_at.unwrap_or(now)).max(0);
+        }
+        match self.mode {
+            Mode::Pomodoro => (self.phase.len_ms() - self.remaining_ms).max(0),
+            Mode::Timer => self.elapsed_ms,
         }
     }
 
@@ -114,6 +164,9 @@ impl Timer {
     pub fn pause(&mut self, now: i64) -> bool {
         if !self.focusing || !self.running {
             return false;
+        }
+        if self.overtime {
+            return self.start_break(now);
         }
         match self.mode {
             Mode::Pomodoro => self.remaining_ms = (self.ends_at.unwrap_or(now) - now).max(0),
@@ -143,6 +196,22 @@ impl Timer {
         true
     }
 
+    /// The break the finished round earns; overtime holds it until you stop working.
+    fn start_break(&mut self, now: i64) -> bool {
+        self.overtime = false;
+        self.phase = if self.round.is_multiple_of(ROUNDS_BEFORE_LONG) {
+            Phase::LongBreak
+        } else {
+            Phase::ShortBreak
+        };
+        self.running = true;
+        self.started_at = Some(now);
+        self.ends_at = Some(now + self.phase.len_ms());
+        self.remaining_ms = 0;
+        self.elapsed_ms = 0;
+        true
+    }
+
     /// When `tick` next changes something; only a running Pomodoro has a deadline.
     pub fn next_tick(&self) -> Option<i64> {
         (self.running && self.mode == Mode::Pomodoro)
@@ -157,13 +226,15 @@ impl Timer {
             return Tick::Idle;
         }
         if self.phase == Phase::Focus {
-            self.phase = if self.round.is_multiple_of(ROUNDS_BEFORE_LONG) {
-                Phase::LongBreak
-            } else {
-                Phase::ShortBreak
-            };
-            self.started_at = Some(now);
-            self.ends_at = Some(now + self.phase.len_ms());
+            // Where the clock said the round (or its overtime) ran out, which is not `now` on a phone that woke late.
+            let deadline = self.ends_at.unwrap_or(now);
+            if self.overtime {
+                self.start_break(deadline);
+                return Tick::BreakStarted;
+            }
+            // 25:00 credits the round, then the clock counts up until you stop or the grace runs out.
+            self.overtime = true;
+            self.ends_at = Some(deadline + OVERTIME_MS);
             Tick::FocusDone
         } else {
             self.phase = Phase::Focus;

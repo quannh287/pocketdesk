@@ -1844,6 +1844,16 @@
         }
       }
     },
+    "Nghỉ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Nghỉ",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Nghỉ dài" : {
       "localizations" : {
         "vi" : {
@@ -1970,6 +1980,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pomodoro"
+          }
+        }
+      }
+    },
+    "Pomodoro · quá giờ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Pomodoro · quá giờ",
+            "state" : "translated"
           }
         }
       }
@@ -2269,8 +2289,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Thg %lld",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Thg %lld"
           }
         }
       }
@@ -2621,6 +2641,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tên task"
+          }
+        }
+      }
+    },
+    "Tìm task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tìm task"
           }
         }
       }

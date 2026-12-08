@@ -18,6 +18,22 @@ fun duration(hours: Double): String {
 }
 
 const val POMODORO_HOURS = 25.0 / 60
+const val FOCUS_MS = 25 * 60_000L
+
+/** Subsequence match, case and diacritics ignored: "ac" finds "[GAL] Activities". */
+fun fuzzy(text: String, query: String): Boolean {
+    val q = searchFold(query)
+    if (q.isEmpty()) return true
+    var i = 0
+    for (c in searchFold(text)) if (c == q[i] && ++i == q.length) return true
+    return false
+}
+
+/** `đ` is one letter, not d + a mark, so NFD leaves it behind. */
+private fun searchFold(s: String) =
+    java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD).replace("\\p{Mn}+".toRegex(), "").replace('đ', 'd')
+
+fun PTask.matches(query: String) = fuzzy("$title #$id", query)
 
 /** The `focus` module snapshot (docs/protocol.md). */
 data class FocusState(
@@ -35,6 +51,7 @@ data class FocusState(
     val elapsedMs: Long = 0,
     val totalMs: Long = 0,
     val round: Int = 1,
+    val overtime: Boolean = false,
     val pomodoros: Map<Int, Int> = emptyMap(),
 ) {
     val isPomodoro get() = mode == "pomodoro"
@@ -47,6 +64,9 @@ data class FocusState(
         openTasks.filter { it.parentId == null || it.parentId !in ids }
     }
     fun children(id: Int) = byParent[id].orEmpty()
+
+    /** A root stays while it or a child matches, so a hit on a child keeps its parent for context. */
+    fun matches(root: PTask, query: String) = root.matches(query) || children(root.id).any { it.matches(query) }
     val groups: List<Group> by lazy { roots.mapNotNull { root ->
         val kids = children(root.id)
         val items = (kids.ifEmpty { listOf(root) }).filter { it.id in selected }
@@ -54,6 +74,9 @@ data class FocusState(
     } }
     val focusTasks by lazy { groups.flatMap { it.items } }
     val current get() = tasks.firstOrNull { it.id == currentId }
+
+    /** Milliseconds past the round, once 25:00 is gone. */
+    fun overtime(hostNow: Long) = maxOf(0, elapsed(hostNow) - FOCUS_MS)
 
     fun remaining(hostNow: Long) = if (isRunning && isPomodoro && endsAt != null) maxOf(0, endsAt - hostNow) else remainingMs
     fun elapsed(hostNow: Long) = if (isRunning && startedAt != null) maxOf(0, hostNow - startedAt) else elapsedMs
@@ -78,7 +101,7 @@ data class FocusState(
                 ts, ints("selected").toSet(), if (o.isNull("currentId")) null else o.optInt("currentId"), ints("done").toSet(),
                 o.optString("mode", "pomodoro"), o.optString("phase", "focus"), o.optBoolean("isFocusing"), o.optBoolean("isRunning"),
                 long("endsAt"), long("startedAt"), o.optLong("remainingMs"), o.optLong("elapsedMs"), o.optLong("totalMs"),
-                o.optInt("round", 1), pom,
+                o.optInt("round", 1), o.optBoolean("overtime"), pom,
             )
         }
     }

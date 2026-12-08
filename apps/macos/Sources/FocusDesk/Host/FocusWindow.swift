@@ -85,7 +85,7 @@ struct FocusView: View {
                         .foregroundStyle(f.isRunning ? Color.fg : Color.fg2)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(f.isRunning ? Text("Tạm dừng") : Text("Tiếp tục"))
+                .accessibilityLabel(f.overtime ? Text("Nghỉ") : (f.isRunning ? Text("Tạm dừng") : Text("Tiếp tục")))
                 // A button for the pointer and VoiceOver, but not a tab stop: it would take initial
                 // focus and ring the whole clock, and the button below does the same thing with ⎵.
                 .focusable(false)
@@ -109,7 +109,7 @@ struct FocusView: View {
 
             GlassGroup {
                 HStack(spacing: 1.4 * u) {
-                    Button(f.isRunning ? "Tạm dừng" : "Tiếp tục", action: togglePause)
+                    Button(f.overtime ? "Nghỉ" : (f.isRunning ? "Tạm dừng" : "Tiếp tục"), action: togglePause)
                         .keyboardShortcut(.space, modifiers: [])
                         // An inactive window loses the prominent fill, and `ink` on bare glass is unreadable.
                         .glassButton(prominent: true).tint(Color.fg)

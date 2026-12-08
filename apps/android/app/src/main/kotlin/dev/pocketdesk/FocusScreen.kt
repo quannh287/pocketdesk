@@ -98,11 +98,27 @@ fun FocusScreen(vm: PocketCore) {
                 }
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((3 * u).dp)) {
-                    Text(modeLabel(f).uppercase(), style = t(fs(maxOf(9f, 3.4f * u)), color = C.fg), modifier = Modifier.tid("focus.mode"))
-                    val ms = if (f.isPomodoro) f.remaining(nowHost) else f.elapsed(nowHost)
+                    // 25 phút không đủ hay thừa chỉ lộ ra khi đang chạy, nên đây là chỗ đổi chế độ; nghỉ thì lõi từ chối.
+                    val canFlip = f.phase == "focus"
+                    AnimatedContent(modeLabel(f).uppercase(), transitionSpec = {
+                        (fadeIn(tween(Motion.MEDIUM, delayMillis = 60, easing = Motion.enter)) + slideInVertically(tween(Motion.MEDIUM, 60, Motion.enter)) { it / 3 })
+                            .togetherWith(fadeOut(tween(90, easing = Motion.exit)))
+                    }, label = "mode") { label ->
+                        Text(
+                            label, style = t(fs(maxOf(9f, 3.4f * u)), color = C.fg),
+                            modifier = Modifier.tid("focus.mode", label, if (canFlip) "tap to switch" else "locked")
+                                .clip(CircleShape)
+                                .clickable(enabled = canFlip, onClickLabel = stringResource(R.string.focus_switch_mode)) {
+                                    vm.send("selectMode", mapOf("mode" to if (f.isPomodoro) "timer" else "pomodoro"))
+                                }
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                    val ms = if (f.overtime) f.overtime(nowHost) else if (f.isPomodoro) f.remaining(nowHost) else f.elapsed(nowHost)
+                    val text = if (f.overtime) "+" + clock(ms, false) else clock(ms, f.isPomodoro)
                     AnimatedClock(
-                        clock(ms, f.isPomodoro), f.isPomodoro, sp(34 * u), f.isRunning,
-                        Modifier.tid("focus.clock", clock(ms, f.isPomodoro), if (f.isRunning) "running" else "paused")
+                        text, f.isPomodoro && !f.overtime, sp(34 * u), f.isRunning,
+                        Modifier.tid("focus.clock", text, if (f.isRunning) "running" else "paused")
                             .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {
                                 vm.send(if (f.isRunning) "pause" else "resume")
                             },
@@ -116,7 +132,8 @@ fun FocusScreen(vm: PocketCore) {
                         } else Text(stringResource(R.string.focus_no_tasks_left), style = t(fs(maxOf(10f, 4 * u)), color = C.fg2))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy((1.4f * u).dp), modifier = Modifier.padding(top = (1.5f * u).dp)) {
-                        Pill(stringResource(if (f.isRunning) R.string.focus_pause else R.string.focus_resume), "focus.pause", size = fs(13f)) { vm.send(if (f.isRunning) "pause" else "resume") }
+                        // While overtime runs, stopping work is what starts the break, so the button says that.
+                        Pill(stringResource(if (f.overtime) R.string.focus_break_now else if (f.isRunning) R.string.focus_pause else R.string.focus_resume), "focus.pause", size = fs(13f)) { vm.send(if (f.isRunning) "pause" else "resume") }
                         if (cur != null) Pill(stringResource(R.string.focus_done), "focus.done", size = fs(13f)) { vm.send("taskDone", mapOf("taskId" to cur.id)) }
                         Pill(stringResource(R.string.focus_end), "focus.end", fill = Color.Transparent, color = C.fg2, size = fs(13f)) {
                             if (f.isRunning) confirmEnd = true else vm.send("stopFocus")
@@ -149,6 +166,7 @@ private fun Modifier.graphicsShift(o: Offset) = this.then(Modifier.drawBehind {}
 @Composable
 private fun modeLabel(f: FocusState) = when {
     !f.isPomodoro -> stringResource(R.string.focus_mode_timer)
+    f.overtime -> stringResource(R.string.focus_overtime)
     f.phase == "shortBreak" -> stringResource(R.string.focus_short_break)
     f.phase == "longBreak" -> stringResource(R.string.focus_long_break)
     else -> stringResource(R.string.focus_mode_pomodoro_round, f.round)

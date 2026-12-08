@@ -1,6 +1,10 @@
 package dev.pocketdesk
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -30,6 +34,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -61,6 +66,8 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
     var editing by remember { mutableStateOf<PTask?>(null) }
     var creating by remember { mutableStateOf(false) }
     var hidden by remember { mutableStateOf(setOf<Int>()) }
+    var query by remember { mutableStateOf("") }
+    var day by remember { mutableStateOf(todayPriority()) }
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
@@ -89,45 +96,71 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
     Box(Modifier.fillMaxSize().background(C.graphite)) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         if (source == Source.Mac) LinkBanner(link)
-        // Only the title bar stays put; the summary, tabs and hint scroll away with the list.
-        Row(Modifier.padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.tasks_title), style = t(26f, FontWeight.SemiBold), modifier = Modifier.weight(1f))
-            AssistChip(
-                onClick = openSettings, modifier = Modifier.tid("tasks.source", stringResource(R.string.data_source), "source=${source.name},link=${link.name}"),
-                label = { Text(stringResource(if (source == Source.Phone) R.string.source_phone else R.string.source_mac), style = t(12f, FontWeight.Medium, C.fg2)) },
-                leadingIcon = { Box(Modifier.size(7.dp).clip(CircleShape).background(if (canSend) C.positive else C.accent)) },
-                shape = CircleShape, colors = AssistChipDefaults.assistChipColors(containerColor = C.raise),
-                border = null,
-            )
-            IconButton(openSettings, Modifier.tid("tasks.settings", stringResource(R.string.settings))) { Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(22.dp), tint = C.fg2) }
+        // The title says nothing while you are typing, so the field takes its place instead of its own row.
+        var searching by remember { mutableStateOf(false) }
+        AnimatedContent(
+            searching, Modifier.padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 6.dp),
+            transitionSpec = { fadeThrough() }, label = "titleOrSearch",
+        ) { onSearch ->
+            if (onSearch) {
+                SearchField(query, { query = it }) { searching = false; query = "" }
+            } else {
+                Row(Modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // One line: the row is 56dp tall, and the icons beside it leave the title just enough width.
+                    Text(stringResource(R.string.tasks_title), style = t(24f, FontWeight.SemiBold), maxLines = 1, modifier = Modifier.weight(1f))
+                    IconButton({ searching = true }, Modifier.size(40.dp).tid("tasks.search.open", stringResource(R.string.tasks_search))) {
+                        Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = C.fg2)
+                    }
+                    AssistChip(
+                        onClick = openSettings, modifier = Modifier.tid("tasks.source", stringResource(R.string.data_source), "source=${source.name},link=${link.name}"),
+                        label = { Text(stringResource(if (source == Source.Phone) R.string.source_phone else R.string.source_mac), style = t(12f, FontWeight.Medium, C.fg2)) },
+                        leadingIcon = { Box(Modifier.size(7.dp).clip(CircleShape).background(if (canSend) C.positive else C.accent)) },
+                        shape = CircleShape, colors = AssistChipDefaults.assistChipColors(containerColor = C.raise),
+                        border = null,
+                    )
+                    IconButton(openSettings, Modifier.size(40.dp).tid("tasks.settings", stringResource(R.string.settings))) { Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(22.dp), tint = C.fg2) }
+                }
+            }
         }
+        BackHandler(searching) { searching = false; query = "" }
 
+        // Outside the LazyColumn: an item scrolled off is disposed, and the field would lose focus mid-typing.
+        DayTabs(day, Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp)) { day = it }
+
+        val roots = f.roots.filter { it.id !in hidden && (day == null || it.priority == day) && f.matches(it, query) }
+        val doneTasks = f.doneTasks.filter { it.matches(query) }
         // navigationBarsPadding: the FAB is inset too, so 88dp alone leaves the last row under it.
         val listState = rememberLazyListState()
         LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp).navigationBarsPadding().scrollbar(listState), state = listState, contentPadding = PaddingValues(bottom = 88.dp)) {
             item(key = "chrome", contentType = "chrome") {
                 Column(Modifier.padding(horizontal = 8.dp).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.tasks_summary, f.openTasks.count { it.id !in hidden }, f.selected.size).uppercase(), style = t(11f, color = C.fg2), modifier = Modifier.weight(1f).tid("tasks.summary"))
+                        val summary = stringResource(R.string.tasks_summary, roots.size, f.selected.size).uppercase()
+                        AnimatedContent(summary, Modifier.weight(1f), transitionSpec = { fadeThrough() }, label = "summary") {
+                            Text(it, style = t(11f, color = C.fg2), modifier = Modifier.tid("tasks.summary"))
+                        }
                         AnimatedVisibility(selecting, enter = fadeIn(tween(Motion.SHORT)), exit = fadeOut(tween(Motion.SHORT))) {
                             Text(stringResource(R.string.tasks_clear_selection), style = t(12f, FontWeight.SemiBold, C.accent),
                                 modifier = Modifier.tid("tasks.clear", stringResource(R.string.tasks_clear_selection)).minimumInteractiveComponentSize().clip(CircleShape).clickable { clearSelection() }.padding(horizontal = 8.dp, vertical = 2.dp))
                         }
                     }
-                    ModeTabs(f.mode) { vm.send("selectMode", mapOf("mode" to it)) }
-                    // The Pomodoro definition only matters while a mode is being chosen; otherwise name the real first step.
-                    Text(
-                        stringResource(if (!selecting) R.string.tasks_hint_select else if (f.isPomodoro) R.string.tasks_mode_hint_pomodoro else R.string.tasks_mode_hint_timer),
-                        style = t(11.5f, color = C.fg2),
-                    )
+                    // Long press is the only way to the stopwatch, so name it exactly when the button can start one.
+                    AnimatedVisibility(selecting, enter = fadeIn(tween(Motion.MEDIUM, easing = Motion.enter)) + expandVertically(tween(Motion.MEDIUM, easing = Motion.enter)),
+                        exit = fadeOut(tween(Motion.SHORT)) + shrinkVertically(tween(Motion.SHORT, easing = Motion.exit))) {
+                        Text(stringResource(R.string.tasks_hint_start), style = t(11.5f, color = C.fg2), modifier = Modifier.tid("tasks.hint"))
+                    }
                 }
             }
             if (f.tasks.isEmpty()) item(key = "empty", contentType = "empty") {
                 Box(Modifier.fillParentMaxHeight(0.6f).fillMaxWidth().tid("tasks.empty"), contentAlignment = Alignment.Center) {
                     Text(stringResource(if (canSend) R.string.tasks_empty else R.string.tasks_empty_disconnected), style = t(13f, color = C.fg2))
                 }
+            } else if (roots.isEmpty() && doneTasks.isEmpty()) item(key = "nomatch", contentType = "empty") {
+                Box(Modifier.fillParentMaxHeight(0.4f).fillMaxWidth().tid("tasks.nomatch"), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.tasks_no_match), style = t(13f, color = C.fg2))
+                }
             } else {
-            for (root in f.roots.filter { it.id !in hidden }) {
+            for (root in roots) {
                 val kids = f.children(root.id).filter { it.id !in hidden }
                 if (kids.isEmpty()) item(key = root.id, contentType = "task") { Swipe({ complete(root) }, { delete(root) }, Modifier.animateItem()) { TaskRow(root, f, false, selecting, { editing = it }, vm) } }
                 else {
@@ -140,17 +173,17 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                     if (root.id !in collapsed) for (k in kids) item(key = k.id, contentType = "task") { Swipe({ complete(k) }, { delete(k) }, Modifier.animateItem()) { TaskRow(k, f, true, selecting, { editing = it }, vm) } }
                 }
             }
-            if (f.doneTasks.isNotEmpty()) {
+            if (doneTasks.isNotEmpty()) {
                 item {
                     val turn by animateFloatAsState(if (showsDone) 0f else -90f, tween(Motion.MEDIUM, easing = Motion.enter), label = "doneChevron")
                     Row(Modifier.tid("tasks.done.toggle", stringResource(R.string.tasks_done), if (showsDone) "expanded" else "collapsed").clickable { showsDone = !showsDone }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.size(16.dp).graphicsLayer { rotationZ = turn }, tint = C.fg2)
-                        Text(stringResource(R.string.tasks_done_count, f.doneTasks.size).uppercase(), style = t(11f, color = C.fg2))
+                        Text(stringResource(R.string.tasks_done_count, doneTasks.size).uppercase(), style = t(11f, color = C.fg2))
                     }
                 }
-                if (showsDone) items(f.doneTasks.size) { i ->
-                    val d = f.doneTasks[i]
+                if (showsDone) items(doneTasks.size) { i ->
+                    val d = doneTasks[i]
                     Row(Modifier.tid("tasks.done.${d.id}", d.title).fillMaxWidth().clickable { vm.send("completeTask", mapOf("taskId" to d.id, "on" to false, "rev" to d.rev)) }.padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Check(CheckValue.On)
@@ -165,15 +198,14 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
         Snackbar(it, containerColor = C.fg, contentColor = C.graphite, actionColor = C.graphite)
     }
     // Starting focus is the app's point (ADR 0010 makes manual entry secondary), so it owns the FAB once tasks are picked.
-    val haptic = LocalHapticFeedback.current
-    ExtendedFloatingActionButton(
-        text = { Text(if (f.isPomodoro) "25:00" else "0:00", style = t(14f, FontWeight.SemiBold, C.onAccent)) },
-        icon = { Icon(painterResource(if (selecting) R.drawable.ic_play_arrow else R.drawable.ic_add), null) },
-        onClick = { if (selecting) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.send("startFocus") } else creating = true },
-        modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 14.dp)
-            .tid(if (selecting) "tasks.start" else "tasks.add", stringResource(if (selecting) R.string.tasks_start_focus else R.string.edit_add_title)),
-        expanded = selecting,
-        containerColor = C.accent, contentColor = C.onAccent,
+    StartFab(
+        selecting,
+        start = { timer ->
+            vm.send("selectMode", mapOf("mode" to if (timer) "timer" else "pomodoro"))
+            vm.send("startFocus")
+        },
+        add = { creating = true },
+        modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 14.dp),
     )
     }
 
@@ -183,19 +215,85 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
     if (creating) EditSheet(null, parents(null), { creating = false }) { vm.send("addTask", it) }
 }
 
+/** P1-P4 are Mon-Thu columns on the Mac board (TasksBoard.swift); from Friday no priority maps, so the phone opens on everything. */
+private fun todayPriority(): Int? = java.time.LocalDate.now().dayOfWeek.value.takeIf { it <= 4 }
+
 @Composable
-fun ModeTabs(mode: String, pick: (String) -> Unit) {
-    val items = listOf("pomodoro" to stringResource(R.string.tasks_mode_pomodoro), "timer" to stringResource(R.string.tasks_mode_timer))
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        items.forEachIndexed { i, (id, label) ->
-            val on = mode == id
-            SegmentedButton(
-                on, { pick(id) }, SegmentedButtonDefaults.itemShape(i, items.size),
-                Modifier.tid("tasks.mode.$id", label, if (on) "selected" else "not selected"),
-                colors = SegmentedButtonDefaults.colors(activeContainerColor = C.accent, activeContentColor = C.onAccent, inactiveContainerColor = C.raise, inactiveContentColor = C.fg2,
-                    activeBorderColor = C.accent, inactiveBorderColor = C.raise),
-                icon = {},
-            ) { Text(label, style = t(13f, FontWeight.SemiBold, if (on) C.onAccent else C.fg2)) }
+private fun SearchField(query: String, set: (String) -> Unit, close: () -> Unit) {
+    val label = stringResource(R.string.tasks_search)
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    OutlinedTextField(
+        query, set, Modifier.fillMaxWidth().focusRequester(focus).tid("tasks.search", label), singleLine = true, textStyle = t(14f), shape = CircleShape,
+        placeholder = { Text(label, style = t(14f, color = C.fg2)) },
+        leadingIcon = {
+            IconButton(close, Modifier.tid("tasks.search.close", stringResource(R.string.back))) {
+                Icon(painterResource(R.drawable.ic_arrow_back), null, Modifier.size(18.dp), tint = C.fg2)
+            }
+        },
+        trailingIcon = {
+            if (query.isNotEmpty()) IconButton({ set("") }, Modifier.tid("tasks.search.clear", stringResource(R.string.tasks_search_clear))) {
+                Icon(painterResource(R.drawable.ic_close), null, Modifier.size(18.dp), tint = C.fg2)
+            }
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = C.raise, unfocusedContainerColor = C.raise,
+            focusedBorderColor = C.accent, unfocusedBorderColor = Color.Transparent,
+        ),
+    )
+}
+
+/** M3 fade-through: the outgoing half fades out, the incoming one fades and scales up from 92%. */
+private fun <T> AnimatedContentTransitionScope<T>.fadeThrough() =
+    (fadeIn(tween(Motion.MEDIUM, delayMillis = 60, easing = Motion.enter)) + scaleIn(tween(Motion.MEDIUM, delayMillis = 60, easing = Motion.enter), initialScale = 0.92f))
+        .togetherWith(fadeOut(tween(90, easing = Motion.exit)))
+
+/** Tap runs a 25-minute Pomodoro, long press runs the open-ended stopwatch; the label is the clock it will start. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun StartFab(selecting: Boolean, start: (timer: Boolean) -> Unit, add: () -> Unit, modifier: Modifier = Modifier) {
+    val haptic = LocalHapticFeedback.current
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, tween(Motion.SHORT, easing = Motion.enter), label = "fabPress")
+    Surface(
+        modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .tid(if (selecting) "tasks.start" else "tasks.add", stringResource(if (selecting) R.string.tasks_start_focus else R.string.edit_add_title))
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(
+                src, LocalIndication.current,
+                onClick = { if (selecting) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); start(false) } else add() },
+                onLongClick = if (!selecting) null else { -> haptic.performHapticFeedback(HapticFeedbackType.LongPress); start(true) },
+                onLongClickLabel = stringResource(R.string.tasks_start_timer),
+            ),
+        color = C.accent, contentColor = C.onAccent, shape = RoundedCornerShape(16.dp), shadowElevation = 6.dp,
+    ) {
+        Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(painterResource(if (selecting) R.drawable.ic_play_arrow else R.drawable.ic_add), null)
+            AnimatedVisibility(selecting, enter = expandHorizontally(tween(Motion.MEDIUM, easing = Motion.enter)) + fadeIn(tween(Motion.MEDIUM)),
+                exit = shrinkHorizontally(tween(Motion.SHORT, easing = Motion.exit)) + fadeOut(tween(Motion.SHORT))) {
+                Text("25:00", style = t(14f, FontWeight.SemiBold, C.onAccent))
+            }
+        }
+    }
+}
+
+/** Days are the task's priority, like the Mac kanban columns; today is picked first. */
+@Composable
+private fun DayTabs(day: Int?, modifier: Modifier = Modifier, pick: (Int?) -> Unit) {
+    val items = listOf<Pair<Int?, Int>>(null to R.string.tasks_day_all, 1 to R.string.tasks_day_mon, 2 to R.string.tasks_day_tue,
+        3 to R.string.tasks_day_wed, 4 to R.string.tasks_day_thu)
+    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.forEach { (p, res) ->
+            val on = day == p
+            val label = stringResource(res)
+            FilterChip(
+                on, { pick(p) }, { Text(label, style = t(13f, FontWeight.Medium, if (on) C.onAccent else C.fg2)) },
+                Modifier.tid("tasks.day.${p ?: "all"}", label, if (on) "selected" else "not selected"), shape = CircleShape,
+                colors = FilterChipDefaults.filterChipColors(containerColor = C.raise, selectedContainerColor = C.accent),
+                border = null,
+            )
         }
     }
 }

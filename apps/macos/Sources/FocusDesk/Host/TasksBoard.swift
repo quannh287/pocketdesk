@@ -57,6 +57,7 @@ enum BoardScope: String, CaseIterable, Identifiable {
 struct TasksBoard: View {
     @Environment(HostModel.self) private var host
     let scope: BoardScope
+    let query: String
     @Binding var picked: Int?
     let menu: (PTask) -> AnyView
 
@@ -223,7 +224,7 @@ struct TasksBoard: View {
     }
 
     private func roots(_ day: TaskDay) -> [PTask] {
-        day.priority.map { p in host.focus.roots.filter { $0.priority == p } } ?? []
+        day.priority.map { p in host.focus.roots(matching: query).filter { $0.priority == p } } ?? []
     }
 
     private func card(_ root: PTask) -> some View {
