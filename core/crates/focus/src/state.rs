@@ -494,7 +494,10 @@ impl FocusModule {
                 Ok(true)
             }
             "markExported" => {
-                let to = args.get("to").and_then(Value::as_i64).ok_or(AckError::BadArgs)?;
+                let to = args
+                    .get("to")
+                    .and_then(Value::as_i64)
+                    .ok_or(AckError::BadArgs)?;
                 self.mark_exported(to);
                 Ok(true)
             }

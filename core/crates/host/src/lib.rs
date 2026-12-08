@@ -145,7 +145,9 @@ impl Inner {
     /// the log: pairing and link health are not commands and would otherwise leave no trace.
     fn emit(&self, e: HostEvent) {
         let logged = match &e {
-            HostEvent::Connected(who) => Some((Principal::Device(who.clone()), "connected", Outcome::Ok)),
+            HostEvent::Connected(who) => {
+                Some((Principal::Device(who.clone()), "connected", Outcome::Ok))
+            }
             HostEvent::Disconnected(who) => {
                 Some((Principal::Device(who.clone()), "disconnected", Outcome::Ok))
             }
@@ -229,7 +231,8 @@ impl HostEngine {
         let devices = Arc::new(Mutex::new(devices));
         let (events, rx) = mpsc::unbounded_channel();
         let asker = Asker::new(events.clone(), devices.clone(), cfg.interactive);
-        let (mut app, mut app_updates) = App::new(Box::new(AskApprover(asker.clone())), audit.clone());
+        let (mut app, mut app_updates) =
+            App::new(Box::new(AskApprover(asker.clone())), audit.clone());
         let mut focus = FocusModule::new(Arc::new(now_ms));
         if let Some(saved) = store::read_json(&cfg.dir.join("focus.json")) {
             focus.restore(&saved);

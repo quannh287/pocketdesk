@@ -7,8 +7,8 @@ mod model;
 mod state;
 mod timer;
 
-pub use history::{stats, DayStat, FocusRun, HISTORY_MAX, IMPORT_MAX};
 pub use grouping::{children_of, focus_groups, focus_tasks, roots, toggle_group, FocusGroup};
+pub use history::{stats, DayStat, FocusRun, HISTORY_MAX, IMPORT_MAX};
 pub use model::{sorted_for_focus, WorkItem};
 pub use state::{Clock, FocusModule};
 pub use timer::{

@@ -227,7 +227,11 @@ mod tests {
         assert_eq!(e.unsent_history(), "[]", "nothing to push before any focus");
 
         e.send("focus".into(), "addTask".into(), r#"{"title":"a"}"#.into());
-        e.send("focus".into(), "toggleSelected".into(), r#"{"taskId":1}"#.into());
+        e.send(
+            "focus".into(),
+            "toggleSelected".into(),
+            r#"{"taskId":1}"#.into(),
+        );
         e.send("focus".into(), "startFocus".into(), "{}".into());
         std::thread::sleep(std::time::Duration::from_millis(20));
         e.send("focus".into(), "stopFocus".into(), "{}".into());
@@ -244,7 +248,11 @@ mod tests {
             "markExported".into(),
             format!("{{\"to\":{to}}}"),
         );
-        assert_eq!(e.unsent_history(), "[]", "the watermark holds across a reconnect");
+        assert_eq!(
+            e.unsent_history(),
+            "[]",
+            "the watermark holds across a reconnect"
+        );
     }
 
     #[test]

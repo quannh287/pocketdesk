@@ -187,7 +187,7 @@ pub fn stats(
         "perHour": per_hour,
         "roundsStarted": rounds.len() as u32 + archived.rounds,
         "roundsDone": done + archived.done,
-        "abandonedAvgMs": (!gave_up.is_empty()).then(|| gave_up.iter().sum::<i64>() / gave_up.len() as i64).unwrap_or(0),
+        "abandonedAvgMs": if gave_up.is_empty() { 0 } else { gave_up.iter().sum::<i64>() / gave_up.len() as i64 },
         "modeMs": {"pomodoro": pomodoro_ms, "timer": timer_ms},
         "bySource": {"host": host_ms, "device": device_ms},
         "perTask": per_task.iter().map(|(id, ms)| {
