@@ -19,6 +19,8 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/FocusDesk" "$APP/Contents/MacOS/PocketDesk"
 # Bundle.module looks in Bundle.main.resourceURL first.
 cp -R "$BIN/FocusDesk_FocusDesk.bundle" "$APP/Contents/Resources/"
+# SwiftUI looks strings up in Bundle.main, not in the SwiftPM resource bundle, so the catalog is compiled next to the executable.
+xcrun xcstringstool compile Sources/FocusDesk/Localizable.xcstrings --output-directory "$APP/Contents/Resources"
 
 SET="$OUT/AppIcon.iconset"
 rm -rf "$SET" && mkdir -p "$SET"
@@ -34,6 +36,7 @@ cat >"$APP/Contents/Info.plist" <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>CFBundleDevelopmentRegion</key><string>vi</string>
   <key>CFBundleIdentifier</key><string>dev.pocketdesk.mac</string>
   <key>CFBundleName</key><string>PocketDesk</string>
   <key>CFBundleDisplayName</key><string>PocketDesk</string>

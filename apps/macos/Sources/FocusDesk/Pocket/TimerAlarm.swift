@@ -18,8 +18,8 @@ enum TimerAlarm {
         guard f.isRunning, f.isPomodoro, let ends = f.endsAt, ends > hostNow else { return }
         let content = UNMutableNotificationContent()
         let focus = f.phase == "focus"
-        content.title = focus ? "Hết phiên focus" : "Hết giờ nghỉ"
-        content.body = focus ? "Nghỉ một chút nhé" : "Sẵn sàng vào vòng tiếp theo"
+        content.title = focus ? String(localized: "Hết phiên focus") : String(localized: "Hết giờ nghỉ")
+        content.body = focus ? String(localized: "Nghỉ một chút nhé") : String(localized: "Sẵn sàng vào vòng tiếp theo")
         content.sound = .default
         content.interruptionLevel = .timeSensitive
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: Double(ends - hostNow) / 1000, repeats: false)

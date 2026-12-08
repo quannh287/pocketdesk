@@ -10,7 +10,7 @@ enum AppPresence: String, CaseIterable, Identifiable {
     static var current: AppPresence { UserDefaults.standard.string(forKey: key).flatMap(AppPresence.init) ?? .dock }
 
     var id: String { rawValue }
-    var title: String { self == .dock ? "Dock và thanh menu" : "Chỉ thanh menu" }
+    var title: String { self == .dock ? String(localized: "Dock và thanh menu") : String(localized: "Chỉ thanh menu") }
 
     @MainActor func apply() {
         // `swift run` binaries launch as background agents, so .regular must be set explicitly.

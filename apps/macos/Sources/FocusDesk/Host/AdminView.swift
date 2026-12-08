@@ -9,10 +9,10 @@ enum Page: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .tasks: "Tasks"
-        case .stats: "Thống kê"
-        case .sources: "Nguồn"
-        case .devices: "Thiết bị"
-        case .activity: "Hoạt động"
+        case .stats: String(localized: "Thống kê")
+        case .sources: String(localized: "Nguồn")
+        case .devices: String(localized: "Thiết bị")
+        case .activity: String(localized: "Hoạt động")
         }
     }
 
@@ -89,8 +89,8 @@ struct AdminView: View {
     }
 
     private var statusText: String {
-        if let d = host.devices.first(where: { host.connected.contains($0.fp) }) { return "\(d.name) · đang nối" }
-        return host.devices.isEmpty ? "Chưa ghép điện thoại" : "Điện thoại chưa nối"
+        if let d = host.devices.first(where: { host.connected.contains($0.fp) }) { return String(localized: "\(d.name) · đang nối") }
+        return host.devices.isEmpty ? String(localized: "Chưa ghép điện thoại") : String(localized: "Điện thoại chưa nối")
     }
 
     @ViewBuilder private var errorBanner: some View {
@@ -113,8 +113,8 @@ func viDateTime(_ d: Date) -> String {
     let vi = Locale(identifier: "vi_VN")
     let time = d.formatted(Date.FormatStyle(time: .standard).locale(vi))
     let cal = Calendar.current
-    if cal.isDateInToday(d) { return "Hôm nay \(time)" }
-    if cal.isDateInYesterday(d) { return "Hôm qua \(time)" }
+    if cal.isDateInToday(d) { return String(localized: "Hôm nay \(time)") }
+    if cal.isDateInYesterday(d) { return String(localized: "Hôm qua \(time)") }
     return d.formatted(Date.FormatStyle(date: .abbreviated, time: .standard).locale(vi))
 }
 
@@ -268,7 +268,7 @@ struct TasksPage: View {
         let restore = args
         // ponytail: comes back with a new id, not done/selected; restoring those needs a host-side undo.
         undo?.registerUndo(withTarget: host) { $0.send("addTask", restore) }
-        undo?.setActionName("Xoá task")
+        undo?.setActionName(String(localized: "Xoá task"))
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -339,12 +339,12 @@ struct TasksPage: View {
 
     private func addChild(_ parent: PTask) {
         let alert = NSAlert()
-        alert.messageText = "Thêm task con"
+        alert.messageText = String(localized: "Thêm task con")
         alert.informativeText = parent.title
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
         alert.accessoryView = field
-        alert.addButton(withTitle: "Thêm")
-        alert.addButton(withTitle: "Huỷ")
+        alert.addButton(withTitle: String(localized: "Thêm"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let title = field.stringValue.trimmingCharacters(in: .whitespaces)
@@ -385,7 +385,7 @@ struct TaskLine: View {
                         .help("Ưu tiên \(task.priority) (1 cao nhất)")
                     if let e = task.estimate { Label("\(Int((e * 60).rounded())) phút", systemImage: "hourglass") }
                     if task.notes?.isEmpty == false { Image(systemName: "note.text").accessibilityLabel("Có ghi chú") }
-                    if !kids.isEmpty { Text(verbatim: "\(kids.count { f.selected.contains($0.id) })/\(kids.count) trong phiên") }
+                    if !kids.isEmpty { Text("\(kids.count { f.selected.contains($0.id) })/\(kids.count) trong phiên") }
                     if task.id == f.currentId, f.isFocusing { Label("Đang focus", systemImage: "timer").foregroundStyle(Color.accent) }
                     if let n = f.pomodoros[String(task.id)], n > 0 { Text(verbatim: "\(n) pomodoro") }
                 }
@@ -485,8 +485,8 @@ struct TaskInspector: View {
 
     private var progress: String {
         let done = Int(((task.completedWork ?? 0) * 60).rounded())
-        guard let e = task.estimate else { return "\(done) phút" }
-        return "\(done) / \(Int((e * 60).rounded())) phút"
+        guard let e = task.estimate else { return String(localized: "\(done) phút") }
+        return String(localized: "\(done) / \(Int((e * 60).rounded())) phút")
     }
 
     private func pomodoros(_ hours: Double?) -> Int { hours.map { max(1, Int(($0 * 60 / 25).rounded())) } ?? 0 }
@@ -519,11 +519,11 @@ struct SourcesPage: View {
         Form {
             Section {
                 LabeledContent("Trạng thái") { Label("Đang dùng", systemImage: "checkmark.circle.fill").foregroundStyle(Color.positive) }
-                LabeledContent("Số task", value: "\(host.focus.openTasks.count) đang làm · \(host.focus.doneTasks.count) đã xong")
+                LabeledContent("Số task", value: String(localized: "\(host.focus.openTasks.count) đang làm · \(host.focus.doneTasks.count) đã xong"))
                 // The host saves on its own every ~2 s, so poll the file instead of waiting for an event.
                 TimelineView(.periodic(from: .now, by: 2)) { _ in
                     let saved = file.flatMap { try? FileManager.default.attributesOfItem(atPath: $0.path)[.modificationDate] as? Date }
-                    LabeledContent("Lưu lần cuối", value: saved.map(viDateTime) ?? "Chưa lưu")
+                    LabeledContent("Lưu lần cuối", value: saved.map(viDateTime) ?? String(localized: "Chưa lưu"))
                 }
                 LabeledContent("Thư mục") {
                     HStack {
@@ -600,7 +600,7 @@ struct ActivityPage: View {
         .navigationSubtitle("\(counts.count) lệnh đã dùng · \(unused.count) chưa bao giờ")
         .safeAreaInset(edge: .bottom) {
             if !unused.isEmpty {
-                Text("Chưa dùng bao giờ: " + unused.map(command).joined(separator: ", "))
+                Text("Chưa dùng bao giờ: \(unused.map(command).joined(separator: ", "))")
                     .font(.callout)
                     .foregroundStyle(Color.fg2)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -675,8 +675,8 @@ struct ActivityPage: View {
 
     private func viDay(_ d: Date) -> String {
         let cal = Calendar.current
-        if cal.isDateInToday(d) { return "Hôm nay" }
-        if cal.isDateInYesterday(d) { return "Hôm qua" }
+        if cal.isDateInToday(d) { return String(localized: "Hôm nay") }
+        if cal.isDateInYesterday(d) { return String(localized: "Hôm qua") }
         return d.formatted(Date.FormatStyle(date: .long).locale(Locale(identifier: "vi_VN")))
     }
 
@@ -688,35 +688,35 @@ struct ActivityPage: View {
 
     private func label(_ action: String) -> String {
         switch action {
-        case "addTask": "Thêm task"
-        case "editTask": "Sửa task"
-        case "deleteTask": "Xoá task"
-        case "completeTask": "Hoàn thành task"
-        case "toggleSelected": "Chọn/bỏ chọn task"
-        case "toggleGroup": "Chọn/bỏ chọn nhóm"
-        case "selectMode": "Đổi chế độ"
-        case "startFocus": "Bắt đầu focus"
-        case "stopFocus": "Kết thúc focus"
-        case "pause": "Tạm dừng"
-        case "resume": "Tiếp tục"
-        case "selectTask": "Chuyển task"
-        case "taskDone": "Xong task trong phiên"
-        case "importHistory": "Nhận lịch sử từ điện thoại"
-        case "markExported": "Đánh dấu đã gửi lịch sử"
-        case "connected": "Kết nối"
-        case "disconnected": "Ngắt kết nối"
-        case "paired": "Ghép thiết bị"
-        case "newKey": "Tạo khoá mới"
-        case "error": "Lỗi"
+        case "addTask": String(localized: "Thêm task")
+        case "editTask": String(localized: "Sửa task")
+        case "deleteTask": String(localized: "Xoá task")
+        case "completeTask": String(localized: "Hoàn thành task")
+        case "toggleSelected": String(localized: "Chọn/bỏ chọn task")
+        case "toggleGroup": String(localized: "Chọn/bỏ chọn nhóm")
+        case "selectMode": String(localized: "Đổi chế độ")
+        case "startFocus": String(localized: "Bắt đầu focus")
+        case "stopFocus": String(localized: "Kết thúc focus")
+        case "pause": String(localized: "Tạm dừng")
+        case "resume": String(localized: "Tiếp tục")
+        case "selectTask": String(localized: "Chuyển task")
+        case "taskDone": String(localized: "Xong task trong phiên")
+        case "importHistory": String(localized: "Nhận lịch sử từ điện thoại")
+        case "markExported": String(localized: "Đánh dấu đã gửi lịch sử")
+        case "connected": String(localized: "Kết nối")
+        case "disconnected": String(localized: "Ngắt kết nối")
+        case "paired": String(localized: "Ghép thiết bị")
+        case "newKey": String(localized: "Tạo khoá mới")
+        case "error": String(localized: "Lỗi")
         default: action
         }
     }
 
     private func who(_ principal: String) -> String {
-        if principal == "local" { return "Mac này" }
+        if principal == "local" { return String(localized: "Mac này") }
         if principal.hasPrefix("device:") {
             let fp = String(principal.dropFirst(7))
-            return host.devices.first { $0.fp == fp }?.name ?? "Thiết bị \(HostModel.groups(fp))"
+            return host.devices.first { $0.fp == fp }?.name ?? String(localized: "Thiết bị \(HostModel.groups(fp))")
         }
         return principal
     }
@@ -727,12 +727,12 @@ struct ActivityPage: View {
 
     private func outcome(_ o: String) -> String {
         switch o {
-        case "Ok": "Thành công"
-        case "Rejected": "Bị từ chối"
-        case "Expired": "Hết hạn"
-        case "Unknown": "Không rõ lệnh"
-        case "Failed": "Lỗi"
-        default: o.hasPrefix("Denied") ? "Không có quyền" : o
+        case "Ok": String(localized: "Thành công")
+        case "Rejected": String(localized: "Bị từ chối")
+        case "Expired": String(localized: "Hết hạn")
+        case "Unknown": String(localized: "Không rõ lệnh")
+        case "Failed": String(localized: "Lỗi")
+        default: o.hasPrefix("Denied") ? String(localized: "Không có quyền") : o
         }
     }
 }

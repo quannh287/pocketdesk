@@ -11,9 +11,9 @@ struct PocketHostView: View {
 
     private var statusText: String {
         switch model.link {
-        case .connected: "Đã kết nối"
-        case .lost: "Mất kết nối"
-        default: "Đang chờ Mac"
+        case .connected: String(localized: "Đã kết nối")
+        case .lost: String(localized: "Mất kết nối")
+        default: String(localized: "Đang chờ Mac")
         }
     }
 
@@ -41,7 +41,7 @@ struct PocketHostView: View {
                     Divider().overlay(Color.fg.opacity(0.07))
                     detail("Vân tay", model.host.fingerprint)
                     detail("Giao thức", "pv \(model.host.pv)")
-                    detail("Quyền", "Đọc · Thấp (xoá cần Mac xác nhận)")
+                    detail("Quyền", String(localized: "Đọc · Thấp (xoá cần Mac xác nhận)"))
                 }
                 .padding(16)
                 .background(Color.raise, in: .rect(cornerRadius: 16))
@@ -69,7 +69,7 @@ struct PocketHostView: View {
         } message: { Text("Điện thoại sẽ ngừng nhận kết nối từ Mac này. Muốn dùng lại phải ghép cặp lại.") }
     }
 
-    private func detail(_ k: String, _ v: String) -> some View {
+    private func detail(_ k: LocalizedStringKey, _ v: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(k).foregroundStyle(Color.fg2)
             Spacer()
@@ -78,7 +78,7 @@ struct PocketHostView: View {
         .font(.app(12.5))
     }
 
-    private func soon(_ icon: String, _ title: String, _ sub: String) -> some View {
+    private func soon(_ icon: String, _ title: LocalizedStringKey, _ sub: LocalizedStringKey) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon).frame(width: 28).foregroundStyle(Color.fg3)
             VStack(alignment: .leading, spacing: 2) {

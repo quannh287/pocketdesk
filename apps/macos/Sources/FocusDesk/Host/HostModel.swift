@@ -66,7 +66,7 @@ final class HostModel {
             await reloadFocus()
             reloadAudit()
         } catch {
-            self.error = "Không khởi động được: \(error.localizedDescription)"
+            self.error = String(localized: "Không khởi động được: \(error.localizedDescription)")
         }
     }
 
@@ -77,7 +77,7 @@ final class HostModel {
             do {
                 try await host.localCommand(module: "focus", action: action, argsJson: json)
             } catch {
-                self.error = "Không chạy được \(action): \(error.localizedDescription)"
+                self.error = String(localized: "Không chạy được \(action): \(error.localizedDescription)")
             }
         }
     }
@@ -160,7 +160,7 @@ final class HostModel {
     /// New key: a fresh host identity, so every phone is unpaired and must scan a new QR.
     func newKey() {
         Task {
-            do { try await host?.newKey() } catch { self.error = "Không tạo được khoá mới: \(error)" }
+            do { try await host?.newKey() } catch { self.error = String(localized: "Không tạo được khoá mới: \(String(describing: error))") }
         }
     }
 
@@ -212,17 +212,17 @@ final class HostModel {
         switch p {
         case .pair(let pid, let device, let fp):
             id = pid
-            alert.messageText = "Ghép “\(device)” với Mac này?"
-            alert.informativeText = "Chỉ ghép nếu chính bạn vừa quét lời mời trên điện thoại.\nVân tay: \(Self.groups(fp))"
-            alert.addButton(withTitle: "Ghép")
-            alert.addButton(withTitle: "Từ chối")
+            alert.messageText = String(localized: "Ghép “\(device)” với Mac này?")
+            alert.informativeText = String(localized: "Chỉ ghép nếu chính bạn vừa quét lời mời trên điện thoại.\nVân tay: \(Self.groups(fp))")
+            alert.addButton(withTitle: String(localized: "Ghép"))
+            alert.addButton(withTitle: String(localized: "Từ chối"))
         case .approve(let pid, let device, let module, let action):
             id = pid
-            alert.messageText = "\(device) muốn \(Self.describe(module, action))"
-            alert.informativeText = "Lệnh này cần bạn đồng ý trên Mac. Tự hết hạn sau 30 giây."
+            alert.messageText = String(localized: "\(device) muốn \(Self.describe(module, action))")
+            alert.informativeText = String(localized: "Lệnh này cần bạn đồng ý trên Mac. Tự hết hạn sau 30 giây.")
             alert.alertStyle = .warning
-            alert.addButton(withTitle: "Cho phép")
-            alert.addButton(withTitle: "Từ chối")
+            alert.addButton(withTitle: String(localized: "Cho phép"))
+            alert.addButton(withTitle: String(localized: "Từ chối"))
         }
         alert.icon = NSApp.applicationIconImage
         NSApp.activate()
@@ -231,8 +231,8 @@ final class HostModel {
 
     static func describe(_ module: String, _ action: String) -> String {
         switch (module, action) {
-        case ("focus", "deleteTask"): "xoá một task"
-        default: "chạy \(module).\(action)"
+        case ("focus", "deleteTask"): String(localized: "xoá một task")
+        default: String(localized: "chạy \(module).\(action)")
         }
     }
 

@@ -84,7 +84,7 @@ private struct DeviceInspector: View {
         Form {
             Section("Thiết bị") {
                 LabeledContent("Tên", value: device.name)
-                LabeledContent("Trạng thái", value: host.connected.contains(device.fp) ? "Đang nối" : "Chưa nối")
+                LabeledContent("Trạng thái", value: host.connected.contains(device.fp) ? String(localized: "Đang nối") : String(localized: "Chưa nối"))
                 LabeledContent("Vân tay") { Text(HostModel.groups(device.fp)).font(.body.monospaced()).textSelection(.enabled) }
             }
             // Mirrors `device_grant()` in core/crates/host; editable grants come with the grants UI.
@@ -123,7 +123,7 @@ private struct PairSheet: View {
                     VStack(alignment: .leading, spacing: 10) {
                         TimelineView(.periodic(from: .now, by: 1)) { ctx in
                             let left = max(0, Int((host.inviteExpires ?? .now).timeIntervalSince(ctx.date)))
-                            Text(left > 0 ? "Hết hạn sau \(left / 60):" + String(format: "%02d", left % 60) : "Lời mời đã hết hạn")
+                            Text(left > 0 ? "Hết hạn sau \(left / 60):\(String(format: "%02d", left % 60))" : "Lời mời đã hết hạn")
                                 .font(.headline).foregroundStyle(left > 0 ? Color.accent : .secondary)
                         }
                         Text("Điện thoại và Mac cùng Wi-Fi, hoặc nối cáp USB. Mở PocketDesk trên điện thoại, vào Cài đặt › Mac rồi quét mã.")
@@ -160,7 +160,7 @@ struct PhoneMenu: View {
         let f = host.focus
         Text(host.isConnected ? "Điện thoại đang kết nối" : "Chưa có điện thoại kết nối")
         if f.isFocusing {
-            Text(verbatim: "\(f.phaseLabel) · \(f.clockText(now: nowMs()))\(f.isRunning ? "" : " · tạm dừng")")
+            Text(f.isRunning ? "\(f.phaseLabel) · \(f.clockText(now: nowMs()))" : "\(f.phaseLabel) · \(f.clockText(now: nowMs())) · tạm dừng")
             Button("Mở Focus") { open("focus") }
         }
         Divider()

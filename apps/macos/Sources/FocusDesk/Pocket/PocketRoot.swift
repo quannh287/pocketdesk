@@ -43,7 +43,7 @@ struct LinkBanner: View {
         }
     }
 
-    private func banner(_ text: String, color: Color, pulse: Bool) -> some View {
+    private func banner(_ text: LocalizedStringKey, color: Color, pulse: Bool) -> some View {
         HStack(spacing: 8) {
             Circle().fill(color).frame(width: 7, height: 7)
                 .phaseAnimator([1.0, 0.35]) { dot, k in dot.opacity(pulse ? k : 1) } animation: { _ in .easeInOut(duration: 1) }

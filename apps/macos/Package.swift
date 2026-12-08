@@ -17,6 +17,7 @@ let package = Package(
         .executableTarget(
             name: "FocusDesk",
             dependencies: [.target(name: "PocketHostFFI", condition: .when(platforms: [.macOS]))],
+            exclude: ["Localizable.xcstrings"],
             resources: [.copy("Resources")]
         ),
         .testTarget(name: "FocusDeskTests", dependencies: ["FocusDesk"]),
