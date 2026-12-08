@@ -13,6 +13,8 @@ android {
         targetSdk = 36
         versionCode = (providers.gradleProperty("versionCode").orNull ?: "1").toInt()
         versionName = providers.gradleProperty("versionName").orNull ?: "0.1"
+        // Phones only; x86_64 would double the Rust .so payload for emulator use alone.
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
     signingConfigs {
         // ponytail: committed key with a public password, so release APKs stay upgradable; swap for a keystore from CI secrets before distributing outside the team.
@@ -24,7 +26,12 @@ android {
         }
     }
     buildTypes {
-        release { signingConfig = signingConfigs.getByName("dev") }
+        release {
+            signingConfig = signingConfigs.getByName("dev")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
         // Same key as release, so a release APK installs over a debug one without uninstalling (which would drop the pairing).
         debug { signingConfig = signingConfigs.getByName("dev") }
     }
