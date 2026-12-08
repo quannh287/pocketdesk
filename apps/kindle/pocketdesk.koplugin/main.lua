@@ -12,6 +12,7 @@ local _ = require("gettext")
 local Client = require("client")
 local logger = require("logger")
 local logic = require("logic")
+local okF, ffiutil = pcall(require, "ffi/util")
 
 local POLL_S = 15
 local POLL_RUNNING_S = 30 -- each poll blocks the single UI thread, freezing the per-second clock
@@ -317,10 +318,19 @@ local FULL_S = 600 -- seconds between flashing refreshes; clears the ghosting pa
 
 function Panel:ticking() return self:secs() and self.state and self.state.isRunning end
 
+-- Seconds until just after the next wall-clock second, so every tick shows a new digit instead of drifting.
+local function to_next_second()
+    if not okF then return 1 end
+    local _s, us = ffiutil.gettime()
+    return 1.05 - us / 1e6
+end
+
 -- Only the status bar and clock change between polls, so only that strip is refreshed.
 function Panel:tick()
     if self.state then
         local now = os.time()
+        if self.last_tick and now - self.last_tick > 1 and self:ticking() then logger.info("pocketdesk tick gap", now - self.last_tick, "s") end
+        self.last_tick = now
         self.last_full = self.last_full or now
         if now - self.last_full >= FULL_S then
             self.last_full = now
@@ -328,17 +338,14 @@ function Panel:tick()
         elseif now % 60 == 0 or not self:ticking() then
             self:redraw("ui", Geom:new{ x = 0, y = 0, w = self.dimen.w, h = self:S(410) })
         else
-            self:redraw("ui", Geom:new{ x = 0, y = self:S(150), w = self.dimen.w, h = self:S(260) })
+            -- A2 is ~5x faster than "ui"; the minute redraw above restores full quality.
+            self:redraw("fast", Geom:new{ x = 0, y = self:S(150), w = self.dimen.w, h = self:S(260) })
         end
     end
-    UIManager:scheduleIn(self:ticking() and 1 or (60 - os.time() % 60), self.tick_fn)
+    UIManager:scheduleIn(self:ticking() and to_next_second() or (60 - os.time() % 60), self.tick_fn)
 end
 
-function Panel:poll()
-    if not self.client then return end
-    local t0 = os.time()
-    local res = self.client:poll(self:tz())
-    logger.info("pocketdesk poll", os.time() - t0, "s", res and "ok" or "fail")
+function Panel:apply(res)
     if res and res.state then
         local old, was_lost = self.state, self.lost_at
         local changed = not old or was_lost or res.rev ~= self.rev
@@ -347,10 +354,15 @@ function Panel:poll()
         if changed then
             self:redraw((old and (old.phase ~= res.state.phase or old.isFocusing ~= res.state.isFocusing)) and "full" or "ui")
         end
-    elseif not self.lost_at then
+    elseif not res and not self.lost_at then
         self.lost_at = os.time()
         self:redraw()
     end
+end
+
+function Panel:poll()
+    if not self.client then return end
+    self:apply(self.client:poll(self:tz()))
     UIManager:scheduleIn(self:ticking() and POLL_RUNNING_S or POLL_S, self.poll_fn)
 end
 
@@ -358,13 +370,16 @@ end
 function Panel:command(a)
     local action, args = a[2], a[3] or {}
     local id = string.format("%d-%d", os.time(), math.random(1e9))
+    local pre
     if action == "startFocus" and args.mode then
-        self.client:send(id .. "m", "selectMode", { mode = args.mode })
+        if not self.state or self.state.mode ~= args.mode then pre = { { action = "selectMode", args = { mode = args.mode } } } end
         args = {}
     end
-    self.client:send(id, action, args)
     UIManager:unschedule(self.poll_fn)
-    self:poll()
+    local res = self.client:send(id, action, args, self:tz(), pre)
+    -- A late reply is not a lost Mac: resync with a plain poll before declaring it gone.
+    self:apply(res or self.client:poll(self:tz()))
+    UIManager:scheduleIn(self:ticking() and POLL_RUNNING_S or POLL_S, self.poll_fn)
 end
 
 function Panel:onShow()

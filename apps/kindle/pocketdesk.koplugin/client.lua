@@ -4,6 +4,7 @@ local json = require("json")
 local ltn12 = require("ltn12")
 local socketutil = require("socketutil")
 local https = require("ssl.https")
+local logger = require("logger")
 
 local SETUP = "/mnt/us/pocketdesk.json"
 local Client = {}
@@ -26,10 +27,10 @@ function Client.new()
     return setmetatable({ url = cfg.url, token = cfg.token, name = cfg.name, pem = pem, tz_ms = tonumber(cfg.tzMs), seconds = cfg.seconds ~= false }, Client)
 end
 
-function Client:request(method, path, body)
-    local chunks = {}
+function Client:request(method, path, body, block)
+    local chunks, t0 = {}, os.time()
     -- KOReader is single-threaded: a short timeout keeps the UI alive when the Mac is gone.
-    socketutil:set_timeout(3, 6)
+    socketutil:set_timeout(block or 3, (block or 3) * 2)
     local payload = body and json.encode(body)
     local headers = { Authorization = "Bearer " .. self.token }
     if payload then
@@ -43,6 +44,7 @@ function Client:request(method, path, body)
         cafile = self.pem, verify = "peer", protocol = "any",
     })
     socketutil:reset_timeout()
+    logger.info("pocketdesk", method, path, body and body.action, os.time() - t0, "s", code)
     if not ok or code ~= 200 then return nil, code end
     local decoded, res = pcall(json.decode, table.concat(chunks))
     if not decoded then return nil, "bad json" end
@@ -55,8 +57,9 @@ function Client:poll(tz_ms)
 end
 
 -- `id` is chosen by the caller so a retry after a lost reply is deduplicated by the host.
-function Client:send(id, action, args)
-    return self:request("POST", "/v1/cmd", { id = id, module = "focus", action = action, args = args or {} })
+-- The reply carries the new snapshot, so one TLS handshake covers the command and the refresh.
+function Client:send(id, action, args, tz_ms, pre)
+    return self:request("POST", string.format("/v1/cmd?tzMs=%d", tz_ms), { id = id, module = "focus", action = action, args = args or {}, pre = pre }, 8)
 end
 
 return Client
