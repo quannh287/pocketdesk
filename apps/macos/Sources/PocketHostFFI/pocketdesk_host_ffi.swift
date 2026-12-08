@@ -836,6 +836,16 @@ public func FfiConverterTypeHostListener_lift(_ handle: UInt64) throws -> HostLi
 public protocol PocketHostProtocol: AnyObject, Sendable {
     
     /**
+     * Epoch ms the agent lease runs to; 0 or in the past means read-only.
+     */
+    func agentLeaseUntil()  -> Int64
+    
+    /**
+     * The secret an agent needs for the local socket; it is also on disk as `agent-token`.
+     */
+    func agentToken()  -> String
+    
+    /**
      * Newest first.
      */
     func audit(limit: UInt32)  -> [AuditRecord]
@@ -867,6 +877,11 @@ public protocol PocketHostProtocol: AnyObject, Sendable {
      * Answers a `PairRequested` or `ApprovalRequested` event.
      */
     func resolve(id: UInt64, answer: Bool) 
+    
+    /**
+     * Lets agents on this Mac run commands for `minutes`; 0 locks them back to read-only.
+     */
+    func setAgentLease(minutes: UInt32) 
     
     func snapshot(module: String) async  -> SnapshotRecord?
     
@@ -923,6 +938,30 @@ open class PocketHost: PocketHostProtocol, @unchecked Sendable {
 
     
 
+    
+    /**
+     * Epoch ms the agent lease runs to; 0 or in the past means read-only.
+     */
+open func agentLeaseUntil() -> Int64  {
+    return try!  FfiConverterInt64.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_pocketdesk_host_ffi_fn_method_pockethost_agent_lease_until(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The secret an agent needs for the local socket; it is also on disk as `agent-token`.
+     */
+open func agentToken() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_pocketdesk_host_ffi_fn_method_pockethost_agent_token(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
     
     /**
      * Newest first.
@@ -1047,6 +1086,18 @@ open func resolve(id: UInt64, answer: Bool)  {try! rustCall() {
             self.uniffiCloneHandle(),
         FfiConverterUInt64.lower(id),
         FfiConverterBool.lower(answer),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Lets agents on this Mac run commands for `minutes`; 0 locks them back to read-only.
+     */
+open func setAgentLease(minutes: UInt32)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_pocketdesk_host_ffi_fn_method_pockethost_set_agent_lease(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(minutes),uniffiCallStatus
     )
 }
 }
@@ -1750,6 +1801,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_pocketdesk_host_ffi_checksum_method_hostlistener_on_event() != 64824) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_agent_lease_until() != 63583) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_agent_token() != 6984) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_audit() != 52874) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1775,6 +1832,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_resolve() != 29842) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_set_agent_lease() != 23976) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_snapshot() != 11510) {

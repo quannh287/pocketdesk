@@ -228,6 +228,21 @@ impl PocketHost {
             .collect()
     }
 
+    /// The secret an agent needs for the local socket; it is also on disk as `agent-token`.
+    pub fn agent_token(&self) -> String {
+        self.engine.agent_token().to_string()
+    }
+
+    /// Lets agents on this Mac run commands for `minutes`; 0 locks them back to read-only.
+    pub fn set_agent_lease(&self, minutes: u32) {
+        self.engine.set_agent_lease(minutes);
+    }
+
+    /// Epoch ms the agent lease runs to; 0 or in the past means read-only.
+    pub fn agent_lease_until(&self) -> i64 {
+        self.engine.agent_lease_until()
+    }
+
     pub async fn local_command(
         &self,
         module: String,

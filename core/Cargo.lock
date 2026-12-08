@@ -603,6 +603,7 @@ name = "pocketdesk-cli"
 version = "0.1.0"
 dependencies = [
  "pocketdesk-mcp",
+ "serde_json",
 ]
 
 [[package]]
@@ -626,6 +627,7 @@ version = "0.1.0"
 name = "pocketdesk-ffi"
 version = "0.1.0"
 dependencies = [
+ "libc",
  "pocketdesk-app",
  "pocketdesk-client",
  "pocketdesk-focus",
@@ -682,7 +684,9 @@ dependencies = [
 name = "pocketdesk-mcp"
 version = "0.1.0"
 dependencies = [
- "pocketdesk-app",
+ "pocketdesk-host",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]

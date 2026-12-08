@@ -26,5 +26,8 @@ serde_json = "1"
 tokio = { version = "1", features = ["rt", "sync", "time"] }
 uniffi = { version = "0.33", features = ["tokio"] }
 
+[target.'cfg(target_vendor = "apple")'.dependencies]
+libc = "0.2"
+
 [dev-dependencies]
 tempfile = "3"

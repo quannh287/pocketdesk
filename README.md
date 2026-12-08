@@ -23,6 +23,7 @@
 - **Màn đang focus:** nền đen AMOLED, đồng hồ cỡ lớn, cây task đang focus. Tự xoay ngang/dọc; cỡ chữ theo cạnh ngắn nhưng bị chặn để đồng hồ vừa cột ở màn 4:3.
 - **Vòng Pomodoro:** vòng đã xong lấp đầy, vòng hiện tại vẽ dần viền amber theo thời gian đã focus.
 - **Báo hết pha:** điện thoại nhận thông báo của hệ điều hành khi hết phiên focus hoặc giờ nghỉ, kể cả khi app ở nền; lõi chỉ thức theo deadline nên đứng yên gần như không tốn pin.
+- **Agent điều khiển được:** agent trên chính máy đó (Claude Code, Codex) đọc task và nhật ký qua MCP, ra lệnh thì cần bạn bật cho phép theo giờ trong Settings › Agent ([agent.md](docs/agent.md)).
 - **Design:** bảng màu Lumen, font duy nhất JetBrains Mono (OFL, kèm trong `apps/macos/Sources/FocusDesk/Resources`), Liquid Glass có sẵn của macOS.
 
 ## Trạng thái
@@ -42,6 +43,7 @@ Thiết kế ở [ADR 0004](docs/adr/0004-security-pairing-and-secrets.md); lõi
 - **Phân tầng lệnh:** đọc, thấp, cao, tối cao; quyền cấp theo thiết bị, mặc định tắt; tầng cao trở lên cần xác nhận trên host mỗi lần.
 - **Host có quyền từ chối** mọi lệnh và ghi nhật ký kiểm toán (thiết bị, lệnh, kết quả, thời điểm).
 - **Thu hồi:** quên từng thiết bị, hoặc **Khoá mới** đổi chứng chỉ Mac và quên mọi điện thoại cùng lúc; phiên đang chạy bị cắt ngay.
+- **Agent chạy cùng máy:** vào bằng socket Unix `0600` trong thư mục dữ liệu; mặc định chỉ đọc, ra lệnh cần lease có hạn, lệnh tầng cao vẫn hỏi, mọi thứ vào nhật ký ([ADR 0006](docs/adr/0006-agent-control-surface.md)).
 - **Chưa làm:** chiếm phiên khi có máy thứ hai, chống CSRF/DNS rebinding cho IPC cục bộ; xem bước 11 của [roadmap](docs/roadmap.md).
 
 **Không có kết nối ra ngoài nào** — không analytics, không crash reporter, không relay; chi tiết ở [PRIVACY.md](PRIVACY.md).
