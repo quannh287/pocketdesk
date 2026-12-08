@@ -53,15 +53,28 @@ pub struct Adb {
 }
 
 impl Adb {
-    /// `adb` from PATH, else `$ANDROID_HOME/platform-tools/adb`.
+    /// The SDK vars, then where each platform installs the SDK, then PATH. An .app launched from
+    /// Finder inherits neither the vars nor the shell PATH, so PATH alone never finds adb there.
     pub fn locate() -> Adb {
-        let sdk = std::env::var("ANDROID_HOME")
-            .ok()
-            .map(|h| PathBuf::from(h).join("platform-tools/adb"))
-            .filter(|p| p.exists());
-        Adb {
-            bin: sdk.unwrap_or_else(|| PathBuf::from("adb")),
-        }
+        let home = std::env::var("HOME").unwrap_or_default();
+        let bin = ["ANDROID_HOME", "ANDROID_SDK_ROOT"]
+            .iter()
+            .filter_map(|v| std::env::var(v).ok())
+            .map(PathBuf::from)
+            .chain(
+                ["Library/Android/sdk", "Android/Sdk"]
+                    .iter()
+                    .map(|p| PathBuf::from(&home).join(p)),
+            )
+            .map(|sdk| sdk.join("platform-tools/adb"))
+            .chain(
+                ["/opt/homebrew/bin/adb", "/usr/local/bin/adb"]
+                    .iter()
+                    .map(PathBuf::from),
+            )
+            .find(|p| p.exists())
+            .unwrap_or_else(|| PathBuf::from("adb"));
+        Adb { bin }
     }
 
     async fn run(&self, args: &[&str]) -> io::Result<String> {
