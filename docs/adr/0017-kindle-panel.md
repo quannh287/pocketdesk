@@ -18,6 +18,7 @@ HTTP thuần cho trình duyệt Kindle bị loại: token lộ trên LAN và tro
 - **Lệnh có `id` do client sinh;** host nhớ 32 ack gần nhất mỗi panel để gửi lại sau khi mất phản hồi không chạy hai lần.
 - **Phía Kindle poll ngắn, không long-poll:** 15 s khi rảnh, 30 s khi đồng hồ đang chạy. KOReader đơn luồng, một HTTP chặn sẽ đứng cả UI và đồng hồ từng giây. Host vẫn hỗ trợ long-poll 50 s cho client khác.
 - **Một request mỗi lệnh.** Mỗi request chặn UI nên `POST /v1/cmd` nhận `pre` (bước chạy trước, ví dụ `selectMode`) và `?tzMs=` để phản hồi kèm snapshot, khỏi poll lại.
+- **Phản hồi lệnh thiếu snapshot thì poll lại ngay** (host cũ hoặc trả muộn), để đồng hồ không đợi chu kỳ poll sau.
 - **Đồng hồ tick theo đầu giây,** vẽ vùng đồng hồ bằng refresh `fast`; mỗi phút `ui`, mỗi 10 phút full flash.
 - **Giờ lấy từ host.** Kindle giữ `offset = hostNow − giờ máy` sau mỗi poll và tính đồng hồ từ `endsAt`, nên đồng hồ Kindle sai không ảnh hưởng; sai số còn lại cỡ ±1 s.
 - **Múi giờ của Mac nằm trong file cài đặt** (`tzMs`) vì Kindle thường chạy UTC.
@@ -32,4 +33,5 @@ HTTP thuần cho trình duyệt Kindle bị loại: token lộ trên LAN và tro
 - **Đã chạy trên Paperwhite 3 thật** (firmware 5.16.2.1.1): kết nối, ghim cert, vẽ theo thiết kế, refresh vùng kèm full flash mỗi 10 phút để chống ghosting.
 - **Chưa kiểm chứng:** pin khi để cắm lâu, độ rõ của refresh `fast`, đứng hình lúc poll (log ghi thời gian từng request và tick trễ), lệnh POST thỉnh thoảng quá 3 s (đã nới timeout lên 8 s).
 - **OTA đã chặn** bằng `renameotabin` (KUAL → Rename OTA binaries, đổi tên `otaupd`/`otav3`); phải chạy Restore trước khi factory reset hoặc cập nhật firmware có chủ đích.
+- **Hướng dự phòng:** bản tương tác này là base. Nếu hiệu năng e-ink vẫn kém sau các chỉnh trên, chuyển sang monitor chỉ đọc (bỏ đồng hồ từng giây và nút lệnh, cập nhật theo phút) và ghi ADR mới thay phần tương tác của ADR này.
 - **Chưa có dữ liệu host** cho ô Agent/Lịch và lưới ngày của sprint trong mock.
