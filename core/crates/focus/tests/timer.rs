@@ -28,7 +28,7 @@ fn pause_and_resume_keep_the_remaining_time() {
 #[test]
 fn stopwatch_keeps_elapsed_across_pause() {
     let mut t = Timer::default();
-    assert!(t.set_mode(Mode::Timer));
+    assert!(t.set_mode(Mode::Timer, 0));
     t.start(5_000);
     assert_eq!(t.ends_at, None);
     assert!(t.pause(65_000));
@@ -77,10 +77,50 @@ fn every_fourth_round_gets_a_long_break() {
 }
 
 #[test]
-fn mode_cannot_change_mid_session() {
+fn flipping_to_the_stopwatch_mid_round_keeps_the_time_spent() {
     let mut t = Timer::default();
     t.start(0);
-    assert!(!t.set_mode(Mode::Timer));
+    assert!(t.set_mode(Mode::Timer, 10 * MIN));
+    // started_at stays the round's start, so the stopwatch reads 10:00 instead of restarting at 0:00.
+    assert_eq!(t.started_at, Some(0));
+    assert_eq!(t.ends_at, None);
+
+    assert!(t.set_mode(Mode::Pomodoro, 15 * MIN));
+    assert_eq!(
+        t.ends_at,
+        Some(15 * MIN + FOCUS_MS - 15 * MIN),
+        "10 phút còn lại của vòng"
+    );
+}
+
+#[test]
+fn flipping_while_paused_carries_the_time_too() {
+    let mut t = Timer::default();
+    t.start(0);
+    assert!(t.pause(8 * MIN));
+    assert!(t.set_mode(Mode::Timer, 9 * MIN));
+    assert_eq!((t.running, t.elapsed_ms), (false, 8 * MIN));
+    assert!(t.set_mode(Mode::Pomodoro, 9 * MIN));
+    assert_eq!(t.remaining_ms, FOCUS_MS - 8 * MIN);
+}
+
+#[test]
+fn a_break_refuses_the_flip() {
+    let mut t = Timer::default();
+    t.start(0);
+    assert_eq!(t.tick(FOCUS_MS), Tick::FocusDone);
+    assert!(
+        !t.set_mode(Mode::Timer, FOCUS_MS + MIN),
+        "nothing to carry out of a break"
+    );
+    assert_eq!(t.mode, Mode::Pomodoro);
+}
+
+#[test]
+fn mode_changes_freely_outside_a_session() {
+    let mut t = Timer::default();
+    assert!(t.set_mode(Mode::Timer, 0));
+    t.start(0);
     t.stop();
-    assert!(t.set_mode(Mode::Timer));
+    assert!(t.set_mode(Mode::Pomodoro, MIN));
 }

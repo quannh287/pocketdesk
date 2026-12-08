@@ -304,7 +304,7 @@ impl FocusModule {
                     return Ok(false);
                 }
                 self.timer
-                    .set_mode(mode)
+                    .set_mode(mode, now)
                     .then_some(true)
                     .ok_or(AckError::Failed)
             }

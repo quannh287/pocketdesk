@@ -83,11 +83,52 @@ impl Timer {
         }
     }
 
-    /// Changing mode mid-session is refused (returns false); same mode is a no-op.
-    pub fn set_mode(&mut self, mode: Mode) -> bool {
-        !self.focusing && {
+    /// Flipping mid-session carries the time already spent in this round over to the other clock;
+    /// a break has nothing to carry, so it is refused there.
+    pub fn set_mode(&mut self, mode: Mode, now: i64) -> bool {
+        if !self.focusing {
             self.mode = mode;
-            true
+            return true;
+        }
+        if self.phase != Phase::Focus {
+            return false;
+        }
+        let spent = self.spent_ms(now);
+        self.mode = mode;
+        match mode {
+            Mode::Timer => {
+                self.remaining_ms = 0;
+                self.ends_at = None;
+                if self.running {
+                    self.started_at = Some(now - spent);
+                } else {
+                    self.elapsed_ms = spent;
+                }
+            }
+            Mode::Pomodoro => {
+                self.elapsed_ms = 0;
+                // Past 25 minutes the round is already over: `tick` then ends it on the next poll.
+                let left = (FOCUS_MS - spent).max(0);
+                if self.running {
+                    self.started_at = Some(now - spent);
+                    self.ends_at = Some(now + left);
+                    self.remaining_ms = 0;
+                } else {
+                    self.remaining_ms = left;
+                }
+            }
+        }
+        true
+    }
+
+    /// Time spent in the current round, read from whichever clock is showing it.
+    fn spent_ms(&self, now: i64) -> i64 {
+        if self.running {
+            return (now - self.started_at.unwrap_or(now)).max(0);
+        }
+        match self.mode {
+            Mode::Pomodoro => (self.phase.len_ms() - self.remaining_ms).max(0),
+            Mode::Timer => self.elapsed_ms,
         }
     }
 

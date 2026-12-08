@@ -98,7 +98,22 @@ fun FocusScreen(vm: PocketCore) {
                 }
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((3 * u).dp)) {
-                    Text(modeLabel(f).uppercase(), style = t(fs(maxOf(9f, 3.4f * u)), color = C.fg), modifier = Modifier.tid("focus.mode"))
+                    // 25 phút không đủ hay thừa chỉ lộ ra khi đang chạy, nên đây là chỗ đổi chế độ; nghỉ thì lõi từ chối.
+                    val canFlip = f.phase == "focus"
+                    AnimatedContent(modeLabel(f).uppercase(), transitionSpec = {
+                        (fadeIn(tween(Motion.MEDIUM, delayMillis = 60, easing = Motion.enter)) + slideInVertically(tween(Motion.MEDIUM, 60, Motion.enter)) { it / 3 })
+                            .togetherWith(fadeOut(tween(90, easing = Motion.exit)))
+                    }, label = "mode") { label ->
+                        Text(
+                            label, style = t(fs(maxOf(9f, 3.4f * u)), color = C.fg),
+                            modifier = Modifier.tid("focus.mode", label, if (canFlip) "tap to switch" else "locked")
+                                .clip(CircleShape)
+                                .clickable(enabled = canFlip, onClickLabel = stringResource(R.string.focus_switch_mode)) {
+                                    vm.send("selectMode", mapOf("mode" to if (f.isPomodoro) "timer" else "pomodoro"))
+                                }
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
                     val ms = if (f.isPomodoro) f.remaining(nowHost) else f.elapsed(nowHost)
                     AnimatedClock(
                         clock(ms, f.isPomodoro), f.isPomodoro, sp(34 * u), f.isRunning,

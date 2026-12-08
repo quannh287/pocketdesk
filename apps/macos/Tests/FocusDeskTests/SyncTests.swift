@@ -68,3 +68,26 @@ struct SyncTests {
     #expect(Stub.requested.filter { $0.contains("ids=") }.count == 1)
 }
 }
+
+@Suite("Tìm task")
+struct FuzzySearchTests {
+    private func task(_ id: Int, _ title: String, parent: Int? = nil) -> PTask {
+        PTask(id: id, title: title, type: "Task", state: "New", priority: 2, parentId: parent, rev: 1, notes: nil, estimate: nil, completedWork: nil)
+    }
+
+    @Test func matchesOutOfOrderLettersAndDiacritics() {
+        #expect(fuzzyMatch("[GAL] Activities", "acti"))
+        #expect(fuzzyMatch("[GAL] Activities", "gact"))
+        #expect(fuzzyMatch("Sửa đăng nhập", "dang nhap"))
+        #expect(!fuzzyMatch("[GAL] Activities", "zz"))
+        #expect(fuzzyMatch("bất kỳ", ""))
+    }
+
+    @Test func rootStaysWhenOnlyAChildMatches() {
+        var f = FocusSnapshot.empty
+        f.tasks = [task(1, "Sprint PBI"), task(2, "Viết test", parent: 1), task(3, "Khác")]
+        #expect(f.roots(matching: "test").map(\.id) == [1])
+        #expect(f.roots(matching: "#3").map(\.id) == [3])
+        #expect(f.roots(matching: "zzz").isEmpty)
+    }
+}

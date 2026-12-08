@@ -19,6 +19,21 @@ fun duration(hours: Double): String {
 
 const val POMODORO_HOURS = 25.0 / 60
 
+/** Subsequence match, case and diacritics ignored: "ac" finds "[GAL] Activities". */
+fun fuzzy(text: String, query: String): Boolean {
+    val q = searchFold(query)
+    if (q.isEmpty()) return true
+    var i = 0
+    for (c in searchFold(text)) if (c == q[i] && ++i == q.length) return true
+    return false
+}
+
+/** `đ` is one letter, not d + a mark, so NFD leaves it behind. */
+private fun searchFold(s: String) =
+    java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD).replace("\\p{Mn}+".toRegex(), "").replace('đ', 'd')
+
+fun PTask.matches(query: String) = fuzzy("$title #$id", query)
+
 /** The `focus` module snapshot (docs/protocol.md). */
 data class FocusState(
     val tasks: List<PTask> = emptyList(),
@@ -47,6 +62,9 @@ data class FocusState(
         openTasks.filter { it.parentId == null || it.parentId !in ids }
     }
     fun children(id: Int) = byParent[id].orEmpty()
+
+    /** A root stays while it or a child matches, so a hit on a child keeps its parent for context. */
+    fun matches(root: PTask, query: String) = root.matches(query) || children(root.id).any { it.matches(query) }
     val groups: List<Group> by lazy { roots.mapNotNull { root ->
         val kids = children(root.id)
         val items = (kids.ifEmpty { listOf(root) }).filter { it.id in selected }

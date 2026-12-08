@@ -156,6 +156,8 @@ struct TasksPage: View {
     @State private var deleting: PTask?
     @FocusState private var adding: Bool
     @Environment(\.undoManager) private var undo
+    // FOCUS_SEARCH seeds the field for screenshots, like FOCUS_TASK and FOCUS_PAGE.
+    @State private var query = ProcessInfo.processInfo.environment["FOCUS_SEARCH"] ?? ""
     @AppStorage("tasksBoard") private var isBoard = false
     @AppStorage("tasksBoardScope") private var scope = BoardScope.weekday
 
@@ -163,7 +165,7 @@ struct TasksPage: View {
         let f = host.focus
         return List(selection: $picked) {
             Section {
-                ForEach(f.roots) { root in
+                ForEach(f.roots(matching: query)) { root in
                     let kids = f.children(of: root.id)
                     if kids.isEmpty {
                         TaskLine(task: root).tag(root.id).contextMenu { menu(root) }
@@ -187,7 +189,7 @@ struct TasksPage: View {
             if !f.doneTasks.isEmpty {
                 Section {
                     if showsDone {
-                        ForEach(f.doneTasks) { t in TaskLine(task: t).tag(t.id).contextMenu { menu(t) } }
+                        ForEach(f.doneTasks.filter { $0.matches(query) }) { t in TaskLine(task: t).tag(t.id).contextMenu { menu(t) } }
                     }
                 } header: {
                     Button { withAnimation(.snappy) { showsDone.toggle() } } label: {
@@ -203,7 +205,7 @@ struct TasksPage: View {
         let f = host.focus
         return Group {
             if isBoard {
-                TasksBoard(scope: scope, picked: $picked) { AnyView(menu($0)) }
+                TasksBoard(scope: scope, query: query, picked: $picked) { AnyView(menu($0)) }
             } else {
                 list
             }
@@ -223,8 +225,11 @@ struct TasksPage: View {
         .overlay {
             if f.tasks.isEmpty {
                 ContentUnavailableView("Chưa có task nào", systemImage: "checklist", description: Text("Gõ vào ô “Thêm task…” rồi nhấn Return."))
+            } else if !query.isEmpty, f.roots(matching: query).isEmpty, f.doneTasks.allSatisfy({ !$0.matches(query) }) {
+                ContentUnavailableView.search(text: query)
             }
         }
+        .searchable(text: $query, placement: .toolbar, prompt: Text("Tìm task"))
         .navigationTitle("Task của tôi")
         .navigationSubtitle("\(f.openTasks.count) việc · \(f.selected.count) đã chọn")
         .toolbar { toolbar }
@@ -312,7 +317,8 @@ struct TasksPage: View {
                 Text("Timer").tag("timer")
             }
             .pickerStyle(.segmented)
-            .disabled(f.isFocusing)
+            // Flipping mid-round keeps the time already spent; only a break has nothing to carry.
+            .disabled(f.isFocusing && f.phase != "focus")
             .help(f.isPomodoro ? "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" : "Đếm lên, dừng khi bạn muốn")
         }
         ToolbarItem {

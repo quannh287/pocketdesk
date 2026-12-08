@@ -122,17 +122,20 @@ Client agent --stdio MCP--> deskctl mcp --IPC cục bộ--> Host: app
 - **Lệnh:** UI gửi cùng `Command` như với Mac, nhưng vào `LocalEngine` ngay trên máy (`Principal::LocalUser`, không cần xác nhận); lưu `focus.json` trong thư mục riêng của app.
 - **Đồng hồ:** `LocalEngine` chỉ thức lúc pha Pomodoro hết (tối đa mỗi 30 giây, vì đồng hồ đơn điệu dừng khi máy ngủ) hoặc khi có lệnh; UI tự đếm từ `endsAt`. Hết pha thì hệ điều hành báo (Android `AlarmManager`, iOS `UNNotificationRequest`), app không cần thức ở nền.
 - **Chọn nguồn:** Cài đặt › Nguồn dữ liệu. Chọn `Mac` khi chưa ghép thì mở trang ghép cặp; ghép xong tự chọn `Mac`, quên Mac thì quay về `Điện thoại`.
+- **Header màn Task:** ba dải — hàng tiêu đề, chip ngày, dòng tóm tắt. Kính lúp trên hàng tiêu đề đổi chỗ tiêu đề lấy ô tìm (quay lại hoặc nút back đóng); chip T2–T5 lấy từ ưu tiên như cột kanban trên Mac, mở app là chọn sẵn hôm nay (từ thứ 6 không ứng với ưu tiên nào nên mở ở `Tất cả`).
+- **Bắt đầu phiên trên điện thoại ([ADR 0015](adr/0015-focus-mode-chosen-at-start.md)):** chọn task rồi **chạm** nút nổi để chạy Pomodoro 25 phút, **nhấn giữ** để chạy Timer đếm lên; không còn công tắc chế độ trong header. Đang chạy mà muốn đổi thì chạm nhãn chế độ trên màn Focus: thời gian đã làm được mang sang đồng hồ kia (Timer 7 phút → Pomodoro còn 18 phút). Trong giờ nghỉ thì lõi từ chối, nhãn không bấm được.
 - **Không gộp:** đổi nguồn chỉ đổi danh sách đang hiện; task của hai nguồn không bao giờ trộn.
 - **Lịch sử focus đi một chiều về Mac:** khi điện thoại nối lại, phần lịch sử của nguồn `Điện thoại` chưa gửi đi theo một lệnh `focus.importHistory`; `ack` ok thì điện thoại dời watermark. Gửi lại sau khi rớt mạng là vô hại, host khử trùng. Task thì vẫn không trộn ([ADR 0013](adr/0013-local-analytics.md)).
 
 ## 10. App Mac ([ADR 0011](adr/0011-macos-admin-window.md))
 
 - **Mở app:** cửa sổ chính, trang Tasks. Chưa có task thì hiện hướng dẫn "Thêm task…"; chân sidebar báo "Chưa ghép điện thoại", bấm vào sang trang Thiết bị.
-- **Focus hằng ngày:** tick task → chọn Pomodoro/Timer trên toolbar → Bắt đầu focus → mở cửa sổ Focus; menu bar hiện pha và giờ còn lại. Điện thoại đã ghép thấy cùng phiên.
+- **Focus hằng ngày:** tick task → chọn Pomodoro/Timer trên toolbar (đổi được cả khi đang chạy, trừ lúc nghỉ) → Bắt đầu focus → mở cửa sổ Focus; menu bar hiện pha và giờ còn lại. Điện thoại đã ghép thấy cùng phiên.
 - **Cài đặt:** trang `Cài đặt` trong sidebar (mục Hệ thống), không có cửa sổ riêng; ⌘, và mục `Cài đặt…` trên menu bar đều chuyển cửa sổ chính sang trang này.
 - **Chỉ thanh menu:** Cài đặt › Hiển thị › `Chỉ thanh menu` ẩn icon Dock và không mở cửa sổ chính lúc khởi động. Mở cửa sổ, Focus và Cài đặt từ icon trên thanh menu; icon này luôn có ở cả hai chế độ.
 - **Thêm task:** ⌘N (File › Task mới) đưa con trỏ vào ô "Thêm task…", Return để thêm.
 - **Bảng kanban theo ngày:** nút Danh sách/Kanban trên toolbar. Cột là ngày trong tuần, ngày lấy từ ưu tiên (P1 = thứ 2 … P4 = thứ 5), kéo thẻ sang cột khác là đổi ưu tiên. Header kiểu Calendar: tháng, số tuần, mỗi cột ghi thứ và ngày, hôm nay tô accent; cột giờ 08:00–20:00 bên trái chỉ là thước, task chưa có giờ bắt đầu nên thẻ vẫn xếp chồng từ trên xuống. Bộ lọc giữa toolbar: `Trong tuần` (T2–T6) hoặc `Cả tuần` (thêm T7, CN); thứ 6 trở đi chưa có ưu tiên nào ứng với nên không nhận thẻ. Không kéo được (bàn phím, VoiceOver) thì chuột phải thẻ › `Chuyển sang` › ngày, hoặc đổi `Ưu tiên` trong inspector.
+- **Tìm task:** ô tìm trên toolbar lọc cả danh sách lẫn kanban; gõ gần đúng, bỏ dấu và không cần liền chữ ("vicnha" ra "Việc nhà"), `#12` tìm theo id. Task con khớp thì giữ cả thẻ cha.
 - **Sửa task:** chọn dòng → inspector (tên, ưu tiên, parent, ghi chú, ước lượng theo pomodoro; chữ gửi khi rời ô); chuột phải: Sửa, Thêm task con, Hoàn thành/Mở lại, Xoá.
 - **Xoá task:** ⌘⌫ (Edit › Xoá task) hoặc nút thùng rác. Task không có con xoá ngay, ⌘Z thêm lại (id mới, không giữ trạng thái chọn); task có con hỏi "Xoá cả task con" / "Giữ lại".
 - **Ghép điện thoại:** Thiết bị → Ghép điện thoại → sheet QR đếm ngược 2 phút → điện thoại quét → hộp xác nhận native → sheet tự đóng, máy mới hiện "Đang nối".
