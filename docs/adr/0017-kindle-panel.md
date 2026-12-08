@@ -33,5 +33,5 @@ HTTP thuần cho trình duyệt Kindle bị loại: token lộ trên LAN và tro
 - **Đã chạy trên Paperwhite 3 thật** (firmware 5.16.2.1.1): kết nối, ghim cert, vẽ theo thiết kế, refresh vùng kèm full flash mỗi 10 phút để chống ghosting.
 - **Chưa kiểm chứng:** pin khi để cắm lâu, độ rõ của refresh `fast`, đứng hình lúc poll (log ghi thời gian từng request và tick trễ), lệnh POST thỉnh thoảng quá 3 s (đã nới timeout lên 8 s).
 - **OTA đã chặn** bằng `renameotabin` (KUAL → Rename OTA binaries, đổi tên `otaupd`/`otav3`); phải chạy Restore trước khi factory reset hoặc cập nhật firmware có chủ đích.
-- **Hướng dự phòng:** bản tương tác này là base. Nếu hiệu năng e-ink vẫn kém sau các chỉnh trên, chuyển sang monitor chỉ đọc (bỏ đồng hồ từng giây và nút lệnh, cập nhật theo phút) và ghi ADR mới thay phần tương tác của ADR này.
+- **Hướng dự phòng:** bản tương tác này là base. Nếu hiệu năng e-ink vẫn kém sau các chỉnh trên, chuyển sang monitor chỉ đọc (bỏ đồng hồ từng giây và nút lệnh, cập nhật theo phút) và ghi ADR mới thay phần tương tác của ADR này (đề xuất ở [ADR 0018](0018-kindle-monitor.md)).
 - **Chưa có dữ liệu host** cho ô Agent/Lịch và lưới ngày của sprint trong mock.
