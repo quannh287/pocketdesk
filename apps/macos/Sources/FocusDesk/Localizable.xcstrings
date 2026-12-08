@@ -275,8 +275,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task vẫn hỏi lại từng lần. Cài bằng `deskctl install`.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task vẫn hỏi lại từng lần. Cài bằng `deskctl install`."
           }
         }
       }
@@ -325,8 +325,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Bắt đầu %lld task trên điện thoại",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Bắt đầu %lld task trên điện thoại"
           }
         }
       }
@@ -416,8 +416,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Cho phép 1 giờ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Cho phép 1 giờ"
           }
         }
       }
@@ -426,8 +426,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Cho phép ra lệnh · còn %lld phút",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Cho phép ra lệnh · còn %lld phút"
           }
         }
       }
@@ -586,8 +586,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chưa nối điện thoại · focus ngay trên Mac với %lld task",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chưa nối điện thoại · focus ngay trên Mac với %lld task"
           }
         }
       }
@@ -676,8 +676,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chỉ đọc",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chỉ đọc"
           }
         }
       }
@@ -876,8 +876,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Focus trên điện thoại",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Focus trên điện thoại"
           }
         }
       }
@@ -1266,8 +1266,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Khoá lại",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Khoá lại"
           }
         }
       }
@@ -1706,8 +1706,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Mở cửa sổ Focus",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Mở cửa sổ Focus"
           }
         }
       }
@@ -1806,8 +1806,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Phiên đang chạy trên điện thoại",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Phiên đang chạy trên điện thoại"
           }
         }
       }

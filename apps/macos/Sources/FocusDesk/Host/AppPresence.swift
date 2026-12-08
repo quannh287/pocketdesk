@@ -25,7 +25,7 @@ struct AppPresencePicker: View {
         Picker("Hiện app ở", selection: $presence) {
             ForEach(AppPresence.allCases) { Text($0.title).tag($0) }
         }
-        // The policy switch deactivates the app; without this Settings drops behind other windows.
+        // The policy switch deactivates the app; without this the window drops behind other windows.
         .onChange(of: presence) { _, p in
             p.apply()
             NSApp.activate()

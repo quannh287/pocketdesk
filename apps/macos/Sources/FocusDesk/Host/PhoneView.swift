@@ -154,7 +154,6 @@ private struct PairSheet: View {
 struct PhoneMenu: View {
     @Environment(HostModel.self) private var host
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         let f = host.focus
@@ -170,10 +169,10 @@ struct PhoneMenu: View {
             host.pairing = true
             open("main")
         }
-        // Menu-bar-only mode has no app menu, so this is the only way back into Settings.
+        // Menu-bar-only mode has no app menu, so this is the only way back to the Settings page.
         Button("Cài đặt…") {
-            openSettings()
-            NSApp.activate()
+            host.page = .settings
+            open("main")
         }
         .keyboardShortcut(",")
         Divider()

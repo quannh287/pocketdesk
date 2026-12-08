@@ -2,76 +2,76 @@
 
 <img src="docs/brand/icon-3d.svg" width="128" alt="Pocketdesk icon">
 
-**Pocketdesk** là app quản trị desktop điều khiển từ điện thoại (xem [docs/README.md](docs/README.md)). Module đầu tiên, **Focus** (trước đây ADO Focus Desk), là todo list + Pomodoro/Timer. App điện thoại dùng được một mình như app todo + focus; ghép với Mac (SwiftUI, macOS 26) thì Mac thành thêm một nguồn dữ liệu, chọn trong Cài đặt ([ADR 0009](docs/adr/0009-phone-standalone-sources.md)).
+**Pocketdesk** là app quản trị desktop điều khiển từ điện thoại; thiết kế ở [docs/README.md](docs/README.md). Module đầu tiên là **Focus**: todo list + Pomodoro/Timer. Điện thoại dùng được một mình; ghép với Mac (SwiftUI, macOS 26) thì Mac thành thêm một nguồn dữ liệu ([ADR 0009](docs/adr/0009-phone-standalone-sources.md)).
+
+**Giai đoạn:** chưa có bản ổn định. Chỉ phát hành bản `-beta` (mới nhất `v0.1.1-beta`) cho tới khi xong bước 11 của [roadmap](docs/roadmap.md).
 
 | Mac · Tasks + inspector | Mac · cửa sổ Focus |
 |---|---|
 | <img src="docs/screenshots/mac-tasks-inspector.png" width="560"> | <img src="docs/screenshots/mac-focus.png" width="400"> |
 
-| Mac · Tasks dạng kanban theo ngày |
-|---|
-| <img src="docs/screenshots/mac-tasks-kanban.png" width="700"> |
-
-| Mac · Nguồn | Mac · Thiết bị (ghép cặp) | Mac · Hoạt động |
+| Mac · Tasks dạng kanban theo ngày | Điện thoại · danh sách | Điện thoại · đang focus |
 |---|---|---|
-| <img src="docs/screenshots/mac-sources.png" width="300"> | <img src="docs/screenshots/mac-devices-pair.png" width="300"> | <img src="docs/screenshots/mac-activity.png" width="300"> |
+| <img src="docs/screenshots/mac-tasks-kanban.png" width="420"> | <img src="docs/screenshots/ios-todo.png" width="150"> | <img src="docs/screenshots/ios-focus.png" width="330"> |
 
-- **Tasks trên điện thoại:** danh sách task 2 cấp, nhấn giữ để chọn task cần focus (lúc đó mới hiện nút bắt đầu), chạm để sửa, vuốt để xong/xoá, chọn mode Pomodoro / Timer.
-- **App Mac = quản trị + Focus** ([ADR 0011](docs/adr/0011-macos-admin-window.md)): một cửa sổ có sidebar — Tasks, Thống kê, Nguồn, Thiết bị, Hoạt động; chỉ Focus là cửa sổ rời.
-- **Thống kê:** focus hôm nay và 14 ngày, khung giờ hiệu quả, tỷ lệ hoàn thành vòng Pomodoro, thời gian thật so với ước lượng. Điện thoại và Mac đều ghi, chỉ Mac hiển thị; số liệu không rời khỏi máy ([ADR 0013](docs/adr/0013-local-analytics.md), [PRIVACY.md](PRIVACY.md)).
-- **Tasks trên Mac:** cây task 2 cấp, tick để chọn vào phiên, inspector bên phải để sửa (tên, ghi chú, ước lượng, ưu tiên, parent), ⌘N thêm, ⌘⌫ xoá rồi ⌘Z hoàn tác. Cùng danh sách với điện thoại đã ghép. Xem được dạng danh sách hoặc bảng kanban theo ngày trong tuần (ngày = ưu tiên P1–P4), lọc `Trong tuần` / `Cả tuần`.
-- **Màn đang focus:** nền đen AMOLED, đồng hồ cỡ lớn, cây task đang focus. Tự xoay ngang/dọc; cỡ chữ theo cạnh ngắn nhưng bị chặn để đồng hồ vừa cột ở màn 4:3.
-- **Vòng Pomodoro:** vòng đã xong lấp đầy, vòng hiện tại vẽ dần viền amber theo thời gian đã focus.
-- **Báo hết pha:** điện thoại nhận thông báo của hệ điều hành khi hết phiên focus hoặc giờ nghỉ, kể cả khi app ở nền; lõi chỉ thức theo deadline nên đứng yên gần như không tốn pin.
-- **Agent điều khiển được:** agent trên chính máy đó (Claude Code, Codex) đọc task và nhật ký qua MCP, ra lệnh thì cần bạn bật cho phép theo giờ trong Settings › Agent ([agent.md](docs/agent.md)).
-- **Design:** bảng màu Lumen, font duy nhất JetBrains Mono (OFL, kèm trong `apps/macos/Sources/FocusDesk/Resources`), Liquid Glass có sẵn của macOS.
+Ảnh điện thoại chụp từ iOS Simulator với dữ liệu mẫu; app Android dùng cùng thiết kế.
 
-## Trạng thái
+## Đã có
 
-- **Android:** chạy độc lập với danh sách trên máy, hoặc nối Mac qua USB/Wi-Fi; mỗi nguồn giữ task, lựa chọn và đồng hồ riêng.
-- **Mac:** chạy lõi Rust (`HostEngine`); Tasks và Focus đọc/ghi qua `HostEngine`, cùng dữ liệu với điện thoại; hỏi xác nhận trước khi ghép cặp và trước lệnh tầng cao; trang Hoạt động đọc nhật ký kiểm toán; menu bar báo kết nối và đồng hồ focus; Settings chọn hiện app ở Dock và thanh menu hoặc chỉ thanh menu.
-- **iOS:** UI có rồi nhưng chưa nối lõi Rust.
-- **ADO sync tạm bỏ** ([ADR 0008](docs/adr/0008-local-todo-instead-of-ado-sync.md)); tiến độ chi tiết ở [roadmap](docs/roadmap.md).
+- **Điện thoại (Android):** chạy độc lập hoặc nối Mac qua USB/Wi-Fi; mỗi nguồn giữ task, lựa chọn và đồng hồ riêng. Cây task 2 cấp, nhấn giữ để chọn task cần focus, chạm để sửa, vuốt để xong/xoá, chế độ Pomodoro hoặc Timer.
+- **Màn focus:** nền đen AMOLED, đồng hồ cỡ lớn, tự xoay ngang/dọc, vòng Pomodoro lấp dần theo thời gian đã focus. Vào Focus thì hạ sáng và ghim 60 Hz.
+- **Báo hết pha:** thông báo của hệ điều hành, kể cả khi app ở nền; lõi chỉ thức theo deadline nên đứng yên gần như không tốn pin. Chưa kiểm trên máy thật.
+- **Mac:** một cửa sổ quản trị có sidebar ([ADR 0011](docs/adr/0011-macos-admin-window.md)): Tasks (danh sách hoặc kanban theo ngày, inspector, ⌘N, ⌘⌫ rồi ⌘Z), Thống kê, Nguồn, Thiết bị, Hoạt động, Cài đặt (⌘,). Focus là cửa sổ rời; menu bar báo kết nối và đồng hồ; chọn hiện ở Dock hoặc chỉ thanh menu; tự mở khi đăng nhập.
+- **Thống kê:** focus hôm nay và 14 ngày, khung giờ hiệu quả, tỷ lệ hoàn thành vòng, thời gian thật so với ước lượng. Số liệu không rời khỏi máy ([ADR 0013](docs/adr/0013-local-analytics.md)).
+- **Agent chạy cùng máy:** MCP server qua `deskctl` đọc task và nhật ký; ra lệnh cần bạn bật lease có hạn trong Cài đặt › Agent ([agent.md](docs/agent.md)).
+- **Design:** bảng màu Lumen, font JetBrains Mono, Liquid Glass của macOS ([DESIGN.md](DESIGN.md)); chữ hiển thị đi qua i18n, hiện có tiếng Việt ([ADR 0014](docs/adr/0014-localization.md)).
+
+## Roadmap
+
+| Bước | Phần | Trạng thái |
+|---|---|---|
+| 1–6 | Lõi Rust (`protocol`, `app`, `focus`, `session`, LAN), FFI, app Mac, app Android | Xong |
+| 7 | USB | Android (`adb forward`) xong; iOS chưa |
+| 10 | Agent: MCP, `deskctl`, socket, lease | Bản đầu xong; còn job cho việc dài, quyền theo agent, Windows |
+| 10b | Tiết kiệm pin | Code xong; chưa đo trên máy thật |
+| 11 | Cứng hoá bảo mật | **Đang làm**, là cổng phát hành |
+| 12 | Phát hành: tag `v*` dựng APK + `PocketDesk.app` | Một phần; chưa có script cài kiểm SHA-256, chế độ chờ điện thoại |
+| 5 | iOS nối lõi Rust | Chưa; UI có rồi nhưng chạy lệnh giả |
+| 8, 8b | `vault`, `control` (âm lượng, media, khoá) | Chưa; crate còn rỗng |
+| 9 | Host Windows, Linux | Chưa; mới có README |
+| 13 | Màn phụ e-ink (Kindle) qua trình duyệt | Đã chốt hướng, chưa làm |
+| — | Đồng bộ ADO | Tạm bỏ ([ADR 0008](docs/adr/0008-local-todo-instead-of-ado-sync.md)) |
+
+**Kế tiếp:** iOS chạy độc lập, sửa quyền theo thiết bị trong trang Thiết bị, rồi `vault` và `control`. Chi tiết và câu hỏi mở ở [roadmap](docs/roadmap.md).
 
 ## Bảo mật
 
-Thiết kế ở [ADR 0004](docs/adr/0004-security-pairing-and-secrets.md); lõi Rust đã cài phần lớn, **chưa có ai review độc lập** nên đừng dùng cho dữ liệu nhạy cảm thật.
+Thiết kế ở [ADR 0004](docs/adr/0004-security-pairing-and-secrets.md). Lõi đã cài phần lớn, **chưa có ai review độc lập** nên đừng dùng cho dữ liệu nhạy cảm thật.
 
-- **Mã hoá và xác thực hai chiều:** TLS 1.3 mutual trên mọi transport (kể cả USB), chứng chỉ tự ký ghim vân tay SHA-256.
-- **Ghép cặp một lần:** host hiện QR, điện thoại quét bằng camera ngay trong app (dán lời mời vẫn là đường dự phòng); token dùng một lần có hạn, chứng minh bằng HMAC.
-- **Bí mật chỉ ở host:** khoá TLS của Mac nằm trong Keychain, không còn trong file; điện thoại chỉ thấy bản che. Xem giá trị thật cần host xác nhận và chỉ hiện trong thời gian ngắn.
-- **Phân tầng lệnh:** đọc, thấp, cao, tối cao; quyền cấp theo thiết bị, mặc định tắt; tầng cao trở lên cần xác nhận trên host mỗi lần.
-- **Host có quyền từ chối** mọi lệnh và ghi nhật ký kiểm toán (thiết bị, lệnh, kết quả, thời điểm).
-- **Thu hồi:** quên từng thiết bị, hoặc **Khoá mới** đổi chứng chỉ Mac và quên mọi điện thoại cùng lúc; phiên đang chạy bị cắt ngay.
-- **Agent chạy cùng máy:** vào bằng socket Unix `0600` trong thư mục dữ liệu; mặc định chỉ đọc, ra lệnh cần lease có hạn, lệnh tầng cao vẫn hỏi, mọi thứ vào nhật ký ([ADR 0006](docs/adr/0006-agent-control-surface.md)).
-- **Chưa làm:** chiếm phiên khi có máy thứ hai, chống CSRF/DNS rebinding cho IPC cục bộ; xem bước 11 của [roadmap](docs/roadmap.md).
+- **Kênh:** TLS 1.3 mutual trên mọi transport, chứng chỉ tự ký ghim vân tay; khoá của Mac nằm trong Keychain.
+- **Ghép cặp:** host hiện QR, điện thoại quét trong app; token dùng một lần có hạn, cửa ghép tự đóng khi hết hạn; host hỏi xác nhận trước khi ghim thiết bị.
+- **Quyền:** lệnh chia tầng đọc/thấp/cao/tối cao, cấp theo thiết bị và mặc định tắt; tầng cao hỏi lại mỗi lần; mọi lệnh vào nhật ký kiểm toán.
+- **Thu hồi:** quên từng thiết bị, hoặc **Khoá mới** đổi chứng chỉ và quên tất cả cùng lúc.
+- **Agent:** socket Unix `0600`, mặc định chỉ đọc ([ADR 0006](docs/adr/0006-agent-control-surface.md)).
+- **Chưa làm:** chiếm phiên khi có máy thứ hai, chống CSRF/DNS rebinding cho IPC cục bộ.
 
-**Không có kết nối ra ngoài nào** — không analytics, không crash reporter, không relay; chi tiết ở [PRIVACY.md](PRIVACY.md).
-
-Báo lỗi bảo mật: dùng GitHub private vulnerability reporting, đừng mở issue công khai.
+**Không có kết nối ra ngoài** — không analytics, không crash reporter, không relay ([PRIVACY.md](PRIVACY.md)). Báo lỗi bảo mật qua private vulnerability reporting ([SECURITY.md](SECURITY.md)), đừng mở issue công khai.
 
 ## Chạy
 
-Cài app Mac để dùng hằng ngày:
-
 ```sh
-scripts/macos-app.sh       # build PocketDesk.app, chép vào /Applications; --no-install chỉ build
+scripts/macos-app.sh       # dựng PocketDesk.app rồi chép vào /Applications; --no-install chỉ dựng
+cd apps/android && ./gradlew installDebug   # điện thoại Android, cắm cáp
+cargo install --path core/crates/cli && deskctl install   # cho agent trên máy này
 ```
 
-Lần chạy đầu, app tự bật "Mở khi đăng nhập" để điện thoại luôn có host để nối; tắt trong Settings (⌘,) hoặc Cài đặt hệ thống › Mục đăng nhập. Bản ký ad-hoc, chỉ chạy trên máy đã build.
+- **Không muốn build:** đẩy tag `v*` (hoặc chạy workflow `Release`) để CI dựng APK và `PocketDesk.app`, rồi tạo GitHub Release. App Mac ký ad-hoc nên máy khác phải gỡ quarantine: `xattr -dr com.apple.quarantine /Applications/PocketDesk.app`.
+- **Phát triển:** `cd apps/macos && FOCUS_DEMO=1 swift run` (dữ liệu mẫu trong thư mục tạm), `swift test`; lõi Rust ở `cd core && cargo test` ([apps/android](apps/android/README.md), [apps/macos](apps/macos/README.md)).
 
-Điện thoại Android: cắm cáp rồi `cd apps/android && ./gradlew installDebug` ([apps/android](apps/android/README.md)).
+## Tài liệu
 
-Không muốn build: đẩy tag `v*` (hoặc chạy workflow `Release` bằng tay) để CI dựng APK và `PocketDesk.app` rồi tạo GitHub Release kèm cả hai. APK ký bằng khoá dev trong repo, app Mac ký ad-hoc — máy khác cài được nhưng phải bỏ quarantine: `xattr -dr com.apple.quarantine /Applications/PocketDesk.app`.
-
-Khi phát triển:
-
-```sh
-cd apps/macos
-swift run                  # app Mac, không có login item
-FOCUS_DEMO=1 swift run     # dữ liệu mẫu trong thư mục tạm
-swift test
-```
+- **Thiết kế:** [architecture](docs/architecture.md), [protocol](docs/protocol.md), [flows](docs/flows.md), [ADR](docs/README.md).
+- **Vận hành:** [roadmap](docs/roadmap.md), [cicd](docs/cicd.md), [agent](docs/agent.md).
 
 ## Cảm ơn
 

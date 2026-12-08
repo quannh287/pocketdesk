@@ -7,6 +7,7 @@ struct FocusDeskApp: App {
     #endif
     #if os(macOS)
     @State private var host = HostModel()
+    @Environment(\.openWindow) private var openWindow
     #endif
 
     init() {
@@ -25,7 +26,12 @@ struct FocusDeskApp: App {
         }
         .defaultSize(width: 1100, height: 700)
         .defaultLaunchBehavior(AppPresence.current == .menuBar ? .suppressed : .automatic)
-        .commands { TaskCommands() }
+        .commands {
+            TaskCommands()
+            CommandGroup(replacing: .appSettings) {
+                Button("Cài đặt…") { host.page = .settings; openWindow(id: "main"); NSApp.activate() }.keyboardShortcut(",")
+            }
+        }
 
         Window("Focus", id: "focus") {
             FocusView().environment(host)
@@ -38,27 +44,6 @@ struct FocusDeskApp: App {
             PhoneMenu().environment(host)
         } label: {
             Image(systemName: host.focus.isFocusing ? "timer" : host.isConnected ? "iphone.radiowaves.left.and.right" : "iphone")
-        }
-
-        Settings {
-            Form {
-                Section("Giao diện") {
-                    ThemePicker()
-                    AppIconPicker()
-                }
-                Section {
-                    AppPresencePicker()
-                } header: {
-                    Text("Hiển thị")
-                } footer: {
-                    Text("Ở chế độ chỉ thanh menu, mở cửa sổ và Cài đặt từ icon PocketDesk trên thanh menu.")
-                }
-                Section("Khởi động") { LoginItemToggle() }
-                AgentSection().environment(host)
-            }
-                .formStyle(.grouped)
-                .frame(width: 420, height: 560)
-                .preferredColorScheme(.app)
         }
         #else
         // iPhone app: a thin client of the Mac (docs/adr/0002); it no longer talks to ADO itself
