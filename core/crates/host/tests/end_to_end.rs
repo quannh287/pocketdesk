@@ -2,7 +2,7 @@
 //! the host is handed the phone's address directly).
 
 use pocketdesk_client::{ClientConfig, ClientEngine, ConnState, Event, PairedHost};
-use pocketdesk_host::{HostConfig, HostEngine, HostEvent};
+use pocketdesk_host::{Device, HostConfig, HostEngine, HostEvent};
 use pocketdesk_protocol::{AckError, Panel};
 use pocketdesk_session::tls::Identity;
 use serde_json::json;
@@ -156,7 +156,14 @@ async fn pair_then_command_deny_persist_reconnect_and_revoke() {
     drop(h);
     until(&mut pev, |e| *e == Event::Connection(ConnState::Waiting)).await;
     let (h2, mut hev2) = host(&dir).await;
-    assert_eq!(h2.devices(), vec![device.clone()]);
+    // The phone's `hello` name replaced the pairing id, and it survived the restart.
+    assert_eq!(
+        h2.devices(),
+        vec![Device {
+            name: "Pixel".into(),
+            ..device.clone()
+        }]
+    );
     assert_eq!(
         h2.snapshot("focus").await.unwrap().1["tasks"][0]["title"],
         "write plan"

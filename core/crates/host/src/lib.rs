@@ -39,6 +39,7 @@ pub struct HostConfig {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HostEvent {
+    /// A device was paired, or its self-reported name changed; reload the device list.
     Paired(Device),
     /// A phone wants to pair; answer with `resolve(id, ...)`.
     PairRequested {
@@ -105,11 +106,18 @@ fn now_ms() -> i64 {
 /// `HostApp` over the shared `App`. A snapshot is skipped while a command holds the lock
 /// (for example waiting on a human); the next one follows when it finishes.
 #[derive(Clone)]
-struct SharedApp(Arc<AsyncMutex<App>>);
+struct SharedApp {
+    app: Arc<AsyncMutex<App>>,
+    inner: Arc<Inner>,
+}
 
 impl HostApp for SharedApp {
     fn snapshot(&self, module: &str) -> Option<(u64, Value)> {
-        self.0.try_lock().ok()?.snapshot(module)
+        self.app.try_lock().ok()?.snapshot(module)
+    }
+
+    fn named(&mut self, peer: &str, name: &str) {
+        self.inner.rename(peer, name);
     }
 
     async fn command(
@@ -119,7 +127,7 @@ impl HostApp for SharedApp {
         action: &str,
         args: &Value,
     ) -> Result<(), AckError> {
-        self.0
+        self.app
             .lock()
             .await
             .dispatch(&Principal::Device(peer.into()), module, action, args)
@@ -144,6 +152,26 @@ impl Inner {
                 "Không lưu được danh sách thiết bị: {e}"
             )));
         }
+    }
+
+    /// A phone reports its own name on every `hello`; the UI shows that instead of the pairing id.
+    fn rename(&self, peer: &str, name: &str) {
+        if name.is_empty() {
+            return;
+        }
+        let device = {
+            let mut devices = self.devices.lock().unwrap();
+            let Some(d) = devices.iter_mut().find(|d| hex(&d.fp) == peer) else {
+                return;
+            };
+            if d.name == name {
+                return;
+            }
+            d.name = name.to_string();
+            d.clone()
+        };
+        self.save_devices();
+        self.emit(HostEvent::Paired(device));
     }
 
     fn paired_fps(&self) -> Vec<Fp> {
@@ -207,7 +235,14 @@ impl HostEngine {
             changed: Notify::new(),
             revoke: watch::channel(0).0,
         });
-        let host = Host::new(SharedApp(app), inner.host_id.clone(), "Pocketdesk");
+        let host = Host::new(
+            SharedApp {
+                app,
+                inner: inner.clone(),
+            },
+            inner.host_id.clone(),
+            "Pocketdesk",
+        );
         // Tee module updates: the Mac UI hears every change, the phone session gets its own copy.
         let (fwd, updates) = mpsc::unbounded_channel();
         let tee = inner.clone();

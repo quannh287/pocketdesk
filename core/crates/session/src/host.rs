@@ -13,6 +13,9 @@ const ACK_CACHE: usize = 256;
 pub trait HostApp: Send {
     /// `(rev, state)` of a module, or `None` if unknown.
     fn snapshot(&self, module: &str) -> Option<(u64, Value)>;
+    /// The name the phone reports in `hello`, so the host can label the device for a human.
+    fn named(&mut self, _peer: &str, _name: &str) {}
+
     /// `peer` is the authenticated identity of the sender (TLS fingerprint), not `hello.id`.
     /// May await a human; the session keeps answering pings meanwhile.
     fn command(
@@ -75,11 +78,15 @@ impl<A: HostApp> Host<A> {
             .await
             .map_err(|_| Error::Timeout)??;
         let Message::Hello {
-            pv, mut features, ..
+            pv,
+            mut features,
+            name,
+            ..
         } = first
         else {
             return Err(Error::Handshake("expected hello"));
         };
+        self.app.named(peer, &name);
         conn.send(&Message::Welcome {
             pv: PV,
             min: self.min,

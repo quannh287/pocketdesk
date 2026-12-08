@@ -25,7 +25,7 @@
 
 **Client → host**
 
-- `hello` {`pv`, `id`, `name`, `panel` {`w`, `h`, `scale`}, `features`[]} — gửi trước tiên, gửi lại khi đổi (xoay, resize).
+- `hello` {`pv`, `id`, `name`, `panel` {`w`, `h`, `scale`}, `features`[]} — gửi trước tiên, gửi lại khi đổi (xoay, resize). Host lưu `name` làm tên thiết bị hiển thị, thay cho id ghép lúc pairing.
 - `ping` {`t`}
 - `sync` {`module`?} — xin snapshot đầy đủ (vừa vào hoặc quay lại từ nền).
 - `cmd` {`id`, `module`, `action`, `args`} — lệnh cấp ứng dụng.
