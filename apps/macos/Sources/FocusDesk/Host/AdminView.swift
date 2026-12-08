@@ -150,10 +150,12 @@ struct TasksPage: View {
     @State private var deleting: PTask?
     @FocusState private var adding: Bool
     @Environment(\.undoManager) private var undo
+    @AppStorage("tasksBoard") private var isBoard = false
+    @AppStorage("tasksBoardScope") private var scope = BoardScope.weekday
 
-    var body: some View {
+    private var list: some View {
         let f = host.focus
-        List(selection: $picked) {
+        return List(selection: $picked) {
             Section {
                 ForEach(f.roots) { root in
                     let kids = f.children(of: root.id)
@@ -187,6 +189,17 @@ struct TasksPage: View {
                     }
                     .buttonStyle(.plain)
                 }
+            }
+        }
+    }
+
+    var body: some View {
+        let f = host.focus
+        return Group {
+            if isBoard {
+                TasksBoard(scope: $scope, picked: $picked) { AnyView(menu($0)) }
+            } else {
+                list
             }
         }
         // Outside the List: a row inside it never takes focus from ⌘N.
@@ -260,6 +273,15 @@ struct TasksPage: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         let f = host.focus
+        ToolbarItem {
+            Picker("Kiểu hiển thị", selection: $isBoard) {
+                Label("Danh sách", systemImage: "list.bullet").tag(false)
+                Label("Kanban", systemImage: "rectangle.split.3x1").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelStyle(.iconOnly)
+            .help("Danh sách hoặc bảng kanban theo ngày")
+        }
         ToolbarItem {
             Button("Thêm task", systemImage: "plus") { adding = true }
                 .help("Thêm task (⌘N)")

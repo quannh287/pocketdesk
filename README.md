@@ -15,7 +15,7 @@
 - **Tasks trên điện thoại:** danh sách task 2 cấp, nhấn giữ để chọn task cần focus (lúc đó mới hiện nút bắt đầu), chạm để sửa, vuốt để xong/xoá, chọn mode Pomodoro / Timer.
 - **App Mac = quản trị + Focus** ([ADR 0011](docs/adr/0011-macos-admin-window.md)): một cửa sổ có sidebar — Tasks, Thống kê, Nguồn, Thiết bị, Hoạt động; chỉ Focus là cửa sổ rời.
 - **Thống kê:** focus hôm nay và 14 ngày, khung giờ hiệu quả, tỷ lệ hoàn thành vòng Pomodoro, thời gian thật so với ước lượng. Điện thoại và Mac đều ghi, chỉ Mac hiển thị; số liệu không rời khỏi máy ([ADR 0013](docs/adr/0013-local-analytics.md), [PRIVACY.md](PRIVACY.md)).
-- **Tasks trên Mac:** cây task 2 cấp, tick để chọn vào phiên, inspector bên phải để sửa (tên, ghi chú, ước lượng, ưu tiên, parent), ⌘N thêm, ⌘⌫ xoá rồi ⌘Z hoàn tác. Cùng danh sách với điện thoại đã ghép.
+- **Tasks trên Mac:** cây task 2 cấp, tick để chọn vào phiên, inspector bên phải để sửa (tên, ghi chú, ước lượng, ưu tiên, parent), ⌘N thêm, ⌘⌫ xoá rồi ⌘Z hoàn tác. Cùng danh sách với điện thoại đã ghép. Xem được dạng danh sách hoặc bảng kanban theo ngày trong tuần (ngày = ưu tiên P1–P4), lọc `Trong tuần` / `Cả tuần`.
 - **Màn đang focus:** nền đen AMOLED, đồng hồ cỡ lớn, cây task đang focus. Tự xoay ngang/dọc; cỡ chữ theo cạnh ngắn nhưng bị chặn để đồng hồ vừa cột ở màn 4:3.
 - **Vòng Pomodoro:** vòng đã xong lấp đầy, vòng hiện tại vẽ dần viền amber theo thời gian đã focus.
 - **Báo hết pha:** điện thoại nhận thông báo của hệ điều hành khi hết phiên focus hoặc giờ nghỉ, kể cả khi app ở nền; lõi chỉ thức theo deadline nên đứng yên gần như không tốn pin.
