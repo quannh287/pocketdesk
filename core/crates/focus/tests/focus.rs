@@ -76,6 +76,36 @@ fn roots_include_items_whose_parent_is_missing() {
     assert_eq!(children_of(&t, 99).len(), 2);
 }
 
+/// A parent whose children are all done draws as a leaf row in both apps; selecting it must focus.
+#[tokio::test]
+async fn parent_with_only_done_children_can_be_focused() {
+    let (_t, mut m) = module();
+    run(&mut m, "completeTask", json!({"taskId": 10, "on": true}))
+        .await
+        .unwrap();
+    run(&mut m, "completeTask", json!({"taskId": 11, "on": true}))
+        .await
+        .unwrap();
+    run(&mut m, "toggleSelected", json!({"taskId": 99}))
+        .await
+        .unwrap();
+    run(&mut m, "startFocus", json!({})).await.unwrap();
+    assert_eq!(m.current_id(), Some(99));
+}
+
+/// A sync that marks the only selected task done leaves no selection, so the apps hide Start.
+#[tokio::test]
+async fn sync_drops_a_selection_that_went_done() {
+    let (_t, mut m) = module();
+    let mut sel = tasks();
+    sel[3].state = "Done".into();
+    run(&mut m, "toggleSelected", json!({"taskId": 50}))
+        .await
+        .unwrap();
+    m.apply(sel);
+    assert_eq!(state(&m)["selected"], json!([]));
+}
+
 #[test]
 fn groups_hold_selected_children_and_lone_roots_stand_for_themselves() {
     let t = tasks();
