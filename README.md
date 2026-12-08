@@ -8,6 +8,10 @@
 |---|---|
 | <img src="docs/screenshots/mac-tasks-inspector.png" width="560"> | <img src="docs/screenshots/mac-focus.png" width="400"> |
 
+| Mac · Tasks dạng kanban theo ngày |
+|---|
+| <img src="docs/screenshots/mac-tasks-kanban.png" width="700"> |
+
 | Mac · Nguồn | Mac · Thiết bị (ghép cặp) | Mac · Hoạt động |
 |---|---|---|
 | <img src="docs/screenshots/mac-sources.png" width="300"> | <img src="docs/screenshots/mac-devices-pair.png" width="300"> | <img src="docs/screenshots/mac-activity.png" width="300"> |
