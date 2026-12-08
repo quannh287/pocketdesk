@@ -21,7 +21,8 @@ struct LoginItemToggle: View {
     @State private var error: String?
 
     var body: some View {
-        Toggle("Mở PocketDesk khi đăng nhập", isOn: Binding(get: { status == .enabled }, set: set))
+        // Swift 6.3.3 crashes in IRGen on the thunk for a method reference passed as Binding.set; a closure avoids it.
+        Toggle("Mở PocketDesk khi đăng nhập", isOn: Binding(get: { status == .enabled }, set: { set($0) }))
             .disabled(!LoginItem.isAvailable)
         if !LoginItem.isAvailable {
             Text("Chỉ có khi chạy bản cài trong /Applications (scripts/macos-app.sh).").foregroundStyle(.secondary)
