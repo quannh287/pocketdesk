@@ -3,6 +3,7 @@
 
 use pocketdesk_protocol::{AckError, Message, Panel};
 use pocketdesk_session::pair::{client_pair, Invite};
+use pocketdesk_session::now_ms;
 use pocketdesk_session::tls::{self, Fp, Identity, Trust};
 use pocketdesk_session::{run_client, ClientInfo, Error};
 use pocketdesk_transport_lan as lan;
@@ -107,6 +108,19 @@ impl Shared {
         self.start.elapsed().as_millis() as i64
     }
 
+    /// Drops an expired invite, so the phone stops advertising `pair=1` and stops accepting the window.
+    fn expire_invite(&self) -> bool {
+        let mut inv = self.invite.lock().unwrap();
+        if !inv.as_ref().is_some_and(|i| i.expired(now_ms())) {
+            return false;
+        }
+        *inv = None;
+        drop(inv);
+        self.advertise(self.port);
+        self.emit(Event::Error("Lời mời đã hết hạn, hãy quét lại mã QR".into()));
+        true
+    }
+
     fn advertise(&self, port: u16) {
         let pair = self.invite.lock().unwrap().is_some();
         match lan::advertise(&self.id, pocketdesk_protocol::PV, pair, port) {
@@ -145,6 +159,7 @@ impl ClientEngine {
             counter: AtomicU64::new(0),
         });
         shared.advertise(port);
+        arm_invite_timeout(&shared);
         shared.emit(Event::Connection(ConnState::Waiting));
         let sh = shared.clone();
         let task = tokio::spawn(async move {
@@ -206,6 +221,7 @@ impl ClientEngine {
     pub fn begin_pairing(&self, invite: Invite) {
         *self.shared.invite.lock().unwrap() = Some(invite);
         self.shared.advertise(self.shared.port);
+        arm_invite_timeout(&self.shared);
     }
 
     /// Forgets the host: no further sessions are accepted until paired again.
@@ -215,8 +231,29 @@ impl ClientEngine {
     }
 }
 
+/// Closes the pairing window on its own deadline; without this a scanned QR that nobody
+/// redeems leaves the phone accepting pairing connections forever.
+fn arm_invite_timeout(sh: &Arc<Shared>) {
+    let Some(wait) = sh
+        .invite
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|i| i.remaining(now_ms()))
+    else {
+        return;
+    };
+    let sh = sh.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(wait).await;
+        sh.expire_invite();
+    });
+}
+
 async fn handle(sh: Arc<Shared>, tcp: tokio::net::TcpStream) {
     let me = sh.identity.fp();
+    // The timer may not have run (app restarted with a saved invite); never pair on a stale one.
+    sh.expire_invite();
     let invite = sh.invite.lock().unwrap().clone();
     if let Some(inv) = invite {
         let res = async {

@@ -7,6 +7,7 @@ struct DevicesPage: View {
     @Environment(HostModel.self) private var host
     @State private var picked: String?
     @State private var forgetting: DeviceRecord?
+    @State private var rotating = false
 
     var body: some View {
         @Bindable var host = host
@@ -35,6 +36,7 @@ struct DevicesPage: View {
         .navigationTitle("Thiết bị")
         .navigationSubtitle(host.isConnected ? "\(host.connected.count) đang nối" : "Không có thiết bị nào đang nối")
         .toolbar {
+            Button("Khoá mới", systemImage: "key.horizontal") { rotating = true }
             Button("Ghép điện thoại", systemImage: "plus") { host.pairing = true }
         }
         .inspector(isPresented: .constant(picked != nil)) {
@@ -50,6 +52,11 @@ struct DevicesPage: View {
             }
         } message: {
             Text("Thiết bị bị ngắt ngay và phải ghép lại bằng lời mời mới.")
+        }
+        .confirmationDialog("Tạo khoá mới cho Mac?", isPresented: $rotating) {
+            Button("Tạo khoá mới", role: .destructive) { host.newKey() }
+        } message: {
+            Text("Mac đổi chứng chỉ và quên mọi điện thoại đã ghép. Từng máy phải quét lại mã QR.")
         }
     }
 }

@@ -72,6 +72,15 @@ impl Invite {
         .to_string()
     }
 
+    pub fn expired(&self, now: i64) -> bool {
+        now > self.expires_at
+    }
+
+    /// How long until it expires, 0 once it has.
+    pub fn remaining(&self, now: i64) -> Duration {
+        Duration::from_millis(self.expires_at.saturating_sub(now).max(0) as u64)
+    }
+
     pub fn from_json(s: &str) -> Option<Self> {
         let v: Value = serde_json::from_str(s).ok()?;
         Some(Invite {

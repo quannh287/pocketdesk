@@ -60,6 +60,8 @@ pub enum HostEvent {
     StateChanged {
         module: String,
     },
+    /// The host rotated its key; every device was unpaired.
+    NewKey,
 }
 
 #[derive(uniffi::Record)]
@@ -98,6 +100,7 @@ fn to_ffi(e: Event) -> HostEvent {
         Event::Disconnected(fp) => HostEvent::Disconnected { fp },
         Event::Error(message) => HostEvent::Error { message },
         Event::StateChanged(module) => HostEvent::StateChanged { module },
+        Event::NewKey => HostEvent::NewKey,
     }
 }
 
@@ -171,6 +174,11 @@ impl PocketHost {
         let fp = parse_fp(&fp)?;
         self.engine.forget_device(&fp).await;
         Ok(())
+    }
+
+    /// New key: a fresh host identity, every phone unpaired and asked to scan a new QR.
+    pub async fn new_key(&self) -> Result<(), HostFfiError> {
+        self.engine.new_key().await.map_err(fail)
     }
 
     /// Answers a `PairRequested` or `ApprovalRequested` event.

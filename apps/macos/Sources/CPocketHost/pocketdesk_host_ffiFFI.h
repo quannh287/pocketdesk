@@ -324,6 +324,11 @@ RustBuffer uniffi_pocketdesk_host_ffi_fn_method_pockethost_host_id(uint64_t ptr,
 uint64_t uniffi_pocketdesk_host_ffi_fn_method_pockethost_local_command(uint64_t ptr, RustBuffer module, RustBuffer action, RustBuffer args_json
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_FN_METHOD_POCKETHOST_NEW_KEY
+#define UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_FN_METHOD_POCKETHOST_NEW_KEY
+uint64_t uniffi_pocketdesk_host_ffi_fn_method_pockethost_new_key(uint64_t ptr
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_FN_METHOD_POCKETHOST_RESOLVE
 #define UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_FN_METHOD_POCKETHOST_RESOLVE
 void uniffi_pocketdesk_host_ffi_fn_method_pockethost_resolve(uint64_t ptr, uint64_t id, int8_t answer, RustCallStatus *_Nonnull out_status
@@ -650,6 +655,12 @@ uint16_t uniffi_pocketdesk_host_ffi_checksum_method_pockethost_host_id(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_CHECKSUM_METHOD_POCKETHOST_LOCAL_COMMAND
 #define UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_CHECKSUM_METHOD_POCKETHOST_LOCAL_COMMAND
 uint16_t uniffi_pocketdesk_host_ffi_checksum_method_pockethost_local_command(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_CHECKSUM_METHOD_POCKETHOST_NEW_KEY
+#define UNIFFI_FFIDEF_UNIFFI_POCKETDESK_HOST_FFI_CHECKSUM_METHOD_POCKETHOST_NEW_KEY
+uint16_t uniffi_pocketdesk_host_ffi_checksum_method_pockethost_new_key(void
     
 );
 #endif

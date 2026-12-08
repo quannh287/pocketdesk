@@ -41,10 +41,25 @@ Mỗi lệnh thuộc một tầng; quyền cấp theo thiết bị và theo tầ
 3. Host dial; hai bên chạy mutual TLS; điện thoại gửi `pair` kèm `proof = HMAC(token, phoneFp ‖ hostFp)`.
 4. Host kiểm `proof` (chứng tỏ bên kia đã quét QR), ghim `phoneFp`, huỷ token; điện thoại kiểm chứng chỉ host trùng vân tay đã ghim từ QR.
 
+## Hạn token và chống phát lại
+
+- **Token sống 2 phút** (`INVITE_TTL_MS`) và **dùng một lần**. Nó cháy ngay ở lần kiểm `proof` đầu tiên, **kể cả khi sai**: đổi lấy việc không ai vét cạn được `proof`, chấp nhận là một máy trong LAN có thể đốt lời mời (phiền, không lộ gì) và người dùng mở lời mời khác.
+- **Phát lại không dùng được:** `proof` gắn `phoneFp ‖ hostFp`, nên máy khác không dùng lại được; cùng máy cũng không, vì token đã cháy. Lời mời chỉ nằm trong RAM của host, khởi động lại là mất.
+- **Cửa sổ ghép đóng ở cả hai đầu.** Host bỏ lời mời quá hạn trước khi dial và `redeem` kiểm lại lần nữa. Điện thoại tự hẹn giờ theo `expiresAt`: hết hạn thì xoá lời mời, thôi quảng bá `pair=1` và báo người dùng quét lại. Thiếu nhịp này, một QR đã quét mà không ai dùng sẽ để máy mở cửa ghép cặp vô hạn.
+- **Host luôn hỏi người dùng** trước khi ghim `phoneFp`, kèm tên thiết bị và vân tay, và chỉ hỏi sau khi `proof` đúng — máy không có lời mời không bao giờ làm phiền người dùng.
+
+## Hạn phiên
+
+- **Một kết nối** hết hạn theo im lặng: không có gì trong 30 giây là đóng (`SILENCE`); ping 10 giây giữ nhịp.
+- **Ghép cặp không tự hết hạn theo thời gian.** Đã cân nhắc và loại: hết hạn im lặng sẽ cắt điều khiển đúng lúc người dùng cần nhất, trong khi kẻ tấn công đã có khoá riêng của điện thoại thì vài ngày không đổi gì. Thu hồi là thao tác tường minh của người dùng ở mục dưới.
+- **Một phiên tại một thời điểm.** Host dial lần lượt các endpoint và dừng ở máy đầu tiên nối được; máy khác chờ vòng sau. Protocol cho phép nhiều điện thoại, UI và quy tắc xung đột lệnh thì chưa — đây là hạn chế đã biết, không phải thiết kế đã chốt.
+
 ## Thu hồi
 
-- Xoá thiết bị ở host: xoá vân tay, host ngừng dial.
-- Quên host ở điện thoại: xoá vân tay host, ngừng nhận kết nối.
+- **Quên một thiết bị** ở host: xoá vân tay, bỏ quyền, cắt phiên đang chạy ngay (`forget_device`).
+- **Khoá mới** ở host: sinh chứng chỉ mới, quên mọi thiết bị cùng lúc, cắt phiên. Dùng khi mất điện thoại hoặc nghi khoá host đã lộ; mỗi máy phải quét lại QR.
+- **Quên host ở điện thoại:** xoá vân tay host, ngừng nhận kết nối.
+- Cả ba đều vào nhật ký kiểm toán.
 
 ## Phương án đã loại
 
@@ -54,5 +69,6 @@ Mỗi lệnh thuộc một tầng; quyền cấp theo thiết bị và theo tầ
 
 ## Chưa kiểm chứng
 
-- Thiết kế ghép cặp là đề xuất chưa được ai review; cần xem lại (đặc biệt cơ chế `proof`, thời hạn token, chống phát lại) trước khi phát hành.
+- Thiết kế ghép cặp là đề xuất chưa được ai review; cần xem lại (đặc biệt cơ chế `proof`) trước khi phát hành. Lập luận về hạn token, phát lại và thu hồi đã ghi ở trên.
+- **Khoá host vẫn nằm trong `identity.json` 0600**, chưa vào Keychain; mọi chương trình chạy cùng user đều đọc được. Chuyển khi làm module `vault`.
 - Thư viện TLS/QR phía mobile; việc iOS/Android cho phép tự ký chứng chỉ và ghim trong listener (cần thử).

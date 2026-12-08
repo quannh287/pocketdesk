@@ -26,6 +26,19 @@ fn unhex_vec(s: &str) -> Option<Vec<u8>> {
         .flatten()
 }
 
+/// Writes `identity.json` 0600. Used on first run and when the host rotates its key.
+pub fn save_identity(dir: &Path, host_id: &str, identity: &Identity) -> io::Result<()> {
+    let path = dir.join("identity.json");
+    let body = json!({"hostId": host_id, "cert": hex(identity.cert_der()), "key": hex(identity.key_der())});
+    write_atomic(&path, body.to_string().as_bytes())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
+    }
+    Ok(())
+}
+
 /// Host id plus TLS identity. Kept in a 0600 file for now; the OS keystore replaces it with the vault step.
 pub fn load_or_create_identity(dir: &Path) -> io::Result<(String, Identity)> {
     let path = dir.join("identity.json");
@@ -46,13 +59,7 @@ pub fn load_or_create_identity(dir: &Path) -> io::Result<(String, Identity)> {
     }
     let identity = Identity::generate().map_err(|e| io::Error::other(format!("{e:?}")))?;
     let host_id = hex(&rand::random::<[u8; 8]>());
-    let body = json!({"hostId": host_id, "cert": hex(identity.cert_der()), "key": hex(identity.key_der())});
-    write_atomic(&path, body.to_string().as_bytes())?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
-    }
+    save_identity(dir, &host_id, &identity)?;
     Ok((host_id, identity))
 }
 
