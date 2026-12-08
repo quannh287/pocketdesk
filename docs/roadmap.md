@@ -39,6 +39,7 @@
 ## Tiến độ
 
 - **App Mac cài được (2026-12-08):** `scripts/macos-app.sh` đóng gói `PocketDesk.app` (lõi Rust link tĩnh, `.icns`, ký ad-hoc) vào `/Applications`; lần chạy đầu tự đăng ký login item qua `SMAppService`, bật/tắt trong Settings. Đã kiểm: app chạy từ `/Applications`, `sfltool dumpbtm` báo `enabled, allowed`; chưa kiểm qua một lần đăng nhập lại thật.
+- **Chỉ hiện trên thanh menu (2026-12-08):** Settings › Hiển thị chọn `Dock và thanh menu` (mặc định) hoặc `Chỉ thanh menu` (activation policy `.accessory`, không mở cửa sổ chính lúc khởi động). Đã kiểm trên `swift run`: đổi giá trị lúc đang chạy chuyển `Foreground` ↔ `UIElement`, khởi động với `menuBar` không có Dock và không có cửa sổ; chưa kiểm bản cài từ login item.
 - **Tiết kiệm pin (2026-12-08):** ticker theo deadline thay vì mỗi giây, keepalive 10 s/30 s, hết pha do OS báo trên Android/iOS (bước 10b). Chưa đo pin trước/sau.
 - **Release tự động cho app (2026-12-08):** tag `v*` chạy `release.yml`, dựng APK release (ký bằng khoá dev `apps/android/app/dev.keystore`, `versionName`/`versionCode` truyền từ tag và số run) cùng `PocketDesk.app` zip trên `macos-26`, rồi tạo GitHub Release kèm cả hai. Release `core-ffi-v*` vẫn chỉ là nguồn AAR lúc build, không phải bản cho người dùng.
 - **Android tách module `core-ffi` (2026-12-07):** `.so` và binding UniFFI nằm riêng khỏi `app`, workflow `publish-core-ffi.yml` đưa AAR lên GitHub Release, app chọn nguồn lõi bằng `useLocalCore`; mặc định lấy AAR `0.1.1`, `-PuseLocalCore=true` để build từ nguồn.

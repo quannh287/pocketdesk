@@ -11,8 +11,7 @@ struct FocusDeskApp: App {
 
     init() {
         #if os(macOS)
-        // `swift run` binaries launch as background agents without a Dock icon or windows in front
-        NSApplication.shared.setActivationPolicy(.regular)
+        AppPresence.current.apply()
         LoginItem.registerOnce()
         AppIconStyle.current.apply()
         #endif
@@ -25,6 +24,7 @@ struct FocusDeskApp: App {
             AdminView().environment(host)
         }
         .defaultSize(width: 1100, height: 700)
+        .defaultLaunchBehavior(AppPresence.current == .menuBar ? .suppressed : .automatic)
         .commands { TaskCommands() }
 
         Window("Focus", id: "focus") {
@@ -46,10 +46,17 @@ struct FocusDeskApp: App {
                     ThemePicker()
                     AppIconPicker()
                 }
+                Section {
+                    AppPresencePicker()
+                } header: {
+                    Text("Hiển thị")
+                } footer: {
+                    Text("Ở chế độ chỉ thanh menu, mở cửa sổ và Cài đặt từ icon PocketDesk trên thanh menu.")
+                }
                 Section("Khởi động") { LoginItemToggle() }
             }
                 .formStyle(.grouped)
-                .frame(width: 420, height: 280)
+                .frame(width: 420, height: 420)
                 .preferredColorScheme(.app)
         }
         #else
