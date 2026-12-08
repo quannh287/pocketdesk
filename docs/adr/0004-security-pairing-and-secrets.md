@@ -70,5 +70,5 @@ Mỗi lệnh thuộc một tầng; quyền cấp theo thiết bị và theo tầ
 ## Chưa kiểm chứng
 
 - Thiết kế ghép cặp là đề xuất chưa được ai review; cần xem lại (đặc biệt cơ chế `proof`) trước khi phát hành. Lập luận về hạn token, phát lại và thu hồi đã ghi ở trên.
-- **Khoá host vẫn nằm trong `identity.json` 0600**, chưa vào Keychain; mọi chương trình chạy cùng user đều đọc được. Chuyển khi làm module `vault`.
+- **Khoá host đã vào Keychain** (2026-12-08): `identity.json` chỉ còn `hostId`; chứng chỉ và khoá riêng nằm chung một mục trong login keychain, service `dev.pocketdesk.mac`. Để chung vì cert ở một nơi và key ở nơi khác có thể lệch nhau rồi chỉ hỏng lúc bắt tay TLS. Bản cài ký ad-hoc nên mỗi lần build lại là một binary khác, macOS có thể hỏi lại quyền đọc mục này.
 - Thư viện TLS/QR phía mobile; việc iOS/Android cho phép tự ký chứng chỉ và ghim trong listener (cần thử).

@@ -5,6 +5,7 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+keyring-core = "1.1"
 pocketdesk-app = { path = "../app" }
 pocketdesk-focus = { path = "../focus" }
 pocketdesk-protocol = { path = "../protocol" }
@@ -19,3 +20,6 @@ tokio = { version = "1", features = ["sync", "rt", "macros", "time", "net", "fs"
 pocketdesk-client = { path = "../client" }
 qrcode = { version = "0.14", default-features = false }
 tokio = { version = "1", features = ["rt-multi-thread", "io-util", "signal"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+apple-native-keyring-store = { version = "1.0", default-features = false, features = ["keychain"] }

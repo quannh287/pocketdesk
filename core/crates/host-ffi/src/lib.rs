@@ -1,6 +1,6 @@
 //! UniFFI surface for the Mac host engine. The SwiftUI app calls these; it never touches sockets or TLS.
 
-use pocketdesk_host::{HostConfig, HostEngine, HostEvent as Event};
+use pocketdesk_host::{HostConfig, HostEngine, HostEvent as Event, KeyStore};
 use pocketdesk_session::pair::hex;
 use std::sync::Arc;
 
@@ -113,6 +113,8 @@ pub trait HostListener: Send + Sync {
 #[derive(uniffi::Record)]
 pub struct HostSettings {
     pub dir: String,
+    /// Keep the host's TLS key in the macOS Keychain instead of `identity.json`.
+    pub use_keychain: bool,
     /// Phone listener port to reach through `adb forward`; 0 turns USB off.
     pub android_usb_port: u16,
 }
@@ -135,6 +137,11 @@ pub async fn start_host(
 ) -> Result<Arc<PocketHost>, HostFfiError> {
     let cfg = HostConfig {
         dir: settings.dir.into(),
+        keys: if settings.use_keychain {
+            KeyStore::Keychain(pocketdesk_host::store::ACCOUNT)
+        } else {
+            KeyStore::File
+        },
         interactive: true,
         android_usb_port: (settings.android_usb_port != 0).then_some(settings.android_usb_port),
     };

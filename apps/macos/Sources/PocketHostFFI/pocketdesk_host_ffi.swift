@@ -1261,6 +1261,10 @@ public func FfiConverterTypeDeviceRecord_lift(_ buf: RustBuffer) throws -> Devic
 public struct HostSettings: Equatable, Hashable {
     public var dir: String
     /**
+     * Keep the host's TLS key in the macOS Keychain instead of `identity.json`.
+     */
+    public var useKeychain: Bool
+    /**
      * Phone listener port to reach through `adb forward`; 0 turns USB off.
      */
     public var androidUsbPort: UInt16
@@ -1269,9 +1273,13 @@ public struct HostSettings: Equatable, Hashable {
     // declare one manually.
     public init(dir: String, 
         /**
+         * Keep the host's TLS key in the macOS Keychain instead of `identity.json`.
+         */useKeychain: Bool, 
+        /**
          * Phone listener port to reach through `adb forward`; 0 turns USB off.
          */androidUsbPort: UInt16) {
         self.dir = dir
+        self.useKeychain = useKeychain
         self.androidUsbPort = androidUsbPort
     }
 
@@ -1292,12 +1300,14 @@ public struct FfiConverterTypeHostSettings: FfiConverterRustBuffer {
         return
             try HostSettings(
                 dir: FfiConverterString.read(from: &buf), 
+                useKeychain: FfiConverterBool.read(from: &buf), 
                 androidUsbPort: FfiConverterUInt16.read(from: &buf)
         )
     }
 
     public static func write(_ value: HostSettings, into buf: inout [UInt8]) {
         FfiConverterString.write(value.dir, into: &buf)
+        FfiConverterBool.write(value.useKeychain, into: &buf)
         FfiConverterUInt16.write(value.androidUsbPort, into: &buf)
     }
 }
