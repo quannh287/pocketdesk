@@ -25,6 +25,8 @@ android {
     }
     buildTypes {
         release { signingConfig = signingConfigs.getByName("dev") }
+        // Same key as release, so a release APK installs over a debug one without uninstalling (which would drop the pairing).
+        debug { signingConfig = signingConfigs.getByName("dev") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

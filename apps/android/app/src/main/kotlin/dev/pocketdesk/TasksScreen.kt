@@ -31,6 +31,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -115,18 +116,20 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                 Text("Chưa có task nào\nBấm + để thêm, hoặc chọn nguồn Mac trong Cài đặt.", style = t(13f, color = C.fg3))
             }
         // navigationBarsPadding: the FAB and start pill are inset too, so 88dp alone leaves the last row under them.
-        } else LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp).navigationBarsPadding(), contentPadding = PaddingValues(bottom = 88.dp)) {
+        } else {
+            val listState = rememberLazyListState()
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp).navigationBarsPadding().scrollbar(listState), state = listState, contentPadding = PaddingValues(bottom = 88.dp)) {
             for (root in f.roots.filter { it.id !in hidden }) {
                 val kids = f.children(root.id).filter { it.id !in hidden }
-                if (kids.isEmpty()) item(key = root.id) { Swipe({ complete(root) }, { delete(root) }, Modifier.animateItem()) { TaskRow(root, f, false, selecting, { editing = it }, vm) } }
+                if (kids.isEmpty()) item(key = root.id, contentType = "task") { Swipe({ complete(root) }, { delete(root) }, Modifier.animateItem()) { TaskRow(root, f, false, selecting, { editing = it }, vm) } }
                 else {
-                    item(key = root.id) {
+                    item(key = root.id, contentType = "parent") {
                         Swipe({ complete(root) }, { delete(root) }, Modifier.animateItem()) {
                             ParentRow(root, kids, f, root.id !in collapsed, selecting, vm,
                                 toggle = { collapsed = if (root.id in collapsed) collapsed - root.id else collapsed + root.id }, edit = { editing = it })
                         }
                     }
-                    if (root.id !in collapsed) for (k in kids) item(key = k.id) { Swipe({ complete(k) }, { delete(k) }, Modifier.animateItem()) { TaskRow(k, f, true, selecting, { editing = it }, vm) } }
+                    if (root.id !in collapsed) for (k in kids) item(key = k.id, contentType = "task") { Swipe({ complete(k) }, { delete(k) }, Modifier.animateItem()) { TaskRow(k, f, true, selecting, { editing = it }, vm) } }
                 }
             }
             if (f.doneTasks.isNotEmpty()) {
@@ -147,6 +150,7 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                     }
                 }
             }
+        }
         }
         } }
     }
