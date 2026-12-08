@@ -33,6 +33,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -92,7 +94,7 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         if (source == Source.Mac) LinkBanner(link)
         Column(Modifier.padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.tasks_summary, f.openTasks.size, f.selected.size).uppercase(), style = t(11f, color = C.fg2), modifier = Modifier.weight(1f).tid("tasks.summary"))
                 AnimatedVisibility(selecting, enter = fadeIn(tween(Motion.SHORT)), exit = fadeOut(tween(Motion.SHORT))) {
                     Text(stringResource(R.string.tasks_clear_selection), style = t(12f, FontWeight.SemiBold, C.accent), modifier = Modifier.tid("tasks.clear", stringResource(R.string.tasks_clear_selection)).clip(CircleShape).clickable { clearSelection() }.padding(horizontal = 8.dp, vertical = 2.dp))
@@ -264,7 +266,11 @@ private fun EditSheet(task: PTask?, parents: List<PTask>?, dismiss: () -> Unit, 
     if (task == null) LaunchedEffect(Unit) { focusTitle.requestFocus() }
     // Partial expansion cuts the form off on first open, before the keyboard pushes it up.
     ModalBottomSheet(dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = C.raise) {
-        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)).verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Text(stringResource(if (task == null) R.string.edit_add_title else R.string.edit_edit_title), style = t(18f, FontWeight.SemiBold))
             OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth().focusRequester(focusTitle).tid("edit.title", stringResource(R.string.edit_name)), singleLine = true, textStyle = t(15f),
                 label = { Text(stringResource(R.string.edit_name), style = t(12f)) })
