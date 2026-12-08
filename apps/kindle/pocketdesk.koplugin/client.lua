@@ -29,7 +29,7 @@ end
 function Client:request(method, path, body)
     local chunks = {}
     -- KOReader is single-threaded: a short timeout keeps the UI alive when the Mac is gone.
-    socketutil:set_timeout(5, 10)
+    socketutil:set_timeout(3, 6)
     local payload = body and json.encode(body)
     local headers = { Authorization = "Bearer " .. self.token }
     if payload then

@@ -10,9 +10,11 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local _ = require("gettext")
 
 local Client = require("client")
+local logger = require("logger")
 local logic = require("logic")
 
 local POLL_S = 15
+local POLL_RUNNING_S = 30 -- each poll blocks the single UI thread, freezing the per-second clock
 local Screen = Device.screen
 local BLACK, FG2, FG3, WHITE = Blitbuffer.COLOR_BLACK, Blitbuffer.COLOR_GRAY_6, Blitbuffer.COLOR_GRAY_B, Blitbuffer.COLOR_WHITE
 local PILL = Blitbuffer.COLOR_GRAY_D
@@ -84,7 +86,7 @@ function Panel:hit(x, y, w, h, fn) self.hits[#self.hits + 1] = { x = x, y = y, w
 function Panel:status(bb)
     local S = function(n) return self:S(n) end
     local name = (self.client and self.client.name) or "Mac"
-    self:text(bb, "PocketDesk · " .. name, S(56), S(PAD_TOP), 32, { fg = FG2, max = 600 })
+    self:text(bb, name, S(56), S(PAD_TOP), 32, { fg = FG2, max = 600 })
     local dot = S(16)
     local cx, cy = fl(self.dimen.w - S(56) - dot / 2), S(PAD_TOP + 21)
     if self.lost_at then
@@ -103,8 +105,8 @@ function Panel:timer(bb, y)
     y = y + h + S(8)
     local run = s.isRunning
     -- CSS line-height 1 in the mock: the glyph box is taller than the font size, so pull it up and advance by the size.
-    self:text(bb, logic.clock_text(s, self:now_ms(), self:secs()), cx, y - S(34), 190, { weight = "light", fg = run and BLACK or FG2, align = "center" })
-    y = y + S(170) + S(8)
+    self:text(bb, logic.clock_text(s, self:now_ms(), self:secs()), cx, y - S(46), 260, { weight = "light", fg = run and BLACK or FG2, align = "center" })
+    y = y + S(233) + S(8)
 
     local filled = (s.phase == "shortBreak" or s.phase == "longBreak") and (tonumber(s.round) or 1) or (tonumber(s.round) or 1) - 1
     if s.mode ~= "timer" and s.isFocusing then
@@ -150,6 +152,7 @@ function Panel:timer(bb, y)
         if not self.lost_at then self:hit(fl(x), y, fl(widths[i]), ph, function() self:command(a) end) end
         x = x + widths[i] + S(18)
     end
+    return y + ph
 end
 
 function Panel:header(bb, left, right, y)
@@ -226,12 +229,22 @@ function Panel:widget_rest(bb, y, sp)
     local row = S(48)
     local cap = math.max(1, math.floor((self.dimen.h - S(110) - y) / row) - 1)
     local right = self.dimen.w - S(56)
+    local chosen = {}
+    for _i, id in ipairs(self.state.selected or {}) do chosen[id] = true end
     for i = 1, math.min(cap, #open) do
         local t = open[i]
         local fg = t.current and BLACK or FG2
         if i > 1 then bb:paintRect(S(56), y, self.dimen.w - S(112), S(2), FG3) end
         local ty = y + S(8)
-        self:text(bb, "#" .. t.id, S(56), ty, 26, { weight = "medium", fg = fg })
+        -- Checkbox = toggleSelected (the task joins or leaves the focus set); the rest of the row = selectTask.
+        local cb = S(34)
+        bb:paintBorder(S(56), ty - S(2), cb, cb, S(3), fg)
+        if chosen[t.id] then bb:paintRect(S(56) + S(9), ty - S(2) + S(9), cb - S(18), cb - S(18), BLACK) end
+        if not self.lost_at then
+            self:hit(0, y, S(190), row, function() self:command({ "", "toggleSelected", { taskId = t.id } }) end)
+            self:hit(S(190), y, self.dimen.w - S(190), row, function() self:command({ "", "selectTask", { taskId = t.id } }) end)
+        end
+        self:text(bb, "#" .. t.id, S(112), ty, 26, { weight = "medium", fg = fg })
         self:text(bb, logic.hours(t.hours), right, ty, 26, { fg = fg, align = "right" })
         local bw, bh = self:measure("P" .. t.priority, 24) + S(16), S(34)
         local bx = right - S(110) - S(16) - bw
@@ -242,7 +255,7 @@ function Panel:widget_rest(bb, y, sp)
             bb:paintBorder(bx, ty - S(2), bw, bh, S(2), FG2)
             self:text(bb, "P" .. t.priority, bx + bw / 2, ty, 24, { fg = FG2, align = "center" })
         end
-        self:text(bb, t.title, S(150), ty, 26, { fg = BLACK, max = (bx - S(150) - S(16)) / self.k, weight = t.current and "medium" or nil })
+        self:text(bb, t.title, S(190), ty, 26, { fg = BLACK, max = (bx - S(190) - S(16)) / self.k, weight = t.current and "medium" or nil })
         y = y + row
     end
     if #open > cap then self:text(bb, string.format(_("+%d task nữa"), #open - cap), S(56), y + S(6), 24, { fg = FG2 }) end
@@ -259,11 +272,9 @@ function Panel:paint_body(bb)
         self:text(bb, _("Đang kết nối…"), self.dimen.w / 2, S(300), 34, { fg = FG2, align = "center" })
         return
     end
-    self:timer(bb, S(PAD_TOP + 52))
-    local y0 = S(84 + 450)
-    self:rule(bb, y0)
+    local y0 = self:timer(bb, S(PAD_TOP + 52)) + S(28)
     local sp = logic.sprint(self.state)
-    local wy = self:widget_today(bb, y0 + S(2), sp)
+    local wy = self:widget_today(bb, y0, sp)
     wy = self:widget_sprint(bb, wy, sp)
     self:widget_rest(bb, wy, sp)
 end
@@ -315,9 +326,9 @@ function Panel:tick()
             self.last_full = now
             self:redraw("full")
         elseif now % 60 == 0 or not self:ticking() then
-            self:redraw("ui", Geom:new{ x = 0, y = 0, w = self.dimen.w, h = self:S(340) })
+            self:redraw("ui", Geom:new{ x = 0, y = 0, w = self.dimen.w, h = self:S(410) })
         else
-            self:redraw("ui", Geom:new{ x = 0, y = self:S(150), w = self.dimen.w, h = self:S(190) })
+            self:redraw("ui", Geom:new{ x = 0, y = self:S(150), w = self.dimen.w, h = self:S(260) })
         end
     end
     UIManager:scheduleIn(self:ticking() and 1 or (60 - os.time() % 60), self.tick_fn)
@@ -325,7 +336,9 @@ end
 
 function Panel:poll()
     if not self.client then return end
+    local t0 = os.time()
     local res = self.client:poll(self:tz())
+    logger.info("pocketdesk poll", os.time() - t0, "s", res and "ok" or "fail")
     if res and res.state then
         local old, was_lost = self.state, self.lost_at
         local changed = not old or was_lost or res.rev ~= self.rev
@@ -338,7 +351,7 @@ function Panel:poll()
         self.lost_at = os.time()
         self:redraw()
     end
-    UIManager:scheduleIn(POLL_S, self.poll_fn)
+    UIManager:scheduleIn(self:ticking() and POLL_RUNNING_S or POLL_S, self.poll_fn)
 end
 
 -- A tap sends once with a fresh id; the host dedups a retry of the same id, so no optimistic update.
