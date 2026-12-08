@@ -7,7 +7,9 @@ func nowMs(_ date: Date = .now) -> Int64 { Int64(date.timeIntervalSince1970 * 10
 struct FocusView: View {
     @Environment(HostModel.self) private var host
     @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.controlActiveState) private var controlActive
     @State private var appeared = false
+    @State private var confirmStop = false
 
     var body: some View {
         GeometryReader { geo in
@@ -27,7 +29,11 @@ struct FocusView: View {
         .background(Color.ink)
         .opacity(appeared ? 1 : 0)
         .scaleEffect(appeared ? 1 : 0.985)
-        .onAppear { withAnimation(.smooth(duration: 0.4)) { appeared = true } }
+        // macOS restores this window from saved state; without a session its buttons talk to nothing.
+        .onAppear {
+            guard host.focus.isFocusing else { return dismissWindow(id: "focus") }
+            withAnimation(.smooth(duration: 0.4)) { appeared = true }
+        }
         .onChange(of: host.focus.isFocusing) { _, on in if !on { dismissWindow(id: "focus") } }
         // A phone joining mid-session takes over the screen; the Mac window stops mirroring it.
         .onChange(of: host.isConnected) { _, on in if on { dismissWindow(id: "focus") } }
@@ -40,7 +46,7 @@ struct FocusView: View {
         let f = host.focus
         return VStack(alignment: .leading, spacing: 3.5 * u) {
             Text("Đang focus · \(f.focusTasks.count(where: { !f.done.contains($0.id) }))/\(f.focusTasks.count)")
-                .font(label(u)).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.fg3)
+                .font(label(u)).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.fg2)
             ScrollView {
                 VStack(alignment: .leading, spacing: 1.2 * u) {
                     ForEach(f.focusGroups) { group in
@@ -70,13 +76,19 @@ struct FocusView: View {
                 .font(label(u)).tracking(1.6).textCase(.uppercase).foregroundStyle(Color.fg)
 
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                Text(verbatim: f.clockText(now: nowMs(ctx.date)))
-                    .font(.app(34 * u, .ultraLight))
-                    .monospacedDigit()
-                    .contentTransition(.numericText(countsDown: f.isPomodoro))
-                    .animation(.smooth(duration: 0.4), value: f.clockText(now: nowMs(ctx.date)))
-                    .foregroundStyle(f.isRunning ? Color.fg : Color.fg3)
-                    .onTapGesture(perform: togglePause)
+                Button(action: togglePause) {
+                    Text(verbatim: f.clockText(now: nowMs(ctx.date)))
+                        .font(.app(34 * u, .ultraLight))
+                        .monospacedDigit()
+                        .contentTransition(.numericText(countsDown: f.isPomodoro))
+                        .animation(.smooth(duration: 0.4), value: f.clockText(now: nowMs(ctx.date)))
+                        .foregroundStyle(f.isRunning ? Color.fg : Color.fg2)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(f.isRunning ? Text("Tạm dừng") : Text("Tiếp tục"))
+                // A button for the pointer and VoiceOver, but not a tab stop: it would take initial
+                // focus and ring the whole clock, and the button below does the same thing with ⎵.
+                .focusable(false)
             }
 
             if f.isPomodoro { RoundDots(u: u) }
@@ -84,11 +96,11 @@ struct FocusView: View {
             Group {
                 if let task = f.current {
                     HStack(spacing: 1.4 * u) {
-                        Text(verbatim: "#\(task.id)").font(.app(max(10, 4 * u), .medium)).foregroundStyle(Color.fg3)
+                        Text(verbatim: "#\(task.id)").font(.app(max(10, 4 * u), .medium)).foregroundStyle(Color.fg2)
                         Text(verbatim: task.title).foregroundStyle(Color.fg2)
                     }
                 } else {
-                    Text("Hết task trong phiên này").foregroundStyle(Color.fg3)
+                    Text("Hết task trong phiên này").foregroundStyle(Color.fg2)
                 }
             }
             .font(.app(max(10, 4 * u)))
@@ -99,26 +111,37 @@ struct FocusView: View {
                 HStack(spacing: 1.4 * u) {
                     Button(f.isRunning ? "Tạm dừng" : "Tiếp tục", action: togglePause)
                         .keyboardShortcut(.space, modifiers: [])
-                        .glassButton(prominent: true).tint(Color.fg).foregroundStyle(Color.ink)
+                        // An inactive window loses the prominent fill, and `ink` on bare glass is unreadable.
+                        .glassButton(prominent: true).tint(Color.fg)
+                        .foregroundStyle(controlActive == .inactive ? Color.fg : Color.ink)
                     if let cur = f.current {
                         Button("Xong") { host.send("taskDone", ["taskId": cur.id]) }
                     }
-                    Button("Kết thúc") { host.send("stopFocus") }
+                    Button("Kết thúc", role: .destructive) {
+                        if f.current != nil { confirmStop = true } else { host.send("stopFocus") }
+                    }
                 }
                 .font(.app(max(12, 3.2 * u), .medium))
                 .glassButton()
                 .controlSize(.large)
-                .focusEffectDisabled()
             }
             .padding(.top, 1.5 * u)
+            .confirmationDialog("Kết thúc phiên focus?", isPresented: $confirmStop) {
+                Button("Kết thúc", role: .destructive) { host.send("stopFocus") }
+                Button("Để sau", role: .cancel) {}
+            } message: {
+                Text("Vòng đang chạy sẽ tính là bỏ dở.")
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 1.6 * u) {
                 TimelineView(.everyMinute) { ctx in Text(verbatim: ctx.date.formatted(date: .omitted, time: .shortened)) }
-                Circle().fill(host.isConnected ? Color.positive : Color.fg3).frame(width: 1.3 * u, height: 1.3 * u)
+                Circle().fill(host.isConnected ? Color.positive : Color.fg2).frame(width: 1.3 * u, height: 1.3 * u)
+                    .accessibilityLabel(host.isConnected ? Text("Điện thoại đã kết nối") : Text("Chưa có điện thoại"))
+                    .help(host.isConnected ? Text("Điện thoại đã kết nối") : Text("Chưa có điện thoại"))
             }
-            .font(label(u)).foregroundStyle(Color.fg3)
+            .font(label(u)).foregroundStyle(Color.fg2)
             .padding(.top, 6 * u).padding(.trailing, 5 * u)
         }
     }
@@ -186,10 +209,10 @@ struct FocusRow: View {
                     .font(.app(titleSize, .medium))
                     .strikethrough(isDone)
                     .lineLimit(2)
-                Text(verbatim: "#\(task.id) · \(task.state) · P\(task.priority)")
+                Text(verbatim: "#\(task.id) · \(task.stateLabel) · P\(task.priority)")
                     .font(.app(max(9, 3.2 * u)))
             }
-            .foregroundStyle(isCurrent ? Color.fg : isDone ? Color.fg3.opacity(0.6) : Color.fg3)
+            .foregroundStyle(isCurrent ? Color.fg : isDone ? Color.fg2.opacity(0.6) : Color.fg2)
             .animation(.smooth(duration: 0.3), value: isCurrent)
             .animation(.smooth(duration: 0.3), value: isDone)
             .padding(.leading, isChild ? gutter : 0)
@@ -205,7 +228,6 @@ struct FocusRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .focusEffectDisabled()
     }
 }
 #endif

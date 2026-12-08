@@ -19,7 +19,7 @@ struct SettingsPage: View {
             AgentSection()
         }
         .formStyle(.grouped)
-        .background(Color.ink)
+        .navigationTitle("Cài đặt")
     }
 }
 #endif

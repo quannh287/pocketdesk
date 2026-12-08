@@ -70,7 +70,9 @@ struct AdminView: View {
             }
         }
         .frame(minWidth: 820, minHeight: 520)
-        .task(id: host.focus.isFocusing) { if host.isDemo, host.focus.isFocusing { openWindow(id: "focus") } }
+        // Opened here, never beside `startFocus`: the window dismisses itself without a live session,
+        // and the command is a round trip through the core. A phone mirrors the session itself.
+        .task(id: host.focus.isFocusing) { if host.focus.isFocusing, !host.isConnected { openWindow(id: "focus") } }
         .preferredColorScheme(.app)
         .tint(Color.accent)
     }
@@ -314,8 +316,6 @@ struct TasksPage: View {
             } else {
                 Button(onPhone ? "Focus trên điện thoại" : "Bắt đầu focus", systemImage: onPhone ? "iphone.radiowaves.left.and.right" : "play.fill") {
                     host.send("startFocus")
-                    // A connected phone mirrors the session full-screen on its own; the Mac window would only duplicate it.
-                    if !onPhone { openWindow(id: "focus") }
                 }
                 .labelStyle(.titleAndIcon)
                 .disabled(f.selected.isEmpty)
@@ -465,7 +465,7 @@ struct TaskInspector: View {
                 }
                 LabeledContent("Đã làm", value: progress)
                 LabeledContent("Vòng xong", value: "\(f.pomodoros[String(task.id)] ?? 0)")
-                LabeledContent("Trạng thái", value: task.state)
+                LabeledContent("Trạng thái", value: task.stateLabel)
                 LabeledContent("Mã", value: "#\(task.id)")
             }
             HStack {
@@ -524,6 +524,14 @@ struct TaskInspector: View {
 
 struct SourcesPage: View {
     @Environment(HostModel.self) private var host
+    @State private var savedAt: Date?
+
+    private static func modified(_ file: URL?) async -> Date? {
+        guard let file else { return nil }
+        return await Task.detached {
+            try? FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date
+        }.value ?? nil
+    }
 
     var body: some View {
         let file = host.dir?.appendingPathComponent("focus.json")
@@ -531,11 +539,10 @@ struct SourcesPage: View {
             Section {
                 LabeledContent("Trạng thái") { Label("Đang dùng", systemImage: "checkmark.circle.fill").foregroundStyle(Color.positive) }
                 LabeledContent("Số task", value: String(localized: "\(host.focus.openTasks.count) đang làm · \(host.focus.doneTasks.count) đã xong"))
-                // The host saves on its own every ~2 s, so poll the file instead of waiting for an event.
-                TimelineView(.periodic(from: .now, by: 2)) { _ in
-                    let saved = file.flatMap { try? FileManager.default.attributesOfItem(atPath: $0.path)[.modificationDate] as? Date }
-                    LabeledContent("Lưu lần cuối", value: saved.map(viDateTime) ?? String(localized: "Chưa lưu"))
-                }
+                // The host saves on its own, with no event to wait for; read the stamp off the main
+                // actor when the page appears rather than stat()-ing the file from the view body.
+                LabeledContent("Lưu lần cuối", value: savedAt.map(viDateTime) ?? String(localized: "Chưa lưu"))
+                    .task(id: host.focusRev) { savedAt = await Self.modified(file) }
                 LabeledContent("Thư mục") {
                     HStack {
                         Text(host.dir.map { ($0.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath } ?? "—")
@@ -647,6 +654,7 @@ struct ActivityPage: View {
             TableColumn("Lệnh") { e in Text(command(e.r.action)).help("\(e.r.module).\(e.r.action)") }
             TableColumn("Kết quả") { e in
                 Text(outcome(e.r.outcome)).foregroundStyle(e.r.outcome == "Ok" ? Color.positive : Color.accent)
+                    .help(e.r.detail ?? e.r.outcome)
             }
             .width(min: 90, ideal: 110)
         } rows: {
@@ -718,7 +726,8 @@ struct ActivityPage: View {
         case "disconnected": String(localized: "Ngắt kết nối")
         case "paired": String(localized: "Ghép thiết bị")
         case "newKey": String(localized: "Tạo khoá mới")
-        case "error": String(localized: "Lỗi")
+        // Not "Lỗi": the outcome column already reads that, and two "Lỗi" say nothing.
+        case "error": String(localized: "Sự cố hệ thống")
         default: action
         }
     }
@@ -733,7 +742,9 @@ struct ActivityPage: View {
     }
 
     private func icon(_ principal: String) -> String {
-        principal == "local" ? "laptopcomputer" : principal.hasPrefix("device:") ? "iphone" : "sparkles"
+        if principal == "local" { return "laptopcomputer" }
+        if principal.hasPrefix("device:") { return "iphone" }
+        return principal.hasPrefix("agent:") ? "terminal" : "questionmark.circle"
     }
 
     private func outcome(_ o: String) -> String {

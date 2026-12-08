@@ -42,16 +42,25 @@ struct TasksBoard: View {
     @Binding var picked: Int?
     let menu: (PTask) -> AnyView
 
+    /// Narrowest a shared column may get before the board goes back to fixed columns and scrolling.
+    private static let minColumn: CGFloat = 150
+    private static let scrollColumn: CGFloat = 250
+
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(alignment: .top, spacing: 12) {
-                ForEach(scope.days) { day in
-                    column(day)
+        GeometryReader { geo in
+            // Columns share the width when they fit; below that they keep 250 pt and scroll.
+            let gutters = 28 + 12 * CGFloat(scope.days.count - 1)
+            let fits = (geo.size.width - gutters) / CGFloat(scope.days.count) >= Self.minColumn
+            ScrollView([.vertical, fits ? [] : .horizontal]) {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(scope.days) { day in
+                        column(day).frame(minWidth: fits ? Self.minColumn : Self.scrollColumn,
+                                          maxWidth: fits ? .infinity : Self.scrollColumn)
+                    }
                 }
+                .padding(14)
+                .frame(minHeight: geo.size.height, alignment: .top)
             }
-            .padding(14)
-            // Without it the short board floats in the middle of the window.
-            .frame(maxHeight: .infinity, alignment: .top)
         }
         .background(.background)
         // In the board, not the toolbar: it filters the columns, and the toolbar is already full.
@@ -86,8 +95,8 @@ struct TasksBoard: View {
                 card(root)
             }
         }
-        .frame(width: 250, alignment: .top)
-        .frame(minHeight: 180, alignment: .top)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxHeight: .infinity, alignment: .top)
         .padding(10)
         .background(day == .today ? AnyShapeStyle(Color.accent.opacity(0.07)) : AnyShapeStyle(.quaternary.opacity(0.25)), in: .rect(cornerRadius: 10))
         .opacity(day.priority == nil ? 0.6 : 1)

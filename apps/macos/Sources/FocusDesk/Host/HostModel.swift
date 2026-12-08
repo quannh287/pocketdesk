@@ -21,6 +21,9 @@ final class HostModel {
     private(set) var focusRev: UInt64 = 0
     private(set) var audit: [AuditRecord] = []
     private(set) var stats = FocusStats()
+    /// Epoch ms the agent lease runs to; 0 means agents on this Mac may only read. Mirrored so the
+    /// Settings row redraws on the grant, not on the next 20 s tick.
+    private(set) var agentLeaseUntil: Int64 = 0
     /// Where `focus.json`, devices and `audit.jsonl` live.
     private(set) var dir: URL?
 
@@ -61,6 +64,7 @@ final class HostModel {
             )
             self.host = host
             devices = host.devices()
+            agentLeaseUntil = host.agentLeaseUntil()
             if wantsInvite { newInvite() }
             if isDemo { await seedDemo() }
             await reloadFocus()
@@ -82,12 +86,11 @@ final class HostModel {
         }
     }
 
-    /// Epoch ms the agent lease runs to; 0 means agents on this Mac may only read.
-    var agentLeaseUntil: Int64 { host?.agentLeaseUntil() ?? 0 }
     var agentToken: String { host?.agentToken() ?? "" }
 
     func setAgentLease(minutes: UInt32) {
         host?.setAgentLease(minutes: minutes)
+        agentLeaseUntil = host?.agentLeaseUntil() ?? 0
         reloadAudit()
     }
 

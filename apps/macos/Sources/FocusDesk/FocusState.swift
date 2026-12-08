@@ -15,6 +15,19 @@ struct PTask: Codable, Identifiable, Hashable, Sendable {
     var completedWork: Double?
 
     var isDone: Bool { ["Done", "Closed", "Removed"].contains(state) }
+
+    /// The source's state is an ADO/English word; never show it to a Vietnamese reader as-is.
+    var stateLabel: String {
+        switch state {
+        case "New": String(localized: "Chưa làm")
+        case "Active", "In Progress", "Doing", "Committed": String(localized: "Đang làm")
+        case "Resolved": String(localized: "Đã xử lý")
+        case "Done": String(localized: "Xong")
+        case "Closed": String(localized: "Đã đóng")
+        case "Removed": String(localized: "Đã bỏ")
+        default: state
+        }
+    }
 }
 
 /// The `focus` module state, same shape as the host's snapshot.
