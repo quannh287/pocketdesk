@@ -283,7 +283,6 @@ struct TasksPage: View {
                     openWindow(id: "focus")
                 }
                 .labelStyle(.titleAndIcon)
-                .buttonStyle(.borderedProminent)
                 .disabled(f.selected.isEmpty)
                 .help(f.selected.isEmpty ? "Chọn ít nhất 1 task" : "Bắt đầu với \(f.selected.count) task")
             }
