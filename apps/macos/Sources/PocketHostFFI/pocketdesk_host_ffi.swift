@@ -1179,6 +1179,10 @@ public struct AuditRecord: Equatable, Hashable {
     public var module: String
     public var action: String
     public var outcome: String
+    /**
+     * Why it failed; `None` when the outcome says enough.
+     */
+    public var detail: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -1188,12 +1192,16 @@ public struct AuditRecord: Equatable, Hashable {
          */ts: Int64, 
         /**
          * `local`, `device:<fp>` or `agent:<key>`.
-         */principal: String, module: String, action: String, outcome: String) {
+         */principal: String, module: String, action: String, outcome: String, 
+        /**
+         * Why it failed; `None` when the outcome says enough.
+         */detail: String?) {
         self.ts = ts
         self.principal = principal
         self.module = module
         self.action = action
         self.outcome = outcome
+        self.detail = detail
     }
 
     
@@ -1216,7 +1224,8 @@ public struct FfiConverterTypeAuditRecord: FfiConverterRustBuffer {
                 principal: FfiConverterString.read(from: &buf), 
                 module: FfiConverterString.read(from: &buf), 
                 action: FfiConverterString.read(from: &buf), 
-                outcome: FfiConverterString.read(from: &buf)
+                outcome: FfiConverterString.read(from: &buf), 
+                detail: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -1226,6 +1235,7 @@ public struct FfiConverterTypeAuditRecord: FfiConverterRustBuffer {
         FfiConverterString.write(value.module, into: &buf)
         FfiConverterString.write(value.action, into: &buf)
         FfiConverterString.write(value.outcome, into: &buf)
+        FfiConverterOptionString.write(value.detail, into: &buf)
     }
 }
 
@@ -1642,6 +1652,30 @@ public func FfiConverterTypeHostFfiError_lift(_ buf: RustBuffer) throws -> HostF
 #endif
 @Sendable public func FfiConverterTypeHostFfiError_lower(_ value: HostFfiError) -> RustBuffer {
     return FfiConverterTypeHostFfiError.lower(value)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
+    typealias SwiftType = String?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterString.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterString.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
 }
 
 #if swift(>=5.8)

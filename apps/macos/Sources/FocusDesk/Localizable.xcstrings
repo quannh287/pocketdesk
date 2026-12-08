@@ -286,8 +286,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task vẫn hỏi lại từng lần. Cài xong phải khởi động lại agent thì nó mới thấy PocketDesk.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task vẫn hỏi lại từng lần. Cài xong phải khởi động lại agent thì nó mới thấy PocketDesk."
           }
         }
       }
@@ -487,8 +487,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chưa cài",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chưa cài"
           }
         }
       }
@@ -533,6 +533,16 @@
         }
       }
     },
+    "Chưa có điện thoại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chưa có điện thoại",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Chưa có điện thoại kết nối" : {
       "localizations" : {
         "vi" : {
@@ -557,8 +567,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chưa dùng trên máy này",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chưa dùng trên máy này"
           }
         }
       }
@@ -589,6 +599,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chưa kết nối Azure DevOps. Mở Settings."
+          }
+        }
+      }
+    },
+    "Chưa làm" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chưa làm",
+            "state" : "translated"
           }
         }
       }
@@ -787,8 +807,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Cài",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Cài"
           }
         }
       }
@@ -1077,8 +1097,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Gỡ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Gỡ"
           }
         }
       }
@@ -1424,11 +1444,12 @@
       }
     },
     "Không tìm thấy deskctl trong app." : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không tìm thấy deskctl trong app.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không tìm thấy deskctl trong app."
           }
         }
       }
@@ -1519,6 +1540,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kết thúc focus"
+          }
+        }
+      }
+    },
+    "Kết thúc phiên focus?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Kết thúc phiên focus?",
+            "state" : "translated"
           }
         }
       }
@@ -1789,6 +1820,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mở trong Finder"
+          }
+        }
+      }
+    },
+    "Mục này cần bản cài trong /Applications (scripts/macos-app.sh)." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Mục này cần bản cài trong /Applications (scripts/macos-app.sh).",
+            "state" : "translated"
           }
         }
       }
@@ -2093,6 +2134,16 @@
         }
       }
     },
+    "Sự cố hệ thống" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Sự cố hệ thống",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Task của tôi" : {
       "localizations" : {
         "vi" : {
@@ -2124,11 +2175,22 @@
       }
     },
     "Theo giờ trong ngày" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Theo giờ trong ngày"
+          }
+        }
+      }
+    },
+    "Theo giờ trong ngày · toàn bộ lịch sử" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Theo giờ trong ngày · toàn bộ lịch sử",
+            "state" : "translated"
           }
         }
       }
@@ -2563,6 +2625,16 @@
         }
       }
     },
+    "Vòng đang chạy sẽ tính là bỏ dở." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Vòng đang chạy sẽ tính là bỏ dở.",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Xem bí mật đã che, reveal có xác nhận" : {
       "localizations" : {
         "vi" : {
@@ -2713,6 +2785,16 @@
         }
       }
     },
+    "deskctl %@ %@ thất bại: %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "deskctl %1$@ %2$@ thất bại: %3$@"
+          }
+        }
+      }
+    },
     "done" : {
       "localizations" : {
         "vi" : {
@@ -2749,6 +2831,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "hết hạn sau %1$lld:%2$@"
+          }
+        }
+      }
+    },
+    "không tìm thấy deskctl trong app bundle" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "không tìm thấy deskctl trong app bundle",
+            "state" : "translated"
           }
         }
       }
@@ -2923,6 +3015,16 @@
         }
       }
     },
+    "Đang làm" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đang làm",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Đang nhận cập nhật" : {
       "localizations" : {
         "vi" : {
@@ -2993,6 +3095,16 @@
         }
       }
     },
+    "Điện thoại đã kết nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Điện thoại đã kết nối",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Đánh dấu đã gửi lịch sử" : {
       "localizations" : {
         "vi" : {
@@ -3003,12 +3115,22 @@
         }
       }
     },
+    "Đã bỏ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đã bỏ",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Đã cài" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đã cài",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đã cài"
           }
         }
       }
@@ -3053,6 +3175,26 @@
         }
       }
     },
+    "Đã xử lý" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đã xử lý",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Đã đóng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đã đóng",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Đóng" : {
       "localizations" : {
         "vi" : {
@@ -3079,6 +3221,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đếm lên, dừng khi bạn muốn"
+          }
+        }
+      }
+    },
+    "Để sau" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Để sau",
+            "state" : "translated"
           }
         }
       }

@@ -11,10 +11,9 @@ struct AgentSection: View {
         Section {
             // The lease runs out on its own, so the row has to re-read the clock, not an event.
             TimelineView(.periodic(from: .now, by: 20)) { _ in
-                let left = Int((Double(host.agentLeaseUntil) / 1000 - Date.now.timeIntervalSince1970) / 60) + 1
                 LabeledContent("Quyền") {
-                    if left > 0 {
-                        Label("Cho phép ra lệnh · còn \(left) phút", systemImage: "bolt.circle.fill")
+                    if minutesLeft > 0 {
+                        Label("Cho phép ra lệnh · còn \(minutesLeft) phút", systemImage: "bolt.circle.fill")
                             .foregroundStyle(Color.positive)
                     } else {
                         Label("Chỉ đọc", systemImage: "eye").foregroundStyle(.secondary)
@@ -23,7 +22,9 @@ struct AgentSection: View {
             }
             HStack {
                 Button("Cho phép 1 giờ") { host.setAgentLease(minutes: 60) }
+                    .disabled(minutesLeft > 0)
                 Button("Khoá lại") { host.setAgentLease(minutes: 0) }
+                    .disabled(minutesLeft <= 0)
             }
             ForEach(agents) { a in
                 LabeledContent {
@@ -54,8 +55,15 @@ struct AgentSection: View {
         .task { agents = Agent.list() }
     }
 
+    private var minutesLeft: Int {
+        Int((Double(host.agentLeaseUntil) / 1000 - Date.now.timeIntervalSince1970) / 60) + 1
+    }
+
     private func run(_ command: String, _ key: String) {
-        Agent.run(command, key)
+        let result = Agent.run(command, key)
+        if result == nil || result?.status != 0 {
+            host.error = String(localized: "deskctl \(command) \(key) thất bại: \(result?.output.trimmingCharacters(in: .whitespacesAndNewlines) ?? String(localized: "không tìm thấy deskctl trong app bundle"))")
+        }
         agents = Agent.list()
     }
 }
@@ -76,25 +84,27 @@ enum Agent {
 
     /// `deskctl status` prints one tab-separated line per agent: key, name, path, state.
     static func list() -> [Entry] {
-        (run("status") ?? "").split(separator: "\n").compactMap {
+        (run("status")?.output ?? "").split(separator: "\n").compactMap {
             let f = $0.split(separator: "\t", omittingEmptySubsequences: false)
             guard f.count == 4 else { return nil }
             return Entry(key: String(f[0]), label: String(f[1]), state: String(f[3]))
         }
     }
 
-    @discardableResult static func run(_ command: String, _ argument: String? = nil) -> String? {
+    /// `nil` only when `deskctl` is not in the bundle or would not launch; a non-zero `status` is
+    /// a failed command and its message is on stderr, so both streams share one pipe.
+    @discardableResult static func run(_ command: String, _ argument: String? = nil) -> (output: String, status: Int32)? {
         guard let tool else { return nil }
         let task = Process()
         task.executableURL = tool
         task.arguments = [command] + (argument.map { [$0] } ?? [])
         let pipe = Pipe()
         task.standardOutput = pipe
-        task.standardError = Pipe()
+        task.standardError = pipe
         guard (try? task.run()) != nil else { return nil }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         task.waitUntilExit()
-        return String(decoding: data, as: UTF8.self)
+        return (String(decoding: data, as: UTF8.self), task.terminationStatus)
     }
 }
 #endif

@@ -106,6 +106,7 @@ impl App {
             module: module.into(),
             action: action.into(),
             outcome,
+            detail: None,
         });
         if res.is_ok() {
             self.notify(module);

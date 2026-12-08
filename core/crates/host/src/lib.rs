@@ -156,24 +156,38 @@ impl Inner {
     /// the log: pairing and link health are not commands and would otherwise leave no trace.
     fn emit(&self, e: HostEvent) {
         let logged = match &e {
-            HostEvent::Connected(who) => {
-                Some((Principal::Device(who.clone()), "connected", Outcome::Ok))
+            HostEvent::Connected(who) => Some((
+                Principal::Device(who.clone()),
+                "connected",
+                Outcome::Ok,
+                None,
+            )),
+            HostEvent::Disconnected(who) => Some((
+                Principal::Device(who.clone()),
+                "disconnected",
+                Outcome::Ok,
+                None,
+            )),
+            HostEvent::Paired(d) => {
+                Some((Principal::Device(hex(&d.fp)), "paired", Outcome::Ok, None))
             }
-            HostEvent::Disconnected(who) => {
-                Some((Principal::Device(who.clone()), "disconnected", Outcome::Ok))
-            }
-            HostEvent::Paired(d) => Some((Principal::Device(hex(&d.fp)), "paired", Outcome::Ok)),
-            HostEvent::NewKey => Some((Principal::LocalUser, "newKey", Outcome::Ok)),
-            HostEvent::Error(_) => Some((Principal::LocalUser, "error", Outcome::Failed)),
+            HostEvent::NewKey => Some((Principal::LocalUser, "newKey", Outcome::Ok, None)),
+            HostEvent::Error(msg) => Some((
+                Principal::LocalUser,
+                "error",
+                Outcome::Failed,
+                Some(msg.clone()),
+            )),
             _ => None,
         };
-        if let Some((principal, action, outcome)) = logged {
+        if let Some((principal, action, outcome, detail)) = logged {
             self.audit.record(AuditEntry {
                 ts: now_ms(),
                 principal,
                 module: "session".into(),
                 action: action.into(),
                 outcome,
+                detail,
             });
         }
         let _ = self.events.send(e);
@@ -425,6 +439,7 @@ impl HostEngine {
             }
             .into(),
             outcome: Outcome::Ok,
+            detail: None,
         });
     }
 

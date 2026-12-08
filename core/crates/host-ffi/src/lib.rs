@@ -73,6 +73,8 @@ pub struct AuditRecord {
     pub module: String,
     pub action: String,
     pub outcome: String,
+    /// Why it failed; `None` when the outcome says enough.
+    pub detail: Option<String>,
 }
 
 fn to_ffi(e: Event) -> HostEvent {
@@ -224,6 +226,7 @@ impl PocketHost {
                 module: s(v, "module"),
                 action: s(v, "action"),
                 outcome: s(v, "outcome"),
+                detail: v["detail"].as_str().map(str::to_string),
             })
             .collect()
     }

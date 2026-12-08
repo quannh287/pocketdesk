@@ -23,6 +23,8 @@ pub struct AuditEntry {
     pub module: String,
     pub action: String,
     pub outcome: Outcome,
+    /// Why it failed, when the outcome alone does not say. Never holds command args.
+    pub detail: Option<String>,
 }
 
 pub trait AuditSink: Send + Sync {
@@ -63,7 +65,7 @@ impl AuditSink for FileAudit {
             Principal::Device(d) => format!("device:{d}"),
             Principal::Agent(a) => format!("agent:{a}"),
         };
-        let line = json!({"ts": e.ts, "principal": who, "module": e.module, "action": e.action, "outcome": format!("{:?}", e.outcome)});
+        let line = json!({"ts": e.ts, "principal": who, "module": e.module, "action": e.action, "outcome": format!("{:?}", e.outcome), "detail": e.detail});
         if let Ok(mut f) = self.0.lock() {
             // A failed audit write must never block a command; the log is best effort here.
             let _ = writeln!(f, "{line}");

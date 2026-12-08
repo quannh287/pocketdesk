@@ -35,17 +35,17 @@ struct StatsPage: View {
                     tile("Vòng xong", "\(s.roundsDone)/\(s.roundsStarted)", "checkmark.circle")
                 }
                 chart("14 ngày gần nhất", days(s.perDay))
-                chart("Theo giờ trong ngày", hours(s.perHour))
+                chart("Theo giờ trong ngày · toàn bộ lịch sử", hours(s.perHour))
                 detail(s)
             }
             .padding(20)
         }
-        .background(Color.ink)
+        .background(.background)
         .overlay {
             if s.totalMs == 0 {
                 ContentUnavailableView("Chưa có phiên focus nào", systemImage: "chart.bar",
                                        description: Text("Chạy một phiên focus rồi quay lại; số liệu chỉ nằm trên máy này."))
-                    .background(Color.ink)
+                    .background(.background)
             }
         }
         .navigationTitle("Thống kê")
@@ -112,7 +112,7 @@ struct StatsPage: View {
 
     private func tile(_ label: LocalizedStringKey, _ value: String, _ icon: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label(label, systemImage: icon).font(.caption).foregroundStyle(Color.fg3)
+            Label(label, systemImage: icon).font(.caption).foregroundStyle(Color.fg2)
             Text(value).font(.title2.weight(.semibold)).monospacedDigit().foregroundStyle(Color.fg)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

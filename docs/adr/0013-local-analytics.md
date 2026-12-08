@@ -5,7 +5,7 @@
 ## Bối cảnh
 
 - App đã dùng được hằng ngày nhưng không có số nào để quyết định xây gì tiếp: 25 phút có hợp không, Pomodoro hay Timer được dùng nhiều hơn, action nào chưa ai gọi.
-- `audit.jsonl` đã ghi mọi lệnh (`ts, principal, module, action, outcome`) vì mọi side effect đi qua `App::dispatch`, nhưng chưa ai đếm nó và điện thoại chạy độc lập thì dùng `NoAudit`.
+- `audit.jsonl` đã ghi mọi lệnh (`ts, principal, module, action, outcome, detail`; `detail` chỉ có khi outcome không tự nói được nguyên nhân, và không bao giờ chứa args) vì mọi side effect đi qua `App::dispatch`, nhưng chưa ai đếm nó và điện thoại chạy độc lập thì dùng `NoAudit`.
 - Focus không lưu lịch sử nào có ngày giờ: `pomodoros` và `completed_work` chỉ là tổng lũy kế theo task.
 - Kết nối (`Connected`/`Disconnected`/`Error`) không phải lệnh nên không để lại dấu vết nào.
 

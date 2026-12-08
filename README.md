@@ -10,9 +10,13 @@
 |---|---|
 | <img src="docs/screenshots/mac-tasks-inspector.png" width="560"> | <img src="docs/screenshots/mac-focus.png" width="400"> |
 
-| Mac · Tasks dạng kanban theo ngày | Điện thoại · danh sách | Điện thoại · đang focus |
+| Mac · Tasks dạng kanban theo ngày | Mac · Thống kê | Mac · Cài đặt |
 |---|---|---|
-| <img src="docs/screenshots/mac-tasks-kanban.png" width="420"> | <img src="docs/screenshots/ios-todo.png" width="150"> | <img src="docs/screenshots/ios-focus.png" width="330"> |
+| <img src="docs/screenshots/mac-tasks-kanban.png" width="320"> | <img src="docs/screenshots/mac-stats.png" width="320"> | <img src="docs/screenshots/mac-settings.png" width="320"> |
+
+| Điện thoại · danh sách | Điện thoại · đang focus |
+|---|---|
+| <img src="docs/screenshots/ios-todo.png" width="150"> | <img src="docs/screenshots/ios-focus.png" width="330"> |
 
 Ảnh điện thoại ở trên chụp từ iOS Simulator với dữ liệu mẫu; ảnh Android chụp trên máy thật (Samsung SM-A266B) nằm ở [docs/screenshots](docs/screenshots) (`android-*.png`).
 
