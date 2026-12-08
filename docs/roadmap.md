@@ -20,6 +20,7 @@
     - **Keepalive thưa hơn (đã làm):** ping 2 s → 10 s, im lặng 5 s → 30 s; handshake vẫn 5 s. Còn lại: chỉ ping khi app ở foreground.
     - **Hết giờ do OS báo (đã làm):** Android `AlarmManager.setExactAndAllowWhileIdle` (`USE_EXACT_ALARM`), iOS `UNNotificationRequest` time-sensitive, đặt tại `endsAt` mỗi lần snapshot đổi. Chưa kiểm trên máy thật.
     - **Backoff discovery:** retry 1 s → 5 s hiện tại nâng tiếp lên 30–60 s; mDNS `Found::Up` đã đánh thức vòng lặp khi thiết bị xuất hiện.
+    - **Màn hình (chưa làm):** hạ độ sáng window khi vào Focus và ghim 60 Hz; nền đen chỉ đáng kể ở độ sáng cao ([điện màn hình OLED](oled-screen-power.md)).
     - **QoS thread trên Apple:** thread nền (persist, sync) đặt `QOS_CLASS_UTILITY` để chạy trên efficiency core. Android không điều khiển core/governor đáng tin, bỏ qua.
     - **Kiểm chứng:** đo bằng Xcode Energy Log và `adb shell dumpsys batterystats` trước/sau.
 11. **Cứng hoá bảo mật (cổng trước khi phát hành):** chỉ bản gắn `-beta` (README ghi rõ chưa review, vd. `v0.1.1-beta`) được phát hành khi phase này chưa xong; không phát hành bản ổn định nào nhận lệnh từ điện thoại ngoài máy dev trước đó. Nguồn: so sánh với Sanad, Remote Terminal, Oripane, PhoneBox ([references](references.md)).
