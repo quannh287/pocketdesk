@@ -377,8 +377,9 @@ function Panel:command(a)
     end
     UIManager:unschedule(self.poll_fn)
     local res = self.client:send(id, action, args, self:tz(), pre)
-    -- A late reply is not a lost Mac: resync with a plain poll before declaring it gone.
-    self:apply(res or self.client:poll(self:tz()))
+    -- No snapshot in the reply (late reply, or a host without `pre`): resync now instead of waiting for the next poll.
+    if not (res and res.state) then res = self.client:poll(self:tz()) end
+    self:apply(res)
     UIManager:scheduleIn(self:ticking() and POLL_RUNNING_S or POLL_S, self.poll_fn)
 end
 
