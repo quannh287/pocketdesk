@@ -13,6 +13,7 @@ final class HostModel {
     }
 
     private(set) var devices: [DeviceRecord] = []
+    private(set) var panels: [PanelRecord] = []
     private(set) var connected: Set<String> = []
     private(set) var invite: String?
     private(set) var inviteExpires: Date?
@@ -64,6 +65,7 @@ final class HostModel {
             )
             self.host = host
             devices = host.devices()
+            panels = host.panels()
             agentLeaseUntil = host.agentLeaseUntil()
             if wantsInvite { newInvite() }
             if isDemo { await seedDemo() }
@@ -169,6 +171,36 @@ final class HostModel {
         }
     }
 
+    /// Creates a Kindle panel and asks where to save its setup file (copied onto the Kindle over USB).
+    func addKindle() {
+        Task {
+            guard let host else { return }
+            do {
+                let setup = try await host.addPanel(name: "Kindle")
+                panels = host.panels()
+                let save = NSSavePanel()
+                save.nameFieldStringValue = "pocketdesk.json"
+                save.message = String(localized: "Chép file này vào thư mục gốc của Kindle (cùng chỗ thư mục documents).")
+                if save.runModal() == .OK, let url = save.url {
+                    try Data(setup.utf8).write(to: url, options: .atomic)
+                }
+            } catch {
+                self.error = String(localized: "Không thêm được Kindle: \(String(describing: error))")
+            }
+        }
+    }
+
+    func reloadPanels() {
+        panels = host?.panels() ?? []
+    }
+
+    func forgetKindle(_ panel: PanelRecord) {
+        Task {
+            try? await host?.forgetPanel(id: panel.id)
+            panels = host?.panels() ?? []
+        }
+    }
+
     /// New key: a fresh host identity, so every phone is unpaired and must scan a new QR.
     func newKey() {
         Task {
@@ -183,6 +215,7 @@ final class HostModel {
             invite = nil
         case .newKey:
             devices = []
+            panels = []
             connected = []
             invite = nil
             reloadAudit()
@@ -190,7 +223,7 @@ final class HostModel {
         case .disconnected(let fp): connected.remove(fp)
         case .error(let m):
             // Retry chatter from the supervisor is not worth a banner.
-            if ["Ghép không", "Không lưu", "Lời mời", "Bạn đã từ chối"].contains(where: m.hasPrefix) { error = m }
+            if ["Ghép không", "Không lưu", "Lời mời", "Bạn đã từ chối", "Không mở được cổng"].contains(where: m.hasPrefix) { error = m }
         case .stateChanged(let module):
             // Stats fold over the whole history, so they are recomputed only while that page is open.
             if module == "focus" { Task { await reloadFocus(); if page == .stats { await reloadStats() } } }

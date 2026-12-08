@@ -15,6 +15,7 @@ async fn tools_list_and_call_reach_the_host() {
         keys: pocketdesk_host::KeyStore::File,
         interactive: false,
         android_usb_port: None,
+        panel_port: None,
     })
     .await
     .unwrap();

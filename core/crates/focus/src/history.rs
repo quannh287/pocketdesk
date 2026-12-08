@@ -103,6 +103,28 @@ fn spread(run: &FocusRun, tz_ms: i64, mut f: impl FnMut(i64, usize, i64)) {
 
 pub const PER_DAY: usize = 14;
 
+/// Today's runs (local day) for a glanceable panel: total focus, finished rounds, and the
+/// stretches clipped to the day so a timeline can draw them.
+pub fn today(history: &[FocusRun], now_ms: i64, tz_ms: i64) -> Value {
+    let start = (now_ms + tz_ms).div_euclid(DAY_MS) * DAY_MS - tz_ms;
+    let end = start + DAY_MS;
+    let mut focus_ms = 0;
+    let mut runs = Vec::new();
+    let mut done = BTreeSet::new();
+    for r in history {
+        let (from, to) = (r.from.max(start), r.to.min(end));
+        if from >= to {
+            continue;
+        }
+        focus_ms += to - from;
+        runs.push(json!([from, to]));
+        if r.done {
+            done.insert((r.src.clone(), r.seq));
+        }
+    }
+    json!({"focusMs": focus_ms, "rounds": done.len(), "runs": runs})
+}
+
 /// Every number the Stats page needs, in one pass. `tz_ms` is the viewer's UTC offset; the
 /// core has no timezone of its own, so the caller passes it in.
 pub fn stats(

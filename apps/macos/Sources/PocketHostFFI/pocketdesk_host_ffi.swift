@@ -836,6 +836,11 @@ public func FfiConverterTypeHostListener_lift(_ handle: UInt64) throws -> HostLi
 public protocol PocketHostProtocol: AnyObject, Sendable {
     
     /**
+     * Adds a Kindle panel; returns the setup file (JSON with url, pinned cert, token) to copy onto it.
+     */
+    func addPanel(name: String) async throws  -> String
+    
+    /**
      * Epoch ms the agent lease runs to; 0 or in the past means read-only.
      */
     func agentLeaseUntil()  -> Int64
@@ -864,6 +869,8 @@ public protocol PocketHostProtocol: AnyObject, Sendable {
     
     func forgetDevice(fp: String) async throws 
     
+    func forgetPanel(id: String) async throws 
+    
     func hostId()  -> String
     
     func localCommand(module: String, action: String, argsJson: String) async throws 
@@ -872,6 +879,8 @@ public protocol PocketHostProtocol: AnyObject, Sendable {
      * New key: a fresh host identity, every phone unpaired and asked to scan a new QR.
      */
     func newKey() async throws 
+    
+    func panels()  -> [PanelRecord]
     
     /**
      * Answers a `PairRequested` or `ApprovalRequested` event.
@@ -938,6 +947,25 @@ open class PocketHost: PocketHostProtocol, @unchecked Sendable {
 
     
 
+    
+    /**
+     * Adds a Kindle panel; returns the setup file (JSON with url, pinned cert, token) to copy onto it.
+     */
+open func addPanel(name: String)async throws  -> String  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_pocketdesk_host_ffi_fn_method_pockethost_add_panel(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(name)
+                )
+            },
+            pollFunc: ffi_pocketdesk_host_ffi_rust_future_poll_rust_buffer,
+            completeFunc: ffi_pocketdesk_host_ffi_rust_future_complete_rust_buffer,
+            freeFunc: ffi_pocketdesk_host_ffi_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterString.lift,
+            errorHandler: FfiConverterTypeHostFfiError_lift
+        )
+}
     
     /**
      * Epoch ms the agent lease runs to; 0 or in the past means read-only.
@@ -1033,6 +1061,22 @@ open func forgetDevice(fp: String)async throws   {
         )
 }
     
+open func forgetPanel(id: String)async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_pocketdesk_host_ffi_fn_method_pockethost_forget_panel(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(id)
+                )
+            },
+            pollFunc: ffi_pocketdesk_host_ffi_rust_future_poll_void,
+            completeFunc: ffi_pocketdesk_host_ffi_rust_future_complete_void,
+            freeFunc: ffi_pocketdesk_host_ffi_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeHostFfiError_lift
+        )
+}
+    
 open func hostId() -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
         uniffiCallStatus in
@@ -1075,6 +1119,15 @@ open func newKey()async throws   {
             liftFunc: { $0 },
             errorHandler: FfiConverterTypeHostFfiError_lift
         )
+}
+    
+open func panels() -> [PanelRecord]  {
+    return try!  FfiConverterSequenceTypePanelRecord.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_pocketdesk_host_ffi_fn_method_pockethost_panels(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
 }
     
     /**
@@ -1389,6 +1442,74 @@ public func FfiConverterTypeHostSettings_lift(_ buf: RustBuffer) throws -> HostS
 }
 
 
+public struct PanelRecord: Equatable, Hashable {
+    public var id: String
+    public var name: String
+    public var createdAt: Int64
+    /**
+     * Epoch ms of the panel's last request since the app started; `None` = not seen yet.
+     */
+    public var lastSeen: Int64?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, name: String, createdAt: Int64, 
+        /**
+         * Epoch ms of the panel's last request since the app started; `None` = not seen yet.
+         */lastSeen: Int64?) {
+        self.id = id
+        self.name = name
+        self.createdAt = createdAt
+        self.lastSeen = lastSeen
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PanelRecord: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePanelRecord: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PanelRecord {
+        return
+            try PanelRecord(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                createdAt: FfiConverterInt64.read(from: &buf), 
+                lastSeen: FfiConverterOptionInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PanelRecord, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterInt64.write(value.createdAt, into: &buf)
+        FfiConverterOptionInt64.write(value.lastSeen, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePanelRecord_lift(_ buf: RustBuffer) throws -> PanelRecord {
+    return try FfiConverterTypePanelRecord.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePanelRecord_lower(_ value: PanelRecord) -> RustBuffer {
+    return FfiConverterTypePanelRecord.lower(value)
+}
+
+
 public struct SnapshotRecord: Equatable, Hashable {
     public var rev: UInt64
     public var stateJson: String
@@ -1657,6 +1778,30 @@ public func FfiConverterTypeHostFfiError_lift(_ buf: RustBuffer) throws -> HostF
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionInt64: FfiConverterRustBuffer {
+    typealias SwiftType = Int64?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterInt64.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterInt64.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
     typealias SwiftType = String?
 
@@ -1751,6 +1896,31 @@ fileprivate struct FfiConverterSequenceTypeDeviceRecord: FfiConverterRustBuffer 
         return seq
     }
 }
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePanelRecord: FfiConverterRustBuffer {
+    typealias SwiftType = [PanelRecord]
+
+    public static func write(_ value: [PanelRecord], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePanelRecord.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PanelRecord] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PanelRecord]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePanelRecord.read(from: &buf))
+        }
+        return seq
+    }
+}
 private let UNIFFI_RUST_FUTURE_POLL_READY: Int8 = 0
 private let UNIFFI_RUST_FUTURE_POLL_WAKE: Int8 = 1
 
@@ -1835,6 +2005,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_pocketdesk_host_ffi_checksum_method_hostlistener_on_event() != 64824) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_add_panel() != 25744) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_agent_lease_until() != 63583) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1856,6 +2029,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_forget_device() != 64055) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_forget_panel() != 55919) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_host_id() != 45341) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1863,6 +2039,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_new_key() != 2550) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_panels() != 16697) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_resolve() != 29842) {

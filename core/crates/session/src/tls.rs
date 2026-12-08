@@ -245,3 +245,23 @@ where
     let fp = peer_fp(&s)?;
     Ok((s, fp))
 }
+
+/// Server side for clients that cannot hold a key pair (the Kindle panel, ADR 0016): the host
+/// still proves itself with the pinned certificate, the client authenticates inside the stream.
+pub async fn accept_open<T>(io: T, me: &Identity) -> Result<TlsStream<T>, Error>
+where
+    T: AsyncRead + AsyncWrite + Unpin,
+{
+    let (certs, key) = me.parts();
+    let cfg = ServerConfig::builder_with_provider(provider())
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .map_err(tls_err)?
+        .with_no_client_auth()
+        .with_single_cert(certs, key.into())
+        .map_err(tls_err)?;
+    let s = TlsAcceptor::from(Arc::new(cfg))
+        .accept(io)
+        .await
+        .map_err(tls_err)?;
+    Ok(TlsStream::Server(s))
+}

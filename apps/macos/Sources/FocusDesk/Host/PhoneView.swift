@@ -8,6 +8,7 @@ struct DevicesPage: View {
     @State private var picked: String?
     @State private var forgetting: DeviceRecord?
     @State private var rotating = false
+    @State private var forgettingKindle: PanelRecord?
 
     var body: some View {
         @Bindable var host = host
@@ -37,7 +38,20 @@ struct DevicesPage: View {
         .navigationSubtitle(host.isConnected ? "\(host.connected.count) đang nối" : "Không có thiết bị nào đang nối")
         .toolbar {
             Button("Khoá mới", systemImage: "key.horizontal") { rotating = true }
+            Button("Thêm Kindle", systemImage: "book.closed") { host.addKindle() }
             Button("Ghép điện thoại", systemImage: "plus") { host.pairing = true }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !host.panels.isEmpty { KindleList { forgettingKindle = $0 } }
+        }
+        .task { host.reloadPanels() }
+        .confirmationDialog("Quên “\(forgettingKindle?.name ?? "")”?", isPresented: Binding(get: { forgettingKindle != nil }, set: { if !$0 { forgettingKindle = nil } })) {
+            Button("Quên Kindle", role: .destructive) {
+                if let p = forgettingKindle { host.forgetKindle(p) }
+                forgettingKindle = nil
+            }
+        } message: {
+            Text("Token trong file cài đặt của Kindle hết hiệu lực ngay. Muốn dùng lại thì thêm Kindle mới.")
         }
         .inspector(isPresented: .constant(picked != nil)) {
             if let d = host.devices.first(where: { $0.fp == picked }) {
@@ -56,8 +70,38 @@ struct DevicesPage: View {
         .confirmationDialog("Tạo khoá mới cho Mac?", isPresented: $rotating) {
             Button("Tạo khoá mới", role: .destructive) { host.newKey() }
         } message: {
-            Text("Mac đổi chứng chỉ và quên mọi điện thoại đã ghép. Từng máy phải quét lại mã QR.")
+            Text("Mac đổi chứng chỉ, quên mọi điện thoại và Kindle đã ghép. Từng máy phải ghép lại.")
         }
+    }
+}
+
+/// Kindle panels (ADR 0016): read and low-risk commands over HTTPS, set up by a file, not a QR.
+private struct KindleList: View {
+    @Environment(HostModel.self) private var host
+    let forget: (PanelRecord) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Kindle", systemImage: "book.closed").font(.headline)
+            ForEach(host.panels, id: \.id) { p in
+                HStack {
+                    Text(p.name)
+                    Text(seen(p)).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Quên…") { forget(p) }
+                }
+            }
+            Text("Kindle chỉ xem và điều khiển timer, task; không xoá được gì.").font(.callout).foregroundStyle(Color.fg2)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.bar)
+    }
+
+    private func seen(_ p: PanelRecord) -> String {
+        guard let ms = p.lastSeen else { return String(localized: "chưa thấy kết nối") }
+        let date = Date(timeIntervalSince1970: TimeInterval(ms) / 1000)
+        return String(localized: "lần cuối \(date.formatted(date: .omitted, time: .shortened))")
     }
 }
 

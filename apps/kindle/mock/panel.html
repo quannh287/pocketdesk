@@ -1,0 +1,487 @@
+<title>Kindle Focus Panel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Same variable TTF the Android app ships in res/font. */
+@font-face { font-family: "PD Mono"; src: url("../../android/app/src/main/res/font/jetbrains_mono.ttf") format("truetype"); font-weight: 100 800; font-display: swap; }
+/* Layout: control strip, device frames on a desk-grey stage, notes. Kindle screen = Android focus clock + machine widgets. */
+:root {
+  --bg: #eceeef; --surface: #f8f9f9; --fg: #1c1f21; --muted: #5d656b; --line: #cfd4d7; --accent: #2f5d62; --bezel: #1d1f20;
+  --mono: "PD Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15181a; --surface: #1d2124; --fg: #e4e7e9; --muted: #9aa3a9; --line: #30363a; --accent: #8cc3c8; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #15181a; --surface: #1d2124; --fg: #e4e7e9; --muted: #9aa3a9; --line: #30363a; --accent: #8cc3c8; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--mono); }
+.wrap { max-width: 1320px; margin: 0 auto; padding-block: 32px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 26px; }
+header h1 { font-weight: 500; font-size: clamp(24px, 3.4vw, 34px); margin: 0 0 8px; letter-spacing: -.01em; }
+header p { margin: 0; color: var(--muted); max-width: 76ch; line-height: 1.6; font-size: 13.5px; }
+.spec { color: var(--accent); font-weight: 500; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center; }
+.group { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.group > span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { font: 500 13px var(--mono); color: var(--fg); background: none; border: 0; padding: 8px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.seg button:focus-visible, .chk input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chk { display: inline-flex; gap: 7px; align-items: center; font-size: 13px; cursor: pointer; }
+
+.stage { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; justify-content: center; }
+.unit { display: grid; gap: 10px; min-width: 0; }
+.unit.l { width: min(700px, 100%); }
+.unit.p { width: min(440px, 100%); }
+.caption { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; }
+.device { background: var(--bezel); border-radius: 28px; padding: 7% 6.5% 13%; box-shadow: 0 18px 40px rgba(0,0,0,.18); }
+.unit.l .device { padding: 6.5% 13% 6.5% 7%; }
+.viewport { position: relative; width: 100%; overflow: hidden; }
+.screen { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+
+/* ---------- Kindle screen, native px ---------- */
+.k { --ink: #000; --fg1: #ecebe5; --fg2: #8f8f8f; --fg3: #4a4a4a; --raise: #262626;
+  width: 1448px; height: 1072px; background: var(--ink); color: var(--fg1); font-family: var(--mono);
+  position: relative; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; }
+.k.paper { --ink: #ecebe6; --fg1: #141414; --fg2: #5e5e5e; --fg3: #b4b3ad; --raise: #d6d5cf; }
+.k.port { width: 1072px; height: 1448px; }
+
+.k .status { flex: none; height: 84px; padding: 0 56px; display: flex; align-items: center; justify-content: space-between; font-size: 32px; color: var(--fg2); }
+.k .status .r { display: flex; gap: 18px; align-items: center; }
+.k .ldot { width: 16px; height: 16px; border-radius: 50%; background: var(--fg1); }
+.k .ldot.off { background: none; border: 3px solid var(--fg1); }
+.k .main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; }
+.k.port .main { grid-template-columns: 1fr; grid-template-rows: 450px 1fr; }
+
+.k .timer { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; min-width: 0; padding: 0 32px 40px; }
+.k.port .timer { padding: 4px 32px 28px; gap: 12px; }
+.k.port .pill { height: 96px; }
+.k.port .now-task { font-size: 34px; }
+.k .mode { font-size: 34px; letter-spacing: .06em; text-transform: uppercase; }
+.k .clock { font-weight: 200; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap; }
+.k .clock.dim { color: var(--fg2); }
+.k .dots { display: flex; gap: 30px; align-items: center; }
+.k .dots i { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--fg2); box-sizing: border-box; position: relative; }
+.k .dots i.fin { background: var(--fg1); border-color: var(--fg1); }
+.k .dots i.now { transform: scale(1.25); border-color: var(--fg1); }
+.k .dots i.now::after { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--fg1); }
+.k .now-task { display: flex; gap: 18px; font-size: 40px; color: var(--fg2); max-width: 92%; }
+.k .now-task b { font-weight: 500; flex: none; }
+.k .now-task span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k .pills { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+.k .pill { font: 500 34px var(--mono); color: var(--fg1); background: var(--raise); border: 0; border-radius: 999px; padding: 0 36px; height: 112px; cursor: pointer; }
+.k .pill.ghost { background: none; color: var(--fg2); padding: 0 20px; }
+.k .pill[disabled] { color: var(--fg3); cursor: not-allowed; }
+
+.k .widgets { min-width: 0; min-height: 0; overflow: hidden; grid-template-rows: auto; border-left: 2px solid var(--fg3); padding: 0 44px 32px;
+  display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; column-gap: 44px; align-content: start; }
+.k.port .widgets { border-left: 0; border-top: 2px solid var(--fg3); padding: 20px 56px 32px; column-gap: 48px; }
+.k .w { padding: 18px 0; border-bottom: 2px solid var(--fg3); display: grid; gap: 12px; min-width: 0; align-content: start; }
+.k .w.wide { grid-column: 1 / -1; }
+.k .wh span { white-space: nowrap; }
+.k .wh span + span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.k .wh { font-size: 26px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg2); display: flex; justify-content: space-between; gap: 12px; }
+.k .big { font-size: 58px; line-height: 1; font-variant-numeric: tabular-nums; }
+.k .big small { font-size: 28px; color: var(--fg2); margin-left: 8px; }
+.k .sub { font-size: 24px; color: var(--fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Today */
+.k .stats { display: flex; gap: 48px; }
+.k .stat b { display: block; font-size: 58px; font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; }
+.k .stat small { font-size: 24px; color: var(--fg2); }
+.k .tl { position: relative; height: 36px; border: 2px solid var(--fg3); }
+.k .tl i { position: absolute; top: 4px; bottom: 4px; background: var(--fg1); }
+.k .tl i.run { background: repeating-linear-gradient(45deg, var(--fg1) 0 6px, transparent 6px 12px); }
+.k .tl .now { position: absolute; top: -10px; bottom: -10px; width: 4px; background: var(--fg1); }
+.k .tlx { display: flex; justify-content: space-between; font-size: 22px; color: var(--fg2); margin-top: -6px; }
+
+/* Machine tiles */
+.k .spark { width: 100%; height: 56px; display: block; }
+.k .spark polyline { fill: none; stroke: var(--fg1); stroke-width: 3; }
+.k .spark .area { fill: var(--fg3); stroke: none; }
+.k .meter { height: 22px; border: 2px solid var(--fg2); position: relative; }
+.k .meter i { position: absolute; inset: 0 auto 0 0; background: var(--fg1); }
+.k .meter.ticks i { background: repeating-linear-gradient(90deg, var(--fg1) 0 14px, transparent 14px 18px); }
+.k .batt { display: flex; align-items: center; gap: 4px; height: 44px; }
+.k .batt .body { flex: 1; height: 100%; border: 3px solid var(--fg1); padding: 4px; box-sizing: border-box; }
+.k .batt .body i { display: block; height: 100%; background: var(--fg1); }
+.k .batt .cap { width: 8px; height: 18px; background: var(--fg1); }
+.k .big.sm { font-size: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k .sub.strong { color: var(--fg1); font-size: 30px; }
+.k .pair { display: flex; gap: 14px; }
+.k .pair span { flex: 1; text-align: center; font-size: 30px; padding: 14px 0; border: 3px solid var(--fg3); color: var(--fg2); }
+.k .pair span.lit { background: var(--fg1); border-color: var(--fg1); color: var(--ink); font-weight: 600; }
+.k .bt { display: grid; gap: 8px; }
+.k .bt div { display: flex; justify-content: space-between; gap: 12px; font-size: 26px; color: var(--fg2); }
+.k .bt div span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k .bt b { color: var(--fg1); font-weight: 500; font-variant-numeric: tabular-nums; }
+.k .bt div.low b { background: var(--fg1); color: var(--ink); padding: 0 8px; }
+.k .sprint { display: grid; grid-template-columns: auto 1fr; gap: 36px; align-items: center; }
+.k .sdays { display: grid; grid-template-columns: repeat(5, 1fr) 14px repeat(5, 1fr); gap: 8px; }
+.k .sdays div:nth-child(6) { grid-column: 7; }
+.k .sdays div { display: grid; gap: 6px; justify-items: center; }
+.k .sdays i { width: 100%; height: 34px; border: 3px solid var(--fg2); box-sizing: border-box; }
+.k .sdays .past i { background: var(--fg1); border-color: var(--fg1); }
+.k .sdays .today i { border-color: var(--fg1); background: repeating-linear-gradient(45deg, var(--fg1) 0 5px, transparent 5px 10px); }
+.k .sdays span { font-size: 22px; color: var(--fg2); font-variant-numeric: tabular-nums; }
+.k .sdays .today span { color: var(--fg1); font-weight: 600; }
+.k .srow { display: grid; grid-template-columns: auto 1fr auto; gap: 8px 18px; align-items: center; font-size: 26px; color: var(--fg2); }
+.k .srow b { color: var(--fg1); font-weight: 500; font-size: 30px; }
+.k .rest { display: grid; }
+.k .ri { display: grid; grid-template-columns: 70px 1fr auto 90px; gap: 16px; align-items: baseline; font-size: 26px; padding: 6px 0; border-top: 2px solid var(--fg3); cursor: pointer; color: var(--fg2); }
+.k .ri:first-child { border-top: 0; }
+.k .rest .more { font-size: 24px; color: var(--fg2); padding-top: 8px; border-top: 2px solid var(--fg3); }
+.k .ri b { font-weight: 500; font-size: 26px; }
+.k .ri .rt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg1); }
+.k .ri .rp { font-size: 24px; border: 2px solid var(--fg2); padding: 0 8px; }
+.k .ri .rh { text-align: right; font-variant-numeric: tabular-nums; }
+.k .ri.cur { color: var(--fg1); }
+.k .ri.cur .rt { font-weight: 600; }
+.k .ri.cur .rp { background: var(--fg1); color: var(--ink); border-color: var(--fg1); }
+
+.k .net { display: grid; gap: 6px; }
+.k .net div { display: flex; align-items: center; gap: 12px; font-size: 34px; font-variant-numeric: tabular-nums; }
+.k .net svg { width: 26px; height: 26px; fill: var(--fg1); flex: none; }
+.k .net small { font-size: 22px; color: var(--fg2); }
+
+/* Media */
+.k .media { display: flex; align-items: center; gap: 14px; }
+.k .media .track { flex: 1; min-width: 0; font-size: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k .ib { width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--raise); display: grid; place-items: center; cursor: pointer; color: var(--fg1); flex: none; }
+.k .ib svg { width: 36px; height: 36px; fill: currentColor; }
+
+.k .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
+.k.paper .scrim { background: rgba(242,241,236,.7); }
+.k .dialog { background: var(--raise); width: 760px; border-radius: 40px; padding: 56px; display: grid; gap: 24px; }
+.k .dialog h3 { margin: 0; font-size: 44px; font-weight: 600; }
+.k .dialog p { margin: 0; font-size: 34px; line-height: 1.4; color: var(--fg2); }
+.k .dialog .row { display: flex; justify-content: flex-end; gap: 18px; padding-top: 12px; }
+.k .dialog button { font: 500 36px var(--mono); background: none; border: 0; color: var(--fg2); padding: 18px 28px; cursor: pointer; }
+.k .dialog button.ok { color: var(--fg1); font-weight: 600; text-decoration: underline; text-underline-offset: 8px; }
+
+.k .rf { display: none; position: absolute; pointer-events: none; }
+.show-rf .k .rf { display: block; }
+.k .rf.sec { border: 6px dashed #d23c2c; }
+.k .rf.ev { border: 6px dashed #2c6fd2; }
+.k .rf em { position: absolute; top: 4px; right: 4px; color: #fff; font: 600 22px var(--mono); font-style: normal; padding: 4px 10px; white-space: nowrap; }
+.k .rf.sec em { background: #d23c2c; } .k .rf.ev em { background: #2c6fd2; }
+
+.picker { display: grid; gap: 10px; }
+.ph { display: flex; gap: 12px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.chips label.dis { opacity: .45; cursor: not-allowed; }
+.chips input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.note.wide { grid-column: 1 / -1; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+td.on { font-weight: 600; }
+.pill-ease { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
+.pill-ease.hard { border-color: var(--muted); color: var(--muted); text-decoration: line-through; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+.note { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; min-width: 0; }
+.note h2 { font-size: 14px; font-weight: 600; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .06em; }
+.note ul { margin: 0; padding-left: 18px; color: var(--muted); line-height: 1.6; font-size: 13px; display: grid; gap: 4px; }
+.note b { color: var(--fg); font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) { .seg button { transition: background .12s, color .12s; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Kindle Focus Panel</h1>
+    <p>Màn Kindle Paperwhite 3 (<span class="spec">1448 × 1072 px · 300 ppi</span>): đồng hồ Focus kiểu Android, cạnh đó là 6 ô về chiếc Mac đang chạy host. Chọn ô bên dưới; mặc định ưu tiên việc ảnh hưởng tới phiên focus (agent chờ duyệt, lịch họp, mic, pin) thay cho CPU/RAM.</p>
+  </header>
+
+  <div class="controls">
+    <div class="group"><span>Hướng</span>
+      <div class="seg" id="orient">
+        <button type="button" data-v="both" aria-pressed="true">Cả hai</button>
+        <button type="button" data-v="l" aria-pressed="false">Ngang</button>
+        <button type="button" data-v="p" aria-pressed="false">Dọc</button>
+      </div>
+    </div>
+    <div class="group"><span>Trạng thái</span>
+      <div class="seg" id="state">
+        <button type="button" data-v="focus" aria-pressed="true">Focus</button>
+        <button type="button" data-v="paused" aria-pressed="false">Tạm dừng</button>
+        <button type="button" data-v="overtime" aria-pressed="false">Quá giờ</button>
+        <button type="button" data-v="break" aria-pressed="false">Nghỉ</button>
+        <button type="button" data-v="timer" aria-pressed="false">Timer</button>
+        <button type="button" data-v="offline" aria-pressed="false">Mất kết nối</button>
+      </div>
+    </div>
+    <div class="group"><span>Nền</span>
+      <div class="seg" id="ground">
+        <button type="button" data-v="paper" aria-pressed="true">Giấy</button>
+        <button type="button" data-v="ink" aria-pressed="false">Đen</button>
+      </div>
+    </div>
+    <div class="group"><span>Máy</span>
+      <div class="seg" id="load">
+        <button type="button" data-v="calm" aria-pressed="true">Bình thường</button>
+        <button type="button" data-v="busy" aria-pressed="false">Đang họp</button>
+      </div>
+    </div>
+    <div class="group"><span>Widget</span>
+      <label class="chk"><input type="checkbox" id="w-today" checked> Hôm nay</label>
+      <label class="chk"><input type="checkbox" id="w-machine" checked> Ô máy</label>
+      <label class="chk"><input type="checkbox" id="w-media"> Đang phát</label>
+    </div>
+    <div class="group">
+      <label class="chk"><input type="checkbox" id="sec" checked> Hiện giây</label>
+      <label class="chk"><input type="checkbox" id="rf"> Vùng refresh</label>
+    </div>
+  </div>
+
+  <div class="picker">
+    <div class="ph"><span>Ô máy</span><span id="count"></span></div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="stage" id="stage"></div>
+
+  <div class="notes">
+    <div class="note wide"><h2>Lấy số liệu trên macOS</h2>
+      <div class="tablewrap"><table id="srcTable"><thead><tr><th>Ô</th><th>Nguồn</th><th>Độ khó</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="note"><h2>Gợi ý giữ</h2><ul>
+      <li><b>Agent:</b> host đã có sẵn dữ liệu; biết ngay khi Claude Code chờ duyệt mà không phải nhìn Mac.</li>
+      <li><b>Lịch, Mic & camera:</b> hai ô báo sắp họp và đang họp, liên quan thẳng tới việc tạm dừng vòng focus.</li>
+      <li><b>Pin, Bluetooth:</b> báo bàn phím, chuột sắp hết pin trước khi nó tắt giữa vòng.</li>
+    </ul></div>
+    <div class="note"><h2>Cần thêm ở host</h2><ul>
+      <li><b>Module <code>machine</code></b>, tầng Đọc, snapshot mỗi 30 giây và chỉ gửi ô client đã chọn.</li>
+      <li><b>Lịch, Wi-Fi, Time Machine</b> cần người dùng cấp quyền trong System Settings; thiếu quyền thì ô ghi rõ lý do.</li>
+      <li><b>Tập trung macOS</b> không đọc được bằng API công khai; tạm bỏ.</li>
+    </ul></div>
+  </div>
+</div>
+
+<script>
+const tasks = [
+  { id: 4, t: "Refactor activities feed", p: 1, h: 2.5 },
+  { id: 5, t: "Viết test cho bộ lọc ngày", p: 2, h: 2 },
+  { id: 12, t: "Viết ADR 0016 Kindle panel", p: 3, h: 3 },
+  { id: 6, t: "Sửa crash khi mở lại phiên", p: 3, h: 1.5 },
+  { id: 9, t: "Review PR #53 header mobile", p: 3, h: 0.5 },
+];
+const blocks = [["08:40", "09:05"], ["09:10", "09:35"], ["10:00", "10:25"], ["13:30", "13:55"]];
+let state = "focus", orient = "both", ground = "paper", load = "calm", showSec = true, confirm = false, playing = true;
+let curId = 4; const done = new Set();
+const on = { today: true, machine: true, media: false };
+
+// Deterministic sample series so both screens show the same line.
+const series = (seed, base, amp) => Array.from({ length: 30 }, (_, i) =>
+  Math.max(2, Math.min(98, base + Math.sin(i * 0.7 + seed) * amp + Math.cos(i * 1.9 + seed) * amp * 0.5)));
+const CATALOG = [
+  { k: "agent", name: "Agent", src: "socket agent + audit của host (ADR 0006)", ease: "có sẵn", on: true },
+  { k: "cal", name: "Lịch", src: "EventKit", ease: "cần quyền Lịch", on: true },
+  { k: "sprint", name: "Đếm ngược sprint", src: "iteration của task; ngày bắt đầu/kết thúc từ ADO", ease: "dễ", on: true, wide: true },
+  { k: "rest", name: "Task còn lại", src: "tasks trong snapshot focus", ease: "có sẵn", on: true, wide: true },
+  { k: "meet", name: "Mic & camera", src: "CoreAudio, CoreMediaIO", ease: "dễ" },
+  { k: "batt", name: "Pin Mac", src: "IOKit IOPowerSources", ease: "dễ" },
+  { k: "bt", name: "Bluetooth", src: "ioreg BatteryPercent", ease: "trung bình" },
+  { k: "net", name: "Mạng", src: "Network.framework, scutil (VPN)", ease: "tên Wi-Fi cần quyền Vị trí" },
+  { k: "idle", name: "Rời máy", src: "IOKit HIDIdleTime", ease: "dễ" },
+  { k: "audio", name: "Âm thanh", src: "CoreAudio", ease: "dễ" },
+  { k: "disk", name: "Ổ đĩa", src: "FileManager volume keys", ease: "dễ" },
+  { k: "tm", name: "Time Machine", src: "tmutil latestbackup", ease: "cần Full Disk Access" },
+  { k: "uptime", name: "Uptime", src: "sysctl kern.boottime", ease: "dễ" },
+  { k: "dnd", name: "Tập trung macOS", src: "không có API công khai để đọc", ease: "khó" },
+  { k: "cpu", name: "CPU", src: "host_processor_info", ease: "dễ" },
+  { k: "ram", name: "RAM", src: "host_statistics64", ease: "dễ" },
+];
+const MAX_TILES = 8;
+const M = {
+  calm: { agentWait: 1, agentRun: 2, cal: ["15:00", "Sprint review", "27 phút nữa"], mic: false, cam: false, batt: 82, charging: true, battTxt: "đầy sau 0:40",
+    bt: [["AirPods Pro", 64], ["Magic Keyboard", 18], ["Magic Mouse", 71]], ssid: "Office-5G", vpn: true, idle: 0, vol: 40, out: "AirPods Pro",
+    disk: [212, 460], tm: "hôm qua 22:10", dnd: "Làm việc", cpu: series(1, 14, 6), ram: [11.2, 18] },
+  busy: { agentWait: 0, agentRun: 1, cal: ["14:30", "Sync với PO", "đang diễn ra"], mic: true, cam: true, batt: 23, charging: false, battTxt: "còn 1:05",
+    bt: [["AirPods Pro", 31], ["Magic Keyboard", 18], ["Magic Mouse", 9]], ssid: "Office-5G", vpn: false, idle: 12, vol: 70, out: "AirPods Pro",
+    disk: [38, 460], tm: "4 ngày trước", dnd: "Tắt", cpu: series(2, 62, 14), ram: [16.4, 18] },
+};
+
+const icon = {
+  prev: '<svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',
+  next: '<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+  down: '<svg viewBox="0 0 24 24"><path d="M11 3h2v12l4-4 1.4 1.4L12 18.8 5.6 12.4 7 11l4 4z"/><path d="M4 20h16v2H4z"/></svg>',
+  up: '<svg viewBox="0 0 24 24"><path d="M11 21h2V9l4 4 1.4-1.4L12 5.2 5.6 11.6 7 13l4-4z"/><path d="M4 2h16v2H4z"/></svg>',
+};
+const mins = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+const pct = s => ((mins(s) - 480) / 600 * 100).toFixed(2);
+
+function data(s) {
+  const T = (k, a) => ({ k, a });
+  const base = { mode: "Pomodoro · vòng 2/4", clock: ["18", "42"], dots: 2, run: true, pills: [T("Tạm dừng", "paused"), T("Xong", "done"), T("Kết thúc", "end")] };
+  return {
+    focus: base,
+    paused: { ...base, run: false, pills: [T("Tiếp tục", "focus"), T("Xong", "done"), T("Kết thúc", "end")] },
+    overtime: { ...base, mode: "Pomodoro · quá giờ", clock: ["+02", "14"], pills: [T("Nghỉ", "break"), T("Xong", "done"), T("Kết thúc", "end")] },
+    break: { ...base, mode: "Nghỉ ngắn", clock: ["03", "27"], dots: 3, pills: [T("Tạm dừng", "paused"), T("Kết thúc", "end")] },
+    timer: { ...base, mode: "Timer · đếm lên", clock: ["42", "18"], dots: 0 },
+    offline: { ...base, offline: true },
+  }[s];
+}
+
+function spark(vals) {
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1) * 300).toFixed(1)},${(56 - v / 100 * 52).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 300 56" preserveAspectRatio="none"><polygon class="area" points="0,56 ${pts} 300,56"/><polyline points="${pts}" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function tile(k, m, off, port) {
+  const wh = (a, b = "") => `<div class="wh"><span>${a}</span>${b ? `<span>${b}</span>` : ""}</div>`;
+  const meter = (v, cls = "") => `<div class="meter ${cls}"><i style="width:${v}%"></i></div>`;
+  switch (k) {
+    case "agent": return wh("Agent", `${m.agentRun} phiên`) + (m.agentWait
+      ? `<div class="big">${m.agentWait}<small>chờ duyệt</small></div><div class="sub">Claude Code · duyệt trên Mac</div>`
+      : `<div class="big">0<small>chờ duyệt</small></div><div class="sub">Codex · đang chạy test</div>`);
+    case "rest": {
+      const left = tasks.filter(x => !done.has(x.id));
+      const cap = port ? 2 : 3;
+      const fmt = h => String(h).replace(".", ",");
+      return wh("Task còn lại", `${left.length} task · ${fmt(left.reduce((a, x) => a + x.h, 0))} h`) +
+        `<div class="rest">${left.slice(0, cap).map(x => `<div class="ri ${x.id === curId ? "cur" : ""}" data-sel="${x.id}"><b>#${x.id}</b><span class="rt">${x.t}</span><span class="rp">P${x.p}</span><span class="rh">${fmt(x.h)} h</span></div>`).join("")
+        || `<div class="ri"><span class="rt">Xong hết sprint</span></div>`}${left.length > cap ? `<div class="more">+${left.length - cap} task nữa</div>` : ""}</div>`;
+    }
+    case "sprint": {
+      const days = ["30", "1", "2", "3", "4", "7", "8", "9", "10", "11"], today = 6;
+      return wh("Sprint 24", "30/11 – 11/12") + `<div class="sprint">
+        <div class="big">3<small>ngày còn lại</small></div>
+        <div class="sdays">${days.map((d, i) => `<div class="${i < today ? "past" : i === today ? "today" : ""}"><i></i><span>${d}</span></div>`).join("")}</div>
+      </div>
+      <div class="srow"><span>Task xong</span><div class="meter ticks"><i style="width:${7 / 12 * 100}%"></i></div><b>7/12</b></div>`;
+    }
+    case "cal": return wh("Lịch", m.cal[2]) + `<div class="big">${m.cal[0]}</div><div class="sub strong">${m.cal[1]}</div>`;
+    case "meet": return wh("Mic & camera") + `<div class="pair"><span class="${m.mic ? "lit" : ""}">Mic ${m.mic ? "bật" : "tắt"}</span><span class="${m.cam ? "lit" : ""}">Cam ${m.cam ? "bật" : "tắt"}</span></div><div class="sub">${m.mic ? "Zoom đang dùng" : "không app nào dùng"}</div>`;
+    case "batt": return wh("Pin Mac", m.charging ? "đang sạc" : "dùng pin") + `<div class="big">${m.batt}<small>%</small></div>
+      <div class="batt"><div class="body"><i style="width:${m.batt}%"></i></div><span class="cap"></span></div><div class="sub">${m.battTxt}</div>`;
+    case "bt": return wh("Bluetooth") + `<div class="bt">${m.bt.map(([n, v]) => `<div class="${v < 20 ? "low" : ""}"><span>${n}</span><b>${v}%</b></div>`).join("")}</div>`;
+    case "net": return wh("Mạng", "Wi-Fi") + `<div class="big sm">${m.ssid}</div><div class="sub">VPN ${m.vpn ? "bật" : "tắt"} · 192.168.1.24</div>`;
+    case "idle": return wh("Rời máy") + `<div class="big">${m.idle}<small>phút</small></div><div class="sub">${m.idle ? "đề xuất tạm dừng vòng" : "đang ngồi máy"}</div>`;
+    case "audio": return wh("Âm thanh", m.out) + `<div class="big">${m.vol}<small>%</small></div>${meter(m.vol, "ticks")}`;
+    case "disk": return wh("Ổ đĩa") + `<div class="big">${m.disk[0]}<small>GB trống</small></div>${meter((1 - m.disk[0] / m.disk[1]) * 100)}`;
+    case "tm": return wh("Time Machine") + `<div class="big sm">${m.tm}</div><div class="sub">bản sao lưu gần nhất</div>`;
+    case "uptime": return wh("Uptime") + `<div class="big">3<small>ngày</small> 4<small>giờ</small></div><div class="sub">khởi động T7 10:21</div>`;
+    case "dnd": return wh("Tập trung macOS") + `<div class="big sm">${m.dnd}</div><div class="sub">thông báo bị chặn</div>`;
+    case "cpu": return wh("CPU") + `<div class="big">${Math.round(m.cpu[m.cpu.length - 1])}<small>%</small></div>${spark(m.cpu)}`;
+    case "ram": return wh("RAM") + `<div class="big">${m.ram[0].toFixed(1).replace(".", ",")}<small>/ ${m.ram[1]} GB</small></div>${meter(m.ram[0] / m.ram[1] * 100, "ticks")}`;
+  }
+}
+
+function machine(off, port) {
+  const m = M[load];
+  return CATALOG.filter(c => c.on).map(c => `<section class="w ${c.wide ? "wide" : ""} ${c.k}-tile">${tile(c.k, m, off, port)}</section>`).join("");
+}
+
+function widgets(off, port) {
+  const out = [];
+  if (on.today) out.push(`<section class="w wide"><div class="wh"><span>Hôm nay</span><span>Thứ Ba 8/12</span></div>
+    <div class="stats"><div class="stat"><b>4</b><small>pomodoro</small></div><div class="stat"><b>1h42</b><small>focus</small></div><div class="stat"><b>${1 + done.size}</b><small>task xong</small></div></div>
+    <div class="tl">${blocks.map(([a, b]) => `<i style="left:${pct(a)}%;width:${pct(b) - pct(a)}%"></i>`).join("")}
+      <i class="run" style="left:${pct("14:12")}%;width:${pct("14:33") - pct("14:12")}%"></i><span class="now" style="left:${pct("14:33")}%"></span></div>
+    <div class="tlx"><span>08</span><span>10</span><span>12</span><span>14</span><span>16</span><span>18</span></div></section>`);
+  if (on.machine) out.push(machine(off, port));
+  if (on.media) out.push(`<section class="w wide"><div class="wh"><span>Đang phát</span><span>Spotify</span></div>
+    <div class="media"><span class="track">Lo-fi Beats to Focus</span>
+      <button type="button" class="ib" aria-label="Bài trước" ${off}>${icon.prev}</button>
+      <button type="button" class="ib" data-m="toggle" aria-label="${playing ? "Tạm dừng nhạc" : "Phát nhạc"}" ${off}>${playing ? icon.pause : icon.play}</button>
+      <button type="button" class="ib" aria-label="Bài tiếp" ${off}>${icon.next}</button></div></section>`);
+  return out.join("");
+}
+
+function screen(port) {
+  const d = data(state);
+  const cur = tasks.find(x => x.id === curId);
+  const off = d.offline ? "disabled" : "";
+  const chars = d.clock[0].length + (showSec ? 3 : 0);
+  const fsz = Math.min(port ? 190 : 230, Math.floor((port ? 960 : 660) / (chars * 0.6)));
+  const dots = d.dots ? `<div class="dots">${[1,2,3,4].map(i => `<i class="${i < d.dots ? "fin" : i === d.dots ? "now" : ""}"></i>`).join("")}</div>` : "";
+  const pills = d.pills.map(p => `<button type="button" class="pill ${p.a === "end" ? "ghost" : ""}" data-act="${p.a}" ${off}>${p.k}</button>`).join("");
+  const dialog = confirm ? `<div class="scrim"><div class="dialog"><h3>Kết thúc phiên?</h3><p>Vòng đang chạy sẽ bị huỷ và không hoàn tác được.</p>
+    <div class="row"><button type="button" data-act="cancel">Huỷ</button><button type="button" class="ok" data-act="reset">Kết thúc</button></div></div></div>` : "";
+  const anyW = Object.values(on).some(Boolean);
+  const rfSec = port ? "top:210px;left:60px;right:60px;height:220px" : "top:320px;left:30px;width:664px;height:220px";
+  const rfEv = port ? "top:650px;left:20px;right:20px;bottom:20px" : "top:90px;left:736px;right:16px;bottom:16px";
+  return `<div class="k ${port ? "port" : ""} ${ground === "paper" ? "paper" : ""}">
+    <div class="status"><span>PocketDesk · MacBook Pro</span><span class="r"><span>14:33</span>${d.offline ? "<span>mất kết nối</span>" : ""}<i class="ldot ${d.offline ? "off" : ""}"></i></span></div>
+    <div class="main" style="${anyW ? "" : "grid-template-columns:1fr;grid-template-rows:1fr"}">
+      <div class="timer">
+        <div class="mode">${d.mode}</div>
+        <div class="clock ${d.run ? "" : "dim"}" style="font-size:${fsz}px" data-act="${d.run ? "paused" : "focus"}">${d.clock[0]}${showSec ? ":" + d.clock[1] : ""}</div>
+        ${dots}
+        <div class="now-task">${cur ? `<b>#${cur.id}</b><span>${cur.t}</span>` : "<span>Hết task trong phiên này</span>"}</div>
+        <div class="pills">${pills}</div>
+      </div>
+      ${anyW ? `<div class="widgets">${widgets(off, port)}</div>` : ""}
+    </div>
+    <div class="rf sec" style="${rfSec}"><em>${showSec ? "mỗi giây" : "mỗi phút"}</em></div>
+    ${anyW ? `<div class="rf ev" style="${rfEv}"><em>mỗi 30 giây / khi rev đổi</em></div>` : ""}
+    ${dialog}</div>`;
+}
+
+const stage = document.getElementById("stage");
+const ro = new ResizeObserver(es => es.forEach(e => { const vp = e.target; vp.firstElementChild.style.transform = `scale(${vp.clientWidth / +vp.dataset.w})`; }));
+function render() {
+  ro.disconnect();
+  const units = [];
+  if (orient !== "p") units.push(["l", 1448, 1072, "Ngang"]);
+  if (orient !== "l") units.push(["p", 1072, 1448, "Dọc"]);
+  stage.innerHTML = units.map(([o, w, h, name]) => `<div class="unit ${o}">
+    <div class="device"><div class="viewport" data-w="${w}" style="aspect-ratio:${w}/${h}"><div class="screen">${screen(o === "p")}</div></div></div>
+    <div class="caption"><span>${name}</span><span>${w} × ${h} px</span></div></div>`).join("");
+  stage.querySelectorAll(".viewport").forEach(v => ro.observe(v));
+}
+const setState = v => { state = v; document.querySelectorAll("#state button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === v))); };
+function seg(id, set) {
+  document.getElementById(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    set(b.dataset.v); render();
+  });
+}
+seg("orient", v => orient = v);
+seg("state", v => { state = v; confirm = false; });
+seg("ground", v => ground = v);
+seg("load", v => load = v);
+["today", "machine", "media"].forEach(k => document.getElementById("w-" + k).addEventListener("change", e => { on[k] = e.target.checked; render(); }));
+document.getElementById("sec").addEventListener("change", e => { showSec = e.target.checked; render(); });
+document.getElementById("rf").addEventListener("change", e => stage.classList.toggle("show-rf", e.target.checked));
+
+stage.addEventListener("click", e => {
+  if (state === "offline") return;
+  const sel = e.target.closest("[data-sel]");
+  if (sel) { curId = +sel.dataset.sel; return render(); }
+  const m = e.target.closest("[data-m]");
+  if (m) { playing = !playing; return render(); }
+  const el = e.target.closest("[data-act]"); if (!el || el.disabled) return;
+  const a = el.dataset.act;
+  if (a === "end") { if (data(state).run) confirm = true; else { done.clear(); curId = 4; setState("focus"); } }
+  else if (a === "cancel") confirm = false;
+  else if (a === "reset") { confirm = false; done.clear(); curId = 4; setState("focus"); }
+  else if (a === "done") { done.add(curId); const nx = tasks.find(x => !done.has(x.id)); curId = nx ? nx.id : null; }
+  else setState(a);
+  render();
+});
+const ESC = { "dễ": "", "có sẵn": "", "trung bình": "", "khó": "hard" };
+function drawPicker() {
+  const n = CATALOG.filter(c => c.on).reduce((a, c) => a + (c.wide ? 2 : 1), 0);
+  document.getElementById("count").textContent = `${n}/${MAX_TILES}`;
+  document.getElementById("chips").innerHTML = CATALOG.map(c => {
+    const dis = !c.on && n + (c.wide ? 2 : 1) > MAX_TILES;
+    return `<label class="${dis ? "dis" : ""}"><input type="checkbox" id="c-${c.k}" data-k="${c.k}" ${c.on ? "checked" : ""} ${dis ? "disabled" : ""}> ${c.name}</label>`;
+  }).join("");
+  document.querySelector("#srcTable tbody").innerHTML = CATALOG.map(c =>
+    `<tr><td class="${c.on ? "on" : ""}">${c.name}</td><td>${c.src}</td><td><span class="pill-ease ${ESC[c.ease] ?? ""}">${c.ease}</span></td></tr>`).join("");
+}
+document.getElementById("chips").addEventListener("change", e => {
+  const c = CATALOG.find(x => x.k === e.target.dataset.k); if (!c) return;
+  c.on = e.target.checked; drawPicker(); render();
+});
+drawPicker();
+render();
+</script>
