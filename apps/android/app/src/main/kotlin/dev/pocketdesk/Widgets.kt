@@ -26,6 +26,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -41,6 +47,23 @@ fun Modifier.tid(id: String, label: String? = null, state: String? = null): Modi
         if (label == null && state == null) Modifier
         else Modifier.semantics { label?.let { contentDescription = it }; state?.let { stateDescription = it } },
     )
+
+/** Thin scroll thumb for long lists; drawn, not composed, so scrolling stays off the recomposition path. */
+@Composable
+fun Modifier.scrollbar(state: LazyListState, width: Dp = 3.dp): Modifier {
+    val alpha by animateFloatAsState(if (state.isScrollInProgress) 1f else 0f, tween(Motion.MEDIUM), label = "scrollbar")
+    return drawWithContent {
+        drawContent()
+        val info = state.layoutInfo
+        val total = info.totalItemsCount
+        val seen = info.visibleItemsInfo.size
+        if (alpha == 0f || total == 0 || seen >= total) return@drawWithContent
+        val w = width.toPx()
+        val thumb = (size.height * seen / total).coerceAtLeast(w * 10)
+        val top = (size.height - thumb) * state.firstVisibleItemIndex / (total - seen).toFloat()
+        drawRoundRect(C.fg3, Offset(size.width - w, top), Size(w, thumb), CornerRadius(w / 2), alpha = alpha)
+    }
+}
 
 enum class CheckValue { Off, On, Mixed }
 

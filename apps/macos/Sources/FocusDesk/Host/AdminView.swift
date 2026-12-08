@@ -160,12 +160,10 @@ struct TasksPage: View {
                     if kids.isEmpty {
                         TaskLine(task: root).tag(root.id).contextMenu { menu(root) }
                     } else {
-                        DisclosureGroup(isExpanded: .constant(true)) {
-                            ForEach(kids) { kid in TaskLine(task: kid).tag(kid.id).contextMenu { menu(kid) } }
-                        } label: {
-                            TaskLine(task: root, kids: kids).contextMenu { menu(root) }
+                        TaskLine(task: root, kids: kids).tag(root.id).contextMenu { menu(root) }
+                        ForEach(kids) { kid in
+                            TaskLine(task: kid).tag(kid.id).contextMenu { menu(kid) }.padding(.leading, 22)
                         }
-                        .tag(root.id)
                     }
                 }
             } header: {

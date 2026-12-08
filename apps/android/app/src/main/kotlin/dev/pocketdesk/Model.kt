@@ -6,8 +6,10 @@ data class PTask(
     val id: Int, val title: String, val type: String, val state: String, val priority: Int, val parentId: Int?, val rev: Long = 0,
     val notes: String = "", val estimate: Double? = null, val completedWork: Double = 0.0,
 ) {
-    val isDone get() = state in setOf("Done", "Closed", "Removed")
+    val isDone get() = state in DONE_STATES
 }
+
+private val DONE_STATES = setOf("Done", "Closed", "Removed")
 
 /** Hours as "25m" or "1h05"; the host keeps hours like ADO (ADR 0010). */
 fun duration(hours: Double): String {
@@ -36,19 +38,21 @@ data class FocusState(
     val pomodoros: Map<Int, Int> = emptyMap(),
 ) {
     val isPomodoro get() = mode == "pomodoro"
-    val openTasks get() = tasks.filter { !it.isDone }
-    val doneTasks get() = tasks.filter { it.isDone }
-    val roots: List<PTask> get() {
-        val ids = openTasks.map { it.id }.toSet()
-        return openTasks.filter { it.parentId == null || it.parentId !in ids }
+    // by lazy, not get(): these are read once per row per recomposition, and recomputing them made long lists drop frames.
+    val openTasks by lazy { tasks.filter { !it.isDone } }
+    val doneTasks by lazy { tasks.filter { it.isDone } }
+    private val byParent by lazy { openTasks.filter { it.parentId != null }.groupBy { it.parentId!! } }
+    val roots: List<PTask> by lazy {
+        val ids = openTasks.mapTo(HashSet()) { it.id }
+        openTasks.filter { it.parentId == null || it.parentId !in ids }
     }
-    fun children(id: Int) = openTasks.filter { it.parentId == id }
-    val groups: List<Group> get() = roots.mapNotNull { root ->
+    fun children(id: Int) = byParent[id].orEmpty()
+    val groups: List<Group> by lazy { roots.mapNotNull { root ->
         val kids = children(root.id)
         val items = (kids.ifEmpty { listOf(root) }).filter { it.id in selected }
         if (items.isEmpty()) null else Group(root.id, if (kids.isEmpty()) null else root, items)
-    }
-    val focusTasks get() = groups.flatMap { it.items }
+    } }
+    val focusTasks by lazy { groups.flatMap { it.items } }
     val current get() = tasks.firstOrNull { it.id == currentId }
 
     fun remaining(hostNow: Long) = if (isRunning && isPomodoro && endsAt != null) maxOf(0, endsAt - hostNow) else remainingMs
