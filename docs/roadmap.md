@@ -22,7 +22,7 @@
     - **Backoff discovery:** retry 1 s → 5 s hiện tại nâng tiếp lên 30–60 s; mDNS `Found::Up` đã đánh thức vòng lặp khi thiết bị xuất hiện.
     - **QoS thread trên Apple:** thread nền (persist, sync) đặt `QOS_CLASS_UTILITY` để chạy trên efficiency core. Android không điều khiển core/governor đáng tin, bỏ qua.
     - **Kiểm chứng:** đo bằng Xcode Energy Log và `adb shell dumpsys batterystats` trước/sau.
-11. **Cứng hoá bảo mật (cổng trước khi phát hành):** không phát hành bản nào nhận lệnh từ điện thoại ngoài máy dev khi phase này chưa xong. Nguồn: so sánh với Sanad, Remote Terminal, Oripane, PhoneBox ([references](references.md)).
+11. **Cứng hoá bảo mật (cổng trước khi phát hành):** chỉ bản gắn `-beta` (README ghi rõ chưa review, vd. `v0.1.1-beta`) được phát hành khi phase này chưa xong; không phát hành bản ổn định nào nhận lệnh từ điện thoại ngoài máy dev trước đó. Nguồn: so sánh với Sanad, Remote Terminal, Oripane, PhoneBox ([references](references.md)).
     - **Ghép cặp:** host hiện hộp xác nhận native (tên thiết bị + vài ký tự đầu vân tay) trước khi ghim `phoneFp`; thêm hạn token, chống phát lại và quy tắc thu hồi vào [ADR 0004](adr/0004-security-pairing-and-secrets.md); nhờ người ngoài review `proof`. Ghép cặp không cần camera: gửi link ghép cặp chứa vân tay chứng chỉ rồi so mã kiểm tra trên hai máy; không dùng mã ngắn gõ tay vì nó không mang được vân tay (ghi lập luận này vào ADR 0004).
     - **Phiên:** chốt hạn phiên, thu hồi từ host (ngắt thiết bị đang nối) và chính sách nhiều điện thoại: từ chối máy thứ hai hay cho chiếm phiên rồi báo máy cũ. Có nút "New key" huỷ ghép cặp mọi điện thoại, làm trước kiểu thu hồi từng thiết bị.
     - **Chương trình cùng user:** threat model cho IPC cục bộ và MCP; xác thực người gọi, kiểm `Origin`/`Host` (chống CSRF, WebSocket hijacking, DNS rebinding), giới hạn quyền đọc Keychain ([ADR 0006](adr/0006-agent-control-surface.md)). Nếu có endpoint HTTP cục bộ thì kiểm cả `Sec-Fetch-Site`: trình duyệt bỏ `Origin` với GET khác trang, nên chỉ kiểm `Origin` là chưa đủ.
@@ -38,6 +38,7 @@
 
 ## Tiến độ
 
+- **Thống kê Focus (2026-12-08, đang làm, chưa merge):** `focus.json` giữ lịch sử theo từng đoạn focus (tối đa 2000 bản ghi thô, cũ hơn gộp thành tổng theo ngày); điện thoại gửi phần chưa đồng bộ bằng `importHistory`, host tự gán nguồn. Trang Thống kê trên Mac đọc `FocusModule::query("stats")` (hôm nay/tuần, chuỗi ngày, tỉ lệ hoàn thành vòng, theo giờ, theo task); không gửi dữ liệu ra ngoài máy. `FileAudit` chuyển từ `host` sang `app` để `LocalEngine` trên điện thoại cũng ghi nhật ký dùng. Đã kiểm: `cargo test --workspace` 87 pass; chưa xem giao diện Mac.
 - **App Mac cài được (2026-12-08):** `scripts/macos-app.sh` đóng gói `PocketDesk.app` (lõi Rust link tĩnh, `.icns`, ký ad-hoc) vào `/Applications`; lần chạy đầu tự đăng ký login item qua `SMAppService`, bật/tắt trong Settings. Đã kiểm: app chạy từ `/Applications`, `sfltool dumpbtm` báo `enabled, allowed`; chưa kiểm qua một lần đăng nhập lại thật.
 - **Chỉ hiện trên thanh menu (2026-12-08):** Settings › Hiển thị chọn `Dock và thanh menu` (mặc định) hoặc `Chỉ thanh menu` (activation policy `.accessory`, không mở cửa sổ chính lúc khởi động). Đã kiểm trên `swift run`: đổi giá trị lúc đang chạy chuyển `Foreground` ↔ `UIElement`, khởi động với `menuBar` không có Dock và không có cửa sổ; chưa kiểm bản cài từ login item.
 - **Tiết kiệm pin (2026-12-08):** ticker theo deadline thay vì mỗi giây, keepalive 10 s/30 s, hết pha do OS báo trên Android/iOS (bước 10b). Chưa đo pin trước/sau.
@@ -74,4 +75,5 @@
 - **Điện thoại offline lâu:** có cần hàng đợi lệnh phía điện thoại không (hiện: không).
 - **Nhiều điện thoại cùng lúc:** protocol cho phép, chưa thiết kế UI và xung đột lệnh.
 - **Chung repo hay tách repo:** hiện giữ chung repo này, coi ADO Focus Desk là module đầu tiên của app quản trị. Đổi nếu hướng sản phẩm tách khỏi ADO.
+- **Màn "Tuần" trên Mac** (xếp task vào ngày và khung giờ theo nguồn): [ADR 0012](adr/0012-weekly-planner.md), Proposed. Cần quyết định kéo ADO một chiều trước.
 - **Mã hoá nhị phân thay JSON** và `delta` thay `snapshot`: chỉ khi có số đo.
