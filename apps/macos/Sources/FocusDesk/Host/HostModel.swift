@@ -186,7 +186,7 @@ final class HostModel {
         Task {
             guard let host else { return }
             do {
-                let setup = try await host.addPanel(name: "Kindle", serial: Self.kindleSerial())
+                let setup = try await host.addPanel(name: NSFullUserName(), serial: Self.kindleSerial())
                 panels = host.panels()
                 if let url = kindleVolume?.appending(path: "pocketdesk.json") {
                     try Data(setup.utf8).write(to: url, options: .atomic)
