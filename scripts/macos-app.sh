@@ -5,7 +5,11 @@ set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT="$ROOT/apps/macos/build"
 APP="$OUT/PocketDesk.app"
-VERSION=$(git -C "$ROOT" describe --tags --always 2>/dev/null || echo 0.1.0)
+# `--match 'v*'` skips the core-ffi-v* release tags, which otherwise win `describe` and land in the
+# app's version. CFBundleShortVersionString takes 1–3 integers only, so the suffix goes to the build.
+DESCRIBE=$(git -C "$ROOT" describe --tags --match 'v*' 2>/dev/null || echo v0.1.0)
+VERSION=$(printf %s "${DESCRIBE#v}" | cut -d- -f1)
+BUILD=$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 1)
 
 # Without this cargo targets the build machine's macOS and ld warns the app may not launch on 26.
 export MACOSX_DEPLOYMENT_TARGET=26.0
@@ -47,7 +51,8 @@ cat >"$APP/Contents/Info.plist" <<EOF
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
-  <key>CFBundleVersion</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$BUILD</string>
+  <key>CFBundleGetInfoString</key><string>$DESCRIBE</string>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSLocalNetworkUsageDescription</key><string>PocketDesk nói chuyện với điện thoại đã ghép trong cùng mạng Wi-Fi.</string>
