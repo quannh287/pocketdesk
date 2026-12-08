@@ -61,7 +61,7 @@ struct TasksBoard: View {
     let menu: (PTask) -> AnyView
 
     /// Narrowest a shared column may get before the board goes back to fixed columns and scrolling.
-    private static let minColumn: CGFloat = 150
+    private static let minColumn: CGFloat = 180
     private static let scrollColumn: CGFloat = 250
     // ponytail: the hours are a ruler only; tasks have no start time, so cards stack as before.
     private static let hours = Array(8...20)

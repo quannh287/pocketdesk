@@ -182,6 +182,12 @@ struct PhoneMenu: View {
     private func open(_ id: String) {
         openWindow(id: id)
         NSApp.activate()
+        // activate() is cooperative and a menu bar click does not count, so an open window stayed behind other apps.
+        DispatchQueue.main.async {
+            guard let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix(id) == true }) else { return }
+            window.makeKeyAndOrderFront(nil)
+            window.orderFrontRegardless()
+        }
     }
 }
 #endif
