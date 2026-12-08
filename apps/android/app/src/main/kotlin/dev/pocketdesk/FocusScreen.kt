@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
@@ -65,7 +66,7 @@ fun FocusScreen(vm: PocketCore) {
         fun label() = t(sp(maxOf(9f, 3.4f * u)), color = C.fg3)
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.tid("focus.tasks").weight(0.38f).fillMaxHeight().padding(top = (8 * u).dp, start = (6 * u).dp, end = (3 * u).dp)) {
-                Text("Đang focus · ${f.focusTasks.count { it.id !in f.done }}/${f.focusTasks.size}".uppercase(), style = label())
+                Text(stringResource(R.string.focus_header, f.focusTasks.count { it.id !in f.done }, f.focusTasks.size).uppercase(), style = label())
                 Spacer(Modifier.height((3.5f * u).dp))
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     f.groups.forEachIndexed { gi, g ->
@@ -93,12 +94,12 @@ fun FocusScreen(vm: PocketCore) {
                         if (cur != null) {
                             Text("#${cur.id}", style = t(sp(maxOf(10f, 4 * u)), FontWeight.Medium, C.fg3))
                             Text(cur.title, style = t(sp(maxOf(10f, 4 * u)), color = C.fg2), maxLines = 1)
-                        } else Text("Hết task trong phiên này", style = t(sp(maxOf(10f, 4 * u)), color = C.fg3))
+                        } else Text(stringResource(R.string.focus_no_tasks_left), style = t(sp(maxOf(10f, 4 * u)), color = C.fg3))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy((1.4f * u).dp), modifier = Modifier.padding(top = (1.5f * u).dp)) {
-                        Pill(if (f.isRunning) "Tạm dừng" else "Tiếp tục", "focus.pause") { vm.send(if (f.isRunning) "pause" else "resume") }
-                        if (cur != null) Pill("Xong", "focus.done") { vm.send("taskDone", mapOf("taskId" to cur.id)) }
-                        Pill("Kết thúc", "focus.end") { vm.send("stopFocus") }
+                        Pill(stringResource(if (f.isRunning) R.string.focus_pause else R.string.focus_resume), "focus.pause") { vm.send(if (f.isRunning) "pause" else "resume") }
+                        if (cur != null) Pill(stringResource(R.string.focus_done), "focus.done") { vm.send("taskDone", mapOf("taskId" to cur.id)) }
+                        Pill(stringResource(R.string.focus_end), "focus.end") { vm.send("stopFocus") }
                     }
                 }
                 Row(Modifier.align(Alignment.TopEnd).padding(top = (6 * u).dp, end = (5 * u).dp), verticalAlignment = Alignment.CenterVertically,
@@ -117,11 +118,12 @@ fun FocusScreen(vm: PocketCore) {
 
 private fun Modifier.graphicsShift(o: Offset) = this.then(Modifier.drawBehind {}).offset(o.x.dp, o.y.dp)
 
+@Composable
 private fun modeLabel(f: FocusState) = when {
-    !f.isPomodoro -> "Timer · đếm lên"
-    f.phase == "shortBreak" -> "Nghỉ ngắn"
-    f.phase == "longBreak" -> "Nghỉ dài"
-    else -> "Pomodoro · vòng ${f.round}/4"
+    !f.isPomodoro -> stringResource(R.string.focus_mode_timer)
+    f.phase == "shortBreak" -> stringResource(R.string.focus_short_break)
+    f.phase == "longBreak" -> stringResource(R.string.focus_long_break)
+    else -> stringResource(R.string.focus_mode_pomodoro_round, f.round)
 }
 
 @Composable

@@ -18,7 +18,7 @@ class ListenerService : Service() {
     override fun onCreate() {
         super.onCreate()
         getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(NotificationChannel(CHANNEL, "Kết nối với Mac", NotificationManager.IMPORTANCE_LOW))
+            .createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notif_link_channel), NotificationManager.IMPORTANCE_LOW))
         // Without the lock Android drops incoming multicast with the screen off and the Mac cannot find the phone.
         multicast = (applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager)
             .createMulticastLock("pocketdesk-mdns").apply { setReferenceCounted(false); acquire() }
@@ -28,8 +28,8 @@ class ListenerService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, CHANNEL)
             .setSmallIcon(applicationInfo.icon)
-            .setContentTitle("PocketDesk")
-            .setContentText("Đang chờ kết nối từ Mac")
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(getString(R.string.notif_link_text))
             .setContentIntent(open)
             .setOngoing(true)
             .build()

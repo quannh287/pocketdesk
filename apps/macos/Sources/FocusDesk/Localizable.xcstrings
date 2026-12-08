@@ -1,0 +1,3006 @@
+{
+  "sourceLanguage" : "vi",
+  "strings" : {
+    "%@ / ước %@h" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ / ước %2$@h"
+          }
+        }
+      }
+    },
+    "%@ muốn %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ muốn %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ · tạm dừng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@ · tạm dừng"
+          }
+        }
+      }
+    },
+    "%@ · đang nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · đang nối"
+          }
+        }
+      }
+    },
+    "%@, hôm nay" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, hôm nay"
+          }
+        }
+      }
+    },
+    "%@.%@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@.%2$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld"
+          }
+        }
+      }
+    },
+    "%lld / %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld phút"
+          }
+        }
+      }
+    },
+    "%lld lệnh gần nhất" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld lệnh gần nhất"
+          }
+        }
+      }
+    },
+    "%lld lệnh đã dùng · %lld chưa bao giờ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld lệnh đã dùng · %2$lld chưa bao giờ"
+          }
+        }
+      }
+    },
+    "%lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld phút"
+          }
+        }
+      }
+    },
+    "%lld pomodoro" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pomodoro"
+          }
+        }
+      }
+    },
+    "%lld pomodoro · %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld pomodoro · %2$@"
+          }
+        }
+      }
+    },
+    "%lld task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld task"
+          }
+        }
+      }
+    },
+    "%lld task, %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld task, %2$lld phút"
+          }
+        }
+      }
+    },
+    "%lld việc · %lld đã chọn" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld việc · %2$lld đã chọn"
+          }
+        }
+      }
+    },
+    "%lld · %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld · %2$lld phút"
+          }
+        }
+      }
+    },
+    "%lld đang làm · %lld đã xong" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld đang làm · %2$lld đã xong"
+          }
+        }
+      }
+    },
+    "%lld đang nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld đang nối"
+          }
+        }
+      }
+    },
+    "%lld/%lld selected" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld selected"
+          }
+        }
+      }
+    },
+    "%lld/%lld trong phiên" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld trong phiên"
+          }
+        }
+      }
+    },
+    "14 ngày gần nhất" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "14 ngày gần nhất"
+          }
+        }
+      }
+    },
+    "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài"
+          }
+        }
+      }
+    },
+    "7 ngày" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 ngày"
+          }
+        }
+      }
+    },
+    "ADO token hết hạn. Cập nhật PAT trong Settings." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADO token hết hạn. Cập nhật PAT trong Settings."
+          }
+        }
+      }
+    },
+    "Agent" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent"
+          }
+        }
+      }
+    },
+    "App icon" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App icon"
+          }
+        }
+      }
+    },
+    "Azure DevOps" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azure DevOps"
+          }
+        }
+      }
+    },
+    "Bấm" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bấm"
+          }
+        }
+      }
+    },
+    "Bấm + để thêm, hoặc lấy task từ Mac." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bấm + để thêm, hoặc lấy task từ Mac."
+          }
+        }
+      }
+    },
+    "Bắt đầu focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu focus"
+          }
+        }
+      }
+    },
+    "Bắt đầu với %lld task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bắt đầu với %lld task"
+          }
+        }
+      }
+    },
+    "Bị từ chối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bị từ chối"
+          }
+        }
+      }
+    },
+    "Bỏ dở trung bình ở" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bỏ dở trung bình ở"
+          }
+        }
+      }
+    },
+    "Bỏ khỏi phiên focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bỏ khỏi phiên focus"
+          }
+        }
+      }
+    },
+    "Chi tiết" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chi tiết"
+          }
+        }
+      }
+    },
+    "Chi tiết task hiện ở đây." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chi tiết task hiện ở đây."
+          }
+        }
+      }
+    },
+    "Cho phép" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cho phép"
+          }
+        }
+      }
+    },
+    "Cho phép trong Cài đặt hệ thống…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cho phép trong Cài đặt hệ thống…"
+          }
+        }
+      }
+    },
+    "Chuyển sang" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển sang"
+          }
+        }
+      }
+    },
+    "Chuyển task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển task"
+          }
+        }
+      }
+    },
+    "Chuỗi ngày" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuỗi ngày"
+          }
+        }
+      }
+    },
+    "Chưa có hoạt động" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có hoạt động"
+          }
+        }
+      }
+    },
+    "Chưa có phiên focus nào" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có phiên focus nào"
+          }
+        }
+      }
+    },
+    "Chưa có phiên nào" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có phiên nào"
+          }
+        }
+      }
+    },
+    "Chưa có task nào" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có task nào"
+          }
+        }
+      }
+    },
+    "Chưa có điện thoại kết nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có điện thoại kết nối"
+          }
+        }
+      }
+    },
+    "Chưa dùng bao giờ: %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa dùng bao giờ: %@"
+          }
+        }
+      }
+    },
+    "Chưa ghép điện thoại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa ghép điện thoại"
+          }
+        }
+      }
+    },
+    "Chưa ghép điện thoại nào." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa ghép điện thoại nào."
+          }
+        }
+      }
+    },
+    "Chưa kết nối Azure DevOps. Mở Settings." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa kết nối Azure DevOps. Mở Settings."
+          }
+        }
+      }
+    },
+    "Chưa lưu" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa lưu"
+          }
+        }
+      }
+    },
+    "Chưa nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa nối"
+          }
+        }
+      }
+    },
+    "Chưa đặt" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa đặt"
+          }
+        }
+      }
+    },
+    "Chạy một phiên focus rồi quay lại; số liệu chỉ nằm trên máy này." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chạy một phiên focus rồi quay lại; số liệu chỉ nằm trên máy này."
+          }
+        }
+      }
+    },
+    "Chế độ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chế độ"
+          }
+        }
+      }
+    },
+    "Chỉ P1–P4 xếp được ngày, nên ngày này chưa nhận task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ P1–P4 xếp được ngày, nên ngày này chưa nhận task"
+          }
+        }
+      }
+    },
+    "Chỉ có khi chạy bản cài trong /Applications (scripts/macos-app.sh)." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ có khi chạy bản cài trong /Applications (scripts/macos-app.sh)."
+          }
+        }
+      }
+    },
+    "Chỉ ghép nếu chính bạn vừa quét lời mời trên điện thoại.\nVân tay: %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ ghép nếu chính bạn vừa quét lời mời trên điện thoại.\nVân tay: %@"
+          }
+        }
+      }
+    },
+    "Chỉ làm một lần. Điện thoại và Mac cần cùng Wi-Fi hoặc nối cáp USB." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ làm một lần. Điện thoại và Mac cần cùng Wi-Fi hoặc nối cáp USB."
+          }
+        }
+      }
+    },
+    "Chỉ thanh menu" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ thanh menu"
+          }
+        }
+      }
+    },
+    "Chọn một task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn một task"
+          }
+        }
+      }
+    },
+    "Chọn vào phiên focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn vào phiên focus"
+          }
+        }
+      }
+    },
+    "Chọn ít nhất 1 task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn ít nhất 1 task"
+          }
+        }
+      }
+    },
+    "Chọn/bỏ chọn nhóm" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn/bỏ chọn nhóm"
+          }
+        }
+      }
+    },
+    "Chọn/bỏ chọn task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn/bỏ chọn task"
+          }
+        }
+      }
+    },
+    "Chủ nhật" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chủ nhật"
+          }
+        }
+      }
+    },
+    "Chủ đề màu" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chủ đề màu"
+          }
+        }
+      }
+    },
+    "Cài đặt" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài đặt"
+          }
+        }
+      }
+    },
+    "Cài đặt…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài đặt…"
+          }
+        }
+      }
+    },
+    "Có ghi chú" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có ghi chú"
+          }
+        }
+      }
+    },
+    "Cả tuần" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cả tuần"
+          }
+        }
+      }
+    },
+    "Cần cập nhật ứng dụng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cần cập nhật ứng dụng"
+          }
+        }
+      }
+    },
+    "Danh sách" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danh sách"
+          }
+        }
+      }
+    },
+    "Danh sách hoặc bảng kanban theo ngày" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Danh sách hoặc bảng kanban theo ngày"
+          }
+        }
+      }
+    },
+    "Dock và thanh menu" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock và thanh menu"
+          }
+        }
+      }
+    },
+    "Duyệt yêu cầu của agent từ điện thoại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duyệt yêu cầu của agent từ điện thoại"
+          }
+        }
+      }
+    },
+    "Dán từ clipboard" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dán từ clipboard"
+          }
+        }
+      }
+    },
+    "Dán vào ô bên dưới rồi bấm Ghép." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dán vào ô bên dưới rồi bấm Ghép."
+          }
+        }
+      }
+    },
+    "Focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus"
+          }
+        }
+      }
+    },
+    "Ghi chú" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghi chú"
+          }
+        }
+      }
+    },
+    "Ghép" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghép"
+          }
+        }
+      }
+    },
+    "Ghép thiết bị" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghép thiết bị"
+          }
+        }
+      }
+    },
+    "Ghép với Mac" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghép với Mac"
+          }
+        }
+      }
+    },
+    "Ghép với Mac mới" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghép với Mac mới"
+          }
+        }
+      }
+    },
+    "Ghép điện thoại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghép điện thoại"
+          }
+        }
+      }
+    },
+    "Ghép điện thoại…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghép điện thoại…"
+          }
+        }
+      }
+    },
+    "Ghép để xem và điều khiển task của Mac từ điện thoại. Cần cùng Wi-Fi hoặc cáp USB." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghép để xem và điều khiển task của Mac từ điện thoại. Cần cùng Wi-Fi hoặc cáp USB."
+          }
+        }
+      }
+    },
+    "Ghép “%@” với Mac này?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghép “%@” với Mac này?"
+          }
+        }
+      }
+    },
+    "Giao diện" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giao diện"
+          }
+        }
+      }
+    },
+    "Giao thức" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giao thức"
+          }
+        }
+      }
+    },
+    "Giao thức: điện thoại 1 · Mac tối thiểu 2" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giao thức: điện thoại 1 · Mac tối thiểu 2"
+          }
+        }
+      }
+    },
+    "Giờ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giờ"
+          }
+        }
+      }
+    },
+    "Giữ lại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ lại"
+          }
+        }
+      }
+    },
+    "Gõ vào ô “Thêm task…” rồi nhấn Return." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gõ vào ô “Thêm task…” rồi nhấn Return."
+          }
+        }
+      }
+    },
+    "Hiển thị" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiển thị"
+          }
+        }
+      }
+    },
+    "Hiện app ở" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện app ở"
+          }
+        }
+      }
+    },
+    "Host" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        }
+      }
+    },
+    "Host đã ghép" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host đã ghép"
+          }
+        }
+      }
+    },
+    "Hoàn thành" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn thành"
+          }
+        }
+      }
+    },
+    "Hoàn thành task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn thành task"
+          }
+        }
+      }
+    },
+    "Hoàn thành vòng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn thành vòng"
+          }
+        }
+      }
+    },
+    "Hoạt động" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoạt động"
+          }
+        }
+      }
+    },
+    "Huỷ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Huỷ"
+          }
+        }
+      }
+    },
+    "Hôm nay" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hôm nay"
+          }
+        }
+      }
+    },
+    "Hôm nay %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hôm nay %@"
+          }
+        }
+      }
+    },
+    "Hôm qua" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hôm qua"
+          }
+        }
+      }
+    },
+    "Hôm qua %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hôm qua %@"
+          }
+        }
+      }
+    },
+    "Hết giờ nghỉ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hết giờ nghỉ"
+          }
+        }
+      }
+    },
+    "Hết hạn" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hết hạn"
+          }
+        }
+      }
+    },
+    "Hết hạn sau %lld:%@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hết hạn sau %1$lld:%2$@"
+          }
+        }
+      }
+    },
+    "Hết phiên focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hết phiên focus"
+          }
+        }
+      }
+    },
+    "Hết task trong phiên này" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hết task trong phiên này"
+          }
+        }
+      }
+    },
+    "Hệ thống" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hệ thống"
+          }
+        }
+      }
+    },
+    "Hỏi trên Mac" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hỏi trên Mac"
+          }
+        }
+      }
+    },
+    "Kanban" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanban"
+          }
+        }
+      }
+    },
+    "Khi nào" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi nào"
+          }
+        }
+      }
+    },
+    "Kho khoá" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kho khoá"
+          }
+        }
+      }
+    },
+    "Khoá mới" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoá mới"
+          }
+        }
+      }
+    },
+    "Khoá, ngày này chưa nhận task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoá, ngày này chưa nhận task"
+          }
+        }
+      }
+    },
+    "Không (task gốc)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không (task gốc)"
+          }
+        }
+      }
+    },
+    "Không chạy được %@: %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không chạy được %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Không có lệnh bị chặn" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có lệnh bị chặn"
+          }
+        }
+      }
+    },
+    "Không có quyền" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có quyền"
+          }
+        }
+      }
+    },
+    "Không có thiết bị nào đang nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có thiết bị nào đang nối"
+          }
+        }
+      }
+    },
+    "Không khởi động được: %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không khởi động được: %@"
+          }
+        }
+      }
+    },
+    "Không rõ lệnh" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không rõ lệnh"
+          }
+        }
+      }
+    },
+    "Không thành công" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thành công"
+          }
+        }
+      }
+    },
+    "Không tạo được khoá mới: %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tạo được khoá mới: %@"
+          }
+        }
+      }
+    },
+    "Không xếp được task vào ngày này" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không xếp được task vào ngày này"
+          }
+        }
+      }
+    },
+    "Khởi động" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khởi động"
+          }
+        }
+      }
+    },
+    "Kiểu hiển thị" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểu hiển thị"
+          }
+        }
+      }
+    },
+    "Kéo task vào đây" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kéo task vào đây"
+          }
+        }
+      }
+    },
+    "Kết nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối"
+          }
+        }
+      }
+    },
+    "Kết quả" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết quả"
+          }
+        }
+      }
+    },
+    "Kết thúc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết thúc"
+          }
+        }
+      }
+    },
+    "Kết thúc focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết thúc focus"
+          }
+        }
+      }
+    },
+    "Làm mới" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Làm mới"
+          }
+        }
+      }
+    },
+    "Lưu" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu"
+          }
+        }
+      }
+    },
+    "Lưu lần cuối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu lần cuối"
+          }
+        }
+      }
+    },
+    "Lệnh" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lệnh"
+          }
+        }
+      }
+    },
+    "Lệnh này cần bạn đồng ý trên Mac. Tự hết hạn sau 30 giây." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lệnh này cần bạn đồng ý trên Mac. Tự hết hạn sau 30 giây."
+          }
+        }
+      }
+    },
+    "Lệnh rủi ro cao luôn cần bạn bấm Cho phép trên Mac (ADR 0004)." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lệnh rủi ro cao luôn cần bạn bấm Cho phép trên Mac (ADR 0004)."
+          }
+        }
+      }
+    },
+    "Lọc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lọc"
+          }
+        }
+      }
+    },
+    "Lỗi" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lỗi"
+          }
+        }
+      }
+    },
+    "Lời mời" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lời mời"
+          }
+        }
+      }
+    },
+    "Lời mời đã hết hạn" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lời mời đã hết hạn"
+          }
+        }
+      }
+    },
+    "Mac" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac"
+          }
+        }
+      }
+    },
+    "Mac / Điện thoại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac / Điện thoại"
+          }
+        }
+      }
+    },
+    "Mac này" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac này"
+          }
+        }
+      }
+    },
+    "Mac đang chạy phiên bản giao thức mới hơn. Cập nhật PocketDesk trên điện thoại để tiếp tục." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac đang chạy phiên bản giao thức mới hơn. Cập nhật PocketDesk trên điện thoại để tiếp tục."
+          }
+        }
+      }
+    },
+    "Mac đổi chứng chỉ và quên mọi điện thoại đã ghép. Từng máy phải quét lại mã QR." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac đổi chứng chỉ và quên mọi điện thoại đã ghép. Từng máy phải quét lại mã QR."
+          }
+        }
+      }
+    },
+    "Mã" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mã"
+          }
+        }
+      }
+    },
+    "Mất kết nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mất kết nối"
+          }
+        }
+      }
+    },
+    "Mất kết nối · timer vẫn đếm theo mốc cuối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mất kết nối · timer vẫn đếm theo mốc cuối"
+          }
+        }
+      }
+    },
+    "Mất kết nối: %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mất kết nối: %@"
+          }
+        }
+      }
+    },
+    "Mọi lệnh từ Mac, điện thoại và agent đều được ghi ở đây." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mọi lệnh từ Mac, điện thoại và agent đều được ghi ở đây."
+          }
+        }
+      }
+    },
+    "Mở Focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở Focus"
+          }
+        }
+      }
+    },
+    "Mở PocketDesk" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở PocketDesk"
+          }
+        }
+      }
+    },
+    "Mở PocketDesk khi đăng nhập" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở PocketDesk khi đăng nhập"
+          }
+        }
+      }
+    },
+    "Mở chi tiết" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở chi tiết"
+          }
+        }
+      }
+    },
+    "Mở lại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở lại"
+          }
+        }
+      }
+    },
+    "Mở trong Finder" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở trong Finder"
+          }
+        }
+      }
+    },
+    "Nghỉ dài" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nghỉ dài"
+          }
+        }
+      }
+    },
+    "Nghỉ một chút nhé" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nghỉ một chút nhé"
+          }
+        }
+      }
+    },
+    "Nghỉ ngắn" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nghỉ ngắn"
+          }
+        }
+      }
+    },
+    "Nguồn" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nguồn"
+          }
+        }
+      }
+    },
+    "Ngắt kết nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngắt kết nối"
+          }
+        }
+      }
+    },
+    "Nhận lịch sử từ điện thoại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhận lịch sử từ điện thoại"
+          }
+        }
+      }
+    },
+    "P%lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "P%lld"
+          }
+        }
+      }
+    },
+    "Phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phút"
+          }
+        }
+      }
+    },
+    "Phạm vi" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phạm vi"
+          }
+        }
+      }
+    },
+    "Phẳng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phẳng"
+          }
+        }
+      }
+    },
+    "PocketDesk" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PocketDesk"
+          }
+        }
+      }
+    },
+    "Pomodoro" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomodoro"
+          }
+        }
+      }
+    },
+    "Pomodoro · vòng %lld/4" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomodoro · vòng %lld/4"
+          }
+        }
+      }
+    },
+    "Quyền" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quyền"
+          }
+        }
+      }
+    },
+    "Quét mã QR (sắp có)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quét mã QR (sắp có)"
+          }
+        }
+      }
+    },
+    "Quên %@?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quên %@?"
+          }
+        }
+      }
+    },
+    "Quên host" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quên host"
+          }
+        }
+      }
+    },
+    "Quên host này" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quên host này"
+          }
+        }
+      }
+    },
+    "Quên thiết bị" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quên thiết bị"
+          }
+        }
+      }
+    },
+    "Quên thiết bị…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quên thiết bị…"
+          }
+        }
+      }
+    },
+    "Quên “%@”?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quên “%@”?"
+          }
+        }
+      }
+    },
+    "Sao chép lời mời" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sao chép lời mời"
+          }
+        }
+      }
+    },
+    "Sao chép lời mời (JSON) hiện ra, hoặc quét mã QR khi tính năng này có." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sao chép lời mời (JSON) hiện ra, hoặc quét mã QR khi tính năng này có."
+          }
+        }
+      }
+    },
+    "Sắp có" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sắp có"
+          }
+        }
+      }
+    },
+    "Sẵn sàng vào vòng tiếp theo" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sẵn sàng vào vòng tiếp theo"
+          }
+        }
+      }
+    },
+    "Số lần" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số lần"
+          }
+        }
+      }
+    },
+    "Số task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số task"
+          }
+        }
+      }
+    },
+    "Sửa" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sửa"
+          }
+        }
+      }
+    },
+    "Sửa task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sửa task"
+          }
+        }
+      }
+    },
+    "Task của tôi" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task của tôi"
+          }
+        }
+      }
+    },
+    "Task mới" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task mới"
+          }
+        }
+      }
+    },
+    "Task đang có task con nên phải là task gốc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task đang có task con nên phải là task gốc"
+          }
+        }
+      }
+    },
+    "Theo giờ trong ngày" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theo giờ trong ngày"
+          }
+        }
+      }
+    },
+    "Thiết bị" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thiết bị"
+          }
+        }
+      }
+    },
+    "Thiết bị %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thiết bị %@"
+          }
+        }
+      }
+    },
+    "Thiết bị bị ngắt ngay và phải ghép lại bằng lời mời mới." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thiết bị bị ngắt ngay và phải ghép lại bằng lời mời mới."
+          }
+        }
+      }
+    },
+    "Thoát PocketDesk" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thoát PocketDesk"
+          }
+        }
+      }
+    },
+    "Thu gọn" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thu gọn"
+          }
+        }
+      }
+    },
+    "Thuộc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thuộc"
+          }
+        }
+      }
+    },
+    "Thành công" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thành công"
+          }
+        }
+      }
+    },
+    "Thêm" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm"
+          }
+        }
+      }
+    },
+    "Thêm task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm task"
+          }
+        }
+      }
+    },
+    "Thêm task (⌘N)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm task (⌘N)"
+          }
+        }
+      }
+    },
+    "Thêm task con" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm task con"
+          }
+        }
+      }
+    },
+    "Thêm task… (⌘N)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm task… (⌘N)"
+          }
+        }
+      }
+    },
+    "Thêm, sửa, chọn task, điều khiển timer" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm, sửa, chọn task, điều khiển timer"
+          }
+        }
+      }
+    },
+    "Thư mục" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thư mục"
+          }
+        }
+      }
+    },
+    "Thống kê" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thống kê"
+          }
+        }
+      }
+    },
+    "Thời gian" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thời gian"
+          }
+        }
+      }
+    },
+    "Thứ 2" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thứ 2"
+          }
+        }
+      }
+    },
+    "Thứ 3" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thứ 3"
+          }
+        }
+      }
+    },
+    "Thứ 4" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thứ 4"
+          }
+        }
+      }
+    },
+    "Thứ 5" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thứ 5"
+          }
+        }
+      }
+    },
+    "Thứ 6" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thứ 6"
+          }
+        }
+      }
+    },
+    "Thứ 7" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thứ 7"
+          }
+        }
+      }
+    },
+    "Timer" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer"
+          }
+        }
+      }
+    },
+    "Timer · đếm lên" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer · đếm lên"
+          }
+        }
+      }
+    },
+    "Tiếp tục" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục"
+          }
+        }
+      }
+    },
+    "Todo cục bộ do bạn tạo, lưu trên Mac. Điện thoại đã ghép thấy cùng danh sách này." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo cục bộ do bạn tạo, lưu trên Mac. Điện thoại đã ghép thấy cùng danh sách này."
+          }
+        }
+      }
+    },
+    "Trong tuần" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong tuần"
+          }
+        }
+      }
+    },
+    "Trong tuần: T2–T6 · Cả tuần: thêm T7 và Chủ nhật" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong tuần: T2–T6 · Cả tuần: thêm T7 và Chủ nhật"
+          }
+        }
+      }
+    },
+    "Trên Mac, mở PocketDesk → Thiết bị → Ghép điện thoại mới." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trên Mac, mở PocketDesk → Thiết bị → Ghép điện thoại mới."
+          }
+        }
+      }
+    },
+    "Trạng thái" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trạng thái"
+          }
+        }
+      }
+    },
+    "Tác nhân" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tác nhân"
+          }
+        }
+      }
+    },
+    "Tên" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tên"
+          }
+        }
+      }
+    },
+    "Tên task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tên task"
+          }
+        }
+      }
+    },
+    "Tạm dừng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạm dừng"
+          }
+        }
+      }
+    },
+    "Tạo khoá mới" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạo khoá mới"
+          }
+        }
+      }
+    },
+    "Tạo khoá mới cho Mac?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạo khoá mới cho Mac?"
+          }
+        }
+      }
+    },
+    "Tạo lời mời mới" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạo lời mời mới"
+          }
+        }
+      }
+    },
+    "Tất cả" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tất cả"
+          }
+        }
+      }
+    },
+    "Tổng %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tổng %@"
+          }
+        }
+      }
+    },
+    "Tổng hợp" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tổng hợp"
+          }
+        }
+      }
+    },
+    "Từ chối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Từ chối"
+          }
+        }
+      }
+    },
+    "Vân tay" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vân tay"
+          }
+        }
+      }
+    },
+    "Vòng xong" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vòng xong"
+          }
+        }
+      }
+    },
+    "Xem bí mật đã che, reveal có xác nhận" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xem bí mật đã che, reveal có xác nhận"
+          }
+        }
+      }
+    },
+    "Xem task, trạng thái focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xem task, trạng thái focus"
+          }
+        }
+      }
+    },
+    "Xong" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xong"
+          }
+        }
+      }
+    },
+    "Xong task trong phiên" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xong task trong phiên"
+          }
+        }
+      }
+    },
+    "Xoá" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xoá"
+          }
+        }
+      }
+    },
+    "Xoá (Mac xác nhận)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xoá (Mac xác nhận)"
+          }
+        }
+      }
+    },
+    "Xoá cả các task con. Không hoàn tác được." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xoá cả các task con. Không hoàn tác được."
+          }
+        }
+      }
+    },
+    "Xoá cả task con" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xoá cả task con"
+          }
+        }
+      }
+    },
+    "Xoá task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xoá task"
+          }
+        }
+      }
+    },
+    "Xoá task đang chọn (⌘⌫, hoàn tác bằng ⌘Z)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xoá task đang chọn (⌘⌫, hoàn tác bằng ⌘Z)"
+          }
+        }
+      }
+    },
+    "Xoá “%@” và các task con?" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xoá “%@” và các task con?"
+          }
+        }
+      }
+    },
+    "Xác nhận trên Mac…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xác nhận trên Mac…"
+          }
+        }
+      }
+    },
+    "chạy %@.%@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chạy %1$@.%2$@"
+          }
+        }
+      }
+    },
+    "collapsed" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "collapsed"
+          }
+        }
+      }
+    },
+    "current" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "current"
+          }
+        }
+      }
+    },
+    "done" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "done"
+          }
+        }
+      }
+    },
+    "expanded" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "expanded"
+          }
+        }
+      }
+    },
+    "hôm nay" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hôm nay"
+          }
+        }
+      }
+    },
+    "hết hạn sau %lld:%@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hết hạn sau %1$lld:%2$@"
+          }
+        }
+      }
+    },
+    "link=%@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "link=%@"
+          }
+        }
+      }
+    },
+    "lost" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lost"
+          }
+        }
+      }
+    },
+    "not selected" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not selected"
+          }
+        }
+      }
+    },
+    "paused" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "paused"
+          }
+        }
+      }
+    },
+    "phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "phút"
+          }
+        }
+      }
+    },
+    "queued" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "queued"
+          }
+        }
+      }
+    },
+    "running" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "running"
+          }
+        }
+      }
+    },
+    "selected" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "selected"
+          }
+        }
+      }
+    },
+    "waiting" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "waiting"
+          }
+        }
+      }
+    },
+    "xoá một task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xoá một task"
+          }
+        }
+      }
+    },
+    "Âm lượng, media, khoá màn hình" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Âm lượng, media, khoá màn hình"
+          }
+        }
+      }
+    },
+    "Đang chờ Mac" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang chờ Mac"
+          }
+        }
+      }
+    },
+    "Đang chờ Mac…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang chờ Mac…"
+          }
+        }
+      }
+    },
+    "Đang dùng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang dùng"
+          }
+        }
+      }
+    },
+    "Đang focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang focus"
+          }
+        }
+      }
+    },
+    "Đang focus · %lld/%lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang focus · %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "Đang khởi động…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang khởi động…"
+          }
+        }
+      }
+    },
+    "Đang nhận cập nhật" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang nhận cập nhật"
+          }
+        }
+      }
+    },
+    "Đang nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang nối"
+          }
+        }
+      }
+    },
+    "Điều khiển Mac" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điều khiển Mac"
+          }
+        }
+      }
+    },
+    "Điện thoại chưa nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điện thoại chưa nối"
+          }
+        }
+      }
+    },
+    "Điện thoại sẽ ngừng nhận kết nối từ Mac này. Muốn dùng lại phải ghép cặp lại." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điện thoại sẽ ngừng nhận kết nối từ Mac này. Muốn dùng lại phải ghép cặp lại."
+          }
+        }
+      }
+    },
+    "Điện thoại và Mac cùng Wi-Fi, hoặc nối cáp USB. Mở PocketDesk trên điện thoại, vào Cài đặt › Mac rồi quét mã." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điện thoại và Mac cùng Wi-Fi, hoặc nối cáp USB. Mở PocketDesk trên điện thoại, vào Cài đặt › Mac rồi quét mã."
+          }
+        }
+      }
+    },
+    "Điện thoại đang kết nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Điện thoại đang kết nối"
+          }
+        }
+      }
+    },
+    "Đánh dấu đã gửi lịch sử" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đánh dấu đã gửi lịch sử"
+          }
+        }
+      }
+    },
+    "Đã ghép" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã ghép"
+          }
+        }
+      }
+    },
+    "Đã kết nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã kết nối"
+          }
+        }
+      }
+    },
+    "Đã làm" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã làm"
+          }
+        }
+      }
+    },
+    "Đã xong · %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xong · %lld"
+          }
+        }
+      }
+    },
+    "Đóng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đóng"
+          }
+        }
+      }
+    },
+    "Đưa vào phiên focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đưa vào phiên focus"
+          }
+        }
+      }
+    },
+    "Đếm lên, dừng khi bạn muốn" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đếm lên, dừng khi bạn muốn"
+          }
+        }
+      }
+    },
+    "Đọc · Thấp (xoá cần Mac xác nhận)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đọc · Thấp (xoá cần Mac xác nhận)"
+          }
+        }
+      }
+    },
+    "Đồng bộ ADO đang tạm bỏ (ADR 0008); sẽ bật lại ở đây khi có đồng bộ hai chiều." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồng bộ ADO đang tạm bỏ (ADR 0008); sẽ bật lại ở đây khi có đồng bộ hai chiều."
+          }
+        }
+      }
+    },
+    "Đồng bộ tới điện thoại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồng bộ tới điện thoại"
+          }
+        }
+      }
+    },
+    "Đổi chế độ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi chế độ"
+          }
+        }
+      }
+    },
+    "để đưa task vào phiên focus · chọn dòng để sửa" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "để đưa task vào phiên focus · chọn dòng để sửa"
+          }
+        }
+      }
+    },
+    "Ưu tiên" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ưu tiên"
+          }
+        }
+      }
+    },
+    "Ưu tiên %lld (1 cao nhất)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ưu tiên %lld (1 cao nhất)"
+          }
+        }
+      }
+    },
+    "Ước lượng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ước lượng"
+          }
+        }
+      }
+    },
+    "Ở chế độ chỉ thanh menu, mở cửa sổ và Cài đặt từ icon PocketDesk trên thanh menu." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ở chế độ chỉ thanh menu, mở cửa sổ và Cài đặt từ icon PocketDesk trên thanh menu."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

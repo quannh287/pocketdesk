@@ -70,7 +70,7 @@ struct StatsPage: View {
         per.enumerated().map { Bar(id: $0.offset, label: String(format: "%02d", $0.offset), ms: $0.element) }
     }
 
-    private func chart(_ title: String, _ bars: [Bar]) -> some View {
+    private func chart(_ title: LocalizedStringKey, _ bars: [Bar]) -> some View {
         card(title) {
             Chart(bars) { b in
                 BarMark(x: .value("Khi nào", b.label), y: .value("Phút", Double(b.ms) / 60_000))
@@ -85,10 +85,10 @@ struct StatsPage: View {
     private func detail(_ s: FocusStats) -> some View {
         card("Chi tiết") {
             Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 10) {
-                line("Hoàn thành vòng", s.roundsStarted == 0 ? "—" : s.completion.formatted(.percent.precision(.fractionLength(0))))
-                line("Bỏ dở trung bình ở", s.abandonedAvgMs == 0 ? "—" : hm(s.abandonedAvgMs))
+                line(String(localized: "Hoàn thành vòng"), s.roundsStarted == 0 ? "—" : s.completion.formatted(.percent.precision(.fractionLength(0))))
+                line(String(localized: "Bỏ dở trung bình ở"), s.abandonedAvgMs == 0 ? "—" : hm(s.abandonedAvgMs))
                 line("Pomodoro / Timer", "\(hm(s.modeMs.pomodoro)) / \(hm(s.modeMs.timer))")
-                line("Mac / Điện thoại", "\(hm(s.bySource.host)) / \(hm(s.bySource.device))")
+                line(String(localized: "Mac / Điện thoại"), "\(hm(s.bySource.host)) / \(hm(s.bySource.device))")
                 Divider().gridCellUnsizedAxes(.horizontal)
                 ForEach(s.perTask.sorted { $0.ms > $1.ms }.prefix(8)) { t in
                     line(t.title.isEmpty ? "Task \(t.taskId)" : t.title, estimate(t))
@@ -100,7 +100,7 @@ struct StatsPage: View {
     /// Actual against estimate is the number that says whether the `estimate` field earns its place.
     private func estimate(_ t: FocusStats.Task) -> String {
         guard let e = t.estimate, e > 0 else { return hm(t.ms) }
-        return "\(hm(t.ms)) / ước \(e.formatted(.number.precision(.fractionLength(0...1))))h"
+        return String(localized: "\(hm(t.ms)) / ước \(e.formatted(.number.precision(.fractionLength(0...1))))h")
     }
 
     private func line(_ label: String, _ value: String) -> some View {
@@ -110,7 +110,7 @@ struct StatsPage: View {
         }
     }
 
-    private func tile(_ label: String, _ value: String, _ icon: String) -> some View {
+    private func tile(_ label: LocalizedStringKey, _ value: String, _ icon: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(label, systemImage: icon).font(.caption).foregroundStyle(Color.fg3)
             Text(value).font(.title2.weight(.semibold)).monospacedDigit().foregroundStyle(Color.fg)
@@ -120,7 +120,7 @@ struct StatsPage: View {
         .background(Color.raise, in: .rect(cornerRadius: 10))
     }
 
-    private func card(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
+    private func card(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.headline).foregroundStyle(Color.fg2)
             content()

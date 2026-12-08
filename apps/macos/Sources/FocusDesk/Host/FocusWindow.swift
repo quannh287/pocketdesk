@@ -37,7 +37,7 @@ struct FocusView: View {
     private func taskColumn(_ u: CGFloat) -> some View {
         let f = host.focus
         return VStack(alignment: .leading, spacing: 3.5 * u) {
-            Text(verbatim: "Đang focus · \(f.focusTasks.count(where: { !f.done.contains($0.id) }))/\(f.focusTasks.count)")
+            Text("Đang focus · \(f.focusTasks.count(where: { !f.done.contains($0.id) }))/\(f.focusTasks.count)")
                 .font(label(u)).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.fg3)
             ScrollView {
                 VStack(alignment: .leading, spacing: 1.2 * u) {

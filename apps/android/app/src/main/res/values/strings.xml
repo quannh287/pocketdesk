@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PocketDesk</string>
+
+    <string name="close">Đóng</string>
+    <string name="back">Quay lại</string>
+    <string name="cancel">Huỷ</string>
+    <string name="save">Lưu</string>
+    <string name="add">Thêm</string>
+    <string name="settings">Cài đặt</string>
+    <string name="data_source">Nguồn dữ liệu</string>
+    <string name="source_phone">Điện thoại</string>
+    <string name="source_mac">Mac</string>
+
+    <string name="focus_header">Đang focus · %1$d/%2$d</string>
+    <string name="focus_no_tasks_left">Hết task trong phiên này</string>
+    <string name="focus_pause">Tạm dừng</string>
+    <string name="focus_resume">Tiếp tục</string>
+    <string name="focus_done">Xong</string>
+    <string name="focus_end">Kết thúc</string>
+    <string name="focus_mode_timer">Timer · đếm lên</string>
+    <string name="focus_mode_pomodoro_round">Pomodoro · vòng %1$d/4</string>
+    <string name="focus_short_break">Nghỉ ngắn</string>
+    <string name="focus_long_break">Nghỉ dài</string>
+
+    <string name="tasks_title">Task của tôi</string>
+    <string name="tasks_summary">%1$d việc · %2$d đã chọn</string>
+    <string name="tasks_clear_selection">Bỏ chọn</string>
+    <string name="tasks_mode_pomodoro">Pomodoro</string>
+    <string name="tasks_mode_timer">Timer</string>
+    <string name="tasks_mode_hint_pomodoro">25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài</string>
+    <string name="tasks_mode_hint_timer">Đếm lên, dừng khi bạn muốn</string>
+    <string name="tasks_empty">Chưa có task nào\nBấm + để thêm, hoặc chọn nguồn Mac trong Cài đặt.</string>
+    <string name="tasks_done">Đã xong</string>
+    <string name="tasks_done_count">Đã xong · %1$d</string>
+    <string name="tasks_deleted">Đã xoá “%1$s”</string>
+    <string name="tasks_undo">Hoàn tác</string>
+    <string name="tasks_start_focus">Bắt đầu focus</string>
+    <string name="tasks_group_collapse">Thu gọn</string>
+    <string name="tasks_badge_pbi">PBI</string>
+    <string name="tasks_badge_task">TASK</string>
+
+    <string name="edit_add_title">Thêm task</string>
+    <string name="edit_edit_title">Sửa task</string>
+    <string name="edit_name">Tên task</string>
+    <string name="edit_notes">Ghi chú</string>
+    <string name="edit_priority">ƯU TIÊN</string>
+    <string name="edit_parent">Thuộc</string>
+    <string name="edit_parent_a11y">Thuộc task</string>
+    <string name="edit_parent_none">Không có</string>
+    <string name="edit_estimate">Ước lượng</string>
+    <string name="edit_estimate_unset">Chưa đặt</string>
+    <string name="edit_estimate_value">%1$d pomodoro · %2$s</string>
+    <string name="edit_worked">Đã làm %1$s</string>
+    <string name="edit_estimate_minus">Bớt một pomodoro</string>
+    <string name="edit_estimate_plus">Thêm một pomodoro</string>
+
+    <string name="link_lost_banner">Mất kết nối · timer vẫn đếm theo mốc cuối</string>
+    <string name="link_waiting_banner">Đang chờ Mac…</string>
+    <string name="link_connected">Đã kết nối</string>
+    <string name="link_lost">Mất kết nối</string>
+    <string name="link_waiting">Đang chờ Mac</string>
+
+    <string name="settings_host_title">Host</string>
+    <string name="settings_pair_title">Ghép với Mac</string>
+    <string name="settings_source_phone_sub">Danh sách trên máy này</string>
+    <string name="settings_source_mac_sub">Danh sách trên Mac · %1$s</string>
+    <string name="settings_source_mac_unpaired">Chưa ghép · chạm để ghép</string>
+    <string name="settings_section_mac">Mac</string>
+    <string name="settings_host">Host đã ghép</string>
+    <string name="settings_host_sub">Mac · %1$s</string>
+    <string name="settings_host_unpaired">Chưa ghép</string>
+    <string name="settings_pair">Ghép với Mac mới</string>
+    <string name="settings_pair_sub">Dán lời mời từ Mac</string>
+    <string name="settings_section_appearance">Giao diện</string>
+    <string name="settings_theme">Chủ đề màu</string>
+
+    <string name="host_none">Chưa ghép với Mac nào.</string>
+    <string name="host_id">Host id</string>
+    <string name="host_fingerprint">Vân tay</string>
+    <string name="host_port">Cổng</string>
+    <string name="host_forget">Quên host này</string>
+    <string name="host_forget_title">Quên Mac này?</string>
+    <string name="host_forget_message">Điện thoại sẽ ngừng nhận kết nối từ Mac này. Muốn dùng lại phải ghép cặp lại.</string>
+    <string name="host_forget_confirm">Quên host</string>
+
+    <string name="pair_intro">Chỉ làm một lần. Điện thoại và Mac cần cùng Wi-Fi hoặc nối cáp USB.</string>
+    <string name="pair_step_1">Trên Mac, mở Pocketdesk → Thiết bị → Ghép điện thoại mới.</string>
+    <string name="pair_step_2">Bấm Quét mã QR rồi hướng camera vào mã trên Mac.</string>
+    <string name="pair_scan">Quét mã QR</string>
+    <string name="pair_or_paste">HOẶC DÁN LỜI MỜI</string>
+    <string name="pair_invite">Lời mời</string>
+    <string name="pair_paste">Dán từ clipboard</string>
+    <string name="pair_submit">Ghép</string>
+    <string name="pair_invite_unreadable">Lời mời không đọc được hoặc đã hết hạn.</string>
+    <string name="pair_invite_invalid">Lời mời không hợp lệ</string>
+    <string name="pair_scan_empty">Mã QR trống.</string>
+    <string name="pair_scan_needs_network">Cần mạng để tải bộ quét lần đầu. Thử lại hoặc dán lời mời.</string>
+    <string name="pair_scan_unavailable">Không mở được bộ quét trên máy này. Dán lời mời bên dưới.</string>
+
+    <string name="error_local_list">Không mở được danh sách trên máy: %1$s</string>
+    <string name="error_start">Không khởi động được: %1$s</string>
+    <string name="ack_denied">Mac từ chối lệnh</string>
+    <string name="ack_conflict">Task vừa đổi ở máy khác, xem lại rồi thử lại</string>
+    <string name="ack_error">Lỗi: %1$s</string>
+
+    <string name="notif_link_channel">Kết nối với Mac</string>
+    <string name="notif_link_text">Đang chờ kết nối từ Mac</string>
+    <string name="notif_timer_channel">Hết giờ</string>
+    <string name="notif_focus_end_title">Hết phiên focus</string>
+    <string name="notif_focus_end_text">Nghỉ một chút nhé</string>
+    <string name="notif_break_end_title">Hết giờ nghỉ</string>
+    <string name="notif_break_end_text">Sẵn sàng vào vòng tiếp theo</string>
+</resources>

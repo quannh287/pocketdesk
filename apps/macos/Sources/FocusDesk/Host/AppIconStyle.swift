@@ -10,7 +10,7 @@ enum AppIconStyle: String, CaseIterable, Identifiable {
     static var current: AppIconStyle { UserDefaults.standard.string(forKey: key).flatMap(AppIconStyle.init) ?? .clay }
 
     var id: String { rawValue }
-    var title: String { self == .clay ? "Clay 3D" : "Phẳng" }
+    var title: String { self == .clay ? "Clay 3D" : String(localized: "Phẳng") }
 
     var image: NSImage? {
         let name = self == .clay ? "AppIcon" : "AppIconFlat"

@@ -90,10 +90,10 @@ extension FocusSnapshot {
 
     var phaseLabel: String {
         switch (isPomodoro, phase) {
-        case (false, _): "Timer · đếm lên"
-        case (_, "shortBreak"): "Nghỉ ngắn"
-        case (_, "longBreak"): "Nghỉ dài"
-        default: "Pomodoro · vòng \(round)/4"
+        case (false, _): String(localized: "Timer · đếm lên")
+        case (_, "shortBreak"): String(localized: "Nghỉ ngắn")
+        case (_, "longBreak"): String(localized: "Nghỉ dài")
+        default: String(localized: "Pomodoro · vòng \(round)/4")
         }
     }
 }

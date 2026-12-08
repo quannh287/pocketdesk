@@ -37,7 +37,7 @@ struct PocketFocusView: View {
     private func taskColumn(_ u: CGFloat) -> some View {
         let list = model.focusTasks
         return VStack(alignment: .leading, spacing: 3.5 * u) {
-            Text(verbatim: "Đang focus · \(list.count(where: { !model.focus.done.contains($0.id) }))/\(list.count)")
+            Text("Đang focus · \(list.count(where: { !model.focus.done.contains($0.id) }))/\(list.count)")
                 .font(label(u)).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.fg3)
             ScrollView {
                 VStack(alignment: .leading, spacing: 1.2 * u) {
@@ -62,10 +62,10 @@ struct PocketFocusView: View {
 
     private var modeLabel: String {
         switch (model.focus.isPomodoro, model.focus.phase) {
-        case (false, _): "Timer · đếm lên"
-        case (_, "shortBreak"): "Nghỉ ngắn"
-        case (_, "longBreak"): "Nghỉ dài"
-        default: "Pomodoro · vòng \(model.focus.round)/4"
+        case (false, _): String(localized: "Timer · đếm lên")
+        case (_, "shortBreak"): String(localized: "Nghỉ ngắn")
+        case (_, "longBreak"): String(localized: "Nghỉ dài")
+        default: String(localized: "Pomodoro · vòng \(model.focus.round)/4")
         }
     }
 

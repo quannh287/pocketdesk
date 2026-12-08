@@ -30,7 +30,7 @@ struct PairView: View {
                         Text("Lời mời").font(.app(11)).tracking(1.2).textCase(.uppercase).foregroundStyle(Color.fg3)
                         Spacer()
                         if looksValid {
-                            Text(verbatim: "hết hạn sau \(secondsLeft / 60):" + String(format: "%02d", secondsLeft % 60))
+                            Text("hết hạn sau \(secondsLeft / 60):\(String(format: "%02d", secondsLeft % 60))")
                                 .font(.app(11)).foregroundStyle(Color.accent)
                         }
                     }
@@ -76,7 +76,7 @@ struct PairView: View {
         }
     }
 
-    private func step(_ n: Int, _ text: String) -> some View {
+    private func step(_ n: Int, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(verbatim: "\(n)").font(.app(12, .semibold)).foregroundStyle(Color.onAccent)
                 .frame(width: 22, height: 22).background(Color.accent, in: .circle)

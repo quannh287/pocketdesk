@@ -9,13 +9,13 @@ enum TaskDay: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .mon: "Thứ 2"
-        case .tue: "Thứ 3"
-        case .wed: "Thứ 4"
-        case .thu: "Thứ 5"
-        case .fri: "Thứ 6"
-        case .sat: "Thứ 7"
-        case .sun: "Chủ nhật"
+        case .mon: String(localized: "Thứ 2")
+        case .tue: String(localized: "Thứ 3")
+        case .wed: String(localized: "Thứ 4")
+        case .thu: String(localized: "Thứ 5")
+        case .fri: String(localized: "Thứ 6")
+        case .sat: String(localized: "Thứ 7")
+        case .sun: String(localized: "Chủ nhật")
         }
     }
 
@@ -31,7 +31,7 @@ enum TaskDay: Int, CaseIterable, Identifiable {
 enum BoardScope: String, CaseIterable, Identifiable {
     case weekday, all
     var id: Self { self }
-    var title: String { self == .weekday ? "Trong tuần" : "Cả tuần" }
+    var title: String { self == .weekday ? String(localized: "Trong tuần") : String(localized: "Cả tuần") }
     var days: [TaskDay] { TaskDay.allCases.filter { self == .all || !$0.isWeekend } }
 }
 
@@ -92,7 +92,7 @@ struct TasksBoard: View {
         .background(day == .today ? AnyShapeStyle(Color.accent.opacity(0.07)) : AnyShapeStyle(.quaternary.opacity(0.25)), in: .rect(cornerRadius: 10))
         .opacity(day.priority == nil ? 0.6 : 1)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(day.title + (day == .today ? ", hôm nay" : ""))
+        .accessibilityLabel(day == .today ? String(localized: "\(day.title), hôm nay") : day.title)
         // Int is not Transferable, so a card carries its id as text.
         .dropDestination(for: String.self) { items, _ in
             guard let p = day.priority else { return false }

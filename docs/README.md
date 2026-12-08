@@ -27,6 +27,7 @@
 - [0010 — Thuộc tính của todo item và thao tác trên dòng task](adr/0010-todo-item-fields.md)
 - [0011 — App Mac là một cửa sổ quản trị có sidebar; Focus là cửa sổ rời](adr/0011-macos-admin-window.md)
 - [0012 — Màn "Tuần": xếp task vào ngày và khung giờ theo nguồn](adr/0012-weekly-planner.md) (Proposed)
+- [0014 — Mọi chữ hiển thị đi qua cơ chế i18n của nền tảng](adr/0014-localization.md)
 
 ## Quy ước
 

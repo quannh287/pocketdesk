@@ -54,7 +54,7 @@ struct PocketTodoView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "\(model.openTasks.count) việc · \(model.focus.selected.count) đã chọn").accessibilityIdentifier("tasks.summary")
+                Text("\(model.openTasks.count) việc · \(model.focus.selected.count) đã chọn").accessibilityIdentifier("tasks.summary")
                     .font(.app(11)).tracking(1.2).textCase(.uppercase).foregroundStyle(Color.fg2)
                 HStack {
                     Text("Task của tôi").font(.app(26, .semibold)).foregroundStyle(Color.fg)
@@ -123,7 +123,7 @@ struct PocketTodoView: View {
                     Button { withAnimation(.snappy) { showsDone.toggle() } } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "chevron.down").rotationEffect(.degrees(showsDone ? 0 : -90))
-                            Text(verbatim: "Đã xong · \(model.doneTasks.count)")
+                            Text("Đã xong · \(model.doneTasks.count)")
                         }
                         .font(.app(11)).tracking(1.2).textCase(.uppercase).foregroundStyle(Color.fg3)
                     }
@@ -304,7 +304,7 @@ struct EditSheet: View {
                 }
                 Section {
                     Stepper(value: $pomodoros, in: 0...99) {
-                        LabeledContent("Ước lượng", value: pomodoros == 0 ? "Chưa đặt" : "\(pomodoros) pomodoro · \(PocketFormat.duration(Double(pomodoros) * PocketFormat.pomodoroHours))")
+                        LabeledContent("Ước lượng", value: pomodoros == 0 ? String(localized: "Chưa đặt") : String(localized: "\(pomodoros) pomodoro · \(PocketFormat.duration(Double(pomodoros) * PocketFormat.pomodoroHours))"))
                     }
                     .accessibilityIdentifier("edit.estimate")
                     if let task { LabeledContent("Đã làm", value: PocketFormat.duration(task.completedWork ?? 0)) }
