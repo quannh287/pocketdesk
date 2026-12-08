@@ -63,7 +63,7 @@ fun FocusScreen(vm: PocketCore) {
         val u = minOf(maxHeight.value / 100f, maxWidth.value * 0.62f / 115f)
         val density = LocalDensity.current
         fun sp(x: Float) = with(density) { x.dp.toSp() }
-        fun label() = t(sp(maxOf(9f, 3.4f * u)), color = C.fg3)
+        fun label() = t(sp(maxOf(9f, 3.4f * u)), color = C.fg2)
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.tid("focus.tasks").weight(0.38f).fillMaxHeight().padding(top = (8 * u).dp, start = (6 * u).dp, end = (3 * u).dp)) {
                 Text(stringResource(R.string.focus_header, f.focusTasks.count { it.id !in f.done }, f.focusTasks.size).uppercase(), style = label())
@@ -92,9 +92,9 @@ fun FocusScreen(vm: PocketCore) {
                     val cur = f.current
                     Row(horizontalArrangement = Arrangement.spacedBy((1.4f * u).dp), modifier = Modifier.padding(horizontal = (6 * u).dp)) {
                         if (cur != null) {
-                            Text("#${cur.id}", style = t(sp(maxOf(10f, 4 * u)), FontWeight.Medium, C.fg3))
+                            Text("#${cur.id}", style = t(sp(maxOf(10f, 4 * u)), FontWeight.Medium, C.fg2))
                             Text(cur.title, style = t(sp(maxOf(10f, 4 * u)), color = C.fg2), maxLines = 1)
-                        } else Text(stringResource(R.string.focus_no_tasks_left), style = t(sp(maxOf(10f, 4 * u)), color = C.fg3))
+                        } else Text(stringResource(R.string.focus_no_tasks_left), style = t(sp(maxOf(10f, 4 * u)), color = C.fg2))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy((1.4f * u).dp), modifier = Modifier.padding(top = (1.5f * u).dp)) {
                         Pill(stringResource(if (f.isRunning) R.string.focus_pause else R.string.focus_resume), "focus.pause") { vm.send(if (f.isRunning) "pause" else "resume") }
@@ -133,7 +133,7 @@ private fun FocusRow(task: PTask, f: FocusState, u: Float, child: Boolean, last:
     val titleSize = maxOf(11f, 4.6f * u)
     val pad = 1.6f * u
     val cell = titleSize * 0.6f
-    val target = if (isCurrent) C.fg else if (isDone) C.fg3.copy(alpha = 0.6f) else C.fg3
+    val target = if (isCurrent) C.fg else if (isDone) C.fg2.copy(alpha = 0.6f) else C.fg2
     val color by animateColorAsState(target, tween(Motion.MEDIUM), label = "focusRow")
     Column(
         Modifier.tid("focus.task.${task.id}", task.title, if (isCurrent) "current" else if (isDone) "done" else "queued").fillMaxWidth()
@@ -156,7 +156,7 @@ private fun FocusRow(task: PTask, f: FocusState, u: Float, child: Boolean, last:
 /** Each digit rolls like an odometer in the direction the clock moves; clipped so the old digit never ghosts outside its cell. */
 @Composable
 private fun AnimatedClock(text: String, countingDown: Boolean, size: TextUnit, running: Boolean, modifier: Modifier) {
-    val color by animateColorAsState(if (running) C.fg else C.fg3, tween(Motion.MEDIUM), label = "clockColor")
+    val color by animateColorAsState(if (running) C.fg else C.fg2, tween(Motion.MEDIUM), label = "clockColor")
     Row(modifier) {
         text.forEachIndexed { i, ch ->
             key(i) {
@@ -188,7 +188,7 @@ private fun RoundDots(f: FocusState, u: Float, nowHost: Long) {
             val fillScale by animateFloatAsState(if (finished) 1f else 0f, spring(Spring.DampingRatioMediumBouncy), label = "dotFill$i")
             val grow by animateFloatAsState(if (current) 1.25f else 1f, spring(Spring.DampingRatioMediumBouncy), label = "dotGrow$i")
             Box(Modifier.size(size).graphicsLayer { scaleX = grow; scaleY = grow }.drawBehind {
-                drawCircle(C.fg3, style = Stroke(line.toPx()))
+                drawCircle(C.fg2, style = Stroke(line.toPx()))
                 if (fillScale > 0f) drawCircle(C.fg, radius = this.size.minDimension / 2 * fillScale)
                 if (current) {
                     drawArc(C.accent, -90f, 360f * progress, false, style = Stroke(line.toPx(), cap = StrokeCap.Round))

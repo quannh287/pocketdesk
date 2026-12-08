@@ -118,7 +118,7 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
         Box(Modifier.weight(1f).fillMaxWidth()) { Crossfade(f.tasks.isEmpty(), animationSpec = tween(Motion.MEDIUM), label = "tasksOrEmpty") { empty ->
         if (empty) {
             Box(Modifier.fillMaxSize().tid("tasks.empty"), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.tasks_empty), style = t(13f, color = C.fg3))
+                Text(stringResource(R.string.tasks_empty), style = t(13f, color = C.fg2))
             }
         // navigationBarsPadding: the FAB and start pill are inset too, so 88dp alone leaves the last row under them.
         } else {
@@ -142,8 +142,8 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                     val turn by animateFloatAsState(if (showsDone) 0f else -90f, tween(Motion.MEDIUM, easing = Motion.enter), label = "doneChevron")
                     Row(Modifier.tid("tasks.done.toggle", stringResource(R.string.tasks_done), if (showsDone) "expanded" else "collapsed").clickable { showsDone = !showsDone }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.size(16.dp).graphicsLayer { rotationZ = turn }, tint = C.fg3)
-                        Text(stringResource(R.string.tasks_done_count, f.doneTasks.size).uppercase(), style = t(11f, color = C.fg3))
+                        Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.size(16.dp).graphicsLayer { rotationZ = turn }, tint = C.fg2)
+                        Text(stringResource(R.string.tasks_done_count, f.doneTasks.size).uppercase(), style = t(11f, color = C.fg2))
                     }
                 }
                 if (showsDone) items(f.doneTasks.size) { i ->
@@ -151,7 +151,7 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                     Row(Modifier.tid("tasks.done.${d.id}", d.title).fillMaxWidth().clickable { vm.send("completeTask", mapOf("taskId" to d.id, "on" to false, "rev" to d.rev)) }.padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Check(CheckValue.On)
-                        Text(d.title, style = t(13f, color = C.fg3).copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough))
+                        Text(d.title, style = t(13f, color = C.fg2).copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough))
                     }
                 }
             }
@@ -160,7 +160,7 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
         } }
     }
     SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 64.dp)) {
-        Snackbar(it, containerColor = C.fg, contentColor = C.graphite, actionColor = C.accent)
+        Snackbar(it, containerColor = C.fg, contentColor = C.graphite, actionColor = C.graphite)
     }
     AnimatedVisibility(
         selecting, Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 20.dp, bottom = 20.dp),
@@ -276,7 +276,7 @@ private fun EditSheet(task: PTask?, parents: List<PTask>?, dismiss: () -> Unit, 
                 label = { Text(stringResource(R.string.edit_name), style = t(12f)) })
             OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth().tid("edit.notes", stringResource(R.string.edit_notes)), minLines = 3, maxLines = 6, textStyle = t(14f),
                 label = { Text(stringResource(R.string.edit_notes), style = t(12f)) })
-            Text(stringResource(R.string.edit_priority), style = t(11f, color = C.fg3))
+            Text(stringResource(R.string.edit_priority), style = t(11f, color = C.fg2))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 (1..4).forEach { p ->
                     SegmentedButton(priority == p, { priority = p }, SegmentedButtonDefaults.itemShape(p - 1, 4), Modifier.tid("edit.priority.$p", "P$p"), icon = {},
