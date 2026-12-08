@@ -58,7 +58,7 @@ fun FocusScreen(vm: PocketCore) {
     var nowHost by remember { mutableLongStateOf(vm.hostNow()) }
     var shift by remember { mutableStateOf(Offset.Zero) }
     var confirmEnd by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { while (true) { nowHost = vm.hostNow(); delay(250) } }
+    LaunchedEffect(f.isRunning) { while (f.isRunning) { nowHost = vm.hostNow(); delay(250) }; nowHost = vm.hostNow() }
     // Slow drift so the big static clock does not burn into an OLED panel.
     LaunchedEffect(Unit) { while (true) { delay(60_000); shift = Offset((-5..5).random().toFloat(), (-5..5).random().toFloat()) } }
 
@@ -113,7 +113,7 @@ fun FocusScreen(vm: PocketCore) {
                     horizontalArrangement = Arrangement.spacedBy((1.6f * u).dp)) {
                     Text(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()), style = label())
                     if (!linked) Text(linkText(link), style = t(maxOf(9f, 3.4f * u), color = C.accent))
-                    val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
+                    val pulse by if (linked) remember { mutableFloatStateOf(1f) } else rememberInfiniteTransition(label = "pulse").animateFloat(
                         1f, 0.55f, infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "dot",
                     )
                     Box(Modifier.size((1.3f * u).dp).graphicsLayer { scaleX = pulse; scaleY = pulse; alpha = 0.5f + pulse * 0.5f }
