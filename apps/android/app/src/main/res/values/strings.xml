@@ -31,6 +31,7 @@
     <string name="tasks_clear_selection">Bỏ chọn</string>
     <string name="tasks_mode_pomodoro">Pomodoro</string>
     <string name="tasks_mode_timer">Timer</string>
+    <string name="tasks_hint_select">Giữ một task để chọn, rồi bấm nút bắt đầu</string>
     <string name="tasks_mode_hint_pomodoro">25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài</string>
     <string name="tasks_mode_hint_timer">Đếm lên, dừng khi bạn muốn</string>
     <string name="tasks_empty">Chưa có task nào\nBấm + để thêm, hoặc chọn nguồn Mac trong Cài đặt.</string>
