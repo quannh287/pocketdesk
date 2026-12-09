@@ -26,7 +26,7 @@ Mỗi lệnh thuộc một tầng; quyền cấp theo thiết bị và theo tầ
 |---|---|---|
 | Đọc | xem state focus/control, danh sách bí mật đã che | Thiết bị đã ghép |
 | Thấp | âm lượng, tắt tiếng, media, chọn task, pause | Quyền của thiết bị; không hỏi từng lần |
-| Cao | khoá màn hình, ngủ, xoá, trả lời phê duyệt của agent | Quyền riêng; xác nhận trên host từng lần |
+| Cao | khoá màn hình, ngủ, xoá, trả lời phê duyệt của agent | Quyền riêng; xác nhận trên host từng lần (agent bỏ được phần xác nhận bằng một công tắc trong Settings) |
 | Tối cao | `reveal` bí mật | Quyền riêng; xác nhận trên host từng lần; giá trị hết hạn ngắn |
 
 - **Phê duyệt của agent trả lời từ điện thoại:** chỉ cho tầng cao; `reveal` của agent vẫn chỉ duyệt được trên host. Đề xuất, cần review.
@@ -71,4 +71,5 @@ Mỗi lệnh thuộc một tầng; quyền cấp theo thiết bị và theo tầ
 
 - Thiết kế ghép cặp là đề xuất chưa được ai review; cần xem lại (đặc biệt cơ chế `proof`) trước khi phát hành. Lập luận về hạn token, phát lại và thu hồi đã ghi ở trên.
 - **Khoá host đã vào Keychain** (2026-12-08): `identity.json` chỉ còn `hostId`; chứng chỉ và khoá riêng nằm chung một mục trong login keychain, service `dev.pocketdesk.mac`. Để chung vì cert ở một nơi và key ở nơi khác có thể lệch nhau rồi chỉ hỏng lúc bắt tay TLS. Bản cài ký ad-hoc nên mỗi lần build lại là một binary khác, macOS có thể hỏi lại quyền đọc mục này.
+- **Agent xoá hàng loạt** (2026-12-09): hỏi từng lệnh xoá làm việc dọn sprint mất hàng chục lần bấm, nên tầng Cao có hai lối gộp: một `batch` chứa `deleteTask` lên tầng Cao và chỉ hỏi một lần, và công tắc **Cho xoá task không hỏi lại** trong Settings › Agent (`Grant::unattended`) bỏ hẳn hộp thoại trong thời gian lease. Chỉ áp cho Cao và chỉ cho agent trên chính cái Mac đó; Tối cao vẫn luôn hỏi, và công tắc tắt theo lease.
 - Thư viện TLS/QR phía mobile; việc iOS/Android cho phép tự ký chứng chỉ và ghim trong listener (cần thử).

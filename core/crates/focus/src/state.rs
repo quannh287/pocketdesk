@@ -10,6 +10,16 @@ use std::sync::Arc;
 /// Ops one `batch` may carry; a week of planning is far below this.
 const BATCH_MAX: usize = 50;
 
+/// The action names a `batch` carries, for tiering it before it runs.
+fn batch_ops(args: &Value) -> impl Iterator<Item = &str> {
+    args.get("ops")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|op| op.get("action").and_then(Value::as_str))
+}
+
 /// Milliseconds since the Unix epoch; injected so tests control time.
 pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
 
@@ -593,8 +603,11 @@ impl FocusModule {
                 let mut failed = None;
                 for op in ops {
                     let action = op.get("action").and_then(Value::as_str).unwrap_or_default();
-                    // Task edits only: a High action run inside a Low batch would skip its approval.
-                    let res = if matches!(action, "addTask" | "editTask" | "completeTask") {
+                    // Only what `tier` accounts for; anything else would skip its approval.
+                    let res = if matches!(
+                        action,
+                        "addTask" | "editTask" | "completeTask" | "deleteTask"
+                    ) {
                         self.run(action, op.get("args").unwrap_or(&Value::Null))
                     } else {
                         Err(AckError::BadArgs)
@@ -675,9 +688,11 @@ impl Module for FocusModule {
         (self.rev, serde_json::to_value(view).unwrap_or(json!({})))
     }
 
-    fn tier(&self, action: &str) -> Option<Tier> {
+    fn tier(&self, action: &str, args: &Value) -> Option<Tier> {
         match action {
             "deleteTask" => Some(Tier::High),
+            // One batch asks once: a delete anywhere in it lifts the whole batch to High.
+            "batch" if batch_ops(args).any(|a| a == "deleteTask") => Some(Tier::High),
             "selectMode" | "startFocus" | "stopFocus" | "pause" | "resume" | "selectTask"
             | "taskDone" | "toggleSelected" | "toggleGroup" | "addTask" | "editTask"
             | "completeTask" | "importHistory" | "markExported" | "batch" => Some(Tier::Low),

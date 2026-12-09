@@ -271,6 +271,16 @@
         }
       }
     },
+    "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task hỏi lại từng lần trừ khi bật công tắc trên, và công tắc tự tắt khi hết quyền. Cài xong phải khởi động lại agent thì nó mới thấy PocketDesk." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task hỏi lại từng lần trừ khi bật công tắc trên, và công tắc tự tắt khi hết quyền. Cài xong phải khởi động lại agent thì nó mới thấy PocketDesk.",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task vẫn hỏi lại từng lần. Cài bằng `deskctl install`." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -283,6 +293,7 @@
       }
     },
     "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task vẫn hỏi lại từng lần. Cài xong phải khởi động lại agent thì nó mới thấy PocketDesk." : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -479,6 +490,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cho phép trong Cài đặt hệ thống…"
+          }
+        }
+      }
+    },
+    "Cho xoá task không hỏi lại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Cho xoá task không hỏi lại",
+            "state" : "translated"
           }
         }
       }

@@ -88,9 +88,9 @@ fn tools() -> Value {
     - deleteTask {taskId}\n\
     - selectTask {taskId} · toggleSelected {taskId} · toggleGroup {groupId} · taskDone {taskId}\n\
     - selectMode {mode: \"pomodoro\"|\"timer\"} · startFocus {} · stopFocus {} · pause {} · resume {}\n\
-    - batch {ops: [{action, args}]} runs up to 50 addTask, editTask and completeTask in one go: all of them apply or none does, and the board moves once. Use it to plan a week or clear a column.\n\
+    - batch {ops: [{action, args}]} runs up to 50 addTask, editTask, completeTask and deleteTask in one go: all of them apply or none does, and the board moves once. Use it to plan a week, clear a column, or delete several tasks with one question instead of one per task.\n\
     `plannedOn` is the day the task sits on the week board, a calendar date such as \"2026-12-11\"; `null` takes it off the week and back to the unplanned column. `priority` is only a priority, 1 the highest. A day holds the sum of its tasks' `estimate` in hours, taken from the children when a task has any.\n\
-    Add `rev` from focus_state to a task command to be refused when the task changed meanwhile. Commands need an agent lease, which the person at the Mac grants; deleteTask also asks them every time.",
+    Add `rev` from focus_state to a task command to be refused when the task changed meanwhile. Commands need an agent lease, which the person at the Mac grants; a delete asks them once more per command, unless they switched that off in Settings.",
             "inputSchema": {
                 "type": "object",
                 "properties": {

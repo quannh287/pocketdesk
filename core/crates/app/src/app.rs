@@ -124,14 +124,16 @@ impl App {
         let Some(m) = self.modules.get_mut(module) else {
             return (Outcome::Unknown, Err(AckError::Unknown));
         };
-        let Some(tier) = m.tier(action) else {
+        let Some(tier) = m.tier(action, args) else {
             return (Outcome::Unknown, Err(AckError::Unknown));
         };
         if !self.grants.allows(who, module, action, tier) {
             return (Outcome::Denied("no grant"), Err(AckError::Denied));
         }
         // The local user is already at the host; remote principals need a human for High and Top.
-        if tier >= Tier::High && *who != Principal::LocalUser {
+        // An unattended grant covers High only, so Top still reaches a person.
+        let asks = tier == Tier::Top || (tier == Tier::High && !self.grants.unattended(who));
+        if asks && *who != Principal::LocalUser {
             let req = ApprovalRequest {
                 principal: who.clone(),
                 module: module.into(),

@@ -11,8 +11,9 @@ pub trait Module: Send + Sync {
     fn name(&self) -> &str;
     /// `(rev, state)`; `rev` grows by one on every change.
     fn snapshot(&self) -> (u64, Value);
-    /// Risk tier of an action; `None` means the action does not exist.
-    fn tier(&self, action: &str) -> Option<Tier>;
+    /// Risk tier of an action; `None` means the action does not exist. `args` lets a wrapper
+    /// action (`batch`) report the tier of what it carries.
+    fn tier(&self, action: &str, args: &Value) -> Option<Tier>;
     /// State worth saving across restarts, if any. The host writes it to disk when `rev` moves.
     fn persisted(&self) -> Option<Value> {
         None

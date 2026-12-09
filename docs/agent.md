@@ -56,22 +56,22 @@ Mọi `taskId` ở lệnh sau lấy từ `tasks[].id`. Task chỉ lồng tối �
 
 ### `focus_command`
 
-`{action, args}`. Mọi lệnh cần lease; `deleteTask` còn hỏi lại trên Mac từng lần.
+`{action, args}`. Mọi lệnh cần lease; `deleteTask` còn hỏi lại trên Mac từng lệnh, trừ khi người ở Mac bật **Cho xoá task không hỏi lại**.
 
 | Action | `args` |
 | --- | --- |
 | `addTask` | `{title, parentId?, priority? 1-4, notes?, estimate? giờ, plannedOn? "yyyy-MM-dd"}` |
 | `editTask` | `{taskId, title?, parentId?, priority?, notes?, estimate?, plannedOn?}` — ít nhất một trường; `null` để xoá `parentId`/`estimate`/`plannedOn` |
 | `completeTask` | `{taskId, on: true\|false}` — đặt `state` thành `Done`/`New` |
-| `deleteTask` | `{taskId}` — xoá cả task con, luôn hiện hộp xác nhận |
-| `batch` | `{ops: [{action, args}]}` — tối đa 50 op `addTask`/`editTask`/`completeTask` |
+| `deleteTask` | `{taskId}` — xoá cả task con; hiện hộp xác nhận trừ khi Settings đã tắt hỏi |
+| `batch` | `{ops: [{action, args}]}` — tối đa 50 op `addTask`/`editTask`/`completeTask`/`deleteTask` |
 | `selectTask` · `toggleSelected` · `taskDone` | `{taskId}` |
 | `toggleGroup` | `{groupId}` |
 | `selectMode` | `{mode: "pomodoro" \| "timer"}` |
 | `startFocus` · `stopFocus` · `pause` · `resume` | `{}` |
 
 - **`plannedOn` là cột trên board tuần** (xem [flows](flows.md)): một ngày lịch như `"2026-12-11"`, mọi thứ trong tuần đều xếp được. `null` đưa task về cột `Chưa xếp`. `priority` chỉ còn là ưu tiên (1 cao nhất). Sức chứa một ngày là tổng `estimate` của task trong ngày, task cha lấy tổng của con ([ADR 0019](adr/0019-planned-day-on-task.md)).
-- **`batch` là nguyên tử:** một op hỏng thì không op nào được áp dụng, trả về đúng lỗi của op đó. Chỉ một dòng audit và một `StateChanged`, nên board nhảy một phát — dùng để xếp lịch cả tuần hay dọn cột cuối ngày. Action tier High (`deleteTask`) và `batch` lồng nhau bị từ chối `BadArgs`: batch không được dùng để né hộp xác nhận.
+- **`batch` là nguyên tử:** một op hỏng thì không op nào được áp dụng, trả về đúng lỗi của op đó. Chỉ một dòng audit và một `StateChanged`, nên board nhảy một phát — dùng để xếp lịch cả tuần hay dọn cột cuối ngày. Batch có `deleteTask` thì cả batch lên tier High, nên xoá 15 task chỉ hỏi một lần thay vì 15 lần. Action ngoài bốn cái trên và `batch` lồng nhau bị từ chối `BadArgs`: batch không được dùng để né hộp xác nhận.
 - **`rev`:** thêm `rev` (lấy từ task trong `focus_state`) vào `editTask`, `completeTask`, `deleteTask` để host từ chối bằng `Conflict` khi task đã đổi, thay vì ghi đè.
 
 ```json
@@ -89,7 +89,8 @@ Mọi `taskId` ở lệnh sau lấy từ `tasks[].id`. Task chỉ lồng tối �
 
 - **Đọc luôn được:** `focus_state`, `audit_tail`.
 - **Ra lệnh cần lease:** người ở Mac bật trong Settings › Agent (**Cho phép 1 giờ**), hết giờ tự khoá. Không lease thì lệnh trả `Denied`.
-- **Lệnh High vẫn hỏi từng lần** (`deleteTask`): hộp xác nhận native. Lease là cho phép ra lệnh, không thay được người.
+- **Lệnh High hỏi từng lệnh** (`deleteTask`, `batch` có xoá): hộp xác nhận native. Gộp nhiều lần xoá vào một `batch` để chỉ hỏi một lần.
+- **Tắt hỏi khi xoá:** Settings › Agent › **Cho xoá task không hỏi lại**. Chỉ có tác dụng trong thời gian lease và tự tắt khi lease hết; Top thì không bao giờ tắt được.
 - **Top không cấp cho agent** — `reveal` bí mật sẽ là quyền riêng khi có module `vault`.
 - Mọi lệnh đi qua `App::dispatch`, nên nhật ký ghi `agent:<nhãn>` cho cả lệnh bị từ chối. Nhãn lấy từ `POCKETDESK_AGENT` (mặc định `deskctl`).
 

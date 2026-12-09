@@ -26,6 +26,11 @@ struct AgentSection: View {
                 Button("Khoá lại") { host.setAgentLease(minutes: 0) }
                     .disabled(minutesLeft <= 0)
             }
+            Toggle("Cho xoá task không hỏi lại", isOn: Binding(
+                get: { host.agentDeleteAllowed },
+                set: { host.setAgentDelete($0) }
+            ))
+            .disabled(minutesLeft <= 0)
             ForEach(agents) { a in
                 LabeledContent {
                     HStack(spacing: 10) {
@@ -50,7 +55,7 @@ struct AgentSection: View {
         } header: {
             Text("Agent")
         } footer: {
-            Text("Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task vẫn hỏi lại từng lần. Cài xong phải khởi động lại agent thì nó mới thấy PocketDesk.")
+            Text("Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task hỏi lại từng lần trừ khi bật công tắc trên, và công tắc tự tắt khi hết quyền. Cài xong phải khởi động lại agent thì nó mới thấy PocketDesk.")
         }
         .task { agents = Agent.list() }
     }
