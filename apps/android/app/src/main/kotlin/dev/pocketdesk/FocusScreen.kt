@@ -3,6 +3,7 @@ package dev.pocketdesk
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.Spring
@@ -58,6 +59,13 @@ fun FocusScreen(vm: PocketCore) {
     var nowHost by remember { mutableLongStateOf(vm.hostNow()) }
     var shift by remember { mutableStateOf(Offset.Zero) }
     var confirmEnd by remember { mutableStateOf(false) }
+    // Hết task thì không doạ người dùng nữa: đếm ngược ngay trong nút, bấm lại là huỷ.
+    var endIn by remember { mutableIntStateOf(0) }
+    LaunchedEffect(endIn > 0) {
+        if (endIn == 0) return@LaunchedEffect
+        while (endIn > 0) { delay(1000); endIn-- }
+        vm.send("stopFocus")
+    }
     LaunchedEffect(f.isRunning) { while (f.isRunning) { nowHost = vm.hostNow(); delay(250) }; nowHost = vm.hostNow() }
     // Slow drift so the big static clock does not burn into an OLED panel.
     LaunchedEffect(Unit) { while (true) { delay(60_000); shift = Offset((-5..5).random().toFloat(), (-5..5).random().toFloat()) } }
@@ -135,8 +143,18 @@ fun FocusScreen(vm: PocketCore) {
                         // While overtime runs, stopping work is what starts the break, so the button says that.
                         Pill(stringResource(if (f.overtime) R.string.focus_break_now else if (f.isRunning) R.string.focus_pause else R.string.focus_resume), "focus.pause", size = fs(13f)) { vm.send(if (f.isRunning) "pause" else "resume") }
                         if (cur != null) Pill(stringResource(R.string.focus_done), "focus.done", size = fs(13f)) { vm.send("taskDone", mapOf("taskId" to cur.id)) }
-                        Pill(stringResource(R.string.focus_end), "focus.end", fill = Color.Transparent, color = C.fg2, size = fs(13f)) {
-                            if (f.isRunning) confirmEnd = true else vm.send("stopFocus")
+                        val sweep by animateFloatAsState(if (endIn > 0) 1f else 0f,
+                            tween(if (endIn > 0) endIn * 1000 else 150, easing = LinearEasing), label = "end")
+                        Pill(
+                            if (endIn > 0) stringResource(R.string.focus_end_in, endIn) else stringResource(R.string.focus_end),
+                            "focus.end", Modifier.clip(CircleShape).drawBehind { drawRect(C.fg3, size = size.copy(width = size.width * sweep)) },
+                            fill = Color.Transparent, color = C.fg2, size = fs(13f),
+                        ) {
+                            when {
+                                endIn > 0 -> endIn = 0
+                                cur != null -> confirmEnd = true
+                                else -> endIn = 5
+                            }
                         }
                     }
                 }
