@@ -393,6 +393,26 @@
         }
       }
     },
+    "Bỏ khỏi tuần" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bỏ khỏi tuần"
+          }
+        }
+      }
+    },
+    "Bỏ ngày dự kiến" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bỏ ngày dự kiến"
+          }
+        }
+      }
+    },
     "CN" : {
       "localizations" : {
         "vi" : {
@@ -664,6 +684,16 @@
         }
       }
     },
+    "Chưa xếp" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa xếp"
+          }
+        }
+      }
+    },
     "Chưa đặt" : {
       "localizations" : {
         "vi" : {
@@ -695,6 +725,7 @@
       }
     },
     "Chỉ P1–P4 xếp được ngày, nên ngày này chưa nhận task" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -1385,6 +1416,7 @@
       }
     },
     "Khoá, ngày này chưa nhận task" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -1516,6 +1548,7 @@
       }
     },
     "Không xếp được task vào ngày này" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -1561,6 +1594,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kiểu hiển thị"
+          }
+        }
+      }
+    },
+    "Kéo task ra đây để bỏ khỏi tuần" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kéo task ra đây để bỏ khỏi tuần"
           }
         }
       }
@@ -1962,6 +2005,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nguồn"
+          }
+        }
+      }
+    },
+    "Ngày dự kiến" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngày dự kiến"
+          }
+        }
+      }
+    },
+    "Ngày mai" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngày mai"
           }
         }
       }
@@ -2723,6 +2786,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tuần %lld"
+          }
+        }
+      }
+    },
+    "Tuần này" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuần này"
+          }
+        }
+      }
+    },
+    "Tuần sau" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuần sau"
+          }
+        }
+      }
+    },
+    "Tuần trước" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuần trước"
           }
         }
       }

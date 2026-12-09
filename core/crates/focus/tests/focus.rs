@@ -19,6 +19,7 @@ fn item(id: u64, state: &str, priority: u32, parent: Option<u64>) -> WorkItem {
         parent_id: parent,
         notes: String::new(),
         estimate: None,
+        planned_on: None,
         rev: 0,
     }
 }
@@ -681,12 +682,72 @@ async fn parent_is_moved_cleared_and_kept_to_two_levels() {
 }
 
 #[test]
-fn saves_from_before_notes_and_estimate_still_load() {
+fn saves_from_before_notes_estimate_and_planned_on_still_load() {
     let (_, c) = clock();
     let mut m = FocusModule::new(c);
     let old = json!({"tasks": [{"id": 1, "title": "old", "type": "Task", "state": "New", "priority": 2,
         "completedWork": 0.0, "iteration": "", "rev": 0}], "nextId": 2, "selected": [], "pomodoros": {}});
     assert!(m.restore(&old));
+    assert_eq!(m.tasks()[0].planned_on, None);
+}
+
+#[tokio::test]
+async fn planned_on_is_set_cleared_and_shape_checked() {
+    let (_, mut m) = module();
+    let day = |m: &FocusModule, id: u64| {
+        m.tasks()
+            .iter()
+            .find(|t| t.id == id)
+            .unwrap()
+            .planned_on
+            .clone()
+    };
+    // The day alone is enough to edit; no other field has to come with it.
+    assert_eq!(
+        run(
+            &mut m,
+            "editTask",
+            json!({"taskId": 50, "plannedOn": "2026-12-11"})
+        )
+        .await,
+        Ok(())
+    );
+    assert_eq!(day(&m, 50), Some("2026-12-11".into()));
+    assert!(state(&m)["tasks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|t| t["plannedOn"] == json!("2026-12-11")));
+    assert_eq!(
+        run(&mut m, "editTask", json!({"taskId": 50, "plannedOn": null})).await,
+        Ok(())
+    );
+    assert_eq!(day(&m, 50), None, "null clears the day");
+
+    for bad in [
+        json!("2026-13-01"),
+        json!("2026-12-32"),
+        json!("2026-12-1"),
+        json!("11/12/2026"),
+        json!("hôm nay"),
+        json!(20261211),
+    ] {
+        assert_eq!(
+            run(&mut m, "editTask", json!({"taskId": 50, "plannedOn": bad})).await,
+            Err(AckError::BadArgs),
+            "{bad}"
+        );
+    }
+
+    run(
+        &mut m,
+        "addTask",
+        json!({"title": "họp", "plannedOn": "2026-12-12"}),
+    )
+    .await
+    .unwrap();
+    let added = m.tasks().last().unwrap();
+    assert_eq!(added.planned_on, Some("2026-12-12".into()));
 }
 
 fn worked(m: &FocusModule, id: u64) -> f64 {
@@ -760,4 +821,89 @@ async fn a_late_tick_credits_only_up_to_the_end_of_the_round() {
         (FOCUS_MS + OVERTIME_MS) as f64 / 3_600_000.0,
         "the break is not credited"
     );
+}
+
+#[tokio::test]
+async fn batch_moves_many_tasks_and_bumps_rev_once() {
+    let (_, mut m) = module();
+    let rev = m.snapshot().0;
+    assert_eq!(
+        run(
+            &mut m,
+            "batch",
+            json!({"ops": [
+                {"action": "editTask", "args": {"taskId": 50, "priority": 4}},
+                {"action": "editTask", "args": {"taskId": 99, "priority": 1}},
+                {"action": "completeTask", "args": {"taskId": 10, "on": true}},
+                {"action": "addTask", "args": {"title": "họp", "priority": 3}},
+            ]})
+        )
+        .await,
+        Ok(())
+    );
+    let s = state(&m);
+    let task = |id: u64| {
+        s["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["id"] == json!(id))
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(task(50)["priority"], json!(4));
+    assert_eq!(task(99)["priority"], json!(1));
+    assert_eq!(task(10)["state"], json!("Done"));
+    assert_eq!(s["tasks"].as_array().unwrap().len(), 6, "addTask ran too");
+    assert_eq!(m.snapshot().0, rev + 1, "one batch, one rev");
+}
+
+#[tokio::test]
+async fn a_failed_op_rolls_the_whole_batch_back() {
+    let (_, mut m) = module();
+    let before = state(&m);
+    let rev = m.snapshot().0;
+    for (ops, err) in [
+        (
+            json!([
+                {"action": "editTask", "args": {"taskId": 50, "priority": 4}},
+                {"action": "editTask", "args": {"taskId": 99, "priority": 1, "rev": 7}},
+            ]),
+            AckError::Conflict,
+        ),
+        (
+            json!([
+                {"action": "editTask", "args": {"taskId": 50, "priority": 4}},
+                {"action": "editTask", "args": {"taskId": 404, "priority": 1}},
+            ]),
+            AckError::Unknown,
+        ),
+        (
+            // A High action inside a Low batch would skip its confirmation on the Mac.
+            json!([
+                {"action": "editTask", "args": {"taskId": 50, "priority": 4}},
+                {"action": "deleteTask", "args": {"taskId": 99}},
+            ]),
+            AckError::BadArgs,
+        ),
+    ] {
+        assert_eq!(run(&mut m, "batch", json!({ "ops": ops })).await, Err(err));
+        assert_eq!(state(&m), before, "nothing applied");
+        assert_eq!(m.snapshot().0, rev, "a refused batch bumps no rev");
+    }
+}
+
+#[tokio::test]
+async fn batch_wants_a_list_and_caps_its_length() {
+    let (_, mut m) = module();
+    let op = json!({"action": "editTask", "args": {"taskId": 50, "priority": 4}});
+    assert_eq!(
+        run(&mut m, "batch", json!({"ops": "editTask"})).await,
+        Err(AckError::BadArgs)
+    );
+    assert_eq!(
+        run(&mut m, "batch", json!({"ops": vec![op; 51]})).await,
+        Err(AckError::BadArgs)
+    );
+    assert_eq!(run(&mut m, "batch", json!({"ops": []})).await, Ok(()));
 }

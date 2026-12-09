@@ -114,6 +114,14 @@ struct AdminView: View {
     }
 }
 
+/// "Hôm nay", "Ngày mai", else "7 thg 12": a planned day, never a time.
+func viDate(_ d: Date) -> String {
+    let cal = Calendar.current
+    if cal.isDateInToday(d) { return String(localized: "Hôm nay") }
+    if cal.isDateInTomorrow(d) { return String(localized: "Ngày mai") }
+    return d.formatted(Date.FormatStyle(date: .abbreviated).locale(Locale(identifier: "vi_VN")))
+}
+
 /// "Hôm nay 23:24:47", "Hôm qua …", else "7 thg 12, 23:24:47": the UI is Vietnamese whatever the system locale.
 func viDateTime(_ d: Date) -> String {
     let vi = Locale(identifier: "vi_VN")
@@ -276,6 +284,7 @@ struct TasksPage: View {
         if let p = t.parentId { args["parentId"] = p }
         if let n = t.notes { args["notes"] = n }
         if let e = t.estimate { args["estimate"] = e }
+        if let d = t.plannedOn { args["plannedOn"] = d }
         let restore = args
         // ponytail: comes back with a new id, not done/selected; restoring those needs a host-side undo.
         undo?.registerUndo(withTarget: host) { $0.send("addTask", restore) }
@@ -383,6 +392,8 @@ struct TaskLine: View {
     @Environment(HostModel.self) private var host
     let task: PTask
     var kids: [PTask] = []
+    /// Off on the board, where the column already says which day the task sits in.
+    var showsDay = true
 
     var body: some View {
         let f = host.focus
@@ -410,6 +421,7 @@ struct TaskLine: View {
                         .foregroundStyle(task.priority == 1 && !task.isDone ? AnyShapeStyle(Color.accent) : AnyShapeStyle(.secondary))
                         .help("Ưu tiên \(task.priority) (1 cao nhất)")
                     if let e = task.estimate { Label("\(Int((e * 60).rounded())) phút", systemImage: "hourglass") }
+                    if showsDay, let d = PlannedDay.date(task.plannedOn) { Label(viDate(d), systemImage: "calendar") }
                     if task.notes?.isEmpty == false { Image(systemName: "note.text").accessibilityLabel("Có ghi chú") }
                     if !kids.isEmpty { Text("\(kids.count { f.selected.contains($0.id) })/\(kids.count) trong phiên") }
                     if task.id == f.currentId, f.isFocusing { Label("Đang focus", systemImage: "timer").foregroundStyle(Color.accent) }
@@ -459,6 +471,23 @@ struct TaskInspector: View {
             Section {
                 Picker("Ưu tiên", selection: Binding(get: { task.priority }, set: { edit(["priority": $0]) })) {
                     ForEach(1...4, id: \.self) { Text("P\($0)").tag($0) }
+                }
+                LabeledContent("Ngày dự kiến") {
+                    HStack(spacing: 6) {
+                        DatePicker(
+                            "Ngày dự kiến",
+                            selection: Binding(
+                                get: { PlannedDay.date(task.plannedOn) ?? Calendar.current.startOfDay(for: .now) },
+                                set: { edit(["plannedOn": PlannedDay.key($0)]) }),
+                            displayedComponents: .date
+                        )
+                        .labelsHidden()
+                        Button { edit(["plannedOn": NSNull()]) } label: { Image(systemName: "xmark.circle") }
+                            .buttonStyle(.plain)
+                            .disabled(task.plannedOn == nil)
+                            .help("Bỏ ngày dự kiến")
+                            .accessibilityLabel("Bỏ ngày dự kiến")
+                    }
                 }
                 Picker("Thuộc", selection: Binding(get: { task.parentId }, set: { edit(["parentId": $0 ?? NSNull()]) })) {
                     Text("Không (task gốc)").tag(Int?.none)

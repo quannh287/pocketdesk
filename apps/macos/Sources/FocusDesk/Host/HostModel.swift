@@ -128,11 +128,11 @@ final class HostModel {
     private func seedDemo() async {
         guard let host else { return }
         let cmds: [(String, String)] = [
-            ("addTask", #"{"title":"Pocketdesk v0.1","priority":1}"#),
+            ("addTask", #"{"title":"Pocketdesk v0.1","priority":1,"plannedOn":"\#(demoDay(0))"}"#),
             ("addTask", #"{"title":"Ghép cặp qua QR","parentId":1,"priority":1}"#),
             ("addTask", #"{"title":"Màn Focus trên điện thoại","parentId":1,"priority":1,"estimate":1.25,"notes":"Đồng hồ AMOLED, chạm để xong task.\nGiữ màn sáng khi đang focus."}"#),
             ("addTask", #"{"title":"Sidebar quản trị cho Mac","parentId":1,"priority":2}"#),
-            ("addTask", #"{"title":"Việc nhà","priority":3}"#),
+            ("addTask", #"{"title":"Việc nhà","priority":3,"plannedOn":"\#(demoDay(2))"}"#),
             ("addTask", #"{"title":"Mua cà phê","parentId":5,"priority":3}"#),
             ("addTask", #"{"title":"Đọc ADR 0004 về bảo mật","priority":2}"#),
             ("addTask", #"{"title":"Chọn tên sản phẩm","priority":2}"#),
@@ -142,6 +142,11 @@ final class HostModel {
         ] + (ProcessInfo.processInfo.environment["FOCUS_DEMO"] == "focus" ? [("startFocus", "{}")] : [])
         for (action, args) in cmds { try? await host.localCommand(module: "focus", action: action, argsJson: args) }
         try? await host.localCommand(module: "focus", action: "importHistory", argsJson: demoHistory())
+    }
+
+    /// Weekday `i` of the shown week as a `plannedOn` key, so demo cards land on the board.
+    private func demoDay(_ i: Int) -> String {
+        PlannedDay.key((TaskDay(rawValue: i) ?? .mon).date(in: PlannedDay.weekStart(of: .now)))
     }
 
     /// Two weeks of plausible rounds so the Stats page has something to draw in demo mode.

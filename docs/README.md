@@ -32,6 +32,7 @@
 - [0014 — Mọi chữ hiển thị đi qua cơ chế i18n của nền tảng](adr/0014-localization.md)
 - [0017 — Kindle đã jailbreak là một panel: HTTPS riêng, token riêng, chỉ Read + Low](adr/0017-kindle-panel.md)
 - [0018 — Kindle monitor: Mac vẽ sẵn ảnh, Kindle chỉ kéo và hiển thị (Proposed, dự phòng của 0017)](adr/0018-kindle-monitor.md)
+- [0019 — Ngày dự kiến là field trên task; priority thôi làm cột board](adr/0019-planned-day-on-task.md)
 
 ## Quy ước
 

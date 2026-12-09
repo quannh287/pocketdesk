@@ -22,6 +22,7 @@ fn item(id: u64) -> WorkItem {
         parent_id: None,
         notes: String::new(),
         estimate: Some(2.0),
+        planned_on: None,
         rev: 0,
     }
 }

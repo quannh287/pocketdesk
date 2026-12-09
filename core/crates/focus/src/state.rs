@@ -7,6 +7,9 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+/// Ops one `batch` may carry; a week of planning is far below this.
+const BATCH_MAX: usize = 50;
+
 /// Milliseconds since the Unix epoch; injected so tests control time.
 pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
 
@@ -127,6 +130,28 @@ fn estimate_arg(args: &Value) -> Result<Option<Option<f64>>, AckError> {
             .map(|h| Some(Some(h)))
             .ok_or(AckError::BadArgs),
     }
+}
+
+/// Like `estimate_arg`, for a `yyyy-MM-dd` day. Parsed here, not in the UI, so every client
+/// that writes a day agrees on the shape the board groups by.
+fn planned_arg(args: &Value) -> Result<Option<Option<String>>, AckError> {
+    let d = match args.get("plannedOn") {
+        None => return Ok(None),
+        Some(Value::Null) => return Ok(Some(None)),
+        Some(v) => v.as_str().ok_or(AckError::BadArgs)?,
+    };
+    let b = d.as_bytes();
+    let num = |r: std::ops::Range<usize>| d[r].parse::<u32>().unwrap_or(0);
+    let shaped = b.len() == 10
+        && b[4] == b'-'
+        && b[7] == b'-'
+        && b.iter()
+            .enumerate()
+            .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit());
+    if !shaped || !(1..=12).contains(&num(5..7)) || !(1..=31).contains(&num(8..10)) {
+        return Err(AckError::BadArgs);
+    }
+    Ok(Some(Some(d.to_string())))
 }
 
 /// Like `estimate_arg`. The list shows two levels, so a parent must be a root and `child` must have no children.
@@ -409,6 +434,7 @@ impl FocusModule {
                     parent_id,
                     notes: notes_arg(args)?.unwrap_or_default(),
                     estimate: estimate_arg(args)?.flatten(),
+                    planned_on: planned_arg(args)?.flatten(),
                     rev: 0,
                 });
                 self.next_id += 1;
@@ -420,11 +446,13 @@ impl FocusModule {
                 let priority = args.get("priority").map(priority_arg).transpose()?;
                 let notes = notes_arg(args)?;
                 let estimate = estimate_arg(args)?;
+                let planned = planned_arg(args)?;
                 let parent = parent_arg(&self.tasks, args, Some(id))?;
                 if title.is_none()
                     && priority.is_none()
                     && notes.is_none()
                     && estimate.is_none()
+                    && planned.is_none()
                     && parent.is_none()
                 {
                     return Err(AckError::BadArgs);
@@ -447,6 +475,9 @@ impl FocusModule {
                 }
                 if let Some(e) = estimate {
                     t.estimate = e;
+                }
+                if let Some(d) = planned {
+                    t.planned_on = d;
                 }
                 if let Some(p) = parent {
                     t.parent_id = p;
@@ -541,6 +572,54 @@ impl FocusModule {
                 }
                 Ok(added > 0)
             }
+            // Planning a week is dozens of edits; applying half of them leaves the board wrong.
+            "batch" => {
+                let ops = args
+                    .get("ops")
+                    .and_then(Value::as_array)
+                    .ok_or(AckError::BadArgs)?;
+                if ops.len() > BATCH_MAX {
+                    return Err(AckError::BadArgs);
+                }
+                let undo = (
+                    self.tasks.clone(),
+                    self.next_id,
+                    self.selected.clone(),
+                    self.done.clone(),
+                    self.current_id,
+                    self.pomodoros.clone(),
+                );
+                let mut changed = false;
+                let mut failed = None;
+                for op in ops {
+                    let action = op.get("action").and_then(Value::as_str).unwrap_or_default();
+                    // Task edits only: a High action run inside a Low batch would skip its approval.
+                    let res = if matches!(action, "addTask" | "editTask" | "completeTask") {
+                        self.run(action, op.get("args").unwrap_or(&Value::Null))
+                    } else {
+                        Err(AckError::BadArgs)
+                    };
+                    match res {
+                        Ok(c) => changed |= c,
+                        Err(e) => {
+                            failed = Some(e);
+                            break;
+                        }
+                    }
+                }
+                if let Some(e) = failed {
+                    (
+                        self.tasks,
+                        self.next_id,
+                        self.selected,
+                        self.done,
+                        self.current_id,
+                        self.pomodoros,
+                    ) = undo;
+                    return Err(e);
+                }
+                Ok(changed)
+            }
             _ => Err(AckError::Unknown),
         }
     }
@@ -601,7 +680,7 @@ impl Module for FocusModule {
             "deleteTask" => Some(Tier::High),
             "selectMode" | "startFocus" | "stopFocus" | "pause" | "resume" | "selectTask"
             | "taskDone" | "toggleSelected" | "toggleGroup" | "addTask" | "editTask"
-            | "completeTask" | "importHistory" | "markExported" => Some(Tier::Low),
+            | "completeTask" | "importHistory" | "markExported" | "batch" => Some(Tier::Low),
             _ => None,
         }
     }
