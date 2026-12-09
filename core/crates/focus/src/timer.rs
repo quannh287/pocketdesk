@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 pub const FOCUS_MS: i64 = 25 * 60_000;
 pub const SHORT_BREAK_MS: i64 = 5 * 60_000;
 pub const LONG_BREAK_MS: i64 = 15 * 60_000;
-/// How long a finished round keeps counting up before the break starts on its own. Without a bound,
-/// a phone that slept through the round would credit the sleep as work (ADR 0016).
+/// Longest overtime to offer; 0 (the default) goes straight to the break. Unbounded, a phone that slept
+/// through the round would credit the sleep as work (ADR 0016, ADR 0020).
 pub const OVERTIME_MS: i64 = 5 * 60_000;
 /// A long break follows every Nth focus round.
 pub const ROUNDS_BEFORE_LONG: u32 = 4;
@@ -62,6 +62,10 @@ pub struct Timer {
     pub round: u32,
     /// Past 25:00 and still working: the clock counts up and the break waits for you (ADR 0016).
     pub overtime: bool,
+    /// How long a finished round may count up before the break starts by itself; 0 = no overtime.
+    pub overtime_ms: i64,
+    /// A finished break starts the next focus round instead of waiting for a tap.
+    pub auto_next: bool,
 }
 
 impl Default for Timer {
@@ -77,6 +81,8 @@ impl Default for Timer {
             elapsed_ms: 0,
             round: 1,
             overtime: false,
+            overtime_ms: 0,
+            auto_next: true,
         }
     }
 }
@@ -144,6 +150,8 @@ impl Timer {
     pub fn start(&mut self, now: i64) {
         *self = Timer {
             mode: self.mode,
+            overtime_ms: self.overtime_ms,
+            auto_next: self.auto_next,
             focusing: true,
             running: true,
             started_at: Some(now),
@@ -157,6 +165,8 @@ impl Timer {
     pub fn stop(&mut self) {
         *self = Timer {
             mode: self.mode,
+            overtime_ms: self.overtime_ms,
+            auto_next: self.auto_next,
             ..Timer::default()
         };
     }
@@ -178,7 +188,7 @@ impl Timer {
         true
     }
 
-    /// Also starts the next round after a break (the machine waits, it never self-starts a focus round).
+    /// Also starts the next round after a break (only when `auto_next` is off does the machine wait).
     pub fn resume(&mut self, now: i64) -> bool {
         if !self.focusing || self.running {
             return false;
@@ -232,17 +242,28 @@ impl Timer {
                 self.start_break(deadline);
                 return Tick::BreakStarted;
             }
+            if self.overtime_ms == 0 {
+                self.start_break(deadline);
+                return Tick::FocusDone;
+            }
             // 25:00 credits the round, then the clock counts up until you stop or the grace runs out.
             self.overtime = true;
-            self.ends_at = Some(deadline + OVERTIME_MS);
+            self.ends_at = Some(deadline + self.overtime_ms);
             Tick::FocusDone
         } else {
+            let deadline = self.ends_at.unwrap_or(now);
             self.phase = Phase::Focus;
             self.round += 1;
-            self.running = false;
-            self.started_at = None;
-            self.ends_at = None;
             self.remaining_ms = FOCUS_MS;
+            if self.auto_next {
+                self.started_at = Some(deadline);
+                self.ends_at = Some(deadline + FOCUS_MS);
+                self.remaining_ms = 0;
+            } else {
+                self.running = false;
+                self.started_at = None;
+                self.ends_at = None;
+            }
             Tick::Advanced
         }
     }

@@ -52,6 +52,10 @@ struct FocusSnapshot: Codable, Sendable {
     var round: Int
     /// Past 25:00 and still working: the clock counts up and the break waits (ADR 0016).
     var overtime: Bool
+    /// Minutes a finished round may keep counting up before the break starts by itself; 0 = straight to the break.
+    var overtimeMin: Int?
+    /// A finished break starts the next round without a tap.
+    var autoNext: Bool?
     var pomodoros: [String: Int]
     var error: String?
     /// Hand-typed sprint name for lists whose tasks carry no iteration; the host stores it.

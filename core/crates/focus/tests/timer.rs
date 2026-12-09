@@ -3,9 +3,17 @@ use pocketdesk_focus::*;
 const MIN: i64 = 60_000;
 const _: () = assert!(LONG_BREAK_MS > SHORT_BREAK_MS);
 
+fn legacy() -> Timer {
+    Timer {
+        overtime_ms: OVERTIME_MS,
+        auto_next: false,
+        ..Timer::default()
+    }
+}
+
 #[test]
 fn pomodoro_counts_down_on_absolute_time() {
-    let mut t = Timer::default();
+    let mut t = legacy();
     t.start(1_000);
     assert_eq!(t.ends_at, Some(1_000 + FOCUS_MS));
     // A late or skipped tick does not drift the deadline.
@@ -15,7 +23,7 @@ fn pomodoro_counts_down_on_absolute_time() {
 
 #[test]
 fn pause_and_resume_keep_the_remaining_time() {
-    let mut t = Timer::default();
+    let mut t = legacy();
     t.start(0);
     assert!(t.pause(10 * MIN));
     assert_eq!(t.remaining_ms, FOCUS_MS - 10 * MIN);
@@ -27,7 +35,7 @@ fn pause_and_resume_keep_the_remaining_time() {
 
 #[test]
 fn stopwatch_keeps_elapsed_across_pause() {
-    let mut t = Timer::default();
+    let mut t = legacy();
     assert!(t.set_mode(Mode::Timer, 0));
     t.start(5_000);
     assert_eq!(t.ends_at, None);
@@ -40,7 +48,7 @@ fn stopwatch_keeps_elapsed_across_pause() {
 
 #[test]
 fn focus_then_short_break_then_waits_for_the_user() {
-    let mut t = Timer::default();
+    let mut t = legacy();
     t.start(0);
     assert_eq!(t.tick(FOCUS_MS), Tick::FocusDone);
     assert_eq!(t.tick(FOCUS_MS + OVERTIME_MS), Tick::BreakStarted);
@@ -59,7 +67,7 @@ fn focus_then_short_break_then_waits_for_the_user() {
 
 #[test]
 fn every_fourth_round_gets_a_long_break() {
-    let mut t = Timer::default();
+    let mut t = legacy();
     t.start(0);
     let mut now = 0;
     for round in 1..=ROUNDS_BEFORE_LONG {
@@ -82,7 +90,7 @@ fn every_fourth_round_gets_a_long_break() {
 
 #[test]
 fn flipping_to_the_stopwatch_mid_round_keeps_the_time_spent() {
-    let mut t = Timer::default();
+    let mut t = legacy();
     t.start(0);
     assert!(t.set_mode(Mode::Timer, 10 * MIN));
     // started_at stays the round's start, so the stopwatch reads 10:00 instead of restarting at 0:00.
@@ -99,7 +107,7 @@ fn flipping_to_the_stopwatch_mid_round_keeps_the_time_spent() {
 
 #[test]
 fn flipping_while_paused_carries_the_time_too() {
-    let mut t = Timer::default();
+    let mut t = legacy();
     t.start(0);
     assert!(t.pause(8 * MIN));
     assert!(t.set_mode(Mode::Timer, 9 * MIN));
@@ -110,7 +118,7 @@ fn flipping_while_paused_carries_the_time_too() {
 
 #[test]
 fn a_break_refuses_the_flip() {
-    let mut t = Timer::default();
+    let mut t = legacy();
     t.start(0);
     assert_eq!(t.tick(FOCUS_MS), Tick::FocusDone);
     assert_eq!(t.tick(FOCUS_MS + OVERTIME_MS), Tick::BreakStarted);
@@ -123,7 +131,7 @@ fn a_break_refuses_the_flip() {
 
 #[test]
 fn mode_changes_freely_outside_a_session() {
-    let mut t = Timer::default();
+    let mut t = legacy();
     assert!(t.set_mode(Mode::Timer, 0));
     t.start(0);
     t.stop();
@@ -132,7 +140,7 @@ fn mode_changes_freely_outside_a_session() {
 
 #[test]
 fn overtime_counts_up_until_you_stop() {
-    let mut t = Timer::default();
+    let mut t = legacy();
     t.start(0);
     assert_eq!(t.tick(FOCUS_MS), Tick::FocusDone);
     assert_eq!((t.phase, t.overtime, t.running), (Phase::Focus, true, true));
@@ -158,7 +166,7 @@ fn overtime_counts_up_until_you_stop() {
 
 #[test]
 fn overtime_ends_on_its_own_after_the_grace() {
-    let mut t = Timer::default();
+    let mut t = legacy();
     t.start(0);
     assert_eq!(t.tick(FOCUS_MS), Tick::FocusDone);
     assert_eq!(
@@ -174,10 +182,29 @@ fn overtime_ends_on_its_own_after_the_grace() {
 
 #[test]
 fn leaving_overtime_for_the_stopwatch_keeps_counting() {
-    let mut t = Timer::default();
+    let mut t = legacy();
     t.start(0);
     t.tick(FOCUS_MS);
     assert!(t.set_mode(Mode::Timer, FOCUS_MS + MIN));
     assert_eq!((t.overtime, t.ends_at), (false, None));
     assert_eq!(t.started_at, Some(0), "26 phút đã làm vẫn là 26 phút");
+}
+
+#[test]
+fn default_goes_straight_to_the_break_and_back_to_focus() {
+    let mut t = Timer::default();
+    t.start(0);
+    assert_eq!(t.tick(FOCUS_MS), Tick::FocusDone);
+    assert_eq!(
+        (t.phase, t.running, t.overtime),
+        (Phase::ShortBreak, true, false)
+    );
+    let end = FOCUS_MS + SHORT_BREAK_MS;
+    assert_eq!(t.tick(end + 7), Tick::Advanced);
+    assert_eq!((t.phase, t.running, t.round), (Phase::Focus, true, 2));
+    assert_eq!(
+        t.ends_at,
+        Some(end + FOCUS_MS),
+        "a late tick does not shift the round"
+    );
 }

@@ -70,6 +70,8 @@
   "elapsedMs": 0,
   "round": 1,
   "overtime": false,
+  "overtimeMin": 0,
+  "autoNext": true,
   "pomodoros": {},
   "syncedAt": 900,
   "totalMs": 1500000

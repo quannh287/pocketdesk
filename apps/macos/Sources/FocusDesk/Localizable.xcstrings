@@ -1599,6 +1599,16 @@
         }
       }
     },
+    "Không, nghỉ ngay" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Không, nghỉ ngay",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Khởi động" : {
       "localizations" : {
         "vi" : {
@@ -1716,6 +1726,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Làm mới"
+          }
+        }
+      }
+    },
+    "Làm thêm sau 25 phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Làm thêm sau 25 phút",
+            "state" : "translated"
           }
         }
       }
@@ -2896,8 +2916,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tên sprint",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tên sprint"
           }
         }
       }
@@ -2906,8 +2926,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tên sprint hiện trên màn Focus và Kindle. Nhấn Return để lưu.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tên sprint hiện trên màn Focus và Kindle. Nhấn Return để lưu."
           }
         }
       }
@@ -2982,6 +3002,16 @@
         }
       }
     },
+    "Tối đa %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Tối đa %lld phút",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Tổng %@" : {
       "localizations" : {
         "vi" : {
@@ -3008,6 +3038,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Từ chối"
+          }
+        }
+      }
+    },
+    "Tự chạy vòng kế tiếp sau giờ nghỉ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Tự chạy vòng kế tiếp sau giờ nghỉ",
+            "state" : "translated"
           }
         }
       }

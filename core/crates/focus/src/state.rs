@@ -23,6 +23,9 @@ fn batch_ops(args: &Value) -> impl Iterator<Item = &str> {
 /// Milliseconds since the Unix epoch; injected so tests control time.
 pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
 
+/// Longest overtime the setting accepts; beyond this a sleeping phone credits too much idle time (ADR 0016).
+const MAX_OVERTIME_MIN: i64 = 30;
+
 pub struct FocusModule {
     clock: Clock,
     rev: u64,
@@ -65,6 +68,8 @@ struct View<'a> {
     total_ms: i64,
     round: u32,
     overtime: bool,
+    overtime_min: i64,
+    auto_next: bool,
     pomodoros: &'a BTreeMap<u64, u32>,
     synced_at: Option<i64>,
     #[serde(skip_serializing_if = "str::is_empty")]
@@ -91,6 +96,14 @@ struct Persisted {
     exported_to: i64,
     #[serde(default)]
     sprint_name: String,
+    #[serde(default)]
+    overtime_min: i64,
+    #[serde(default = "yes")]
+    auto_next: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// `Ok(None)` when absent; a present title must be a non-blank string.
@@ -249,6 +262,11 @@ impl FocusModule {
         self.rev += 1;
     }
 
+    /// Longest overtime after 25:00 before the break starts by itself; 0 skips overtime.
+    pub fn set_overtime_ms(&mut self, ms: i64) {
+        self.timer.overtime_ms = ms.max(0);
+    }
+
     pub fn set_synced(&mut self, at: i64) {
         self.synced_at = Some(at);
         self.error = None;
@@ -271,6 +289,8 @@ impl FocusModule {
             run_seq: self.run_seq,
             exported_to: self.exported_to,
             sprint_name: self.sprint_name.clone(),
+            overtime_min: self.timer.overtime_ms / 60_000,
+            auto_next: self.timer.auto_next,
         };
         serde_json::to_value(p).unwrap_or(Value::Null)
     }
@@ -289,6 +309,8 @@ impl FocusModule {
         self.run_seq = p.run_seq;
         self.exported_to = p.exported_to;
         self.sprint_name = p.sprint_name;
+        self.timer.overtime_ms = p.overtime_min.clamp(0, MAX_OVERTIME_MIN) * 60_000;
+        self.timer.auto_next = p.auto_next;
         self.tasks = p.tasks;
         self.rev += 1;
         true
@@ -426,6 +448,24 @@ impl FocusModule {
                     .ok_or(AckError::BadArgs)?;
                 let name: String = name.trim().chars().take(40).collect();
                 Ok(std::mem::replace(&mut self.sprint_name, name) != self.sprint_name)
+            }
+            "setTimer" => {
+                let min = match args.get("overtimeMinutes") {
+                    None => self.timer.overtime_ms / 60_000,
+                    Some(v) => v
+                        .as_i64()
+                        .filter(|m| (0..=MAX_OVERTIME_MIN).contains(m))
+                        .ok_or(AckError::BadArgs)?,
+                };
+                let auto = match args.get("autoNext") {
+                    None => self.timer.auto_next,
+                    Some(v) => v.as_bool().ok_or(AckError::BadArgs)?,
+                };
+                let changed =
+                    (min * 60_000, auto) != (self.timer.overtime_ms, self.timer.auto_next);
+                self.timer.overtime_ms = min * 60_000;
+                self.timer.auto_next = auto;
+                Ok(changed)
             }
             "toggleSelected" => {
                 let id = task_id(args, "taskId")?;
@@ -698,6 +738,8 @@ impl Module for FocusModule {
             total_ms: t.total_ms(),
             round: t.round,
             overtime: t.overtime,
+            overtime_min: t.overtime_ms / 60_000,
+            auto_next: t.auto_next,
             pomodoros: &self.pomodoros,
             synced_at: self.synced_at,
             sprint_name: &self.sprint_name,
@@ -713,9 +755,8 @@ impl Module for FocusModule {
             "batch" if batch_ops(args).any(|a| a == "deleteTask") => Some(Tier::High),
             "selectMode" | "startFocus" | "stopFocus" | "pause" | "resume" | "selectTask"
             | "taskDone" | "toggleSelected" | "toggleGroup" | "addTask" | "editTask"
-            | "setSprint" | "completeTask" | "importHistory" | "markExported" | "batch" => {
-                Some(Tier::Low)
-            }
+            | "setSprint" | "setTimer" | "completeTask" | "importHistory" | "markExported"
+            | "batch" => Some(Tier::Low),
             _ => None,
         }
     }
@@ -751,11 +792,7 @@ impl Module for FocusModule {
         if changed {
             // A phone asleep in the background ticks late; credit the round up to where it ended, not to now.
             // Both ends of a round are stamped where the clock ran out, not where a sleeping phone woke up.
-            self.settle(if outcome == Tick::Advanced {
-                now_ms
-            } else {
-                focus_end
-            });
+            self.settle(focus_end);
             if outcome == Tick::FocusDone {
                 if let Some(last) = self.history.last_mut() {
                     last.done = last.src.is_none() && last.seq == self.run_seq;
