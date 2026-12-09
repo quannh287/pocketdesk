@@ -104,8 +104,10 @@ struct TasksBoard: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            backlog
-            Divider()
+            if !backlogCards.isEmpty {
+                backlog
+                Divider()
+            }
             week
         }
         .background(.background)
@@ -135,7 +137,7 @@ struct TasksBoard: View {
         }
     }
 
-    /// Tasks with no planned day. It does not belong to the week on show, so it keeps its own header.
+    /// Tasks with no planned day; only shown while there are some. It does not belong to the week on show, so it keeps its own header.
     private var backlog: some View {
         let cards = backlogCards
         return VStack(alignment: .leading, spacing: 8) {
@@ -147,12 +149,6 @@ struct TasksBoard: View {
             .padding(.horizontal, 10).padding(.vertical, 6)
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    if cards.isEmpty {
-                        Text("Kéo task ra đây để bỏ khỏi tuần")
-                            .font(.caption).foregroundStyle(.tertiary)
-                            .frame(maxWidth: .infinity, minHeight: 56)
-                            .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 8))
-                    }
                     ForEach(cards) { card($0) }
                 }
                 .padding(.horizontal, 8).padding(.bottom, 10)
