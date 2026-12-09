@@ -12,6 +12,8 @@ struct PTask: Codable, Identifiable, Hashable, Sendable {
     var notes: String?
     /// Hours, like `completedWork` (ADR 0010).
     var estimate: Double?
+    /// Day planned for the task, `yyyy-MM-dd`; the board column it sits in (ADR 0019).
+    var plannedOn: String?
     var completedWork: Double?
 
     var isDone: Bool { ["Done", "Closed", "Removed"].contains(state) }

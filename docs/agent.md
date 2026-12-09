@@ -39,26 +39,51 @@ Quy tắc khi ghi: giữ nguyên mọi server khác, để bản sao `*.pocketde
 
 ## Tool
 
-| Tool | Làm gì |
-| --- | --- |
-| `focus_state` | Toàn bộ state Focus: cây task, task đang chọn, đồng hồ, pha, `rev` |
-| `focus_command` | Chạy một lệnh Focus (xem bảng tham số dưới) |
-| `audit_tail` | Nhật ký kiểm toán mới nhất: ai làm gì, kết quả ra sao |
+Ba tool, mô tả là văn bản cố định (không nhét tiêu đề, ghi chú hay dữ liệu task vào mô tả). Kết quả luôn là một khối text chứa JSON; lỗi trả `isError: true` kèm lý do.
 
-Tham số `focus_command` (mọi id là `id` số lấy từ `focus_state`):
+### `focus_state`
 
-| Action | Tham số |
+Không tham số. Trả `{rev, state}` — `rev` của module (tăng mỗi lệnh đổi state), `state` là snapshot Focus:
+
+| Nhóm | Trường |
 | --- | --- |
-| `addTask` | `{title, parentId?, priority? 1-4, notes?, estimate?}` |
-| `editTask` | `{taskId, title?, parentId?, priority?, notes?, estimate?}` |
-| `completeTask` | `{taskId, on: true\|false}` |
-| `deleteTask` | `{taskId}` — luôn hiện hộp xác nhận trên Mac |
+| Task | `tasks[]`: `id`, `title`, `type`, `state`, `priority`, `plannedOn` (`yyyy-MM-dd`, ngày dự kiến làm), `parentId`, `notes`, `estimate` (giờ), `completedWork` (giờ), `iteration`, `rev` |
+| Phiên | `selected[]` (task đã chọn cho phiên), `currentId`, `done[]`, `pomodoros` |
+| Đồng hồ | `mode`, `phase`, `isFocusing`, `isRunning`, `startedAt`, `endsAt`, `remainingMs`, `elapsedMs`, `totalMs`, `round`, `overtime` |
+| Khác | `syncedAt`, `error` |
+
+Mọi `taskId` ở lệnh sau lấy từ `tasks[].id`. Task chỉ lồng tối đa hai tầng (cha → con).
+
+### `focus_command`
+
+`{action, args}`. Mọi lệnh cần lease; `deleteTask` còn hỏi lại trên Mac từng lần.
+
+| Action | `args` |
+| --- | --- |
+| `addTask` | `{title, parentId?, priority? 1-4, notes?, estimate? giờ, plannedOn? "yyyy-MM-dd"}` |
+| `editTask` | `{taskId, title?, parentId?, priority?, notes?, estimate?, plannedOn?}` — ít nhất một trường; `null` để xoá `parentId`/`estimate`/`plannedOn` |
+| `completeTask` | `{taskId, on: true\|false}` — đặt `state` thành `Done`/`New` |
+| `deleteTask` | `{taskId}` — xoá cả task con, luôn hiện hộp xác nhận |
+| `batch` | `{ops: [{action, args}]}` — tối đa 50 op `addTask`/`editTask`/`completeTask` |
 | `selectTask` · `toggleSelected` · `taskDone` | `{taskId}` |
 | `toggleGroup` | `{groupId}` |
 | `selectMode` | `{mode: "pomodoro" \| "timer"}` |
 | `startFocus` · `stopFocus` · `pause` · `resume` | `{}` |
 
-Thêm `rev` (lấy từ `focus_state`) vào lệnh sửa task để host từ chối khi task đã đổi trong lúc đó — trả `Conflict` thay vì ghi đè.
+- **`plannedOn` là cột trên board tuần** (xem [flows](flows.md)): một ngày lịch như `"2026-12-11"`, mọi thứ trong tuần đều xếp được. `null` đưa task về cột `Chưa xếp`. `priority` chỉ còn là ưu tiên (1 cao nhất). Sức chứa một ngày là tổng `estimate` của task trong ngày, task cha lấy tổng của con ([ADR 0019](adr/0019-planned-day-on-task.md)).
+- **`batch` là nguyên tử:** một op hỏng thì không op nào được áp dụng, trả về đúng lỗi của op đó. Chỉ một dòng audit và một `StateChanged`, nên board nhảy một phát — dùng để xếp lịch cả tuần hay dọn cột cuối ngày. Action tier High (`deleteTask`) và `batch` lồng nhau bị từ chối `BadArgs`: batch không được dùng để né hộp xác nhận.
+- **`rev`:** thêm `rev` (lấy từ task trong `focus_state`) vào `editTask`, `completeTask`, `deleteTask` để host từ chối bằng `Conflict` khi task đã đổi, thay vì ghi đè.
+
+```json
+{"action": "batch", "args": {"ops": [
+  {"action": "editTask", "args": {"taskId": 12, "plannedOn": "2026-12-11", "rev": 3}},
+  {"action": "completeTask", "args": {"taskId": 15, "on": true}}
+]}}
+```
+
+### `audit_tail`
+
+`{limit?}` — mặc định 20, tối đa 200. Trả mảng bản ghi mới nhất trước: ai (`local-user`, `device:<id>`, `agent:<nhãn>`), lệnh gì, kết quả ra sao, kể cả lệnh bị từ chối.
 
 ## Quyền
 

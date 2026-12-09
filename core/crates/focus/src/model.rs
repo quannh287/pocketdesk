@@ -18,6 +18,9 @@ pub struct WorkItem {
     /// Hours, like `completed_work` and ADO.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub estimate: Option<f64>,
+    /// Day the task is planned for, `yyyy-MM-dd` in the planner's own calendar; the board column.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub planned_on: Option<String>,
     /// Bumped on every edit; a client sends the one it saw so stale writes are refused.
     #[serde(default)]
     pub rev: u64,
