@@ -34,6 +34,7 @@ local s = {
 }
 local sp = L.sprint(s)
 eq(sp.name, "Sprint 24", "sprint name")
+eq(L.sprint({ sprintName = "Sprint 9", tasks = { { id = 1, title = "a" } } }).name, "Sprint 9", "typed sprint name when no iteration")
 eq(sp.total, 4, "sprint total")
 eq(sp.done, 2, "sprint done")
 eq(sp.open[1].id, 5, "current first")

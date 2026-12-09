@@ -4,7 +4,7 @@ import org.json.JSONObject
 
 data class PTask(
     val id: Int, val title: String, val type: String, val state: String, val priority: Int, val parentId: Int?, val rev: Long = 0,
-    val notes: String = "", val estimate: Double? = null, val completedWork: Double = 0.0,
+    val notes: String = "", val estimate: Double? = null, val completedWork: Double = 0.0, val iteration: String = "",
 ) {
     val isDone get() = state in DONE_STATES
 }
@@ -29,6 +29,14 @@ private fun searchFold(s: String) =
 
 fun PTask.matches(query: String) = searchMatch("$title #$id", query)
 
+/** Progress of the sprint the session works in; `fraction` weighs each task by its estimate. */
+data class Sprint(val name: String, val done: Int, val total: Int, val hoursLeft: Double, val fraction: Double) {
+    val isComplete get() = done == total
+}
+
+/** "13,5": Vietnamese decimal comma, no trailing ",0". */
+fun hoursText(h: Double) = "%.1f".format(java.util.Locale.ROOT, h).removeSuffix(".0").replace('.', ',')
+
 /** The `focus` module snapshot (docs/protocol.md). */
 data class FocusState(
     val tasks: List<PTask> = emptyList(),
@@ -47,6 +55,7 @@ data class FocusState(
     val round: Int = 1,
     val overtime: Boolean = false,
     val pomodoros: Map<Int, Int> = emptyMap(),
+    val sprintName: String = "",
 ) {
     val isPomodoro get() = mode == "pomodoro"
     // by lazy, not get(): these are read once per row per recomposition, and recomputing them made long lists drop frames.
@@ -69,6 +78,23 @@ data class FocusState(
     val focusTasks by lazy { groups.flatMap { it.items } }
     val current get() = tasks.firstOrNull { it.id == currentId }
 
+    /** The current task's iteration, else the most common one. Without any iteration (local todos) the whole list is the sprint, named ""; null only when there are no tasks. */
+    val sprint: Sprint? by lazy {
+        val path = current?.iteration?.takeIf { it.isNotEmpty() }
+            ?: tasks.map { it.iteration }.filter { it.isNotEmpty() }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+            ?: ""
+        val inSprint = if (path.isEmpty()) tasks else tasks.filter { it.iteration == path }
+        if (inSprint.isEmpty()) return@lazy null
+        val (finished, open) = inSprint.partition { it.isDone || it.id in done }
+        val planned = inSprint.sumOf { it.estimate ?: 0.0 }
+        val doneHours = finished.sumOf { it.estimate ?: 0.0 }
+        Sprint(
+            if (path.isEmpty()) sprintName else path.substringAfterLast('\\').substringAfterLast('/'), finished.size, inSprint.size,
+            open.sumOf { maxOf(0.0, (it.estimate ?: 0.0) - it.completedWork) },
+            if (planned > 0) doneHours / planned else finished.size.toDouble() / inSprint.size,
+        )
+    }
+
     /** Milliseconds past the round, once 25:00 is gone. */
     fun overtime(hostNow: Long) = maxOf(0, elapsed(hostNow) - FOCUS_MS)
 
@@ -87,7 +113,7 @@ data class FocusState(
                     val t = a.getJSONObject(it)
                     PTask(t.getInt("id"), t.getString("title"), t.optString("type"), t.optString("state"), t.optInt("priority", 2),
                         if (t.isNull("parentId")) null else t.optInt("parentId"), t.optLong("rev"),
-                        t.optString("notes"), if (t.isNull("estimate")) null else t.optDouble("estimate"), t.optDouble("completedWork", 0.0))
+                        t.optString("notes"), if (t.isNull("estimate")) null else t.optDouble("estimate"), t.optDouble("completedWork", 0.0), t.optString("iteration"))
                 }
             }.orEmpty()
             val pom = o.optJSONObject("pomodoros")?.let { p -> p.keys().asSequence().associate { it.toInt() to p.getInt(it) } }.orEmpty()
@@ -95,7 +121,7 @@ data class FocusState(
                 ts, ints("selected").toSet(), if (o.isNull("currentId")) null else o.optInt("currentId"), ints("done").toSet(),
                 o.optString("mode", "pomodoro"), o.optString("phase", "focus"), o.optBoolean("isFocusing"), o.optBoolean("isRunning"),
                 long("endsAt"), long("startedAt"), o.optLong("remainingMs"), o.optLong("elapsedMs"), o.optLong("totalMs"),
-                o.optInt("round", 1), o.optBoolean("overtime"), pom,
+                o.optInt("round", 1), o.optBoolean("overtime"), pom, o.optString("sprintName"),
             )
         }
     }

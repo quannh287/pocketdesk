@@ -79,6 +79,10 @@ struct PocketFocusView: View {
         }
         .offset(shift)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottom) {
+            let f = model.focus
+            if let sprint = f.sprint { SprintStrip(sprint: sprint, u: u, dim: !f.isRunning || f.phase != "focus").padding(.bottom, 3 * u).offset(shift) }
+        }
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 1.6 * u) {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in Text(verbatim: ctx.date.formatted(date: .omitted, time: .shortened)) }

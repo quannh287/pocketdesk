@@ -43,6 +43,8 @@ pub struct FocusModule {
     credited_at: Option<i64>,
     synced_at: Option<i64>,
     error: Option<String>,
+    /// Hand-typed sprint name for lists whose tasks carry no ADO iteration.
+    sprint_name: String,
 }
 
 #[derive(Serialize)]
@@ -65,6 +67,8 @@ struct View<'a> {
     overtime: bool,
     pomodoros: &'a BTreeMap<u64, u32>,
     synced_at: Option<i64>,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    sprint_name: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: &'a Option<String>,
 }
@@ -85,6 +89,8 @@ struct Persisted {
     run_seq: u64,
     #[serde(default)]
     exported_to: i64,
+    #[serde(default)]
+    sprint_name: String,
 }
 
 /// `Ok(None)` when absent; a present title must be a non-blank string.
@@ -208,6 +214,7 @@ impl FocusModule {
             credited_at: None,
             synced_at: None,
             error: None,
+            sprint_name: String::new(),
         }
     }
 
@@ -263,6 +270,7 @@ impl FocusModule {
             daily: self.daily.clone(),
             run_seq: self.run_seq,
             exported_to: self.exported_to,
+            sprint_name: self.sprint_name.clone(),
         };
         serde_json::to_value(p).unwrap_or(Value::Null)
     }
@@ -280,6 +288,7 @@ impl FocusModule {
         self.daily = p.daily;
         self.run_seq = p.run_seq;
         self.exported_to = p.exported_to;
+        self.sprint_name = p.sprint_name;
         self.tasks = p.tasks;
         self.rev += 1;
         true
@@ -409,6 +418,14 @@ impl FocusModule {
                         .map(|t| t.id);
                 }
                 Ok(true)
+            }
+            "setSprint" => {
+                let name = args
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .ok_or(AckError::BadArgs)?;
+                let name: String = name.trim().chars().take(40).collect();
+                Ok(std::mem::replace(&mut self.sprint_name, name) != self.sprint_name)
             }
             "toggleSelected" => {
                 let id = task_id(args, "taskId")?;
@@ -683,6 +700,7 @@ impl Module for FocusModule {
             overtime: t.overtime,
             pomodoros: &self.pomodoros,
             synced_at: self.synced_at,
+            sprint_name: &self.sprint_name,
             error: &self.error,
         };
         (self.rev, serde_json::to_value(view).unwrap_or(json!({})))
@@ -695,7 +713,9 @@ impl Module for FocusModule {
             "batch" if batch_ops(args).any(|a| a == "deleteTask") => Some(Tier::High),
             "selectMode" | "startFocus" | "stopFocus" | "pause" | "resume" | "selectTask"
             | "taskDone" | "toggleSelected" | "toggleGroup" | "addTask" | "editTask"
-            | "completeTask" | "importHistory" | "markExported" | "batch" => Some(Tier::Low),
+            | "setSprint" | "completeTask" | "importHistory" | "markExported" | "batch" => {
+                Some(Tier::Low)
+            }
             _ => None,
         }
     }

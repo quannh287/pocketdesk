@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ h còn lại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ h còn lại"
+          }
+        }
+      }
+    },
     "%@ muốn %@" : {
       "localizations" : {
         "vi" : {
@@ -47,6 +57,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · đang nối"
+          }
+        }
+      }
+    },
+    "%@, %@ giờ còn lại, %lld trên %lld task xong" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ giờ còn lại, %3$lld trên %4$lld task xong"
           }
         }
       }
@@ -2281,6 +2301,16 @@
         }
       }
     },
+    "Sprint" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprint"
+          }
+        }
+      }
+    },
     "Sắp có" : {
       "localizations" : {
         "vi" : {
@@ -2862,6 +2892,26 @@
         }
       }
     },
+    "Tên sprint" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Tên sprint",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Tên sprint hiện trên màn Focus và Kindle. Nhấn Return để lưu." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Tên sprint hiện trên màn Focus và Kindle. Nhấn Return để lưu.",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Tên task" : {
       "localizations" : {
         "vi" : {
@@ -3018,6 +3068,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Xong"
+          }
+        }
+      }
+    },
+    "Xong sprint" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xong sprint"
           }
         }
       }

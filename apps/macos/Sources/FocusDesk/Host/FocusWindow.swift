@@ -134,6 +134,9 @@ struct FocusView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottom) {
+            if let sprint = f.sprint { SprintStrip(sprint: sprint, u: u, dim: !f.isRunning || f.phase != "focus").padding(.bottom, 3 * u) }
+        }
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 1.6 * u) {
                 TimelineView(.everyMinute) { ctx in Text(verbatim: ctx.date.formatted(date: .omitted, time: .shortened)) }

@@ -33,6 +33,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -159,6 +160,7 @@ fun FocusScreen(vm: PocketCore) {
                     }
                 }
                 }
+                f.sprint?.let { SprintStrip(it, u, dim = !f.isRunning || f.phase != "focus", Modifier.align(Alignment.CenterHorizontally).padding(bottom = (3 * u).dp)) }
             }
         }
         if (confirmEnd) AlertDialog(
@@ -176,6 +178,29 @@ fun FocusScreen(vm: PocketCore) {
                 }
             },
         )
+    }
+}
+
+/** One line under the clock: sprint name, hours left, a bar weighted by estimate, tasks done. Not interactive. */
+@Composable
+private fun SprintStrip(sprint: Sprint, u: Float, dim: Boolean, modifier: Modifier = Modifier) {
+    val tint = if (sprint.isComplete) C.positive else C.accent
+    val style = t(maxOf(9f, 3f * u).sp, color = C.fg2)
+    val name = sprint.name.ifEmpty { stringResource(R.string.focus_sprint_name) }
+    val summary = stringResource(R.string.focus_sprint_a11y, name, hoursText(sprint.hoursLeft), sprint.done, sprint.total)
+    Row(
+        modifier.alpha(if (dim) 0.7f else 1f).tid("focus.sprint", summary),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((2.2f * u).dp),
+    ) {
+        Text(name.uppercase(), style = style, maxLines = 1)
+        Text(
+            if (sprint.isComplete) stringResource(R.string.focus_sprint_complete) else stringResource(R.string.focus_sprint_left, hoursText(sprint.hoursLeft)),
+            style = style.copy(color = if (sprint.isComplete) C.positive else C.fg, fontWeight = FontWeight.Medium), maxLines = 1,
+        )
+        Box(Modifier.width((24 * u).dp).height(maxOf(4f, 1.4f * u).dp).clip(CircleShape).background(C.fg.copy(alpha = 0.14f))) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(sprint.fraction.toFloat().coerceIn(0f, 1f)).background(tint))
+        }
+        Text("${sprint.done}/${sprint.total}", style = style.copy(color = C.fg, fontWeight = FontWeight.Medium), maxLines = 1)
     }
 }
 
