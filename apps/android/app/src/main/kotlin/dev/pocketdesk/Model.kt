@@ -20,20 +20,14 @@ fun duration(hours: Double): String {
 const val POMODORO_HOURS = 25.0 / 60
 const val FOCUS_MS = 25 * 60_000L
 
-/** Subsequence match, case and diacritics ignored: "ac" finds "[GAL] Activities". */
-fun fuzzy(text: String, query: String): Boolean {
-    val q = searchFold(query)
-    if (q.isEmpty()) return true
-    var i = 0
-    for (c in searchFold(text)) if (c == q[i] && ++i == q.length) return true
-    return false
-}
+/** Substring match, case and diacritics ignored: "dang nhap" finds "Sửa đăng nhập". */
+fun searchMatch(text: String, query: String) = searchFold(text).contains(searchFold(query))
 
 /** `đ` is one letter, not d + a mark, so NFD leaves it behind. */
 private fun searchFold(s: String) =
     java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD).replace("\\p{Mn}+".toRegex(), "").replace('đ', 'd')
 
-fun PTask.matches(query: String) = fuzzy("$title #$id", query)
+fun PTask.matches(query: String) = searchMatch("$title #$id", query)
 
 /** The `focus` module snapshot (docs/protocol.md). */
 data class FocusState(

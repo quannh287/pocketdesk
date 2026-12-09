@@ -75,12 +75,12 @@ struct FuzzySearchTests {
         PTask(id: id, title: title, type: "Task", state: "New", priority: 2, parentId: parent, rev: 1, notes: nil, estimate: nil, completedWork: nil)
     }
 
-    @Test func matchesOutOfOrderLettersAndDiacritics() {
-        #expect(fuzzyMatch("[GAL] Activities", "acti"))
-        #expect(fuzzyMatch("[GAL] Activities", "gact"))
-        #expect(fuzzyMatch("Sửa đăng nhập", "dang nhap"))
-        #expect(!fuzzyMatch("[GAL] Activities", "zz"))
-        #expect(fuzzyMatch("bất kỳ", ""))
+    @Test func matchesSubstringIgnoringCaseAndDiacritics() {
+        #expect(searchMatch("[GAL] Activities", "ACTI"))
+        #expect(!searchMatch("[GAL] Activities", "gact"))
+        #expect(searchMatch("Sửa đăng nhập", "dang nhap"))
+        #expect(!searchMatch("[GAL] Activities", "zz"))
+        #expect(searchMatch("bất kỳ", ""))
     }
 
     @Test func rootStaysWhenOnlyAChildMatches() {
