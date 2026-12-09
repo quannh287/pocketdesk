@@ -286,6 +286,7 @@ async fn rev_grows_only_on_real_changes() {
 #[tokio::test]
 async fn tick_credits_a_pomodoro_to_the_current_task() {
     let (_, mut m) = module();
+    m.set_overtime_ms(OVERTIME_MS);
     run(&mut m, "toggleSelected", json!({"taskId": 50}))
         .await
         .unwrap();
@@ -800,6 +801,7 @@ async fn focus_time_goes_to_the_task_that_was_current() {
 #[tokio::test]
 async fn a_late_tick_credits_only_up_to_the_end_of_the_round() {
     let (_, mut m) = module();
+    m.set_overtime_ms(OVERTIME_MS);
     run(&mut m, "toggleSelected", json!({"taskId": 50}))
         .await
         .unwrap();
@@ -941,4 +943,46 @@ async fn sprint_name_is_trimmed_capped_persisted_and_validated() {
         run(&mut m, "setSprint", json!({"name": 5})).await,
         Err(AckError::BadArgs)
     ));
+}
+
+#[tokio::test]
+async fn set_timer_changes_the_clock_rules_and_survives_a_restart() {
+    let (_, mut m) = module();
+    assert_eq!(
+        (
+            state(&m)["overtimeMin"].clone(),
+            state(&m)["autoNext"].clone()
+        ),
+        (json!(0), json!(true))
+    );
+    run(
+        &mut m,
+        "setTimer",
+        json!({"overtimeMinutes": 5, "autoNext": false}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        (
+            state(&m)["overtimeMin"].clone(),
+            state(&m)["autoNext"].clone()
+        ),
+        (json!(5), json!(false))
+    );
+    assert!(run(&mut m, "setTimer", json!({"overtimeMinutes": 31}))
+        .await
+        .is_err());
+    assert!(run(&mut m, "setTimer", json!({"autoNext": "x"}))
+        .await
+        .is_err());
+
+    let (_, mut m2) = module();
+    assert!(m2.restore(&m.persisted()));
+    assert_eq!(
+        (
+            state(&m2)["overtimeMin"].clone(),
+            state(&m2)["autoNext"].clone()
+        ),
+        (json!(5), json!(false))
+    );
 }
