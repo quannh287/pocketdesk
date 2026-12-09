@@ -17,7 +17,7 @@ impl Module for Counter {
     fn snapshot(&self) -> (u64, Value) {
         (self.rev, json!({ "n": *self.n.lock().unwrap() }))
     }
-    fn tier(&self, action: &str) -> Option<Tier> {
+    fn tier(&self, action: &str, _args: &Value) -> Option<Tier> {
         match action {
             "peek" => Some(Tier::Read),
             "inc" | "fail" => Some(Tier::Low),
@@ -154,6 +154,18 @@ async fn high_and_top_need_a_human() {
     assert_eq!(run(&mut f, &dev(), "wipe").await, Err(AckError::Denied));
     assert_eq!(*f.n.lock().unwrap(), 0);
     assert_eq!(f.audit.entries()[0].outcome, Outcome::Rejected);
+}
+
+#[tokio::test]
+async fn an_unattended_grant_skips_the_dialog_for_high_but_never_for_top() {
+    // Answer::No would refuse anything that still reaches the person.
+    let mut f = fixture(Answer::No);
+    f.app.grants.set(
+        dev(),
+        Grant::tiers([Tier::Low, Tier::High, Tier::Top]).unattended(),
+    );
+    assert_eq!(run(&mut f, &dev(), "wipe").await, Ok(()));
+    assert_eq!(run(&mut f, &dev(), "reveal").await, Err(AckError::Denied));
 }
 
 #[tokio::test(start_paused = true)]

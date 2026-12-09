@@ -142,13 +142,22 @@ async fn handle(inner: &Arc<Inner>, req: &Value) -> Value {
 
 impl Inner {
     /// Reads always work for the token holder; commands need a lease the person at the Mac grants.
-    /// High and Top still ask on every command, lease or not.
+    /// High asks every time unless the lease also covers deleting; Top always asks.
     pub(crate) fn agent_grant(&self) -> Grant {
-        if self.lease_until() > crate::now_ms() {
-            Grant::tiers([Tier::Read, Tier::Low, Tier::High])
-        } else {
-            Grant::default()
+        if self.lease_until() <= crate::now_ms() {
+            return Grant::default();
         }
+        let g = Grant::tiers([Tier::Read, Tier::Low, Tier::High]);
+        if self.delete_allowed() {
+            g.unattended()
+        } else {
+            g
+        }
+    }
+
+    /// Deleting without a dialog needs both the lease and the switch in Settings.
+    pub(crate) fn delete_allowed(&self) -> bool {
+        self.lease_until() > crate::now_ms() && *self.delete_ok.lock().unwrap()
     }
 
     pub(crate) fn lease_until(&self) -> i64 {

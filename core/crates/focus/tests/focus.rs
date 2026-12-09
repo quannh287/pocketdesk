@@ -492,8 +492,11 @@ async fn todo_validation_leaves_state_alone() {
         assert_eq!(run(&mut m, a, args).await, Err(err), "{a}");
     }
     assert_eq!(m.snapshot().0, rev);
-    assert_eq!(m.tier("deleteTask"), Some(Tier::High));
-    assert_eq!(m.tier("addTask"), Some(Tier::Low));
+    assert_eq!(m.tier("deleteTask", &Value::Null), Some(Tier::High));
+    assert_eq!(m.tier("addTask", &Value::Null), Some(Tier::Low));
+    let ops = |a: &str| json!({"ops": [{"action": a, "args": {}}]});
+    assert_eq!(m.tier("batch", &ops("editTask")), Some(Tier::Low));
+    assert_eq!(m.tier("batch", &ops("deleteTask")), Some(Tier::High));
 }
 
 #[tokio::test]
@@ -879,12 +882,19 @@ async fn a_failed_op_rolls_the_whole_batch_back() {
             AckError::Unknown,
         ),
         (
-            // A High action inside a Low batch would skip its confirmation on the Mac.
+            // Only actions `tier` accounts for; anything else would skip its confirmation.
             json!([
                 {"action": "editTask", "args": {"taskId": 50, "priority": 4}},
-                {"action": "deleteTask", "args": {"taskId": 99}},
+                {"action": "startFocus", "args": {}},
             ]),
             AckError::BadArgs,
+        ),
+        (
+            json!([
+                {"action": "deleteTask", "args": {"taskId": 50}},
+                {"action": "deleteTask", "args": {"taskId": 404}},
+            ]),
+            AckError::Unknown,
         ),
     ] {
         assert_eq!(run(&mut m, "batch", json!({ "ops": ops })).await, Err(err));

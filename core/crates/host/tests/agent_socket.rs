@@ -63,8 +63,13 @@ async fn agent_reads_always_commands_only_under_a_lease() {
     let id = ask(&sock, &token, json!({"op": "state", "module": "focus"})).await["result"]["state"]
         ["tasks"][0]["id"]
         .clone();
-    let del = json!({"op": "cmd", "module": "focus", "action": "deleteTask", "args": {"id": id}});
-    assert_eq!(ask(&sock, &token, del).await["ok"], false);
+    let del =
+        json!({"op": "cmd", "module": "focus", "action": "deleteTask", "args": {"taskId": id}});
+    assert_eq!(ask(&sock, &token, del.clone()).await["ok"], false);
+
+    // The switch in Settings drops the dialog, so the same delete goes through.
+    host.set_agent_delete(true);
+    assert_eq!(ask(&sock, &token, del).await["ok"], true);
 
     host.set_agent_lease(0);
     let after =

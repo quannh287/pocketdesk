@@ -283,6 +283,16 @@ impl PocketHost {
         self.engine.agent_lease_until()
     }
 
+    /// Lets the lease cover deleting too, so delete stops asking on every command.
+    pub fn set_agent_delete(&self, on: bool) {
+        self.engine.set_agent_delete(on);
+    }
+
+    /// Whether deleting runs without asking; false whenever the lease is off.
+    pub fn agent_delete_allowed(&self) -> bool {
+        self.engine.agent_delete_allowed()
+    }
+
     pub async fn local_command(
         &self,
         module: String,

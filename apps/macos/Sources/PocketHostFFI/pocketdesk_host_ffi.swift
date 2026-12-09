@@ -841,6 +841,11 @@ public protocol PocketHostProtocol: AnyObject, Sendable {
     func addPanel(name: String, serial: String?) async throws  -> String
     
     /**
+     * Whether deleting runs without asking; false whenever the lease is off.
+     */
+    func agentDeleteAllowed()  -> Bool
+    
+    /**
      * Epoch ms the agent lease runs to; 0 or in the past means read-only.
      */
     func agentLeaseUntil()  -> Int64
@@ -886,6 +891,11 @@ public protocol PocketHostProtocol: AnyObject, Sendable {
      * Answers a `PairRequested` or `ApprovalRequested` event.
      */
     func resolve(id: UInt64, answer: Bool) 
+    
+    /**
+     * Lets the lease cover deleting too, so delete stops asking on every command.
+     */
+    func setAgentDelete(on: Bool) 
     
     /**
      * Lets agents on this Mac run commands for `minutes`; 0 locks them back to read-only.
@@ -965,6 +975,18 @@ open func addPanel(name: String, serial: String?)async throws  -> String  {
             liftFunc: FfiConverterString.lift,
             errorHandler: FfiConverterTypeHostFfiError_lift
         )
+}
+    
+    /**
+     * Whether deleting runs without asking; false whenever the lease is off.
+     */
+open func agentDeleteAllowed() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_pocketdesk_host_ffi_fn_method_pockethost_agent_delete_allowed(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
 }
     
     /**
@@ -1139,6 +1161,18 @@ open func resolve(id: UInt64, answer: Bool)  {try! rustCall() {
             self.uniffiCloneHandle(),
         FfiConverterUInt64.lower(id),
         FfiConverterBool.lower(answer),uniffiCallStatus
+    )
+}
+}
+    
+    /**
+     * Lets the lease cover deleting too, so delete stops asking on every command.
+     */
+open func setAgentDelete(on: Bool)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_pocketdesk_host_ffi_fn_method_pockethost_set_agent_delete(
+            self.uniffiCloneHandle(),
+        FfiConverterBool.lower(on),uniffiCallStatus
     )
 }
 }
@@ -2008,6 +2042,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_add_panel() != 3817) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_agent_delete_allowed() != 44259) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_agent_lease_until() != 63583) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2045,6 +2082,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_resolve() != 29842) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_set_agent_delete() != 12681) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_set_agent_lease() != 23976) {

@@ -82,6 +82,9 @@ struct Inner {
     agent_token: String,
     /// Epoch ms until which an agent may run commands, set by the person at the Mac.
     lease: Mutex<i64>,
+    /// Whether the lease also covers deleting, so High actions stop asking each time.
+    /// ponytail: in memory like the lease; both are meant to be re-armed per working session.
+    delete_ok: Mutex<bool>,
     host_id: String,
     keys: KeyStore,
     identity: Mutex<Identity>,
@@ -291,6 +294,7 @@ impl HostEngine {
             audit,
             agent_token,
             lease: Mutex::new(0),
+            delete_ok: Mutex::new(false),
             host_id,
             keys: cfg.keys,
             identity: Mutex::new(identity),
@@ -461,6 +465,9 @@ impl HostEngine {
             now_ms() + minutes as i64 * 60_000
         };
         *self.inner.lease.lock().unwrap() = until;
+        if until == 0 {
+            *self.inner.delete_ok.lock().unwrap() = false;
+        }
         self.inner.audit.record(AuditEntry {
             ts: now_ms(),
             principal: Principal::LocalUser,
@@ -479,6 +486,24 @@ impl HostEngine {
     /// Epoch ms the agent lease runs to; 0 or past means agents may only read.
     pub fn agent_lease_until(&self) -> i64 {
         self.inner.lease_until()
+    }
+
+    /// Lets the lease cover deleting too, so delete runs without asking each time.
+    pub fn set_agent_delete(&self, on: bool) {
+        *self.inner.delete_ok.lock().unwrap() = on;
+        self.inner.audit.record(AuditEntry {
+            ts: now_ms(),
+            principal: Principal::LocalUser,
+            module: "agent".into(),
+            action: if on { "allowDelete" } else { "askDelete" }.into(),
+            outcome: Outcome::Ok,
+            detail: None,
+        });
+    }
+
+    /// Whether deleting currently runs without asking; always false once the lease is off.
+    pub fn agent_delete_allowed(&self) -> bool {
+        self.inner.delete_allowed()
     }
 
     /// Creates a Kindle panel and returns the setup file to copy onto it (url, pinned cert, token).

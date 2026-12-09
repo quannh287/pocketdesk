@@ -21,6 +21,8 @@ pub enum Tier {
 pub struct Grant {
     pub tiers: HashSet<Tier>,
     pub commands: HashSet<(String, String)>,
+    /// Lets this principal's High actions run without asking the person at the host.
+    pub unattended: bool,
 }
 
 impl Grant {
@@ -33,6 +35,11 @@ impl Grant {
 
     pub fn command(mut self, module: &str, action: &str) -> Self {
         self.commands.insert((module.into(), action.into()));
+        self
+    }
+
+    pub fn unattended(mut self) -> Self {
+        self.unattended = true;
         self
     }
 }
@@ -48,6 +55,11 @@ impl Grants {
 
     pub fn revoke(&mut self, p: &Principal) {
         self.0.remove(p);
+    }
+
+    /// Whether High actions may skip the approval dialog for this principal. Top never does.
+    pub fn unattended(&self, p: &Principal) -> bool {
+        self.0.get(p).is_some_and(|g| g.unattended)
     }
 
     pub fn allows(&self, p: &Principal, module: &str, action: &str, tier: Tier) -> bool {

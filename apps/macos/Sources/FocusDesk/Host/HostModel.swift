@@ -28,6 +28,8 @@ final class HostModel {
     /// Epoch ms the agent lease runs to; 0 means agents on this Mac may only read. Mirrored so the
     /// Settings row redraws on the grant, not on the next 20 s tick.
     private(set) var agentLeaseUntil: Int64 = 0
+    /// Whether the lease also covers deleting, so agents stop asking on every delete.
+    private(set) var agentDeleteAllowed = false
     /// Where `focus.json`, devices and `audit.jsonl` live.
     private(set) var dir: URL?
 
@@ -58,7 +60,8 @@ final class HostModel {
     private func start() async {
         // Demo runs on a throwaway dir so screenshots never touch real tasks or pairings.
         let dir = isDemo
-            ? FileManager.default.temporaryDirectory.appendingPathComponent("PocketDesk-demo-\(UUID().uuidString)")
+            // Short suffix: a full UUID pushes agent.sock past the 104-byte limit on Unix sockets.
+            ? FileManager.default.temporaryDirectory.appendingPathComponent("pd-demo-\(UUID().uuidString.prefix(8))")
             : FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PocketDesk")
         self.dir = dir
         // One reader keeps events in order; a Task per event could apply Disconnected before Connected.
@@ -77,6 +80,7 @@ final class HostModel {
             devices = host.devices()
             panels = host.panels()
             agentLeaseUntil = host.agentLeaseUntil()
+            agentDeleteAllowed = host.agentDeleteAllowed()
             if wantsInvite { newInvite() }
             if isDemo { await seedDemo() }
             await reloadFocus()
@@ -103,6 +107,13 @@ final class HostModel {
     func setAgentLease(minutes: UInt32) {
         host?.setAgentLease(minutes: minutes)
         agentLeaseUntil = host?.agentLeaseUntil() ?? 0
+        agentDeleteAllowed = host?.agentDeleteAllowed() ?? false
+        reloadAudit()
+    }
+
+    func setAgentDelete(_ on: Bool) {
+        host?.setAgentDelete(on: on)
+        agentDeleteAllowed = host?.agentDeleteAllowed() ?? false
         reloadAudit()
     }
 
