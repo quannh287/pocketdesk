@@ -52,18 +52,55 @@ extension Theme {
     static var onAccent: Color { ThemeStore.shared.color(8) }
 }
 
+private struct Wedge: Shape {
+    let from: Double, to: Double
+
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        p.move(to: c)
+        p.addArc(center: c, radius: rect.width / 2, startAngle: .degrees(from), endAngle: .degrees(to), clockwise: false)
+        return p
+    }
+}
+
+struct ThemePalettePreview: View {
+    let theme: Theme
+
+    var body: some View {
+        ZStack {
+            Circle().fill(theme.color(1))
+            Wedge(from: -90, to: 90).fill(theme.color(6))
+            Wedge(from: 90, to: 180).fill(theme.color(3))
+        }
+        .frame(width: 18, height: 18)
+        .overlay(Circle().strokeBorder(Color.primary.opacity(0.2), lineWidth: 0.5))
+    }
+}
+
 struct ThemePicker: View {
     var body: some View {
         Picker("Chủ đề màu", selection: Bindable(ThemeStore.shared).theme) {
-            ForEach(Theme.allCases) { t in
+            ForEach(Theme.allCases) { theme in
                 Label {
-                    Text(t.rawValue.capitalized)
+                    Text(theme.rawValue.capitalized)
                 } icon: {
-                    Image(systemName: "circle.fill").foregroundStyle(t.color(6), t.color(1))
+                    swatch(theme)
                 }
-                .tag(t)
+                .tag(theme)
             }
         }
+    }
+
+    // Menu items drop custom views and keep only bitmaps, so the swatch is rasterized.
+    @MainActor private func swatch(_ theme: Theme) -> Image {
+        let r = ImageRenderer(content: ThemePalettePreview(theme: theme))
+        r.scale = 3
+        #if os(macOS)
+        return r.nsImage.map { Image(nsImage: $0) } ?? Image(systemName: "circle.fill")
+        #else
+        return r.uiImage.map { Image(uiImage: $0) } ?? Image(systemName: "circle.fill")
+        #endif
     }
 }
 
