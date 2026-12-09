@@ -125,16 +125,10 @@ extension FocusSnapshot {
     }
 }
 
-/// Subsequence match, case and diacritics ignored: "ac" finds "[GAL] Activities".
-func fuzzyMatch(_ text: String, _ query: String) -> Bool {
+/// Substring match, case and diacritics ignored: "dang nhap" finds "Sửa đăng nhập".
+func searchMatch(_ text: String, _ query: String) -> Bool {
     let q = searchFold(query)
-    guard !q.isEmpty else { return true }
-    var i = q.startIndex
-    for c in searchFold(text) where c == q[i] {
-        i = q.index(after: i)
-        if i == q.endIndex { return true }
-    }
-    return false
+    return q.isEmpty || searchFold(text).contains(q)
 }
 
 /// `đ` is one letter, not d + a mark, so diacritic folding leaves it behind.
@@ -143,7 +137,7 @@ private func searchFold(_ s: String) -> String {
 }
 
 extension PTask {
-    func matches(_ query: String) -> Bool { fuzzyMatch("\(title) #\(id)", query) }
+    func matches(_ query: String) -> Bool { searchMatch("\(title) #\(id)", query) }
 }
 
 extension FocusSnapshot {
