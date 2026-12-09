@@ -13,5 +13,6 @@ UI native: Jetpack Compose (client), minSdk 31. Bước 6.
 - **Khi nào phải dựng lại:** lần đầu clone (`jniLibs/` bị gitignore), và mỗi lần đổi code dưới `core/` mà `ffi` dùng (`ffi`, `app`, `focus`, `client`, `session`, `protocol`, ...). Chỉ đổi UI Kotlin thì không cần.
 - **Lệnh:** `scripts/android-core.sh` (build `.so` bản release cho `arm64-v8a`, `x86_64` vào `core-ffi/src/main/jniLibs`, sinh lại binding `uniffi/pocketdesk_ffi.kt`), rồi `cd apps/android && ./gradlew installDebug`.
 - **Binding là file commit:** đổi API công khai của `ffi` thì commit cả file `.kt` sinh ra; CI báo lỗi nếu nó lệch.
+- **Không copy `.so` vào `app/src/main/jniLibs`:** AGP đã merge `jniLibs` của `core-ffi`, bản copy cũ ở đó sẽ được đóng gói thay và gây `UnsatisfiedLinkError` ngay khi mở app.
 - **Máy ảo x86 hay thiết bị arm64:** chỉ hai ABI trên được dựng; máy 32-bit không chạy được.
 
