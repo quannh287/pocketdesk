@@ -21,6 +21,7 @@
     <string name="focus_resume">Tiếp tục</string>
     <string name="focus_done">Xong</string>
     <string name="focus_end">Kết thúc</string>
+    <string name="focus_end_in">Huỷ %1$d</string>
     <string name="focus_end_title">Kết thúc phiên?</string>
     <string name="focus_end_message">Vòng đang chạy sẽ bị huỷ và không hoàn tác được.</string>
     <string name="focus_end_confirm">Kết thúc</string>
