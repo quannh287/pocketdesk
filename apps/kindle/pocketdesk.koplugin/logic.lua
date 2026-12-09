@@ -110,7 +110,9 @@ function M.sprint(s)
         if a.priority ~= b.priority then return a.priority < b.priority end
         return a.id < b.id
     end)
-    return { name = M.sprint_name(it), done = done, total = total, hours = hours, open = open }
+    local name = M.sprint_name(it)
+    if name == "" then name = s.sprintName or "" end
+    return { name = name, done = done, total = total, hours = hours, open = open }
 end
 
 function M.hours(h)

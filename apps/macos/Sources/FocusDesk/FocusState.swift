@@ -15,6 +15,8 @@ struct PTask: Codable, Identifiable, Hashable, Sendable {
     /// Day planned for the task, `yyyy-MM-dd`; the board column it sits in (ADR 0019).
     var plannedOn: String?
     var completedWork: Double?
+    /// ADO iteration path, e.g. `KAI\Sprint 24`.
+    var iteration: String?
 
     var isDone: Bool { ["Done", "Closed", "Removed"].contains(state) }
 
@@ -52,6 +54,8 @@ struct FocusSnapshot: Codable, Sendable {
     var overtime: Bool
     var pomodoros: [String: Int]
     var error: String?
+    /// Hand-typed sprint name for lists whose tasks carry no iteration; the host stores it.
+    var sprintName: String?
 
     var isPomodoro: Bool { mode == "pomodoro" }
 
@@ -123,6 +127,39 @@ extension FocusSnapshot {
         default: String(localized: "Pomodoro · vòng \(round)/4")
         }
     }
+}
+
+/// Progress of the sprint the session works in; `fraction` weighs each task by its estimate.
+struct SprintSummary: Equatable {
+    var name: String
+    var done: Int
+    var total: Int
+    var hoursLeft: Double
+    var fraction: Double
+    var isComplete: Bool { done == total }
+}
+
+extension FocusSnapshot {
+    /// True once any task comes with an ADO iteration; then the typed sprint name is not used.
+    var hasIteration: Bool { tasks.contains { !($0.iteration ?? "").isEmpty } }
+
+    /// The current task's iteration, else the most common one. Without any iteration (local todos) the whole list is the sprint, named ""; nil only when there are no tasks.
+    var sprint: SprintSummary? {
+        let counts = Dictionary(grouping: tasks.compactMap { $0.iteration.flatMap { $0.isEmpty ? nil : $0 } }, by: { $0 }).mapValues(\.count)
+        let path = current?.iteration.flatMap { $0.isEmpty ? nil : $0 } ?? counts.max(by: { $0.value < $1.value })?.key ?? ""
+        let inSprint = path.isEmpty ? tasks : tasks.filter { $0.iteration == path }
+        guard !inSprint.isEmpty else { return nil }
+        let finished = inSprint.filter { isDone($0) }
+        let planned = inSprint.reduce(0) { $0 + ($1.estimate ?? 0) }
+        let doneHours = finished.reduce(0) { $0 + ($1.estimate ?? 0) }
+        let left = inSprint.filter { !isDone($0) }.reduce(0) { $0 + max(0, ($1.estimate ?? 0) - ($1.completedWork ?? 0)) }
+        let fraction = planned > 0 ? doneHours / planned : Double(finished.count) / Double(inSprint.count)
+        let name = path.isEmpty ? sprintName ?? "" : path.split(whereSeparator: { $0 == "\\" || $0 == "/" }).last.map(String.init) ?? path
+        return SprintSummary(name: name,
+                             done: finished.count, total: inSprint.count, hoursLeft: left, fraction: fraction)
+    }
+
+    private func isDone(_ t: PTask) -> Bool { t.isDone || done.contains(t.id) }
 }
 
 /// Substring match, case and diacritics ignored: "dang nhap" finds "Sửa đăng nhập".

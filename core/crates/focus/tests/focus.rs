@@ -917,3 +917,28 @@ async fn batch_wants_a_list_and_caps_its_length() {
     );
     assert_eq!(run(&mut m, "batch", json!({"ops": []})).await, Ok(()));
 }
+
+#[tokio::test]
+async fn sprint_name_is_trimmed_capped_persisted_and_validated() {
+    let (_c, mut m) = module();
+    run(&mut m, "setSprint", json!({"name": "  Sprint 24 "}))
+        .await
+        .unwrap();
+    assert_eq!(state(&m)["sprintName"], "Sprint 24");
+    let (_c2, mut m2) = module();
+    assert!(m2.restore(&m.persisted()));
+    assert_eq!(state(&m2)["sprintName"], "Sprint 24");
+    run(&mut m, "setSprint", json!({"name": "x".repeat(100)}))
+        .await
+        .unwrap();
+    assert_eq!(state(&m)["sprintName"].as_str().unwrap().len(), 40);
+    run(&mut m, "setSprint", json!({"name": ""})).await.unwrap();
+    assert!(
+        state(&m).get("sprintName").is_none(),
+        "empty name is left out"
+    );
+    assert!(matches!(
+        run(&mut m, "setSprint", json!({"name": 5})).await,
+        Err(AckError::BadArgs)
+    ));
+}

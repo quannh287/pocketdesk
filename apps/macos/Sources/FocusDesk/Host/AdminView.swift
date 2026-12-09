@@ -159,6 +159,7 @@ struct TasksPage: View {
     @Environment(\.openWindow) private var openWindow
     @State private var picked = Int(ProcessInfo.processInfo.environment["FOCUS_TASK"] ?? "")
     @State private var draft = ""
+    @State private var sprintDraft = ""
     @State private var showsInspector = ProcessInfo.processInfo.environment["FOCUS_TASK"] != nil
     @State private var showsDone = false
     @State private var deleting: PTask?
@@ -226,7 +227,18 @@ struct TasksPage: View {
                     .textFieldStyle(.plain)
                     .focused($adding)
                     .onSubmit { add(parent: nil) }
+                if !f.hasIteration {
+                    Divider().frame(height: 16)
+                    Image(systemName: "flag").foregroundStyle(.secondary)
+                    TextField("Tên sprint", text: $sprintDraft)
+                        .textFieldStyle(.plain).frame(width: 130)
+                        .onSubmit { host.send("setSprint", ["name": sprintDraft]) }
+                        .help("Tên sprint hiện trên màn Focus và Kindle. Nhấn Return để lưu.")
+                        .accessibilityIdentifier("tasks.sprintName")
+                }
             }
+            .onAppear { sprintDraft = f.sprintName ?? "" }
+            .onChange(of: f.sprintName) { _, name in sprintDraft = name ?? "" }
             .padding(.horizontal, 18).padding(.vertical, 10)
             .background(.bar)
         }

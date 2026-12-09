@@ -132,17 +132,17 @@ extension PocketModel {
 
     static func sampleTasks() -> [PTask] {
         [
-            PTask(id: 1, title: "Pocketdesk v0.1", type: "Task", state: "Active", priority: 1, parentId: nil),
-            PTask(id: 2, title: "Ghép cặp qua QR", type: "Task", state: "Active", priority: 1, parentId: 1, estimate: 50.0 / 60, completedWork: 0.4),
+            PTask(id: 1, title: "Pocketdesk v0.1", type: "Task", state: "Active", priority: 1, parentId: nil, iteration: "KAI\\Sprint 24"),
+            PTask(id: 2, title: "Ghép cặp qua QR", type: "Task", state: "Active", priority: 1, parentId: 1, estimate: 50.0 / 60, completedWork: 0.4, iteration: "KAI\\Sprint 24"),
             PTask(id: 3, title: "Màn Focus trên điện thoại", type: "Task", state: "Active", priority: 1, parentId: 1,
-                  notes: "Ngang, nền đen, đồng hồ to.", estimate: 100.0 / 60, completedWork: 0.75),
-            PTask(id: 4, title: "Đồng bộ todo với Mac", type: "Task", state: "New", priority: 2, parentId: 1),
+                  notes: "Ngang, nền đen, đồng hồ to.", estimate: 100.0 / 60, completedWork: 0.75, iteration: "KAI\\Sprint 24"),
+            PTask(id: 4, title: "Đồng bộ todo với Mac", type: "Task", state: "New", priority: 2, parentId: 1, estimate: 1, iteration: "KAI\\Sprint 24"),
             PTask(id: 5, title: "Việc nhà", type: "Task", state: "New", priority: 3, parentId: nil),
             PTask(id: 6, title: "Mua cà phê", type: "Task", state: "New", priority: 3, parentId: 5),
             PTask(id: 7, title: "Gọi điện cho bác sĩ", type: "Task", state: "New", priority: 2, parentId: 5),
             PTask(id: 8, title: "Đọc ADR 0004 về bảo mật", type: "Task", state: "New", priority: 2, parentId: nil),
-            PTask(id: 9, title: "Cài Xcode 27", type: "Task", state: "Done", priority: 3, parentId: nil),
-            PTask(id: 10, title: "Chọn tên sản phẩm", type: "Task", state: "Done", priority: 2, parentId: nil),
+            PTask(id: 9, title: "Cài Xcode 27", type: "Task", state: "Done", priority: 3, parentId: nil, estimate: 0.5, iteration: "KAI\\Sprint 24"),
+            PTask(id: 10, title: "Chọn tên sản phẩm", type: "Task", state: "Done", priority: 2, parentId: nil, estimate: 1.5, iteration: "KAI\\Sprint 24"),
         ]
     }
 

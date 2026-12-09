@@ -13,6 +13,10 @@
     <string name="source_mac">Mac</string>
 
     <string name="focus_header">Đang focus · %1$d/%2$d</string>
+    <string name="focus_sprint_name">Sprint</string>
+    <string name="focus_sprint_left">%1$s h còn lại</string>
+    <string name="focus_sprint_complete">Xong sprint</string>
+    <string name="focus_sprint_a11y">%1$s, %2$s giờ còn lại, %3$d trên %4$d task xong</string>
     <string name="focus_switch_mode">Đổi chế độ</string>
     <string name="focus_no_tasks_left">Hết task trong phiên này</string>
     <string name="focus_pause">Tạm dừng</string>
