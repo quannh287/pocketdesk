@@ -17,6 +17,15 @@ enum AppIconStyle: String, CaseIterable, Identifiable {
         return Bundle.module.url(forResource: name, withExtension: "png", subdirectory: "Resources").flatMap(NSImage.init(contentsOf:))
     }
 
+    // Menu pickers ignore .frame on a resizable image and stretch it; a fixed-size bitmap stays square.
+    var thumbnail: NSImage? {
+        guard let image else { return nil }
+        return NSImage(size: NSSize(width: 16, height: 16), flipped: false) { rect in
+            image.draw(in: rect)
+            return true
+        }
+    }
+
     @MainActor func apply() {
         if let image { NSApplication.shared.applicationIconImage = image }
     }
@@ -31,7 +40,7 @@ struct AppIconPicker: View {
                 Label {
                     Text(s.title)
                 } icon: {
-                    if let image = s.image { Image(nsImage: image).resizable().frame(width: 16, height: 16) }
+                    if let image = s.thumbnail { Image(nsImage: image) }
                 }
                 .tag(s)
             }
