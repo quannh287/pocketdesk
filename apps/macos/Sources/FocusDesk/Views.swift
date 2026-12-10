@@ -149,6 +149,42 @@ extension Font {
     }
 }
 
+// MARK: - Adaptive layout
+
+/// Layout metrics from the container's size. The Focus screen is mirrored to phones and panels, so
+/// the window shape decides the layout — a size class would describe the Mac, not what you look at.
+struct PaneLayout {
+    let size: CGSize
+
+    var short: CGFloat { min(size.width, size.height) }
+    var long: CGFloat { max(size.width, size.height) }
+    var landscape: Bool { size.width >= size.height }
+    /// Below this a side list shrinks past reading size, so the main pane takes the whole container.
+    var compact: Bool { short < 240 || long < 520 }
+    /// Side by side in landscape, stacked in portrait.
+    var stack: AnyLayout { landscape ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0)) }
+    /// What is left for the main pane once the side list takes its share of the long axis.
+    var mainSize: CGSize {
+        guard !compact else { return size }
+        return landscape ? CGSize(width: size.width * (1 - Self.sideFraction), height: size.height)
+                         : CGSize(width: size.width, height: size.height * (1 - Self.sideFraction))
+    }
+
+    /// Scale unit for content that is `ems` wide and `lines` tall in units — whichever axis binds.
+    func unit(ems: CGFloat, lines: CGFloat) -> CGFloat { min(mainSize.width / ems, mainSize.height / lines) }
+
+    /// Width in landscape, height in portrait — the side list's cross-axis size.
+    var sideFrame: (width: CGFloat?, height: CGFloat?) {
+        landscape ? (size.width * Self.sideFraction, nil) : (nil, size.height * Self.sideFraction)
+    }
+
+    private static let sideFraction: CGFloat = 0.38
+}
+
+extension GeometryProxy {
+    var pane: PaneLayout { PaneLayout(size: size) }
+}
+
 struct TreeBranch: Shape {
     var isLast: Bool
     var trunkX: CGFloat
