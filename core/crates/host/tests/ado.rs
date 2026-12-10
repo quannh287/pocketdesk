@@ -107,6 +107,28 @@ fn items(rows: &[(u64, &str, f64)]) -> String {
     json!({ "value": v }).to_string()
 }
 
+/// Like `items`, but each row may name a parent: what the tree in the sync log is built from.
+fn nested(rows: &[(u64, Option<u64>)]) -> String {
+    let v: Vec<Value> = rows
+        .iter()
+        .map(|(id, parent)| {
+            let mut f = json!({
+                "System.Title": format!("t{id}"),
+                "System.WorkItemType": "Task",
+                "System.State": "New",
+                "System.IterationPath": "KAI\\Sprint 90",
+                "Microsoft.VSTS.Common.Priority": 2,
+                "Microsoft.VSTS.Scheduling.CompletedWork": 0.0,
+            });
+            if let Some(p) = parent {
+                f["System.Parent"] = json!(p);
+            }
+            json!({"id": id, "fields": f})
+        })
+        .collect();
+    json!({ "value": v }).to_string()
+}
+
 async fn host(http: Option<Arc<Fake>>) -> (HostEngine, std::path::PathBuf) {
     let dir = std::env::temp_dir().join(format!(
         "pocketdesk-ado-{}-{:?}",
@@ -443,4 +465,53 @@ async fn a_crash_between_the_write_and_the_commit_is_settled_from_the_journal() 
         "reconciling reads, it does not write"
     );
     assert!(!dir.join("ado-pending.json").exists());
+}
+
+#[tokio::test]
+async fn the_sync_log_says_which_items_came_back_and_how_they_nest() {
+    // 10 hangs under 99; 50 stands alone; 99 is not assigned to @Me so it arrives as a parent.
+    let sprint = nested(&[(99, None), (10, Some(99)), (50, None)]);
+    let fake = Fake::default()
+        .route("wiql", &[(200, &wiql(&[10, 50]))])
+        .route("ids=10,50", &[(200, &sprint)])
+        .arc();
+    let (h, _d) = host(Some(fake.clone())).await;
+    h.set_ado_config(&configured(), "pat").unwrap();
+    h.ado_sync().await.unwrap();
+
+    let detail = h
+        .audit(50)
+        .into_iter()
+        .find(|v| v["module"] == json!("ado"))
+        .unwrap()["detail"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert!(detail.starts_with("kai/Catalyst: 3 work item"), "{detail}");
+    let lines: Vec<&str> = detail.lines().skip(1).collect();
+    assert!(
+        lines.iter().any(|l| l.starts_with("#99 ")),
+        "a parent is a root: {detail}"
+    );
+    assert!(
+        lines.iter().any(|l| l.starts_with("   ↳ #10 ")),
+        "its child is indented under it: {detail}"
+    );
+    assert!(
+        lines.iter().any(|l| l.starts_with("#50 ")),
+        "a parentless item is a root too"
+    );
+    assert_eq!(lines.len(), 3, "every item appears exactly once: {detail}");
+
+    // Nothing moved, so the second pull must not reprint the whole sprint every Pomodoro round.
+    h.ado_sync().await.unwrap();
+    let newest = h
+        .audit(50)
+        .into_iter()
+        .find(|v| v["module"] == json!("ado"))
+        .unwrap()["detail"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert!(newest.ends_with("không đổi"), "{newest}");
 }

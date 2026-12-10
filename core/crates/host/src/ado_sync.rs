@@ -180,6 +180,53 @@ fn as_task(i: &Item) -> Value {
     })
 }
 
+/// The sprint as it came back, as the two-level tree a person pictures: parents first, their
+/// children indented under them, and anything whose parent is outside the pull as a root of its
+/// own. This is the answer to "what did the sync actually bring".
+fn tree(items: &[Item]) -> String {
+    let known: std::collections::BTreeSet<u64> = items.iter().map(|i| i.id).collect();
+    let line = |i: &Item, child: bool| {
+        format!(
+            "{}#{} {} · {} · {}",
+            if child { "   ↳ " } else { "" },
+            i.id,
+            i.kind,
+            i.state,
+            i.title
+        )
+    };
+    let mut out = Vec::new();
+    let mut shown = std::collections::BTreeSet::new();
+    for parent in items {
+        if parent.parent_id.is_some_and(|p| known.contains(&p)) {
+            continue;
+        }
+        out.push(line(parent, false));
+        shown.insert(parent.id);
+        for c in items.iter().filter(|c| c.parent_id == Some(parent.id)) {
+            out.push(line(c, true));
+            shown.insert(c.id);
+        }
+    }
+    // Deeper than two levels: ADO allows it, the tree here does not, and silently dropping a
+    // work item from the one place that says what synced would be the worst kind of tidy.
+    for i in items.iter().filter(|i| !shown.contains(&i.id)) {
+        out.push(line(i, true));
+    }
+    out.join("\n")
+}
+
+/// Hashes what a reader would notice, so an unchanged sprint logs one line instead of the
+/// whole tree on every Pomodoro round.
+fn digest(items: &[Item]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    for i in items {
+        (i.id, &i.title, &i.kind, &i.state, i.parent_id).hash(&mut h);
+    }
+    h.finish()
+}
+
 /// A round trip to ADO is its own event: it can fail without ever touching state, so the
 /// `applySync` command row alone cannot say what happened. This is the row with the reason on it.
 fn audit(inner: &Arc<Inner>, action: &str, outcome: Outcome, detail: String) {
@@ -222,15 +269,22 @@ pub async fn sync(inner: &Arc<Inner>) -> Result<usize, Error> {
     };
     let tasks: Vec<Value> = items.iter().map(as_task).collect();
     apply(inner, "applySync", json!({ "tasks": tasks })).await;
+    let head = format!(
+        "{org}: {} work item trong {} ms",
+        items.len(),
+        started.elapsed().as_millis()
+    );
+    let d = digest(&items);
+    let same = inner.ado_seen.lock().unwrap().replace(d) == Some(d);
     audit(
         inner,
         "sync",
         Outcome::Ok,
-        format!(
-            "{org}: {} work item trong {} ms",
-            items.len(),
-            started.elapsed().as_millis()
-        ),
+        if same {
+            format!("{head} · không đổi")
+        } else {
+            format!("{head}\n{}", tree(&items))
+        },
     );
     Ok(items.len())
 }

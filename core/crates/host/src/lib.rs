@@ -113,6 +113,8 @@ struct Inner {
     panels: Mutex<Vec<panel::Panel>>,
     panel_port: Option<u16>,
     ado_http: Option<Arc<dyn pocketdesk_ado::Http>>,
+    /// Last sprint logged, so an unchanged one does not reprint the tree every round.
+    ado_seen: Mutex<Option<u64>>,
     panel_added: Notify,
     panel_addr: Mutex<Option<SocketAddr>>,
     /// Panel id → last request, epoch ms. Memory only: it is a liveness hint for the UI.
@@ -322,6 +324,7 @@ impl HostEngine {
             panels: Mutex::new(panels),
             panel_port: cfg.panel_port,
             ado_http: cfg.ado_http,
+            ado_seen: Mutex::new(None),
             panel_added: Notify::new(),
             panel_addr: Mutex::new(None),
             panel_seen: Mutex::new(HashMap::new()),
