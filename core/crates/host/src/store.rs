@@ -90,6 +90,41 @@ pub enum KeyStore {
 /// The account the shipped app stores its identity under.
 pub const ACCOUNT: &str = "host-identity-key";
 
+/// The account the Azure DevOps personal access token is stored under.
+pub const PAT_ACCOUNT: &str = "ado-pat";
+
+/// Reads a secret from the OS keystore. `KeyStore::File` has none, so a caller on that path
+/// keeps its secret in its own `write_private` file instead.
+pub fn read_secret(store: KeyStore, account: &str) -> Option<String> {
+    match store {
+        KeyStore::File => None,
+        KeyStore::Keychain(_) => {
+            String::from_utf8(keychain_entry(account).ok()?.get_secret().ok()?).ok()
+        }
+    }
+}
+
+/// Returns whether the keystore took it; `false` means the caller must store it itself.
+pub fn write_secret(store: KeyStore, account: &str, secret: &str) -> io::Result<bool> {
+    match store {
+        KeyStore::File => Ok(false),
+        KeyStore::Keychain(_) => {
+            keychain_entry(account)?
+                .set_secret(secret.as_bytes())
+                .map_err(|e| io::Error::other(format!("không lưu được vào Keychain: {e}")))?;
+            Ok(true)
+        }
+    }
+}
+
+pub fn delete_secret(store: KeyStore, account: &str) {
+    if let KeyStore::Keychain(_) = store {
+        if let Ok(e) = keychain_entry(account) {
+            let _ = e.delete_credential();
+        }
+    }
+}
+
 #[cfg(target_os = "macos")]
 fn keychain_entry(account: &str) -> io::Result<keyring_core::Entry> {
     const SERVICE: &str = "dev.pocketdesk.mac";

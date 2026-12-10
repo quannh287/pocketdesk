@@ -669,6 +669,7 @@ dependencies = [
  "httparse",
  "keyring-core",
  "libc",
+ "pocketdesk-ado",
  "pocketdesk-app",
  "pocketdesk-client",
  "pocketdesk-focus",

@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 keyring-core = "1.1"
+pocketdesk-ado = { path = "../ado" }
 pocketdesk-app = { path = "../app" }
 pocketdesk-focus = { path = "../focus" }
 pocketdesk-protocol = { path = "../protocol" }

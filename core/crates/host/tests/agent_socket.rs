@@ -30,6 +30,7 @@ async fn agent_reads_always_commands_only_under_a_lease() {
         interactive: false,
         android_usb_port: None,
         panel_port: None,
+        ado_http: None,
     })
     .await
     .unwrap();

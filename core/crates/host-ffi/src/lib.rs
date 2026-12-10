@@ -157,6 +157,7 @@ pub async fn start_host(
         android_usb_port: (settings.android_usb_port != 0).then_some(settings.android_usb_port),
         // Binds only once a Kindle is added, so a Mac without one opens no port.
         panel_port: Some(pocketdesk_host::panel::DEFAULT_PORT),
+        ado_http: None,
     };
     let (engine, mut events) = HostEngine::start(cfg).await.map_err(fail)?;
     tokio::spawn(async move {
