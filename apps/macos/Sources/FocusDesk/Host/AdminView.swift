@@ -163,6 +163,7 @@ struct TasksPage: View {
     @State private var showsInspector = ProcessInfo.processInfo.environment["FOCUS_TASK"] != nil
     @State private var showsDone = false
     @State private var deleting: PTask?
+    @State private var closing = ProcessInfo.processInfo.environment["FOCUS_CLOSE"] != nil
     @FocusState private var adding: Bool
     @Environment(\.undoManager) private var undo
     // FOCUS_SEARCH seeds the field for screenshots, like FOCUS_TASK and FOCUS_PAGE.
@@ -253,6 +254,7 @@ struct TasksPage: View {
         .navigationTitle("Task của tôi")
         .navigationSubtitle("\(f.openTasks.count) việc · \(f.selected.count) đã chọn")
         .toolbar { toolbar }
+        .sheet(isPresented: $closing) { AdoCloseSheet() }
         .onChange(of: picked) { _, id in if id != nil { showsInspector = true } }
         .inspector(isPresented: $showsInspector) {
             Group {
@@ -326,6 +328,13 @@ struct TasksPage: View {
         ToolbarItem {
             Button("Thêm task", systemImage: "plus") { adding = true }
                 .help("Thêm task (⌘N)")
+        }
+        // Only when there is something to close: no scheduler nags you, so the button is the nag.
+        if host.adoConnected, host.focus.unsettledHours > 0.01 {
+            ToolbarItem {
+                Button("Chốt giờ", systemImage: "square.and.arrow.up.badge.clock") { closing = true }
+                    .help("Xem lại và ghi \(SprintStrip.hours(host.focus.unsettledHours))h lên Azure DevOps")
+            }
         }
         ToolbarItem {
             Button("Xoá task", systemImage: "trash") { deletePicked() }
@@ -614,13 +623,7 @@ struct SourcesPage: View {
             } footer: {
                 Text("Todo cục bộ do bạn tạo, lưu trên Mac. Điện thoại đã ghép thấy cùng danh sách này.")
             }
-            Section {
-                LabeledContent("Trạng thái") { Label("Tạm dừng", systemImage: "pause.circle").foregroundStyle(.secondary) }
-            } header: {
-                Label("Azure DevOps", systemImage: "cloud")
-            } footer: {
-                Text("Đồng bộ ADO đang tạm bỏ (ADR 0008); sẽ bật lại ở đây khi có đồng bộ hai chiều.")
-            }
+            AdoSection()
             Section {
                 if host.devices.isEmpty {
                     Text("Chưa ghép điện thoại nào.").foregroundStyle(.secondary)
@@ -637,6 +640,81 @@ struct SourcesPage: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Nguồn")
+    }
+}
+
+/// The Azure DevOps connection: the form before there is one, the status after.
+private struct AdoSection: View {
+    @Environment(HostModel.self) private var host
+    @State private var org = ""
+    @State private var project = ""
+    @State private var team = ""
+    @State private var pat = ""
+    @State private var editing = false
+
+    var body: some View {
+        Section {
+            if host.adoConnected && !editing {
+                connected
+            } else {
+                form
+            }
+            if let e = host.adoError {
+                Label(e, systemImage: "exclamationmark.triangle").foregroundStyle(Color.accent)
+            }
+        } header: {
+            Label("Azure DevOps", systemImage: "cloud")
+        } footer: {
+            Text(host.adoConnected
+                 ? "Kéo sprint hiện tại của bạn về. Giờ và state chỉ được ghi lên ADO khi bạn xác nhận ở bảng chốt."
+                 : "Nhập tổ chức, project và một Personal Access Token có quyền Work Items (Read & Write). Token nằm trong Keychain, không ghi ra file.")
+        }
+        .task { reset() }
+    }
+
+    @ViewBuilder private var connected: some View {
+        LabeledContent("Tổ chức", value: "\(host.ado.org) / \(host.ado.project)")
+        LabeledContent("Đồng bộ lần cuối", value: host.focus.syncedAtDate.map(viDateTime) ?? String(localized: "Chưa đồng bộ"))
+        LabeledContent("Task từ ADO", value: String(localized: "\(host.focus.adoTasks.count) task · \(SprintStrip.hours(host.focus.unsettledHours))h chưa chốt"))
+        HStack {
+            Button(host.adoSyncing ? "Đang đồng bộ…" : "Đồng bộ ngay") { host.syncAdo() }
+                .disabled(host.adoSyncing)
+            Button("Sửa kết nối") { reset(); editing = true }
+            Spacer()
+            Button("Ngắt kết nối", role: .destructive) { host.clearAdo() }
+        }
+    }
+
+    @ViewBuilder private var form: some View {
+        TextField("Tổ chức", text: $org, prompt: Text(verbatim: "ats-technology"))
+        TextField("Project", text: $project, prompt: Text(verbatim: "Tickets"))
+        TextField("Team (tuỳ chọn)", text: $team, prompt: Text("Team mặc định của project"))
+        SecureField("Personal Access Token", text: $pat,
+                    prompt: Text(host.ado.hasPat ? "Giữ token đang lưu" : "Dán token vào đây"))
+        HStack {
+            Button("Lưu") { save() }
+                .buttonStyle(.borderedProminent)
+                .disabled(org.isEmpty || project.isEmpty || (pat.isEmpty && !host.ado.hasPat))
+            if editing {
+                Button("Huỷ") { reset(); editing = false }
+            }
+        }
+    }
+
+    private func reset() {
+        org = host.ado.org
+        project = host.ado.project
+        team = host.ado.team
+        pat = ""
+    }
+
+    private func save() {
+        host.saveAdo(
+            AdoConfig(host: host.ado.host, org: org.trimmed, project: project.trimmed, team: team.trimmed, hasPat: false),
+            pat: pat
+        )
+        pat = ""
+        editing = false
     }
 }
 

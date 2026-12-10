@@ -1,0 +1,390 @@
+//! Pulls the sprint in and writes the day's hours back, outside the command bus.
+//!
+//! `App` sits behind an async mutex that `Module::command` holds for its whole await, and
+//! `SharedApp::snapshot` uses `try_lock` — so an HTTP call made in there would silently drop
+//! every phone snapshot and freeze the timekeeper for as long as ADO takes to answer. Nothing
+//! here touches that lock while a request is in flight: it reads, unlocks, talks to ADO on a
+//! blocking thread, then locks again just long enough to dispatch the result.
+
+use crate::store::{self, KeyStore};
+use crate::Inner;
+use pocketdesk_ado::{field, Client, Config, Error, Http, Item, Op, Secret};
+use pocketdesk_app::Principal;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+/// Hours this close count as equal; 0.001h is 3.6 seconds, under anything ADO stores.
+const EPS: f64 = 0.001;
+
+fn default_host() -> String {
+    "https://dev.azure.com".into()
+}
+
+/// What the Sources page shows and edits. The PAT is never part of it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Settings {
+    #[serde(default = "default_host")]
+    pub host: String,
+    pub org: String,
+    pub project: String,
+    #[serde(default)]
+    pub team: String,
+    /// Whether a token is stored, never which one.
+    #[serde(default, skip_deserializing)]
+    pub has_pat: bool,
+}
+
+/// `ado.json` as written: the PAT field exists only under `KeyStore::File`, where there is no
+/// OS keystore to hold it — CI and Linux. The shipped Mac app never writes it.
+#[derive(Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Stored {
+    #[serde(default = "default_host")]
+    host: String,
+    org: String,
+    project: String,
+    #[serde(default)]
+    team: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pat: Option<String>,
+}
+
+/// One line of the end-of-day sheet, as confirmed.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PushRow {
+    pub id: u64,
+    /// `CompletedWork` to leave in ADO.
+    pub target_work: f64,
+    /// `System.State` to leave in ADO; absent leaves it alone.
+    #[serde(default)]
+    pub target_state: Option<String>,
+    /// What ADO read as `CompletedWork` when the row was built. A different value now means
+    /// somebody wrote in between, and the absolute number chosen here no longer means what it did.
+    pub expect_work: f64,
+    /// `pushed_work` to commit locally once ADO has taken it. The measured figure, not the one
+    /// sent: a deliberate under-report is forgiven, not carried over as a debt to tomorrow.
+    pub commit_pushed_work: f64,
+}
+
+fn config_path(dir: &Path) -> PathBuf {
+    dir.join("ado.json")
+}
+
+fn journal_path(dir: &Path) -> PathBuf {
+    dir.join("ado-pending.json")
+}
+
+/// Reads the saved connection. The PAT comes back separately, so a caller that only shows
+/// the settings never holds the token.
+fn load(dir: &Path, keys: KeyStore) -> io::Result<(Stored, String)> {
+    let Some(raw) = store::read_private(&config_path(dir))? else {
+        return Ok((Stored::default(), String::new()));
+    };
+    let s: Stored = serde_json::from_slice(&raw).map_err(io::Error::other)?;
+    // The keystore wins: a file PAT is only the fallback where there is no keystore at all.
+    let pat = store::read_secret(keys, store::PAT_ACCOUNT)
+        .or_else(|| s.pat.clone())
+        .unwrap_or_default();
+    Ok((s, pat))
+}
+
+impl Stored {
+    fn settings(&self, has_pat: bool) -> Settings {
+        Settings {
+            host: self.host.clone(),
+            org: self.org.clone(),
+            project: self.project.clone(),
+            team: self.team.clone(),
+            has_pat,
+        }
+    }
+}
+
+pub fn settings(dir: &Path, keys: KeyStore) -> Settings {
+    load(dir, keys)
+        .map(|(s, pat)| s.settings(!pat.is_empty()))
+        .unwrap_or_default()
+}
+
+/// Saves the connection. An empty `pat` keeps the stored one, so the Sources page can edit the
+/// project without making the person retype the token.
+pub fn save(dir: &Path, keys: KeyStore, s: &Settings, pat: &str) -> io::Result<()> {
+    let kept = load(dir, keys).map(|(_, p)| p).unwrap_or_default();
+    let pat = if pat.is_empty() { kept.as_str() } else { pat };
+    let in_keystore = !pat.is_empty() && store::write_secret(keys, store::PAT_ACCOUNT, pat)?;
+    let stored = Stored {
+        host: if s.host.is_empty() {
+            default_host()
+        } else {
+            s.host.clone()
+        },
+        org: s.org.clone(),
+        project: s.project.clone(),
+        team: s.team.clone(),
+        // Only a build with no keystore keeps the token in the file: CI and Linux.
+        pat: (!in_keystore && !pat.is_empty()).then(|| pat.to_string()),
+    };
+    store::write_private(
+        &config_path(dir),
+        serde_json::to_vec(&stored)
+            .map_err(io::Error::other)?
+            .as_slice(),
+    )
+}
+
+/// Whether a sync could run at all; the automatic triggers stay quiet until it can.
+pub fn configured(dir: &Path, keys: KeyStore) -> bool {
+    load(dir, keys)
+        .is_ok_and(|(s, pat)| !s.org.is_empty() && !s.project.is_empty() && !pat.is_empty())
+}
+
+pub fn clear(dir: &Path, keys: KeyStore) {
+    store::delete_secret(keys, store::PAT_ACCOUNT);
+    let _ = std::fs::remove_file(config_path(dir));
+    let _ = std::fs::remove_file(journal_path(dir));
+}
+
+fn client(inner: &Arc<Inner>) -> Result<Client, Error> {
+    let http: Arc<dyn Http> = inner.ado_http.clone().ok_or(Error::NotConfigured)?;
+    let (s, pat) = load(&inner.dir, inner.keys).map_err(|e| Error::Network(e.to_string()))?;
+    let cfg = Config {
+        host: s.host,
+        org: s.org,
+        project: s.project,
+        team: s.team,
+        pat: Secret::new(pat),
+    };
+    if !cfg.is_complete() {
+        return Err(Error::NotConfigured);
+    }
+    Ok(Client::new(http, cfg))
+}
+
+/// `Item` to the shape `focus` merges. The hours are ADO's; the merge keeps Focus's own.
+fn as_task(i: &Item) -> Value {
+    json!({
+        "id": i.id,
+        "title": i.title,
+        "type": i.kind,
+        "state": i.state,
+        "priority": i.priority,
+        "completedWork": i.completed_work,
+        "iteration": i.iteration,
+        "parentId": i.parent_id,
+        "rev": 0,
+    })
+}
+
+async fn apply(inner: &Arc<Inner>, action: &str, args: Value) {
+    let _ = inner
+        .app
+        .lock()
+        .await
+        .dispatch(&Principal::LocalUser, "focus", action, &args)
+        .await;
+}
+
+/// Pulls the sprint in. The error, if any, reaches the person through the module's `error`
+/// field rather than a log nobody reads.
+pub async fn sync(inner: &Arc<Inner>) -> Result<usize, Error> {
+    reconcile(inner).await;
+    let c = match client(inner) {
+        Ok(c) => c,
+        Err(e) => {
+            apply(inner, "applySync", json!({"error": e.to_string()})).await;
+            return Err(e);
+        }
+    };
+    // The App lock is free for this whole await; that is the point of the module.
+    let items = tokio::task::spawn_blocking(move || c.my_items())
+        .await
+        .map_err(|e| Error::Network(e.to_string()))?;
+    match items {
+        Ok(items) => {
+            let tasks: Vec<Value> = items.iter().map(as_task).collect();
+            apply(inner, "applySync", json!({ "tasks": tasks })).await;
+            Ok(items.len())
+        }
+        Err(e) => {
+            apply(inner, "applySync", json!({"error": e.to_string()})).await;
+            Err(e)
+        }
+    }
+}
+
+/// The rows the end-of-day sheet should offer, reconciled against a crash first.
+pub async fn pending(inner: &Arc<Inner>) -> Vec<Value> {
+    reconcile(inner).await;
+    inner
+        .app
+        .lock()
+        .await
+        .query("focus", "adoPending", &Value::Null)
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default()
+}
+
+/// Writes the confirmed rows, one at a time. A row that fails stops only itself; the rows
+/// already committed stay committed. Only a rejected token stops the batch.
+pub async fn push(inner: &Arc<Inner>, rows: Vec<PushRow>) -> Vec<Value> {
+    if rows.is_empty() {
+        return vec![];
+    }
+    let c = match client(inner) {
+        Ok(c) => Arc::new(c),
+        Err(e) => return rows.iter().map(|r| failed(r.id, &e.to_string())).collect(),
+    };
+    // Written before the first PATCH: a crash between a 2xx and its commit is the one
+    // ambiguous state, and only this file tells it apart from a colleague's edit.
+    let _ = store::write_private(
+        &journal_path(&inner.dir),
+        &serde_json::to_vec(&rows).unwrap_or_default(),
+    );
+
+    let mut out = Vec::new();
+    for (n, r) in rows.iter().enumerate() {
+        let (c2, id) = (c.clone(), r.id);
+        let fresh = tokio::task::spawn_blocking(move || c2.read(&[id])).await;
+        let fresh = match fresh {
+            Ok(Ok(items)) => items.into_iter().next(),
+            Ok(Err(e)) => {
+                out.push(failed(id, &e.to_string()));
+                if e == Error::Unauthorized {
+                    out.extend(rows[n + 1..].iter().map(|r| failed(r.id, &e.to_string())));
+                    break;
+                }
+                continue;
+            }
+            Err(e) => {
+                out.push(failed(id, &e.to_string()));
+                continue;
+            }
+        };
+        let Some(fresh) = fresh else {
+            out.push(failed(id, "Không còn thấy work item này trên ADO"));
+            continue;
+        };
+        match write_row(inner, &c, r, &fresh).await {
+            Ok(v) => out.push(v),
+            Err(e) => {
+                out.push(failed(id, &e.to_string()));
+                if e == Error::Unauthorized {
+                    out.extend(rows[n + 1..].iter().map(|r| failed(r.id, &e.to_string())));
+                    break;
+                }
+            }
+        }
+    }
+    let _ = std::fs::remove_file(journal_path(&inner.dir));
+    out
+}
+
+fn failed(id: u64, why: &str) -> Value {
+    json!({"id": id, "ok": false, "error": why})
+}
+
+/// The checks that stand between a confirmed row and someone else's data.
+async fn write_row(
+    inner: &Arc<Inner>,
+    c: &Arc<Client>,
+    r: &PushRow,
+    fresh: &Item,
+) -> Result<Value, Error> {
+    if fresh.state == "Removed" {
+        return Ok(failed(r.id, "Work item đã bị Removed trên ADO"));
+    }
+    if (fresh.completed_work - r.expect_work).abs() > EPS {
+        return Ok(failed(
+            r.id,
+            &format!(
+                "ADO đã đổi {} → {} từ lúc mở bảng; xem lại",
+                r.expect_work, fresh.completed_work
+            ),
+        ));
+    }
+    let mut ops = Vec::new();
+    if (fresh.completed_work - r.target_work).abs() > EPS {
+        ops.push(Op::set(field::COMPLETED_WORK, r.target_work));
+    }
+    // A Done item still takes hours, and somebody is looking at the button; only the state
+    // is off limits once ADO already calls it finished.
+    match &r.target_state {
+        Some(s) if *s != fresh.state && fresh.state != "Done" && fresh.state != "Closed" => {
+            ops.push(Op::set(field::STATE, s.clone()))
+        }
+        _ => {}
+    }
+    let nothing_to_do = ops.is_empty();
+    if !nothing_to_do {
+        let (c, id) = (c.clone(), r.id);
+        tokio::task::spawn_blocking(move || c.patch(id, &ops))
+            .await
+            .map_err(|e| Error::Network(e.to_string()))??;
+    }
+    commit(inner, r, r.target_work).await;
+    // A row whose values ADO already holds still counts as settled; it just sends no request,
+    // and so raises no ADO notification for a change nobody made.
+    Ok(json!({"id": r.id, "ok": true, "skipped": nothing_to_do}))
+}
+
+async fn commit(inner: &Arc<Inner>, r: &PushRow, remote_work: f64) {
+    let mut args = json!({
+        "taskId": r.id,
+        "pushedWork": r.commit_pushed_work,
+        "remoteWork": remote_work,
+    });
+    if let Some(s) = &r.target_state {
+        args["state"] = json!(s);
+    }
+    apply(inner, "applyPush", args).await;
+}
+
+/// Settles a batch that a crash cut between a PATCH and its commit. A fresh read tells the
+/// three cases apart: ADO holds the target (the write landed, commit it), ADO still holds what
+/// the row expected (nothing happened, drop it), or neither (somebody else wrote; say so).
+pub async fn reconcile(inner: &Arc<Inner>) {
+    let path = journal_path(&inner.dir);
+    let Ok(Some(raw)) = store::read_private(&path) else {
+        return;
+    };
+    let rows: Vec<PushRow> = serde_json::from_slice(&raw).unwrap_or_default();
+    let _ = std::fs::remove_file(&path);
+    let Ok(c) = client(inner) else { return };
+    let c = Arc::new(c);
+    for r in rows {
+        let (c2, id) = (c.clone(), r.id);
+        let Ok(Ok(items)) = tokio::task::spawn_blocking(move || c2.read(&[id])).await else {
+            continue;
+        };
+        let Some(fresh) = items.into_iter().next() else {
+            continue;
+        };
+        if (fresh.completed_work - r.target_work).abs() <= EPS {
+            commit(inner, &r, fresh.completed_work).await;
+        } else if (fresh.completed_work - r.expect_work).abs() > EPS {
+            apply(
+                inner,
+                "applySync",
+                json!({"error": format!("Work item {} bị người khác sửa giữa chừng; đồng bộ lại rồi chốt", r.id)}),
+            )
+            .await;
+        }
+    }
+}
+
+/// Runs a sync in the background, and only when one could succeed: an automatic trigger must
+/// never put "Chưa kết nối Azure DevOps" in front of somebody who never asked for ADO.
+pub fn spawn(inner: &Arc<Inner>) {
+    if !configured(&inner.dir, inner.keys) {
+        return;
+    }
+    let inner = inner.clone();
+    tokio::spawn(async move {
+        let _ = sync(&inner).await;
+    });
+}

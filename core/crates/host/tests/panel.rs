@@ -17,6 +17,7 @@ async fn engine() -> HostEngine {
         interactive: false,
         android_usb_port: None,
         panel_port: Some(0),
+        ado_http: None,
     })
     .await
     .unwrap()

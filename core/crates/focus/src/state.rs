@@ -1,5 +1,5 @@
 use crate::history::{self, Daily, FocusRun, IMPORT_MAX};
-use crate::{focus_tasks, toggle_group, Mode, Phase, Tick, Timer, WorkItem};
+use crate::{focus_tasks, toggle_group, AdoLink, Mode, Phase, Tick, Timer, WorkItem};
 use pocketdesk_app::{BoxFuture, Module, Tier};
 use pocketdesk_protocol::AckError;
 use serde::{Deserialize, Serialize};
@@ -22,6 +22,12 @@ fn batch_ops(args: &Value) -> impl Iterator<Item = &str> {
 
 /// Milliseconds since the Unix epoch; injected so tests control time.
 pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
+
+/// Hours below this count as settled; 0.001h is 3.6 seconds, far under what anyone types.
+const SETTLED_EPS: f64 = 0.001;
+
+/// Largest `completed_work` a human may type; a sprint task never comes near it.
+const WORK_MAX: f64 = 1_000.0;
 
 /// Longest overtime the setting accepts; beyond this a sleeping phone credits too much idle time (ADR 0016).
 const MAX_OVERTIME_MIN: i64 = 30;
@@ -215,6 +221,14 @@ fn parent_arg(
     Ok(Some(Some(p)))
 }
 
+/// A number of hours: finite, not negative, and inside what a human could have worked.
+fn work_arg(args: &Value, key: &str) -> Result<f64, AckError> {
+    match args.get(key).and_then(Value::as_f64) {
+        Some(h) if h.is_finite() && (0.0..=WORK_MAX).contains(&h) => Ok(h),
+        _ => Err(AckError::BadArgs),
+    }
+}
+
 fn task_id(args: &Value, key: &str) -> Result<u64, AckError> {
     args.get(key)
         .and_then(Value::as_u64)
@@ -254,13 +268,48 @@ impl FocusModule {
             .map(|t| t.id)
     }
 
-    /// Replaces the task list after a sync; keeps selection and current task where still valid.
+    /// Merges a sync result in. ADO owns the fields it tracks, Focus keeps the hours and the
+    /// planning it measured itself, and a task with no link is never touched.
     pub fn apply(&mut self, items: Vec<WorkItem>) {
-        let ids: BTreeSet<u64> = items.iter().map(|t| t.id).collect();
+        let now = self.now();
+        let seen: BTreeSet<u64> = items.iter().map(|t| t.id).collect();
         self.next_id = self
             .next_id
-            .max(items.iter().map(|t| t.id).max().unwrap_or(0) + 1);
-        self.tasks = items;
+            .max(seen.iter().copied().max().unwrap_or(0) + 1);
+        for incoming in items {
+            let link = AdoLink {
+                pushed_work: incoming.completed_work,
+                remote_work: incoming.completed_work,
+                remote_state: incoming.state.clone(),
+                last_seen: now,
+            };
+            match self.tasks.iter_mut().find(|t| t.id == incoming.id) {
+                Some(t) => {
+                    // Adopting a task that had no link must not propose its whole local history.
+                    let pushed = t.ado.as_ref().map_or(t.completed_work, |l| l.pushed_work);
+                    t.title = incoming.title;
+                    t.kind = incoming.kind;
+                    t.state = incoming.state;
+                    t.priority = incoming.priority;
+                    t.iteration = incoming.iteration;
+                    t.parent_id = incoming.parent_id;
+                    t.ado = Some(AdoLink {
+                        pushed_work: pushed,
+                        ..link
+                    });
+                }
+                None => self.tasks.push(WorkItem {
+                    ado: Some(link),
+                    ..incoming
+                }),
+            }
+        }
+        // A missing task may only have lost its query match, or been dropped by `errorPolicy=omit`;
+        // the two look identical here, so it goes only once there is nothing left to write.
+        self.tasks.retain(|t| match &t.ado {
+            Some(l) => seen.contains(&t.id) || t.completed_work - l.pushed_work > SETTLED_EPS,
+            None => true,
+        });
         // A sync that marks a selected task done must clear it, or the apps keep a Start button that fails.
         let open: BTreeSet<u64> = self
             .tasks
@@ -269,10 +318,36 @@ impl FocusModule {
             .map(|t| t.id)
             .collect();
         self.selected.retain(|id| open.contains(id));
+        let ids: BTreeSet<u64> = self.tasks.iter().map(|t| t.id).collect();
         if self.current_id.is_some_and(|id| !ids.contains(&id)) {
             self.current_id = self.first_focus_task();
         }
         self.rev += 1;
+    }
+
+    /// Rows the end-of-day sheet offers: linked tasks whose hours or state are not in ADO yet.
+    pub fn ado_pending(&self) -> Vec<Value> {
+        self.tasks
+            .iter()
+            .filter_map(|t| {
+                let l = t.ado.as_ref()?;
+                let owed = t.completed_work - l.pushed_work;
+                (owed > SETTLED_EPS || t.state != l.remote_state).then(|| {
+                    json!({
+                        "id": t.id,
+                        "title": t.title,
+                        "state": t.state,
+                        "remoteState": l.remote_state,
+                        "measured": t.completed_work,
+                        "pushedWork": l.pushed_work,
+                        "remoteWork": l.remote_work,
+                        "targetWork": l.remote_work + owed.max(0.0),
+                        "lastSeen": l.last_seen,
+                        "stale": self.synced_at.is_some_and(|s| l.last_seen < s),
+                    })
+                })
+            })
+            .collect()
     }
 
     /// Longest overtime after 25:00 before the break starts by itself; 0 skips overtime.
@@ -516,6 +591,7 @@ impl FocusModule {
                     estimate: estimate_arg(args)?.flatten(),
                     planned_on: planned_arg(args)?.flatten(),
                     rev: 0,
+                    ado: None,
                 });
                 self.next_id += 1;
                 Ok(true)
@@ -578,6 +654,61 @@ impl FocusModule {
                     self.forget(id);
                 }
                 Ok(changed)
+            }
+            // The three actions below are the host's sync seam; no client sends them.
+            "applySync" => {
+                if let Some(e) = args.get("error").and_then(Value::as_str) {
+                    self.error = Some(e.chars().take(STATE_MAX * 4).collect());
+                    return Ok(true);
+                }
+                let items: Vec<WorkItem> =
+                    serde_json::from_value(args.get("tasks").cloned().ok_or(AckError::BadArgs)?)
+                        .map_err(|_| AckError::BadArgs)?;
+                self.apply(items);
+                self.synced_at = Some(now);
+                self.error = None;
+                Ok(true)
+            }
+            "applyPush" => {
+                let id = task_id(args, "taskId")?;
+                let pushed = work_arg(args, "pushedWork")?;
+                let remote = work_arg(args, "remoteWork")?;
+                let state = state_arg(args)?;
+                let t = self
+                    .tasks
+                    .iter_mut()
+                    .find(|t| t.id == id)
+                    .ok_or(AckError::Unknown)?;
+                let link = t.ado.as_mut().ok_or(AckError::Unknown)?;
+                let before = link.clone();
+                // Only ever forward: a replayed or late commit must not re-open written hours.
+                link.pushed_work = pushed.max(link.pushed_work);
+                link.remote_work = remote;
+                if let Some(s) = &state {
+                    link.remote_state = s.clone();
+                }
+                let changed = *link != before;
+                if let Some(s) = state {
+                    t.state = s;
+                }
+                Ok(changed)
+            }
+            "setCompletedWork" => {
+                let id = task_id(args, "taskId")?;
+                let hours = work_arg(args, "hours")?;
+                let t = self
+                    .tasks
+                    .iter_mut()
+                    .find(|t| t.id == id)
+                    .ok_or(AckError::Unknown)?;
+                check_rev(t, args)?;
+                if t.completed_work == hours {
+                    return Ok(false);
+                }
+                t.completed_work = hours;
+                // Unlike `settle`, a human typed this, so it bumps `rev` and loses a stale write.
+                t.rev += 1;
+                Ok(true)
             }
             "completeTask" => {
                 let id = task_id(args, "taskId")?;
@@ -775,12 +906,14 @@ impl Module for FocusModule {
     fn tier(&self, action: &str, args: &Value) -> Option<Tier> {
         match action {
             "deleteTask" => Some(Tier::High),
+            // The host's own sync seam: a remote principal reaches a person every time.
+            "applySync" | "applyPush" => Some(Tier::Top),
             // One batch asks once: a delete anywhere in it lifts the whole batch to High.
             "batch" if batch_ops(args).any(|a| a == "deleteTask") => Some(Tier::High),
             "selectMode" | "startFocus" | "stopFocus" | "pause" | "resume" | "selectTask"
             | "taskDone" | "toggleSelected" | "toggleGroup" | "addTask" | "editTask"
             | "setSprint" | "setTimer" | "completeTask" | "importHistory" | "markExported"
-            | "batch" => Some(Tier::Low),
+            | "setCompletedWork" | "batch" => Some(Tier::Low),
             _ => None,
         }
     }
@@ -798,6 +931,7 @@ impl Module for FocusModule {
                 args.get("tzMs").and_then(Value::as_i64).unwrap_or(0),
             )),
             "unsentHistory" => serde_json::to_value(self.unsent_history()).ok(),
+            "adoPending" => Some(json!(self.ado_pending())),
             _ => None,
         }
     }

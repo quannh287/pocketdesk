@@ -4,11 +4,13 @@ Pocketdesk không gửi dữ liệu của bạn đi đâu cả.
 
 ## Kết nối ra ngoài
 
-**Không có.** App không gọi máy chủ nào của chúng tôi, không có analytics SDK, không có crash reporter, không có relay đám mây ([ADR 0003](docs/adr/0003-connection-roles-and-transports.md)).
+**Không có máy chủ nào của chúng tôi.** Không analytics SDK, không crash reporter, không relay đám mây ([ADR 0003](docs/adr/0003-connection-roles-and-transports.md)).
 
-Kết nối duy nhất app tạo ra là giữa Mac và điện thoại **của bạn**, trong mạng nội bộ hoặc qua cáp USB, mã hoá TLS 1.3 mutual với chứng chỉ ghim vân tay ([ADR 0004](docs/adr/0004-security-pairing-and-secrets.md)). Không có bước nào đi qua Internet.
+Kết nối giữa Mac và điện thoại **của bạn** đi trong mạng nội bộ hoặc qua cáp USB, mã hoá TLS 1.3 mutual với chứng chỉ ghim vân tay ([ADR 0004](docs/adr/0004-security-pairing-and-secrets.md)). Không bước nào qua Internet.
 
-Khi bật đồng bộ ADO (hiện đang tạm bỏ, [ADR 0008](docs/adr/0008-local-todo-instead-of-ado-sync.md)) app sẽ gọi tổ chức Azure DevOps bạn tự nhập. Mục này sẽ được cập nhật khi tính năng đó quay lại.
+**Một ngoại lệ, do bạn bật:** nếu bạn nhập tổ chức Azure DevOps và một PAT ở trang Nguồn, app gọi thẳng tổ chức đó ([ADR 0021](docs/adr/0021-ado-sync-with-a-pat.md)) — chỉ nơi bạn nhập, không qua trung gian nào. Chưa nhập thì app không mở kết nối Internet nào cả.
+
+App đọc sprint hiện tại của bạn, và **chỉ ghi lên ADO khi bạn bấm xác nhận trên bảng chốt cuối ngày** — không có đường nào ghi tự động. Bản Android không có phần này: engine trên điện thoại không kèm tầng ADO.
 
 ## Dữ liệu lưu ở đâu
 
@@ -20,10 +22,12 @@ Trên Mac, trong `~/Library/Application Support/PocketDesk/`:
 | `audit.jsonl` | Một dòng cho mỗi lệnh và mỗi lần nối/ngắt: thời điểm, ai gọi, lệnh gì, kết quả. **Không bao giờ chứa tham số của lệnh.** |
 | `devices.json` | Điện thoại đã ghép: id, vân tay chứng chỉ, tên |
 | `identity.json` | Chứng chỉ TLS của Mac này (quyền `600`) |
+| `ado.json` | Tổ chức/project/team ADO bạn nhập (quyền `600`). **Trên Mac không chứa PAT.** |
+| `ado-pending.json` | Chỉ tồn tại trong lúc đang ghi lên ADO; xoá khi xong (quyền `600`) |
 
 Trên điện thoại, cùng cấu trúc trong thư mục dữ liệu riêng của app.
 
-PAT của Azure DevOps nằm trong Keychain, không bao giờ ghi ra file hay log.
+PAT của Azure DevOps nằm trong Keychain (`dev.pocketdesk.mac`, mục `ado-pat`), không bao giờ ghi ra file hay log, và **không bao giờ gửi sang điện thoại** — nó nằm ngoài mọi snapshot mà điện thoại nhận được. Xoá kết nối ở trang Nguồn là xoá nó khỏi Keychain.
 
 ## Thống kê
 

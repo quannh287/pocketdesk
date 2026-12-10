@@ -1,6 +1,6 @@
 # ADR 0008 — Todo list cục bộ thay cho đồng bộ ADO (tạm thời)
 
-**Trạng thái:** Accepted; mở rộng bởi [ADR 0009](0009-phone-standalone-sources.md) (todo cục bộ cả trên điện thoại). **Ngày:** 2026-12-07.
+**Trạng thái:** Superseded bởi [ADR 0021](0021-ado-sync-with-a-pat.md) (2026-12-10); mở rộng bởi [ADR 0009](0009-phone-standalone-sources.md) (todo cục bộ cả trên điện thoại). **Ngày:** 2026-12-07.
 
 ## Quyết định
 

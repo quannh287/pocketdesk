@@ -2,6 +2,9 @@
 //! supervisor that finds phones, pairs, dials, and serves one session at a time.
 
 #[cfg(unix)]
+#[cfg(feature = "ado")]
+mod ado_http;
+mod ado_sync;
 mod agent;
 mod ask;
 mod audit;
@@ -28,6 +31,9 @@ use tokio::sync::{mpsc, watch, Mutex as AsyncMutex, Notify};
 use tokio::task::JoinHandle;
 use tokio::time::sleep;
 
+#[cfg(feature = "ado")]
+pub use ado_http::UreqHttp;
+pub use ado_sync::{PushRow, Settings as AdoSettings};
 pub use store::{Device, KeyStore};
 
 pub struct HostConfig {
@@ -41,6 +47,9 @@ pub struct HostConfig {
     pub android_usb_port: Option<u16>,
     /// HTTPS port for Kindle panels (ADR 0016); `None` turns the surface off. Binds only once a panel exists.
     pub panel_port: Option<u16>,
+    /// Transport the Azure DevOps client uses; `None` leaves the host with no way out to the
+    /// network at all, which is what every test and every unconfigured build wants.
+    pub ado_http: Option<Arc<dyn pocketdesk_ado::Http>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -103,6 +112,7 @@ struct Inner {
     state_rev: watch::Sender<u64>,
     panels: Mutex<Vec<panel::Panel>>,
     panel_port: Option<u16>,
+    ado_http: Option<Arc<dyn pocketdesk_ado::Http>>,
     panel_added: Notify,
     panel_addr: Mutex<Option<SocketAddr>>,
     /// Panel id → last request, epoch ms. Memory only: it is a liveness hint for the UI.
@@ -311,6 +321,7 @@ impl HostEngine {
             state_rev: watch::channel(0).0,
             panels: Mutex::new(panels),
             panel_port: cfg.panel_port,
+            ado_http: cfg.ado_http,
             panel_added: Notify::new(),
             panel_addr: Mutex::new(None),
             panel_seen: Mutex::new(HashMap::new()),
@@ -342,6 +353,8 @@ impl HostEngine {
         if let Some(port) = cfg.android_usb_port {
             tasks.push(tokio::spawn(usb_loop(inner.clone(), port)));
         }
+        // Opening the app is the other natural moment: the sprint moved while you were away.
+        ado_sync::spawn(&inner);
         #[cfg(unix)]
         tasks.push(tokio::spawn(agent::serve(inner.clone())));
         if let Some(port) = cfg.panel_port {
@@ -440,6 +453,36 @@ impl HostEngine {
 
     pub async fn snapshot(&self, module: &str) -> Option<(u64, Value)> {
         self.inner.app.lock().await.snapshot(module)
+    }
+
+    /// The saved Azure DevOps connection; never the token itself.
+    pub fn ado_settings(&self) -> AdoSettings {
+        ado_sync::settings(&self.inner.dir, self.inner.keys)
+    }
+
+    /// Saves the connection. An empty `pat` keeps the stored one, so editing the project does
+    /// not make the person retype the token.
+    pub fn set_ado_config(&self, s: &AdoSettings, pat: &str) -> io::Result<()> {
+        ado_sync::save(&self.inner.dir, self.inner.keys, s, pat)
+    }
+
+    pub fn clear_ado_config(&self) {
+        ado_sync::clear(&self.inner.dir, self.inner.keys);
+    }
+
+    /// Pulls the current sprint in; returns how many items came back.
+    pub async fn ado_sync(&self) -> Result<usize, String> {
+        ado_sync::sync(&self.inner).await.map_err(|e| e.to_string())
+    }
+
+    /// The rows the end-of-day sheet should offer.
+    pub async fn ado_pending(&self) -> Vec<Value> {
+        ado_sync::pending(&self.inner).await
+    }
+
+    /// Writes the confirmed rows back, one at a time; one result per row, in order.
+    pub async fn ado_push(&self, rows: Vec<PushRow>) -> Vec<Value> {
+        ado_sync::push(&self.inner, rows).await
     }
 
     /// Local read-only extras from a module (focus stats); see `Module::query`.
@@ -607,13 +650,21 @@ fn agent_token(_dir: &Path) -> String {
 /// Ticks timers and saves changed state; wakes only at the next deadline or on a change, never on a fixed beat.
 async fn timekeeper(inner: Arc<Inner>) {
     let mut saved: HashMap<String, u64> = HashMap::new();
+    let mut round: Option<u64> = None;
     loop {
-        let (state, wait) = {
+        let (state, wait, now_round) = {
             // Waits behind a command pending approval; phase changes use absolute times, so they only run late.
             let mut app = inner.app.lock().await;
             app.tick(now_ms());
-            (app.persisted(), app.next_wake(now_ms()))
+            let r = app.snapshot("focus").and_then(|(_, v)| v["round"].as_u64());
+            (app.persisted(), app.next_wake(now_ms()), r)
         };
+        // A finished round is the natural moment to pull: you are on a break and about to pick
+        // the next task. Spawned, so ADO's latency never reaches the timer loop.
+        if now_round.is_some_and(|r| round.is_some_and(|p| r > p)) {
+            ado_sync::spawn(&inner);
+        }
+        round = now_round;
         for (name, rev, value) in state {
             if saved.get(&name) == Some(&rev) {
                 continue;
