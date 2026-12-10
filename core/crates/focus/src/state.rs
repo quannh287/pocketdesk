@@ -138,6 +138,19 @@ fn check_rev(t: &WorkItem, args: &Value) -> Result<(), AckError> {
 
 const NOTES_MAX: usize = 10_000;
 
+const STATE_MAX: usize = 40;
+
+/// Free-form: Focus mirrors what the source system calls a state (ADO, Jira), it owns no set of its own.
+fn state_arg(args: &Value) -> Result<Option<String>, AckError> {
+    match args.get("state") {
+        None => Ok(None),
+        Some(v) => match v.as_str().map(str::trim) {
+            Some(s) if !s.is_empty() && s.chars().count() <= STATE_MAX => Ok(Some(s.to_string())),
+            _ => Err(AckError::BadArgs),
+        },
+    }
+}
+
 fn notes_arg(args: &Value) -> Result<Option<String>, AckError> {
     match args.get("notes") {
         None => Ok(None),
@@ -514,12 +527,14 @@ impl FocusModule {
                 let notes = notes_arg(args)?;
                 let estimate = estimate_arg(args)?;
                 let planned = planned_arg(args)?;
+                let state = state_arg(args)?;
                 let parent = parent_arg(&self.tasks, args, Some(id))?;
                 if title.is_none()
                     && priority.is_none()
                     && notes.is_none()
                     && estimate.is_none()
                     && planned.is_none()
+                    && state.is_none()
                     && parent.is_none()
                 {
                     return Err(AckError::BadArgs);
@@ -546,12 +561,21 @@ impl FocusModule {
                 if let Some(d) = planned {
                     t.planned_on = d;
                 }
+                if let Some(s) = state {
+                    t.state = s;
+                }
                 if let Some(p) = parent {
                     t.parent_id = p;
                 }
                 let changed = *t != before;
                 if changed {
                     t.rev += 1;
+                }
+                // Same bookkeeping `completeTask` does: a task that just became done leaves the
+                // selection and stops being the current one.
+                let finished = t.is_done() && !before.is_done();
+                if finished {
+                    self.forget(id);
                 }
                 Ok(changed)
             }
