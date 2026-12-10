@@ -94,3 +94,14 @@ fn a_secret_survives_a_round_trip_through_the_keychain() {
         "clearing removes it"
     );
 }
+
+/// Reads the PAT the app stores, to prove the Keychain item the shipped build looks for is the
+/// one that is there. Prints nothing but its length.
+#[test]
+#[ignore = "reads the real login keychain"]
+fn the_shipped_pat_account_is_readable() {
+    use pocketdesk_host::{store, KeyStore};
+    let pat = store::read_secret(KeyStore::Keychain(store::ACCOUNT), store::PAT_ACCOUNT);
+    println!("ado-pat: {} ký tự", pat.as_deref().map_or(0, str::len));
+    assert!(pat.is_some_and(|p| !p.is_empty()), "no PAT under ado-pat");
+}
