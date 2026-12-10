@@ -45,7 +45,7 @@
 | 8, 8b | `vault`, `control` (âm lượng, media, khoá) | Chưa; crate còn rỗng |
 | 9 | Host Windows, Linux | Chưa; mới có README |
 | 13 | Màn phụ e-ink: Kindle jailbreak chạy plugin KOReader ([ADR 0017](docs/adr/0017-kindle-panel.md)) | Host, Mac và plugin xong; đã chạy trên Paperwhite 3 thật; đang đánh giá hiệu năng e-ink, dự phòng là monitor chỉ đọc |
-| — | Đồng bộ ADO | Tạm bỏ ([ADR 0008](docs/adr/0008-local-todo-instead-of-ado-sync.md)) |
+| — | Đồng bộ ADO | Kéo sprint hiện tại về; ghi ngược giờ và state chỉ khi bạn xác nhận ([ADR 0021](docs/adr/0021-ado-sync-with-a-pat.md)) |
 
 **Kế tiếp:** iOS chạy độc lập, sửa quyền theo thiết bị trong trang Thiết bị, rồi `vault` và `control`. Chi tiết và câu hỏi mở ở [roadmap](docs/roadmap.md).
 

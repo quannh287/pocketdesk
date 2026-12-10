@@ -2,6 +2,8 @@
 //! supervisor that finds phones, pairs, dials, and serves one session at a time.
 
 #[cfg(unix)]
+#[cfg(feature = "ado")]
+mod ado_http;
 mod ado_sync;
 mod agent;
 mod ask;
@@ -29,6 +31,8 @@ use tokio::sync::{mpsc, watch, Mutex as AsyncMutex, Notify};
 use tokio::task::JoinHandle;
 use tokio::time::sleep;
 
+#[cfg(feature = "ado")]
+pub use ado_http::UreqHttp;
 pub use ado_sync::{PushRow, Settings as AdoSettings};
 pub use store::{Device, KeyStore};
 

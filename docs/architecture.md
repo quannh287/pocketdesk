@@ -47,7 +47,7 @@ core/                        Cargo workspace (lõi Rust dùng chung)
     vault/                   mô hình bí mật, che giá trị, chính sách reveal
     control/                 lệnh và state điều khiển host (âm lượng, media, ...), phân tầng rủi ro
     sync/                    (phạm vi chưa chốt)
-    ado/                     ADO client (HTTP, WIQL, patch, retry), hàng đợi offline
+    ado/                     ADO client (WIQL, đọc theo lô, JSON patch, retry); transport tiêm qua trait `Http`
     session/                 TLS hai chiều, ghép cặp, handshake, keepalive, resync, reconnect
     transport-lan/           Bonjour + TCP
     transport-usb-ios/       usbmuxd
@@ -104,6 +104,6 @@ docs/
 
 ## Code hiện có
 
-- **Swift package ở `apps/macos`** (app macOS, ADO client, `SyncTests`); `apps/ios` build UI điện thoại từ cùng nguồn `Sources/FocusDesk`. App Mac đọc snapshot `focus` từ `HostEngine` (`Host/HostModel.swift`); `FocusState.swift` là model snapshot dùng chung với iOS.
-- **`apps/macos/Tests/FocusDeskTests/SyncTests.swift`** là đặc tả hành vi để so khớp khi port ADO client và `focus` sang Rust.
+- **Swift package ở `apps/macos`** (app macOS); `apps/ios` build UI điện thoại từ cùng nguồn `Sources/FocusDesk`. App Mac đọc snapshot `focus` từ `HostEngine` (`Host/HostModel.swift`); `FocusState.swift` là model snapshot dùng chung với iOS.
+- **ADO** ([ADR 0021](adr/0021-ado-sync-with-a-pat.md)): `ado` dựng request, `host/src/ado_sync.rs` điều phối **ngoài command bus** — đọc, nhả khoá `App`, gọi HTTP trong `spawn_blocking`, khoá lại chỉ để `dispatch`. `host/src/ado_http.rs` là nơi duy nhất mở socket ra Internet, sau feature `ado` (Android build `--no-default-features`).
 - **Phiên bản tối thiểu:** xem [ADR 0005](adr/0005-minimum-os-versions.md).
