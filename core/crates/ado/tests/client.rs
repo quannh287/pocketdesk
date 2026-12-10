@@ -88,6 +88,18 @@ impl Http for FakeHttp {
     }
 }
 
+fn typed(id: u64, kind: &str, parent: Option<u64>) -> String {
+    let p = parent
+        .map(|p| format!(r#","System.Parent":{p}"#))
+        .unwrap_or_default();
+    format!(
+        r#"{{"id":{id},"fields":{{"System.Title":"t{id}","System.WorkItemType":"{kind}",
+        "System.State":"New","System.IterationPath":"KAI\\Sprint 42",
+        "Microsoft.VSTS.Common.Priority":2,
+        "Microsoft.VSTS.Scheduling.CompletedWork":0{p}}}}}"#
+    )
+}
+
 fn item(id: u64, title: &str, state: &str, priority: u32, parent: Option<u64>) -> String {
     let p = parent
         .map(|p| format!(r#","System.Parent":{p}"#))
@@ -303,4 +315,64 @@ fn nothing_is_sent_until_the_connection_is_configured() {
         Error::NotConfigured
     );
     assert!(http.urls().is_empty());
+}
+
+#[test]
+fn the_query_asks_only_for_the_four_mirrored_types() {
+    let http = Arc::new(FakeHttp::default().route("wiql", 200, r#"{"workItems":[]}"#));
+    client(http.clone()).my_items().unwrap();
+
+    let body = http.seen.lock().unwrap()[0].body.clone();
+    for kind in field::TYPES {
+        assert!(
+            body.contains(&format!("'{kind}'")),
+            "{kind} should be asked for"
+        );
+    }
+    assert!(body.contains("[System.WorkItemType] IN ("));
+    for kind in ["Feature", "Epic", "Test Case", "Impediment"] {
+        assert!(
+            !body.contains(kind),
+            "{kind} is somebody else's planning layer"
+        );
+    }
+}
+
+#[test]
+fn a_parent_outside_the_mirrored_types_is_not_pulled_in() {
+    let http = Arc::new(
+        FakeHttp::default()
+            .route("wiql", 200, r#"{"workItems":[{"id":10},{"id":11}]}"#)
+            .route(
+                "ids=10,11",
+                200,
+                &format!(
+                    r#"{{"value":[{},{}]}}"#,
+                    typed(10, "Task", Some(99)),
+                    typed(11, "Bug", Some(98))
+                ),
+            )
+            // 99 is a User Story and comes along; 98 is a Feature and does not.
+            .route(
+                "ids=98,99",
+                200,
+                &format!(
+                    r#"{{"value":[{},{}]}}"#,
+                    typed(98, "Feature", None),
+                    typed(99, "User Story", None)
+                ),
+            ),
+    );
+    let tasks = client(http.clone()).my_items().unwrap();
+
+    assert_eq!(
+        tasks.iter().map(|t| t.id).collect::<Vec<_>>(),
+        [10, 11, 99],
+        "the Feature is dropped, its child stays"
+    );
+    assert_eq!(
+        tasks.iter().find(|t| t.id == 11).unwrap().parent_id,
+        Some(98),
+        "the link is kept; the parent is simply not loaded, so the Bug groups as a root"
+    );
 }

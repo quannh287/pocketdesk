@@ -24,6 +24,10 @@ pub mod field {
     pub const PRIORITY: &str = "Microsoft.VSTS.Common.Priority";
     pub const COMPLETED_WORK: &str = "Microsoft.VSTS.Scheduling.CompletedWork";
 
+    /// The only types Focus mirrors. A sprint also carries Features, Epics and test artefacts;
+    /// those are somebody else's planning layer, not a thing you sit down and work on.
+    pub const TYPES: [&str; 4] = ["Product Backlog Item", "User Story", "Bug", "Task"];
+
     pub const READ: [&str; 7] = [
         TITLE,
         KIND,
@@ -183,16 +187,26 @@ impl Client {
         missing.dedup();
         let mut all = mine;
         if !missing.is_empty() {
-            all.extend(self.read(&missing)?);
+            // A parent outside the mirrored types (a Feature, an Epic) is not pulled in just to
+            // group under: its children simply show up as roots, the way an unloaded parent does.
+            all.extend(
+                self.read(&missing)?
+                    .into_iter()
+                    .filter(|p| field::TYPES.contains(&p.kind.as_str())),
+            );
         }
         all.sort_by_key(|t| (!t.is_active(), t.priority, t.id));
         Ok(all)
     }
 
     fn query_ids(&self) -> Result<Vec<u64>, Error> {
-        let wiql = "SELECT [System.Id] FROM WorkItems \
+        let types = field::TYPES.map(|t| format!("'{t}'")).join(", ");
+        let wiql = format!(
+            "SELECT [System.Id] FROM WorkItems \
              WHERE [System.AssignedTo] = @Me AND [System.IterationPath] = @CurrentIteration \
-             AND [System.State] NOT IN ('Closed', 'Removed')";
+             AND [System.State] NOT IN ('Closed', 'Removed') \
+             AND [System.WorkItemType] IN ({types})"
+        );
         let v = self.send(Request {
             method: "POST",
             url: self.wiql_url(),
