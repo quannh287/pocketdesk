@@ -353,6 +353,8 @@ impl HostEngine {
         if let Some(port) = cfg.android_usb_port {
             tasks.push(tokio::spawn(usb_loop(inner.clone(), port)));
         }
+        // Opening the app is the other natural moment: the sprint moved while you were away.
+        ado_sync::spawn(&inner);
         #[cfg(unix)]
         tasks.push(tokio::spawn(agent::serve(inner.clone())));
         if let Some(port) = cfg.panel_port {
@@ -648,13 +650,21 @@ fn agent_token(_dir: &Path) -> String {
 /// Ticks timers and saves changed state; wakes only at the next deadline or on a change, never on a fixed beat.
 async fn timekeeper(inner: Arc<Inner>) {
     let mut saved: HashMap<String, u64> = HashMap::new();
+    let mut round: Option<u64> = None;
     loop {
-        let (state, wait) = {
+        let (state, wait, now_round) = {
             // Waits behind a command pending approval; phase changes use absolute times, so they only run late.
             let mut app = inner.app.lock().await;
             app.tick(now_ms());
-            (app.persisted(), app.next_wake(now_ms()))
+            let r = app.snapshot("focus").and_then(|(_, v)| v["round"].as_u64());
+            (app.persisted(), app.next_wake(now_ms()), r)
         };
+        // A finished round is the natural moment to pull: you are on a break and about to pick
+        // the next task. Spawned, so ADO's latency never reaches the timer loop.
+        if now_round.is_some_and(|r| round.is_some_and(|p| r > p)) {
+            ado_sync::spawn(&inner);
+        }
+        round = now_round;
         for (name, rev, value) in state {
             if saved.get(&name) == Some(&rev) {
                 continue;

@@ -32,6 +32,11 @@ final class HostModel {
     private(set) var agentDeleteAllowed = false
     /// Where `focus.json`, devices and `audit.jsonl` live.
     private(set) var dir: URL?
+    /// The saved Azure DevOps connection; never carries the token.
+    private(set) var ado = AdoConfig(host: "https://dev.azure.com", org: "", project: "", team: "", hasPat: false)
+    private(set) var adoSyncing = false
+    /// Set by the last manual sync only; the automatic ones stay quiet about failing.
+    private(set) var adoError: String?
 
     // Navigation lives here because the menu bar extra opens pages of the main window.
     var page: Page = Page(rawValue: ProcessInfo.processInfo.environment["FOCUS_PAGE"] ?? "") ?? .tasks
@@ -81,6 +86,7 @@ final class HostModel {
             panels = host.panels()
             agentLeaseUntil = host.agentLeaseUntil()
             agentDeleteAllowed = host.agentDeleteAllowed()
+            ado = host.adoConfig()
             if wantsInvite { newInvite() }
             if isDemo { await seedDemo() }
             await reloadFocus()
@@ -103,6 +109,54 @@ final class HostModel {
     }
 
     var agentToken: String { host?.agentToken() ?? "" }
+
+    // MARK: - Azure DevOps
+
+    var adoConnected: Bool { ado.hasPat && !ado.org.isEmpty && !ado.project.isEmpty }
+
+    func reloadAdo() {
+        ado = host?.adoConfig() ?? ado
+    }
+
+    /// An empty `pat` keeps the stored one, so editing the project does not make you retype it.
+    func saveAdo(_ config: AdoConfig, pat: String) {
+        do {
+            try host?.setAdoConfig(config: config, pat: pat)
+            adoError = nil
+            reloadAdo()
+            if adoConnected { syncAdo() }
+        } catch {
+            adoError = error.localizedDescription
+        }
+    }
+
+    func clearAdo() {
+        host?.clearAdoConfig()
+        adoError = nil
+        reloadAdo()
+    }
+
+    func syncAdo() {
+        guard let host, !adoSyncing else { return }
+        adoSyncing = true
+        Task {
+            defer { adoSyncing = false }
+            do {
+                _ = try await host.adoSync()
+                adoError = nil
+            } catch {
+                adoError = error.localizedDescription
+            }
+        }
+    }
+
+    func adoPending() async -> [AdoRow] {
+        await host?.adoPending() ?? []
+    }
+
+    func adoPush(_ rows: [AdoPushRow]) async -> [AdoResult] {
+        await host?.adoPush(rows: rows) ?? []
+    }
 
     func setAgentLease(minutes: UInt32) {
         host?.setAgentLease(minutes: minutes)

@@ -71,3 +71,26 @@ fn a_real_pull_reads_the_sprint_and_changes_nothing() {
     }
     println!("{} request(s), none of them a write", seen.len());
 }
+
+/// The Keychain path, on a throwaway account so the host's own identity item is never touched.
+#[test]
+#[ignore = "touches the login keychain"]
+fn a_secret_survives_a_round_trip_through_the_keychain() {
+    use pocketdesk_host::{store, KeyStore};
+    let keys = KeyStore::Keychain("pocketdesk-test-scratch");
+    let account = "pocketdesk-test-scratch";
+    assert!(
+        store::write_secret(keys, account, "hunter2").unwrap(),
+        "the keystore should take it on macOS"
+    );
+    assert_eq!(
+        store::read_secret(keys, account).as_deref(),
+        Some("hunter2")
+    );
+    store::delete_secret(keys, account);
+    assert_eq!(
+        store::read_secret(keys, account),
+        None,
+        "clearing removes it"
+    );
+}

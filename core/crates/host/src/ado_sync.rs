@@ -137,6 +137,12 @@ pub fn save(dir: &Path, keys: KeyStore, s: &Settings, pat: &str) -> io::Result<(
     )
 }
 
+/// Whether a sync could run at all; the automatic triggers stay quiet until it can.
+pub fn configured(dir: &Path, keys: KeyStore) -> bool {
+    load(dir, keys)
+        .is_ok_and(|(s, pat)| !s.org.is_empty() && !s.project.is_empty() && !pat.is_empty())
+}
+
 pub fn clear(dir: &Path, keys: KeyStore) {
     store::delete_secret(keys, store::PAT_ACCOUNT);
     let _ = std::fs::remove_file(config_path(dir));
@@ -369,4 +375,16 @@ pub async fn reconcile(inner: &Arc<Inner>) {
             .await;
         }
     }
+}
+
+/// Runs a sync in the background, and only when one could succeed: an automatic trigger must
+/// never put "Chưa kết nối Azure DevOps" in front of somebody who never asked for ADO.
+pub fn spawn(inner: &Arc<Inner>) {
+    if !configured(&inner.dir, inner.keys) {
+        return;
+    }
+    let inner = inner.clone();
+    tokio::spawn(async move {
+        let _ = sync(&inner).await;
+    });
 }
