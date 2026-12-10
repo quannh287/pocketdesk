@@ -780,14 +780,15 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
                 inner.emit(HostEvent::Paired(device));
                 return true;
             }
-            // The token burns once a proof is checked (declining included), so only these errors end the invite.
+            // A correct proof burns the token, so declining ends the invite.
             Err(Error::Pairing(DECLINED)) => {
                 inner.emit(HostEvent::Error("Bạn đã từ chối ghép thiết bị".into()));
                 return false;
             }
+            // A wrong proof only spends a try: keep going, because the phone that scanned the QR
+            // may be the next endpoint and a LAN peer must not be able to stand in front of it.
             Err(e @ Error::Pairing(_)) => {
-                inner.emit(HostEvent::Error(format!("Ghép không thành công: {e}")));
-                return false;
+                inner.emit(HostEvent::Error(format!("Ghép không thành công: {e}")))
             }
             // Phone not ready (USB forward up before the invite reached it): keep the invite, try the next endpoint.
             Err(e) => inner.emit(HostEvent::Error(format!(
@@ -795,7 +796,9 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
             ))),
         }
     }
-    *inner.invite.lock().unwrap() = Some(pending);
+    if !pending.spent() {
+        *inner.invite.lock().unwrap() = Some(pending);
+    }
     false
 }
 

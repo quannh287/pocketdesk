@@ -16,6 +16,58 @@ pub fn read_json(path: &Path) -> Option<Value> {
     serde_json::from_slice(&std::fs::read(path).ok()?).ok()
 }
 
+/// Writes a file only this user can read. The temp file is created `0600` before the first byte
+/// lands, so the secret is never world-readable, not even for the instant a write-then-chmod
+/// leaves open — which is long enough for another process on this Mac to read it.
+pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    use std::io::Write;
+    let tmp = path.with_extension("tmp");
+    // A temp file left by a crashed run would make `create_new` fail; nothing else owns this name.
+    let _ = std::fs::remove_file(&tmp);
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+    o.open(&tmp)?.write_all(bytes)?;
+    std::fs::rename(tmp, path)
+}
+
+/// Reads a file written by `write_private`, refusing one anybody else could have read or planted.
+/// `Ok(None)` means it is simply not there; an error means it is there and must not be trusted.
+pub fn read_private(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    let f = match std::fs::File::open(path) {
+        Ok(f) => f,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let m = f.metadata()?;
+        if m.permissions().mode() & 0o077 != 0 {
+            return Err(io::Error::other(format!(
+                "{} đọc được bởi người khác, hãy chạy: chmod 600 {}",
+                path.display(),
+                path.display()
+            )));
+        }
+        // SAFETY: getuid cannot fail and touches no memory we own.
+        if m.uid() != unsafe { libc::getuid() } {
+            return Err(io::Error::other(format!(
+                "{} không thuộc về người dùng này",
+                path.display()
+            )));
+        }
+    }
+    let mut buf = Vec::new();
+    std::io::Read::read_to_end(&mut { f }, &mut buf)?;
+    Ok(Some(buf))
+}
+
+fn read_private_json(path: &Path) -> io::Result<Option<Value>> {
+    Ok(read_private(path)?.and_then(|b| serde_json::from_slice(&b).ok()))
+}
+
 fn unhex_vec(s: &str) -> Option<Vec<u8>> {
     (s.len().is_multiple_of(2) && s.is_ascii())
         .then(|| {
@@ -85,14 +137,7 @@ pub fn save_identity(
             .set_secret(pack(identity).to_string().as_bytes())
             .map_err(|e| io::Error::other(format!("không lưu được khoá vào Keychain: {e}")))?,
     }
-    let path = dir.join("identity.json");
-    write_atomic(&path, body.to_string().as_bytes())?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
-    }
-    Ok(())
+    write_private(&dir.join("identity.json"), body.to_string().as_bytes())
 }
 
 fn read_identity(store: KeyStore, v: &Value) -> Option<Identity> {
@@ -108,7 +153,9 @@ fn read_identity(store: KeyStore, v: &Value) -> Option<Identity> {
 /// Host id plus TLS identity, creating one on first run. An identity still written in
 /// `identity.json` by an older build is moved into `store` on the way through.
 pub fn load_or_create_identity(dir: &Path, store: KeyStore) -> io::Result<(String, Identity)> {
-    if let Some(v) = read_json(&dir.join("identity.json")) {
+    // A readable or planted identity is an error, not a reason to quietly mint a new one: that
+    // would rotate the host key and silently unpair every phone.
+    if let Some(v) = read_private_json(&dir.join("identity.json"))? {
         if let Some(id) = v["hostId"].as_str().map(str::to_string) {
             // The file is the fallback only while migrating; after that the keychain is the truth.
             if let Some(identity) = read_identity(store, &v).or_else(|| unpack(&v)) {
