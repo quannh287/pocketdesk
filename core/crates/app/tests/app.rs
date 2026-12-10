@@ -288,7 +288,7 @@ async fn over_the_session_denied_then_granted_and_resend_applies_once() {
 fn module_crates_do_not_depend_on_infrastructure() {
     let root = format!("{}/..", env!("CARGO_MANIFEST_DIR"));
     let forbidden = ["session", "transport-", "ffi", "mcp", "cli"];
-    for module in ["focus", "vault", "control", "ado"] {
+    for module in ["focus", "vault", "control"] {
         let toml = std::fs::read_to_string(format!("{root}/{module}/Cargo.toml")).unwrap();
         for f in forbidden {
             assert!(
@@ -297,4 +297,17 @@ fn module_crates_do_not_depend_on_infrastructure() {
             );
         }
     }
+}
+
+/// `ado` is infrastructure, not a module (docs/architecture.md): it is injected into the host,
+/// so the dependency rule runs the other way and nothing from the module side may leak in.
+#[test]
+fn ado_stays_standalone_infrastructure() {
+    let toml = std::fs::read_to_string(format!("{}/../ado/Cargo.toml", env!("CARGO_MANIFEST_DIR")))
+        .unwrap();
+    // Every in-workspace dependency is a path dependency; the package's own name is not one.
+    assert!(
+        !toml.contains("path = \"../"),
+        "ado depends on another crate in this workspace"
+    );
 }

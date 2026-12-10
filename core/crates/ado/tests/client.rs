@@ -1,0 +1,306 @@
+//! Drives the client with no socket. The two sorting/parent cases are ported from
+//! `apps/macos/Tests/FocusDeskTests/SyncTests.swift`, the behaviour spec named in
+//! `docs/architecture.md`.
+
+use pocketdesk_ado::*;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+#[derive(Default)]
+struct Seen {
+    method: String,
+    url: String,
+    body: String,
+    auth: String,
+}
+
+/// Answers the first route whose substring matches the url, like the Swift `Stub`.
+#[derive(Default)]
+struct FakeHttp {
+    routes: Vec<(&'static str, u16, String)>,
+    /// Statuses handed out in order, for the retry tests; `0` means a dropped connection.
+    script: Mutex<Vec<u16>>,
+    seen: Mutex<Vec<Seen>>,
+}
+
+impl FakeHttp {
+    fn route(mut self, m: &'static str, status: u16, body: &str) -> Self {
+        self.routes.push((m, status, body.to_string()));
+        self
+    }
+
+    fn script(self, codes: &[u16]) -> Self {
+        *self.script.lock().unwrap() = codes.to_vec();
+        self
+    }
+
+    fn urls(&self) -> Vec<String> {
+        self.seen
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|s| s.url.clone())
+            .collect()
+    }
+
+    fn reads(&self) -> usize {
+        self.urls().iter().filter(|u| u.contains("ids=")).count()
+    }
+}
+
+impl Http for FakeHttp {
+    fn send(&self, req: &Request, auth: &str) -> Result<Response, Transport> {
+        self.seen.lock().unwrap().push(Seen {
+            method: req.method.into(),
+            url: req.url.clone(),
+            body: req
+                .body
+                .clone()
+                .map(|b| String::from_utf8_lossy(&b).into_owned())
+                .unwrap_or_default(),
+            auth: auth.into(),
+        });
+        let scripted = {
+            let mut s = self.script.lock().unwrap();
+            (!s.is_empty()).then(|| s.remove(0))
+        };
+        if let Some(code) = scripted {
+            if code == 0 {
+                return Err(Transport::Network("mất kết nối".into()));
+            }
+            if code >= 300 || code == 203 {
+                return Ok(Response {
+                    status: code,
+                    body: b"nope".to_vec(),
+                });
+            }
+        }
+        let body = self
+            .routes
+            .iter()
+            .find(|(m, _, _)| req.url.contains(m))
+            .map(|(_, s, b)| (*s, b.clone()))
+            .unwrap_or((200, "{}".into()));
+        Ok(Response {
+            status: body.0,
+            body: body.1.into_bytes(),
+        })
+    }
+}
+
+fn item(id: u64, title: &str, state: &str, priority: u32, parent: Option<u64>) -> String {
+    let p = parent
+        .map(|p| format!(r#","System.Parent":{p}"#))
+        .unwrap_or_default();
+    format!(
+        r#"{{"id":{id},"fields":{{"System.Title":"{title}","System.WorkItemType":"Task",
+        "System.State":"{state}","System.IterationPath":"KAI\\Sprint 42",
+        "Microsoft.VSTS.Common.Priority":{priority},
+        "Microsoft.VSTS.Scheduling.CompletedWork":1.5{p}}}}}"#
+    )
+}
+
+fn client(http: Arc<FakeHttp>) -> Client {
+    Client::new(
+        http,
+        Config {
+            host: "https://ado.test".into(),
+            org: "my org".into(),
+            project: "kai".into(),
+            pat: Secret::new("pat"),
+            ..Config::default()
+        },
+    )
+    .with_retry_delay(Duration::ZERO)
+}
+
+#[test]
+fn fetches_missing_parents_and_sorts_active_first() {
+    let http = Arc::new(
+        FakeHttp::default()
+            .route("wiql", 200, r#"{"workItems":[{"id":10},{"id":11}]}"#)
+            .route(
+                "ids=10,11",
+                200,
+                &format!(
+                    r#"{{"value":[{},{}]}}"#,
+                    item(10, "new one", "New", 2, Some(99)),
+                    item(11, "active", "Active", 3, Some(99))
+                ),
+            )
+            .route(
+                "ids=99",
+                200,
+                &format!(
+                    r#"{{"value":[{}]}}"#,
+                    item(99, "parent PBI", "New", 2, None)
+                ),
+            ),
+    );
+    let tasks = client(http.clone()).my_items().unwrap();
+
+    assert_eq!(
+        tasks.iter().map(|t| t.id).collect::<Vec<_>>(),
+        [11, 10, 99],
+        "active, then priority, then id"
+    );
+    assert_eq!(
+        tasks.iter().find(|t| t.id == 99).unwrap().title,
+        "parent PBI",
+        "a parent outside @Me is pulled in"
+    );
+    assert_eq!(
+        tasks.iter().find(|t| t.id == 10).unwrap().parent_id,
+        Some(99)
+    );
+    assert_eq!(http.reads(), 2);
+}
+
+#[test]
+fn skips_the_parent_call_when_every_parent_is_loaded() {
+    let http = Arc::new(
+        FakeHttp::default()
+            .route("wiql", 200, r#"{"workItems":[{"id":10},{"id":99}]}"#)
+            .route(
+                "ids=10,99",
+                200,
+                &format!(
+                    r#"{{"value":[{},{}]}}"#,
+                    item(10, "child", "New", 2, Some(99)),
+                    item(99, "parent", "New", 2, None)
+                ),
+            ),
+    );
+    let tasks = client(http.clone()).my_items().unwrap();
+
+    assert_eq!(tasks.len(), 2);
+    assert_eq!(http.reads(), 1);
+}
+
+#[test]
+fn the_wiql_call_is_team_scoped_and_carries_the_pat() {
+    let http = Arc::new(FakeHttp::default().route("wiql", 200, r#"{"workItems":[]}"#));
+    let c = Client::new(
+        http.clone(),
+        Config {
+            host: "https://ado.test".into(),
+            org: "my org".into(),
+            project: "kai".into(),
+            team: "KAI Team".into(),
+            pat: Secret::new("pat"),
+        },
+    );
+    c.my_items().unwrap();
+
+    let seen = http.seen.lock().unwrap();
+    assert_eq!(seen[0].method, "POST");
+    assert_eq!(
+        seen[0].url,
+        "https://ado.test/my%20org/kai/KAI%20Team/_apis/wit/wiql?api-version=7.1"
+    );
+    assert!(
+        seen[0].body.contains("@CurrentIteration"),
+        "the sprint comes from ADO, not from us"
+    );
+    assert_eq!(
+        seen[0].auth, "Basic OnBhdA==",
+        "empty username, PAT as password"
+    );
+}
+
+#[test]
+fn a_read_chunks_at_two_hundred_ids_and_omits_what_it_cannot_see() {
+    let http = Arc::new(FakeHttp::default());
+    let ids: Vec<u64> = (1..=250).collect();
+    client(http.clone()).read(&ids).unwrap();
+
+    let urls = http.urls();
+    assert_eq!(urls.len(), 2);
+    assert!(urls[0].contains("ids=1,2,") && urls[0].contains(",200&"));
+    assert!(urls[1].contains("ids=201,"));
+    assert!(urls.iter().all(|u| u.contains("errorPolicy=omit")));
+}
+
+#[test]
+fn a_patch_is_a_json_patch_array_and_an_empty_one_sends_nothing() {
+    let http = Arc::new(FakeHttp::default());
+    let c = client(http.clone());
+
+    c.patch(7, &[]).unwrap();
+    assert!(
+        http.urls().is_empty(),
+        "an unchanged item raises no ADO revision"
+    );
+
+    c.patch(
+        7,
+        &[
+            Op::set(field::COMPLETED_WORK, 4.25),
+            Op::set(field::STATE, "Done"),
+        ],
+    )
+    .unwrap();
+    let seen = http.seen.lock().unwrap();
+    assert_eq!(seen[0].method, "PATCH");
+    assert_eq!(
+        seen[0].url,
+        "https://ado.test/my%20org/_apis/wit/workitems/7?api-version=7.1"
+    );
+    let body: serde_json::Value = serde_json::from_str(&seen[0].body).unwrap();
+    assert_eq!(
+        body[0]["op"], "add",
+        "ADO treats add-on-existing as replace"
+    );
+    assert_eq!(
+        body[0]["path"],
+        "/fields/Microsoft.VSTS.Scheduling.CompletedWork"
+    );
+    assert_eq!(body[0]["value"], 4.25);
+    assert_eq!(body[1]["path"], "/fields/System.State");
+}
+
+#[test]
+fn a_rejected_pat_is_unauthorized_whether_it_answers_203_or_401() {
+    for code in [203u16, 401] {
+        let http = Arc::new(FakeHttp::default().script(&[code]));
+        let err = client(http.clone()).my_items().unwrap_err();
+        assert_eq!(err, Error::Unauthorized, "{code} means the PAT is gone");
+        assert!(!err.transient(), "a revoked PAT stays revoked");
+        assert_eq!(http.urls().len(), 1, "{code} must not burn retries");
+    }
+}
+
+#[test]
+fn transient_failures_are_retried_and_permanent_ones_are_not() {
+    let http = Arc::new(FakeHttp::default().script(&[503, 429]).route(
+        "wiql",
+        200,
+        r#"{"workItems":[]}"#,
+    ));
+    client(http.clone()).my_items().unwrap();
+    assert_eq!(http.urls().len(), 3, "503 then 429 then success");
+
+    let gone = Arc::new(FakeHttp::default().script(&[404]));
+    let err = client(gone.clone()).my_items().unwrap_err();
+    assert!(matches!(err, Error::Http(404, _)));
+    assert_eq!(gone.urls().len(), 1);
+
+    let dead = Arc::new(FakeHttp::default().script(&[0, 0, 0]));
+    assert!(matches!(
+        client(dead.clone()).my_items(),
+        Err(Error::Network(_))
+    ));
+    assert_eq!(dead.urls().len(), 3);
+}
+
+#[test]
+fn nothing_is_sent_until_the_connection_is_configured() {
+    let http = Arc::new(FakeHttp::default());
+    let c = Client::new(http.clone(), Config::default());
+    assert_eq!(c.my_items().unwrap_err(), Error::NotConfigured);
+    assert_eq!(
+        c.patch(7, &[Op::set(field::STATE, "Done")]).unwrap_err(),
+        Error::NotConfigured
+    );
+    assert!(http.urls().is_empty());
+}

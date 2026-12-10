@@ -1,4 +1,7 @@
+import OSLog
 import SwiftUI
+
+let log = Logger(subsystem: "FocusDesk", category: "ui")
 
 enum Key {
     static let theme = "theme"
