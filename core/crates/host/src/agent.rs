@@ -19,18 +19,18 @@ pub fn sock_path(dir: &Path) -> PathBuf {
     dir.join(SOCK)
 }
 
-/// Creates the token on first run; the file's 0600 mode is what makes holding it mean something.
+/// Creates the token on first run; the file's 0600 mode is what makes holding it mean something,
+/// so a file anybody else could read or plant is refused rather than used.
 pub fn load_or_create_token(dir: &Path) -> io::Result<String> {
     let path = dir.join(TOKEN);
-    if let Ok(t) = std::fs::read_to_string(&path) {
-        let t = t.trim().to_string();
+    if let Some(raw) = crate::store::read_private(&path)? {
+        let t = String::from_utf8_lossy(&raw).trim().to_string();
         if !t.is_empty() {
             return Ok(t);
         }
     }
     let token = format!("{:032x}", rand::random::<u128>());
-    std::fs::write(&path, &token)?;
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
+    crate::store::write_private(&path, token.as_bytes())?;
     Ok(token)
 }
 
