@@ -83,13 +83,13 @@ fn tools() -> Value {
             "name": "focus_command",
             "description": "Run one Focus command. Arguments per action, all ids are the numeric `id` from focus_state:\n\
     - addTask {title, parentId?, priority? 1-4, notes?, estimate? hours, plannedOn? \"yyyy-MM-dd\"}\n\
-    - editTask {taskId, title?, parentId?, priority?, notes?, estimate?, plannedOn?}\n\
+    - editTask {taskId, title?, parentId?, priority?, notes?, estimate?, plannedOn?, state?}\n\
     - completeTask {taskId, on: true|false}\n\
     - deleteTask {taskId}\n\
     - selectTask {taskId} · toggleSelected {taskId} · toggleGroup {groupId} · taskDone {taskId}\n\
     - selectMode {mode: \"pomodoro\"|\"timer\"} · startFocus {} · stopFocus {} · pause {} · resume {}\n\
     - batch {ops: [{action, args}]} runs up to 50 addTask, editTask, completeTask and deleteTask in one go: all of them apply or none does, and the board moves once. Use it to plan a week, clear a column, or delete several tasks with one question instead of one per task.\n\
-    `plannedOn` is the day the task sits on the week board, a calendar date such as \"2026-12-11\"; `null` takes it off the week and back to the unplanned column. `priority` is only a priority, 1 the highest. A day holds the sum of its tasks' `estimate` in hours, taken from the children when a task has any.\n\
+    `state` is free text mirroring whatever the source system calls it (\"In Progress\", \"Committed\"); completeTask is the shortcut for Done and New. `plannedOn` is the day the task sits on the week board, a calendar date such as \"2026-12-11\"; `null` takes it off the week and back to the unplanned column. `priority` is only a priority, 1 the highest. A day holds the sum of its tasks' `estimate` in hours, taken from the children when a task has any.\n\
     Add `rev` from focus_state to a task command to be refused when the task changed meanwhile. Commands need an agent lease, which the person at the Mac grants; a delete asks them once more per command, unless they switched that off in Settings.",
             "inputSchema": {
                 "type": "object",

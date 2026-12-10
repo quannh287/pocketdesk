@@ -61,7 +61,7 @@ Mọi `taskId` ở lệnh sau lấy từ `tasks[].id`. Task chỉ lồng tối �
 | Action | `args` |
 | --- | --- |
 | `addTask` | `{title, parentId?, priority? 1-4, notes?, estimate? giờ, plannedOn? "yyyy-MM-dd"}` |
-| `editTask` | `{taskId, title?, parentId?, priority?, notes?, estimate?, plannedOn?}` — ít nhất một trường; `null` để xoá `parentId`/`estimate`/`plannedOn` |
+| `editTask` | `{taskId, title?, parentId?, priority?, notes?, estimate?, plannedOn?, state?}` — ít nhất một trường; `null` để xoá `parentId`/`estimate`/`plannedOn`; `state` là chuỗi tự do để soi gương state của ADO/Jira |
 | `completeTask` | `{taskId, on: true\|false}` — đặt `state` thành `Done`/`New` |
 | `deleteTask` | `{taskId}` — xoá cả task con; hiện hộp xác nhận trừ khi Settings đã tắt hỏi |
 | `batch` | `{ops: [{action, args}]}` — tối đa 50 op `addTask`/`editTask`/`completeTask`/`deleteTask` |
