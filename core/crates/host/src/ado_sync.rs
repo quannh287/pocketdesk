@@ -9,7 +9,7 @@
 use crate::store::{self, KeyStore};
 use crate::Inner;
 use pocketdesk_ado::{field, Client, Config, Error, Http, Item, Op, Secret};
-use pocketdesk_app::Principal;
+use pocketdesk_app::{AuditEntry, Outcome, Principal};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::io;
@@ -180,6 +180,19 @@ fn as_task(i: &Item) -> Value {
     })
 }
 
+/// A round trip to ADO is its own event: it can fail without ever touching state, so the
+/// `applySync` command row alone cannot say what happened. This is the row with the reason on it.
+fn audit(inner: &Arc<Inner>, action: &str, outcome: Outcome, detail: String) {
+    inner.audit.record(AuditEntry {
+        ts: crate::now_ms(),
+        principal: Principal::LocalUser,
+        module: "ado".into(),
+        action: action.into(),
+        outcome,
+        detail: Some(detail),
+    });
+}
+
 async fn apply(inner: &Arc<Inner>, action: &str, args: Value) {
     let _ = inner
         .app
@@ -193,28 +206,41 @@ async fn apply(inner: &Arc<Inner>, action: &str, args: Value) {
 /// field rather than a log nobody reads.
 pub async fn sync(inner: &Arc<Inner>) -> Result<usize, Error> {
     reconcile(inner).await;
+    let started = std::time::Instant::now();
     let c = match client(inner) {
         Ok(c) => c,
-        Err(e) => {
-            apply(inner, "applySync", json!({"error": e.to_string()})).await;
-            return Err(e);
-        }
+        Err(e) => return Err(sync_failed(inner, e).await),
     };
+    let org = format!("{}/{}", c.config().org, c.config().project);
     // The App lock is free for this whole await; that is the point of the module.
     let items = tokio::task::spawn_blocking(move || c.my_items())
         .await
         .map_err(|e| Error::Network(e.to_string()))?;
-    match items {
-        Ok(items) => {
-            let tasks: Vec<Value> = items.iter().map(as_task).collect();
-            apply(inner, "applySync", json!({ "tasks": tasks })).await;
-            Ok(items.len())
-        }
-        Err(e) => {
-            apply(inner, "applySync", json!({"error": e.to_string()})).await;
-            Err(e)
-        }
-    }
+    let items = match items {
+        Ok(items) => items,
+        Err(e) => return Err(sync_failed(inner, e).await),
+    };
+    let tasks: Vec<Value> = items.iter().map(as_task).collect();
+    apply(inner, "applySync", json!({ "tasks": tasks })).await;
+    audit(
+        inner,
+        "sync",
+        Outcome::Ok,
+        format!(
+            "{org}: {} work item trong {} ms",
+            items.len(),
+            started.elapsed().as_millis()
+        ),
+    );
+    Ok(items.len())
+}
+
+/// Puts the reason in front of the person twice: in the module's `error` field, which the
+/// Sources page shows now, and in the audit, which still has it tomorrow.
+async fn sync_failed(inner: &Arc<Inner>, e: Error) -> Error {
+    apply(inner, "applySync", json!({"error": e.to_string()})).await;
+    audit(inner, "sync", Outcome::Failed, e.to_string());
+    e
 }
 
 /// The rows the end-of-day sheet should offer, reconciled against a crash first.
@@ -281,6 +307,20 @@ pub async fn push(inner: &Arc<Inner>, rows: Vec<PushRow>) -> Vec<Value> {
         }
     }
     let _ = std::fs::remove_file(journal_path(&inner.dir));
+    let ok = out.iter().filter(|r| r["ok"] == json!(true)).count();
+    audit(
+        inner,
+        "push",
+        if ok == out.len() {
+            Outcome::Ok
+        } else {
+            Outcome::Failed
+        },
+        match out.iter().find_map(|r| r["error"].as_str()) {
+            Some(why) => format!("{ok}/{} dòng đã ghi; dòng đầu hỏng: {why}", out.len()),
+            None => format!("{ok}/{} dòng đã ghi", out.len()),
+        },
+    );
     out
 }
 

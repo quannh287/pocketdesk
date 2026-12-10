@@ -723,6 +723,8 @@ private struct AdoSection: View {
 struct ActivityPage: View {
     @Environment(HostModel.self) private var host
     @State private var mode = Mode.all
+    @State private var picked: Int?
+    @State private var showsInspector = false
 
     enum Mode: String, CaseIterable { case all, failed, rollup }
 
@@ -769,7 +771,8 @@ struct ActivityPage: View {
         "focus.addTask", "focus.editTask", "focus.deleteTask", "focus.completeTask",
         "focus.toggleSelected", "focus.toggleGroup", "focus.selectMode", "focus.startFocus",
         "focus.stopFocus", "focus.pause", "focus.resume", "focus.selectTask", "focus.taskDone",
-        "focus.importHistory", "focus.markExported",
+        "focus.importHistory", "focus.markExported", "focus.setCompletedWork",
+        "focus.applySync", "focus.applyPush", "ado.sync", "ado.push",
     ]
 
     @ViewBuilder private var log: some View {
@@ -779,7 +782,7 @@ struct ActivityPage: View {
             let d = viDay(e.date)
             if acc.last?.day == d { acc[acc.count - 1].rows.append(e) } else { acc.append((d, [e])) }
         }
-        Table(of: Entry.self) {
+        Table(of: Entry.self, selection: $picked) {
             TableColumn("Giờ") { e in
                 Text(e.date.formatted(Date.FormatStyle(time: .standard).locale(Locale(identifier: "vi_VN")))).monospacedDigit()
             }
@@ -805,6 +808,18 @@ struct ActivityPage: View {
         .navigationTitle("Hoạt động")
         .navigationSubtitle("\(host.audit.count) lệnh gần nhất")
         .toolbar { toolbar }
+        .onChange(of: picked) { _, id in if id != nil { showsInspector = true } }
+        .inspector(isPresented: $showsInspector) {
+            Group {
+                if let e = rows.first(where: { $0.id == picked }) {
+                    AuditDetail(entry: e, who: who(e.r.principal), command: label(String(e.r.action.split(separator: ".").last ?? "")), outcome: outcome(e.r.outcome))
+                        .id(e.id)
+                } else {
+                    ContentUnavailableView("Chọn một dòng", systemImage: "sidebar.right", description: Text("Chi tiết của lệnh hiện ở đây."))
+                }
+            }
+            .inspectorColumnWidth(min: 260, ideal: 320)
+        }
         .onAppear { host.reloadAudit() }
     }
 
@@ -816,11 +831,15 @@ struct ActivityPage: View {
                 Text("Tổng hợp").tag(Mode.rollup)
             }
             .pickerStyle(.segmented)
+            if mode != .rollup {
+                Button("Chi tiết", systemImage: "sidebar.right") { showsInspector.toggle() }
+                    .help("Xem đầy đủ một dòng nhật ký")
+            }
             Button("Làm mới", systemImage: "arrow.clockwise") { host.reloadAudit() }
         }
     }
 
-    private struct Entry: Identifiable {
+    struct Entry: Identifiable {
         let id: Int
         let r: AuditRecord
         var date: Date { Date(timeIntervalSince1970: Double(r.ts) / 1000) }
@@ -856,6 +875,11 @@ struct ActivityPage: View {
         case "taskDone": String(localized: "Xong task trong phiên")
         case "importHistory": String(localized: "Nhận lịch sử từ điện thoại")
         case "markExported": String(localized: "Đánh dấu đã gửi lịch sử")
+        case "setCompletedWork": String(localized: "Sửa giờ đo được")
+        case "sync": String(localized: "Gọi ADO lấy sprint")
+        case "push": String(localized: "Gọi ADO ghi giờ")
+        case "applySync": String(localized: "Nhận sprint từ ADO")
+        case "applyPush": String(localized: "Chốt giờ lên ADO")
         case "connected": String(localized: "Kết nối")
         case "disconnected": String(localized: "Ngắt kết nối")
         case "paired": String(localized: "Ghép thiết bị")
