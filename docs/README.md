@@ -12,6 +12,7 @@
 - [flows.md](flows.md) — kết nối, lệnh, reveal bí mật, mất kết nối, ghép cặp, từng transport
 - [roadmap.md](roadmap.md) — thứ tự làm, bản thử trước khi viết lõi, câu hỏi mở
 - [cicd.md](cicd.md) — CI/CD: đang chạy gì, phát hành AAR, desktop, phần chưa làm
+- [macos-focus-pin-and-sounds.md](macos-focus-pin-and-sounds.md) — ghim cửa sổ + làm tối và mixer Âm thanh trên Mac
 - [references.md](references.md) — nguồn đã đọc và trạng thái kiểm chứng
 
 ## ADR
@@ -34,6 +35,7 @@
 - [0018 — Kindle monitor: Mac vẽ sẵn ảnh, Kindle chỉ kéo và hiển thị (Proposed, dự phòng của 0017)](adr/0018-kindle-monitor.md)
 - [0019 — Ngày dự kiến là field trên task; priority thôi làm cột board](adr/0019-planned-day-on-task.md)
 - [0020 — Mặc định tự chuyển pha; quá giờ và tự chạy vòng kế chỉnh được ở Cài đặt (điều chỉnh 0016)](adr/0020-auto-advance-by-default.md)
+- [0022 — Gộp SoundBar: Âm thanh và ghim cửa sổ thành module của app Mac](adr/0022-soundbar-merged.md)
 
 ## Quy ước
 

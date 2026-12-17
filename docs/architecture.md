@@ -104,6 +104,6 @@ docs/
 
 ## Code hiện có
 
-- **Swift package ở `apps/macos`** (app macOS); `apps/ios` build UI điện thoại từ cùng nguồn `Sources/FocusDesk`. App Mac đọc snapshot `focus` từ `HostEngine` (`Host/HostModel.swift`); `FocusState.swift` là model snapshot dùng chung với iOS.
+- **Swift package ở `apps/macos`** (app macOS; target `SoundKit` là mixer Âm thanh + ghim cửa sổ gộp từ SoundBar, Swift 5 mode, chỉ macOS — [ADR 0022](adr/0022-soundbar-merged.md)); `apps/ios` build UI điện thoại từ cùng nguồn `Sources/FocusDesk`. App Mac đọc snapshot `focus` từ `HostEngine` (`Host/HostModel.swift`); `FocusState.swift` là model snapshot dùng chung với iOS.
 - **ADO** ([ADR 0021](adr/0021-ado-sync-with-a-pat.md)): `ado` dựng request, `host/src/ado_sync.rs` điều phối **ngoài command bus** — đọc, nhả khoá `App`, gọi HTTP trong `spawn_blocking`, khoá lại chỉ để `dispatch`. `host/src/ado_http.rs` là nơi duy nhất mở socket ra Internet, sau feature `ado` (Android build `--no-default-features`).
 - **Phiên bản tối thiểu:** xem [ADR 0005](adr/0005-minimum-os-versions.md).

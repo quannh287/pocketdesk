@@ -53,6 +53,10 @@ cat >"$APP/Contents/Info.plist" <<EOF
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$BUILD</string>
   <key>CFBundleGetInfoString</key><string>$DESCRIBE</string>
+  <key>CFBundleURLTypes</key><array><dict>
+    <key>CFBundleURLName</key><string>dev.pocketdesk.mac</string>
+    <key>CFBundleURLSchemes</key><array><string>pocketdesk</string><string>soundbar</string></array>
+  </dict></array>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSLocalNetworkUsageDescription</key><string>PocketDesk nói chuyện với điện thoại đã ghép trong cùng mạng Wi-Fi.</string>
