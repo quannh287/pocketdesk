@@ -111,6 +111,16 @@
         }
       }
     },
+    "%lld giây" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld giây"
+          }
+        }
+      }
+    },
     "%lld lệnh gần nhất" : {
       "localizations" : {
         "vi" : {
@@ -217,6 +227,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld đang nối"
+          }
+        }
+      }
+    },
+    "%lld%%" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
           }
         }
       }
@@ -605,6 +625,16 @@
         }
       }
     },
+    "Chưa có quyền Trợ năng, nên chưa vào toàn màn hình được." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có quyền Trợ năng, nên chưa vào toàn màn hình được."
+          }
+        }
+      }
+    },
     "Chưa có task nào" : {
       "localizations" : {
         "vi" : {
@@ -956,6 +986,36 @@
         }
       }
     },
+    "Cần quyền Ghi màn hình để hiện tên cửa sổ và quyền Trợ năng để tự vào toàn màn hình; cấp lại cho PocketDesk trong Cài đặt Hệ thống." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cần quyền Ghi màn hình để hiện tên cửa sổ và quyền Trợ năng để tự vào toàn màn hình; cấp lại cho PocketDesk trong Cài đặt Hệ thống."
+          }
+        }
+      }
+    },
+    "Của tôi" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Của tôi",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Cửa sổ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cửa sổ"
+          }
+        }
+      }
+    },
     "Danh sách" : {
       "localizations" : {
         "vi" : {
@@ -972,6 +1032,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Danh sách hoặc bảng kanban theo ngày"
+          }
+        }
+      }
+    },
+    "Di chuyển" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Di chuyển",
+            "state" : "translated"
           }
         }
       }
@@ -1016,6 +1086,16 @@
         }
       }
     },
+    "Dừng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dừng"
+          }
+        }
+      }
+    },
     "Focus" : {
       "localizations" : {
         "vi" : {
@@ -1042,6 +1122,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ghi chú"
+          }
+        }
+      }
+    },
+    "Ghim cửa sổ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghim cửa sổ"
           }
         }
       }
@@ -1182,6 +1272,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Giữ lại"
+          }
+        }
+      }
+    },
+    "Giữ sáng cả màn hình của cửa sổ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ sáng cả màn hình của cửa sổ"
           }
         }
       }
@@ -1467,6 +1567,16 @@
         }
       }
     },
+    "Không" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không"
+          }
+        }
+      }
+    },
     "Không (task gốc)" : {
       "localizations" : {
         "vi" : {
@@ -1603,8 +1713,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không, nghỉ ngay",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không, nghỉ ngay"
           }
         }
       }
@@ -1635,6 +1745,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kindle chỉ xem và điều khiển timer, task; không xoá được gì."
+          }
+        }
+      }
+    },
+    "Kiểu" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểu"
           }
         }
       }
@@ -1734,7 +1854,27 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Làm thêm sau 25 phút",
+            "state" : "translated",
+            "value" : "Làm thêm sau 25 phút"
+          }
+        }
+      }
+    },
+    "Làm tối mọi thứ trừ cửa sổ đã chọn khi focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Làm tối mọi thứ trừ cửa sổ đã chọn khi focus"
+          }
+        }
+      }
+    },
+    "Làm việc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Làm việc",
             "state" : "translated"
           }
         }
@@ -1756,6 +1896,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lưu lần cuối"
+          }
+        }
+      }
+    },
+    "Lưu mix hiện tại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu mix hiện tại"
           }
         }
       }
@@ -1941,6 +2091,16 @@
         }
       }
     },
+    "Mờ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mờ"
+          }
+        }
+      }
+    },
     "Mở Focus" : {
       "localizations" : {
         "vi" : {
@@ -2101,12 +2261,32 @@
         }
       }
     },
+    "Ngủ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Ngủ",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Nhận lịch sử từ điện thoại" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nhận lịch sử từ điện thoại"
+          }
+        }
+      }
+    },
+    "Nhắc khi lạc sau" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhắc khi lạc sau"
           }
         }
       }
@@ -2197,6 +2377,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pomodoro · vòng %lld/4"
+          }
+        }
+      }
+    },
+    "Preset" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preset"
           }
         }
       }
@@ -2672,6 +2862,16 @@
         }
       }
     },
+    "Thư giãn" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Thư giãn",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Thư mục" : {
       "localizations" : {
         "vi" : {
@@ -2812,6 +3012,16 @@
         }
       }
     },
+    "Toàn màn hình khi focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toàn màn hình khi focus"
+          }
+        }
+      }
+    },
     "Trong tuần" : {
       "localizations" : {
         "vi" : {
@@ -2848,6 +3058,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trạng thái"
+          }
+        }
+      }
+    },
+    "Trộn ngẫu nhiên" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trộn ngẫu nhiên"
           }
         }
       }
@@ -2992,6 +3212,16 @@
         }
       }
     },
+    "Tải %lld MB" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tải %lld MB"
+          }
+        }
+      }
+    },
     "Tất cả" : {
       "localizations" : {
         "vi" : {
@@ -3002,12 +3232,32 @@
         }
       }
     },
+    "Tắt" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt"
+          }
+        }
+      }
+    },
+    "Tối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tối"
+          }
+        }
+      }
+    },
     "Tối đa %lld phút" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tối đa %lld phút",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tối đa %lld phút"
           }
         }
       }
@@ -3046,8 +3296,28 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tự chạy vòng kế tiếp sau giờ nghỉ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tự chạy vòng kế tiếp sau giờ nghỉ"
+          }
+        }
+      }
+    },
+    "Tự tắt sau" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tự tắt sau"
+          }
+        }
+      }
+    },
+    "Tự động" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tự động"
           }
         }
       }
@@ -3423,12 +3693,32 @@
         }
       }
     },
+    "Âm lượng chung" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Âm lượng chung"
+          }
+        }
+      }
+    },
     "Âm lượng, media, khoá màn hình" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Âm lượng, media, khoá màn hình"
+          }
+        }
+      }
+    },
+    "Âm thanh" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Âm thanh"
           }
         }
       }
@@ -3519,6 +3809,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đang nối"
+          }
+        }
+      }
+    },
+    "Đang tải danh sách…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang tải danh sách…"
           }
         }
       }
@@ -3749,6 +4049,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đổi chế độ"
+          }
+        }
+      }
+    },
+    "Đổi mix sau" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi mix sau"
+          }
+        }
+      }
+    },
+    "Độ đậm" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Độ đậm"
           }
         }
       }

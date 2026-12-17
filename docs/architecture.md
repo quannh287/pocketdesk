@@ -104,6 +104,6 @@ docs/
 
 ## Code hiện có
 
-- **Swift package ở `apps/macos`** (app macOS, ADO client, `SyncTests`); `apps/ios` build UI điện thoại từ cùng nguồn `Sources/FocusDesk`. App Mac đọc snapshot `focus` từ `HostEngine` (`Host/HostModel.swift`); `FocusState.swift` là model snapshot dùng chung với iOS.
+- **Swift package ở `apps/macos`** (app macOS, ADO client, `SyncTests`; target `SoundKit` là mixer Âm thanh + ghim cửa sổ gộp từ SoundBar, Swift 5 mode, chỉ macOS — [ADR 0021](adr/0021-soundbar-merged.md)); `apps/ios` build UI điện thoại từ cùng nguồn `Sources/FocusDesk`. App Mac đọc snapshot `focus` từ `HostEngine` (`Host/HostModel.swift`); `FocusState.swift` là model snapshot dùng chung với iOS.
 - **`apps/macos/Tests/FocusDeskTests/SyncTests.swift`** là đặc tả hành vi để so khớp khi port ADO client và `focus` sang Rust.
 - **Phiên bản tối thiểu:** xem [ADR 0005](adr/0005-minimum-os-versions.md).

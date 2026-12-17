@@ -3,13 +3,14 @@ import SwiftUI
 import PocketHostFFI
 
 enum Page: String, CaseIterable, Identifiable {
-    case tasks, stats, sources, devices, activity, settings
+    case tasks, stats, sounds, sources, devices, activity, settings
     var id: Self { self }
 
     var title: String {
         switch self {
         case .tasks: "Tasks"
         case .stats: String(localized: "Thống kê")
+        case .sounds: String(localized: "Âm thanh")
         case .sources: String(localized: "Nguồn")
         case .devices: String(localized: "Thiết bị")
         case .activity: String(localized: "Hoạt động")
@@ -21,6 +22,7 @@ enum Page: String, CaseIterable, Identifiable {
         switch self {
         case .tasks: "checklist"
         case .stats: "chart.bar"
+        case .sounds: "waveform"
         case .sources: "externaldrive"
         case .devices: "iphone"
         case .activity: "list.bullet.rectangle"
@@ -41,6 +43,7 @@ struct AdminView: View {
                 Section("Focus") {
                     row(.tasks, badge: host.focus.openTasks.count)
                     row(.stats)
+                    row(.sounds)
                 }
                 Section("Hệ thống") {
                     row(.sources)
@@ -56,6 +59,7 @@ struct AdminView: View {
                 switch host.page {
                 case .tasks: TasksPage()
                 case .stats: StatsPage()
+                case .sounds: SoundsPage(mixer: host.mixer)
                 case .sources: SourcesPage()
                 case .devices: DevicesPage()
                 case .activity: ActivityPage()

@@ -4,6 +4,8 @@ import CoreImage.CIFilterBuiltins
 import IOKit.usb
 import Observation
 import PocketHostFFI
+import SoundKit
+import SwiftUI
 
 /// Mac side of the phone link: owns the Rust `HostEngine` and turns its questions into native dialogs.
 @MainActor @Observable
@@ -22,6 +24,12 @@ final class HostModel {
     private(set) var inviteExpires: Date?
     var error: String?
     private(set) var focus = FocusSnapshot.empty
+    let mixer = Mixer()
+    let pin = PinSession()
+    /// Pin the chosen window and dim the rest whenever a focus session runs.
+    var pinOnFocus = UserDefaults.standard.bool(forKey: "pinOnFocus") {
+        didSet { UserDefaults.standard.set(pinOnFocus, forKey: "pinOnFocus") }
+    }
     private(set) var focusRev: UInt64 = 0
     private(set) var audit: [AuditRecord] = []
     private(set) var stats = FocusStats()
@@ -134,6 +142,18 @@ final class HostModel {
               let state = try? JSONDecoder().decode(FocusSnapshot.self, from: Data(snap.stateJson.utf8)) else { return }
         focusRev = snap.rev
         focus = state
+        syncPin()
+    }
+
+    /// The host's Pomodoro is the only clock; the pin just follows its phase.
+    private func syncPin() {
+        guard pinOnFocus, focus.isFocusing else {
+            if pin.running { pin.stop(ended: "timer") }
+            return
+        }
+        PinStyle.accent = NSColor(Color.accent)
+        if !pin.running, pin.candidate != nil { pin.start(plannedMinutes: Int(focus.totalMs / 60_000)) }
+        pin.setWorking(focus.phase == "focus")
     }
 
     private func seedDemo() async {

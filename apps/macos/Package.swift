@@ -14,12 +14,18 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v5)],
             linkerSettings: [.unsafeFlags(["-L../../core/target/release", "-lpocketdesk_host_ffi"])]
         ),
+        // Sounds and window pinning ported from SoundBar; Swift 5 mode like the FFI target.
+        .target(name: "SoundKit", swiftSettings: [.swiftLanguageMode(.v5)]),
         .executableTarget(
             name: "FocusDesk",
-            dependencies: [.target(name: "PocketHostFFI", condition: .when(platforms: [.macOS]))],
+            dependencies: [
+                .target(name: "PocketHostFFI", condition: .when(platforms: [.macOS])),
+                .target(name: "SoundKit", condition: .when(platforms: [.macOS])),
+            ],
             exclude: ["Localizable.xcstrings"],
             resources: [.copy("Resources")]
         ),
         .testTarget(name: "FocusDeskTests", dependencies: ["FocusDesk"]),
+        .testTarget(name: "SoundKitTests", dependencies: ["SoundKit"]),
     ]
 )
