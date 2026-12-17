@@ -16,7 +16,7 @@ Desktop admin app you drive from your phone. The first module is Focus (ADO spri
 - `scripts/i18n-sync.sh` — refresh the Swift String Catalog after adding or changing user-visible text (builds macOS and the iOS Simulator).
 - `cd core && cargo test` — Rust core.
 - `cd core && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace` — cổng bắt buộc trước khi mở PR chạm `core/`; đúng ba lệnh CI chạy, đừng để CI bắt hộ.
-- `cd core && cargo ndk -t arm64-v8a clippy -p pocketdesk-host --all-targets -- -D warnings` — thêm bước này khi đụng code có `cfg(target_os = "macos")`; CI chạy Linux còn clippy trên Mac không thấy phần bị cfg loại bỏ.
+- `cd core && cargo ndk -t arm64-v8a clippy -p pocketdesk-host --no-default-features --all-targets -- -D warnings` — thêm bước này khi đụng code có `cfg(target_os = "macos")` hoặc `feature = "ado"`; CI chạy Linux còn clippy trên Mac không thấy phần bị cfg loại bỏ. Android build không kèm tầng HTTP.
 
 ## Conventions
 

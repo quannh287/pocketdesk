@@ -43,7 +43,8 @@ Mỗi lệnh thuộc một tầng; quyền cấp theo thiết bị và theo tầ
 
 ## Hạn token và chống phát lại
 
-- **Token sống 2 phút** (`INVITE_TTL_MS`) và **dùng một lần**. Nó cháy ngay ở lần kiểm `proof` đầu tiên, **kể cả khi sai**: đổi lấy việc không ai vét cạn được `proof`, chấp nhận là một máy trong LAN có thể đốt lời mời (phiền, không lộ gì) và người dùng mở lời mời khác.
+- **Token sống 2 phút** (`INVITE_TTL_MS`) và **dùng một lần**: một `proof` đúng đốt nó, kể cả khi người dùng bấm từ chối sau đó.
+- **`proof` sai chỉ tốn một lượt, không đốt lời mời** (`MAX_TRIES` = 5, sửa 2026-12-10). Quy tắc cũ — cháy ngay ở lần kiểm đầu tiên kể cả khi sai — là một lỗ DoS: mDNS không xác thực nên bất kỳ máy nào trong LAN cũng quảng bá được `pair=1`, được host dial trước, và đốt **mọi** QR người dùng mở; không phải "phiền" mà là chặn ghép cặp vĩnh viễn. Token là 128 bit ngẫu nhiên nên ngân sách lượt không phải thứ chặn vét cạn, nó chỉ chặn tiếng ồn. Host cũng không dừng ở endpoint sai nữa mà **đi tiếp sang candidate kế**, nên một máy lạ không đứng chắn trước điện thoại đã quét QR được.
 - **Phát lại không dùng được:** `proof` gắn `phoneFp ‖ hostFp`, nên máy khác không dùng lại được; cùng máy cũng không, vì token đã cháy. Lời mời chỉ nằm trong RAM của host, khởi động lại là mất.
 - **Cửa sổ ghép đóng ở cả hai đầu.** Host bỏ lời mời quá hạn trước khi dial và `redeem` kiểm lại lần nữa. Điện thoại tự hẹn giờ theo `expiresAt`: hết hạn thì xoá lời mời, thôi quảng bá `pair=1` và báo người dùng quét lại. Thiếu nhịp này, một QR đã quét mà không ai dùng sẽ để máy mở cửa ghép cặp vô hạn.
 - **Host luôn hỏi người dùng** trước khi ghim `phoneFp`, kèm tên thiết bị và vân tay, và chỉ hỏi sau khi `proof` đúng — máy không có lời mời không bao giờ làm phiền người dùng.
@@ -70,6 +71,7 @@ Mỗi lệnh thuộc một tầng; quyền cấp theo thiết bị và theo tầ
 ## Chưa kiểm chứng
 
 - Thiết kế ghép cặp là đề xuất chưa được ai review; cần xem lại (đặc biệt cơ chế `proof`) trước khi phát hành. Lập luận về hạn token, phát lại và thu hồi đã ghi ở trên.
+- **File bí mật một đường code** (2026-12-10): `agent-token`, `identity.json` và `panels.json` đều đi qua `store::write_private` / `store::read_private`. Ghi: file tạm tạo sẵn mode `0600` *trước* byte đầu tiên, vì `write` rồi mới `chmod` để lại một cửa sổ file đọc được bởi tiến trình khác cùng máy. Đọc: từ chối file có mode rộng hơn `0600` hoặc không thuộc user này — nếu không, kẻ tấn công cắm sẵn một `agent-token` là có luôn quyền điều khiển host. `identity.json` hỏng kiểu đó thì báo lỗi chứ không sinh khoá mới, vì sinh khoá mới là âm thầm huỷ ghép cặp mọi điện thoại.
 - **Khoá host đã vào Keychain** (2026-12-08): `identity.json` chỉ còn `hostId`; chứng chỉ và khoá riêng nằm chung một mục trong login keychain, service `dev.pocketdesk.mac`. Để chung vì cert ở một nơi và key ở nơi khác có thể lệch nhau rồi chỉ hỏng lúc bắt tay TLS. Bản cài ký ad-hoc nên mỗi lần build lại là một binary khác, macOS có thể hỏi lại quyền đọc mục này.
 - **Agent xoá hàng loạt** (2026-12-09): hỏi từng lệnh xoá làm việc dọn sprint mất hàng chục lần bấm, nên tầng Cao có hai lối gộp: một `batch` chứa `deleteTask` lên tầng Cao và chỉ hỏi một lần, và công tắc **Cho xoá task không hỏi lại** trong Settings › Agent (`Grant::unattended`) bỏ hẳn hộp thoại trong thời gian lease. Chỉ áp cho Cao và chỉ cho agent trên chính cái Mac đó; Tối cao vẫn luôn hỏi, và công tắc tắt theo lease.
 - Thư viện TLS/QR phía mobile; việc iOS/Android cho phép tự ký chứng chỉ và ghim trong listener (cần thử).

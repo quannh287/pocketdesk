@@ -1,4 +1,4 @@
-# ADR 0021 — Gộp SoundBar: Âm thanh và ghim cửa sổ thành module của app Mac
+# ADR 0022 — Gộp SoundBar: Âm thanh và ghim cửa sổ thành module của app Mac
 
 **Trạng thái:** Accepted. **Ngày:** 2026-12-17.
 

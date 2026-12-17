@@ -92,10 +92,15 @@ impl Invite {
     }
 }
 
-/// Host-side state of one open invite. The token burns on the first attempt, right or wrong.
+/// Wrong proofs an invite tolerates before it closes. The token is 128 random bits, so this is
+/// not what stops a guess; it bounds the noise a LAN peer can make.
+pub const MAX_TRIES: u32 = 5;
+
+/// Host-side state of one open invite. A correct proof burns the token; a wrong one costs a try.
 pub struct PendingInvite {
     invite: Invite,
     used: bool,
+    tries: u32,
 }
 
 impl PendingInvite {
@@ -103,6 +108,7 @@ impl PendingInvite {
         PendingInvite {
             invite,
             used: false,
+            tries: 0,
         }
     }
 
@@ -110,17 +116,33 @@ impl PendingInvite {
         &self.invite
     }
 
+    /// Whether this invite is finished: redeemed, declined, or out of tries.
+    pub fn spent(&self) -> bool {
+        self.used
+    }
+
     pub fn redeem(&mut self, now: i64, phone_fp: &Fp, proof_hex: &str) -> Result<(), &'static str> {
-        if std::mem::replace(&mut self.used, true) {
+        if self.used {
             return Err("invite already used");
         }
         if now > self.invite.expires_at {
             return Err("invite expired");
         }
-        let given: [u8; 32] = unhex(proof_hex).ok_or("bad proof")?;
-        mac(&self.invite.token, phone_fp, &self.invite.host_fp)
-            .verify_slice(&given)
-            .map_err(|_| "bad proof")
+        // mDNS is unauthenticated, so anyone on the LAN can advertise `pair=1` and be dialled
+        // first. Burning the token on their wrong proof would let them kill every QR the person
+        // opens, forever; the attempt budget closes the window without handing them that.
+        self.tries += 1;
+        self.used = self.tries >= MAX_TRIES;
+        let ok = unhex::<32>(proof_hex).is_some_and(|given| {
+            mac(&self.invite.token, phone_fp, &self.invite.host_fp)
+                .verify_slice(&given)
+                .is_ok()
+        });
+        if !ok {
+            return Err("bad proof");
+        }
+        self.used = true;
+        Ok(())
     }
 }
 

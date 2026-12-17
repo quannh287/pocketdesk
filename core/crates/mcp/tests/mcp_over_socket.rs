@@ -16,6 +16,7 @@ async fn tools_list_and_call_reach_the_host() {
         interactive: false,
         android_usb_port: None,
         panel_port: None,
+        ado_http: None,
     })
     .await
     .unwrap();

@@ -24,6 +24,23 @@ pub struct WorkItem {
     /// Bumped on every edit; a client sends the one it saw so stale writes are refused.
     #[serde(default)]
     pub rev: u64,
+    /// Absent means the task was made in Focus, and a sync never touches it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ado: Option<AdoLink>,
+}
+
+/// What Focus remembers about the Azure DevOps work item a task mirrors.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdoLink {
+    /// Hours already settled with ADO; what is owed is `completed_work` minus this.
+    pub pushed_work: f64,
+    /// `CompletedWork` as of the last read or write.
+    pub remote_work: f64,
+    /// `System.State` as of the last read.
+    pub remote_state: String,
+    /// Last sync the item came back in; an older value means it fell out of the query.
+    pub last_seen: i64,
 }
 
 impl WorkItem {

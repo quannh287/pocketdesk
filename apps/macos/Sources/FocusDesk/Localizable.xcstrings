@@ -111,12 +111,12 @@
         }
       }
     },
-    "%lld giây" : {
+    "%lld dòng · %@h đo được" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld giây"
+            "value" : "%1$lld dòng · %2$@h đo được"
           }
         }
       }
@@ -181,6 +181,16 @@
         }
       }
     },
+    "%lld task · %@h chưa chốt" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld task · %2$@h chưa chốt"
+          }
+        }
+      }
+    },
     "%lld task, %lld phút" : {
       "localizations" : {
         "vi" : {
@@ -227,16 +237,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld đang nối"
-          }
-        }
-      }
-    },
-    "%lld%%" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld%%"
           }
         }
       }
@@ -291,7 +291,18 @@
         }
       }
     },
+    "ADO hiện tại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ADO hiện tại"
+          }
+        }
+      }
+    },
     "ADO token hết hạn. Cập nhật PAT trong Settings." : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -484,6 +495,16 @@
         }
       }
     },
+    "Chi tiết của lệnh hiện ở đây." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chi tiết của lệnh hiện ở đây."
+          }
+        }
+      }
+    },
     "Chi tiết task hiện ở đây." : {
       "localizations" : {
         "vi" : {
@@ -574,6 +595,16 @@
         }
       }
     },
+    "Chép dòng nhật ký" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chép dòng nhật ký"
+          }
+        }
+      }
+    },
     "Chép file này vào thư mục gốc của Kindle (cùng chỗ thư mục documents)." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -621,16 +652,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chưa có phiên nào"
-          }
-        }
-      }
-    },
-    "Chưa có quyền Trợ năng, nên chưa vào toàn màn hình được." : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chưa có quyền Trợ năng, nên chưa vào toàn màn hình được."
           }
         }
       }
@@ -706,6 +727,7 @@
       }
     },
     "Chưa kết nối Azure DevOps. Mở Settings." : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -771,6 +793,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chưa đặt"
+          }
+        }
+      }
+    },
+    "Chưa đồng bộ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa đồng bộ"
           }
         }
       }
@@ -856,6 +888,16 @@
         }
       }
     },
+    "Chọn một dòng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn một dòng"
+          }
+        }
+      }
+    },
     "Chọn một task" : {
       "localizations" : {
         "vi" : {
@@ -902,6 +944,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chọn/bỏ chọn task"
+          }
+        }
+      }
+    },
+    "Chốt giờ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chốt giờ"
+          }
+        }
+      }
+    },
+    "Chốt giờ lên ADO" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chốt giờ lên ADO"
+          }
+        }
+      }
+    },
+    "Chốt giờ lên Azure DevOps" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chốt giờ lên Azure DevOps"
           }
         }
       }
@@ -986,36 +1058,6 @@
         }
       }
     },
-    "Cần quyền Ghi màn hình để hiện tên cửa sổ và quyền Trợ năng để tự vào toàn màn hình; cấp lại cho PocketDesk trong Cài đặt Hệ thống." : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cần quyền Ghi màn hình để hiện tên cửa sổ và quyền Trợ năng để tự vào toàn màn hình; cấp lại cho PocketDesk trong Cài đặt Hệ thống."
-          }
-        }
-      }
-    },
-    "Của tôi" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "value" : "Của tôi",
-            "state" : "translated"
-          }
-        }
-      }
-    },
-    "Cửa sổ" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cửa sổ"
-          }
-        }
-      }
-    },
     "Danh sách" : {
       "localizations" : {
         "vi" : {
@@ -1032,16 +1074,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Danh sách hoặc bảng kanban theo ngày"
-          }
-        }
-      }
-    },
-    "Di chuyển" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "value" : "Di chuyển",
-            "state" : "translated"
           }
         }
       }
@@ -1066,6 +1098,16 @@
         }
       }
     },
+    "Dán token vào đây" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dán token vào đây"
+          }
+        }
+      }
+    },
     "Dán từ clipboard" : {
       "localizations" : {
         "vi" : {
@@ -1082,16 +1124,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dán vào ô bên dưới rồi bấm Ghép."
-          }
-        }
-      }
-    },
-    "Dừng" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dừng"
           }
         }
       }
@@ -1126,12 +1158,12 @@
         }
       }
     },
-    "Ghim cửa sổ" : {
+    "Ghi lên ADO" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ghim cửa sổ"
+            "value" : "Ghi lên ADO"
           }
         }
       }
@@ -1276,12 +1308,12 @@
         }
       }
     },
-    "Giữ sáng cả màn hình của cửa sổ" : {
+    "Giữ token đang lưu" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Giữ sáng cả màn hình của cửa sổ"
+            "value" : "Giữ token đang lưu"
           }
         }
       }
@@ -1292,6 +1324,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gõ vào ô “Thêm task…” rồi nhấn Return."
+          }
+        }
+      }
+    },
+    "Gọi ADO ghi giờ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Gọi ADO ghi giờ",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Gọi ADO lấy sprint" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Gọi ADO lấy sprint",
+            "state" : "translated"
           }
         }
       }
@@ -1506,6 +1558,16 @@
         }
       }
     },
+    "Hỏng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hỏng"
+          }
+        }
+      }
+    },
     "Kanban" : {
       "localizations" : {
         "vi" : {
@@ -1567,16 +1629,6 @@
         }
       }
     },
-    "Không" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Không"
-          }
-        }
-      }
-    },
     "Không (task gốc)" : {
       "localizations" : {
         "vi" : {
@@ -1593,6 +1645,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không chạy được %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Không còn gì để chốt" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không còn gì để chốt"
+          }
+        }
+      }
+    },
+    "Không còn trong sprint" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không còn trong sprint"
+          }
+        }
+      }
+    },
+    "Không có" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có"
           }
         }
       }
@@ -1749,22 +1831,22 @@
         }
       }
     },
-    "Kiểu" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kiểu"
-          }
-        }
-      }
-    },
     "Kiểu hiển thị" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kiểu hiển thị"
+          }
+        }
+      }
+    },
+    "Kéo sprint hiện tại của bạn về. Giờ và state chỉ được ghi lên ADO khi bạn xác nhận ở bảng chốt." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kéo sprint hiện tại của bạn về. Giờ và state chỉ được ghi lên ADO khi bạn xác nhận ở bảng chốt."
           }
         }
       }
@@ -1860,26 +1942,6 @@
         }
       }
     },
-    "Làm tối mọi thứ trừ cửa sổ đã chọn khi focus" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Làm tối mọi thứ trừ cửa sổ đã chọn khi focus"
-          }
-        }
-      }
-    },
-    "Làm việc" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "value" : "Làm việc",
-            "state" : "translated"
-          }
-        }
-      }
-    },
     "Lưu" : {
       "localizations" : {
         "vi" : {
@@ -1896,16 +1958,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lưu lần cuối"
-          }
-        }
-      }
-    },
-    "Lưu mix hiện tại" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lưu mix hiện tại"
           }
         }
       }
@@ -2072,11 +2124,22 @@
       }
     },
     "Mất kết nối: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mất kết nối: %@"
+          }
+        }
+      }
+    },
+    "Mọi giờ đo được đã có trên ADO." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mọi giờ đo được đã có trên ADO."
           }
         }
       }
@@ -2087,16 +2150,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mọi lệnh từ Mac, điện thoại và agent đều được ghi ở đây."
-          }
-        }
-      }
-    },
-    "Mờ" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mờ"
           }
         }
       }
@@ -2261,16 +2314,6 @@
         }
       }
     },
-    "Ngủ" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "value" : "Ngủ",
-            "state" : "translated"
-          }
-        }
-      }
-    },
     "Nhận lịch sử từ điện thoại" : {
       "localizations" : {
         "vi" : {
@@ -2281,12 +2324,32 @@
         }
       }
     },
-    "Nhắc khi lạc sau" : {
+    "Nhận sprint từ ADO" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nhắc khi lạc sau"
+            "value" : "Nhận sprint từ ADO"
+          }
+        }
+      }
+    },
+    "Nhập tổ chức, project và một Personal Access Token có quyền Work Items (Read & Write). Token nằm trong Keychain, không ghi ra file." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhập tổ chức, project và một Personal Access Token có quyền Work Items (Read & Write). Token nằm trong Keychain, không ghi ra file."
+          }
+        }
+      }
+    },
+    "Nhật ký ghi ai gọi lệnh gì và kết quả, không bao giờ ghi tham số của lệnh." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhật ký ghi ai gọi lệnh gì và kết quả, không bao giờ ghi tham số của lệnh."
           }
         }
       }
@@ -2297,6 +2360,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "P%lld"
+          }
+        }
+      }
+    },
+    "Personal Access Token" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal Access Token"
           }
         }
       }
@@ -2381,12 +2454,12 @@
         }
       }
     },
-    "Preset" : {
+    "Project" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preset"
+            "value" : "Project"
           }
         }
       }
@@ -2521,6 +2594,16 @@
         }
       }
     },
+    "State: %@ → %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "State: %1$@ → %2$@"
+          }
+        }
+      }
+    },
     "Sắp có" : {
       "localizations" : {
         "vi" : {
@@ -2561,12 +2644,42 @@
         }
       }
     },
+    "Số đo được là sự thật Focus giữ; số bạn khai lên ADO là của bạn. Sửa, bỏ dòng, rồi mới ghi." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số đo được là sự thật Focus giữ; số bạn khai lên ADO là của bạn. Sửa, bỏ dòng, rồi mới ghi."
+          }
+        }
+      }
+    },
     "Sửa" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sửa"
+          }
+        }
+      }
+    },
+    "Sửa giờ đo được" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sửa giờ đo được"
+          }
+        }
+      }
+    },
+    "Sửa kết nối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sửa kết nối"
           }
         }
       }
@@ -2671,12 +2784,42 @@
         }
       }
     },
+    "Task từ ADO" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task từ ADO"
+          }
+        }
+      }
+    },
     "Task đang có task con nên phải là task gốc" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Task đang có task con nên phải là task gốc"
+          }
+        }
+      }
+    },
+    "Team (tuỳ chọn)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team (tuỳ chọn)"
+          }
+        }
+      }
+    },
+    "Team mặc định của project" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team mặc định của project"
           }
         }
       }
@@ -2862,16 +3005,6 @@
         }
       }
     },
-    "Thư giãn" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "value" : "Thư giãn",
-            "state" : "translated"
-          }
-        }
-      }
-    },
     "Thư mục" : {
       "localizations" : {
         "vi" : {
@@ -2898,6 +3031,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thời gian"
+          }
+        }
+      }
+    },
+    "Thời điểm" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thời điểm"
           }
         }
       }
@@ -3012,16 +3155,6 @@
         }
       }
     },
-    "Toàn màn hình khi focus" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toàn màn hình khi focus"
-          }
-        }
-      }
-    },
     "Trong tuần" : {
       "localizations" : {
         "vi" : {
@@ -3058,16 +3191,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trạng thái"
-          }
-        }
-      }
-    },
-    "Trộn ngẫu nhiên" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trộn ngẫu nhiên"
           }
         }
       }
@@ -3212,16 +3335,6 @@
         }
       }
     },
-    "Tải %lld MB" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tải %lld MB"
-          }
-        }
-      }
-    },
     "Tất cả" : {
       "localizations" : {
         "vi" : {
@@ -3232,32 +3345,22 @@
         }
       }
     },
-    "Tắt" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tắt"
-          }
-        }
-      }
-    },
-    "Tối" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tối"
-          }
-        }
-      }
-    },
     "Tối đa %lld phút" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tối đa %lld phút"
+          }
+        }
+      }
+    },
+    "Tổ chức" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tổ chức"
           }
         }
       }
@@ -3302,26 +3405,6 @@
         }
       }
     },
-    "Tự tắt sau" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tự tắt sau"
-          }
-        }
-      }
-    },
-    "Tự động" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tự động"
-          }
-        }
-      }
-    },
     "Vân tay" : {
       "localizations" : {
         "vi" : {
@@ -3362,12 +3445,32 @@
         }
       }
     },
+    "Xem lại và ghi %@h lên Azure DevOps" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xem lại và ghi %@h lên Azure DevOps"
+          }
+        }
+      }
+    },
     "Xem task, trạng thái focus" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Xem task, trạng thái focus"
+          }
+        }
+      }
+    },
+    "Xem đầy đủ một dòng nhật ký" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xem đầy đủ một dòng nhật ký"
           }
         }
       }
@@ -3693,32 +3796,12 @@
         }
       }
     },
-    "Âm lượng chung" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Âm lượng chung"
-          }
-        }
-      }
-    },
     "Âm lượng, media, khoá màn hình" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Âm lượng, media, khoá màn hình"
-          }
-        }
-      }
-    },
-    "Âm thanh" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Âm thanh"
           }
         }
       }
@@ -3773,6 +3856,16 @@
         }
       }
     },
+    "Đang ghi…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang ghi…"
+          }
+        }
+      }
+    },
     "Đang khởi động…" : {
       "localizations" : {
         "vi" : {
@@ -3813,12 +3906,12 @@
         }
       }
     },
-    "Đang tải danh sách…" : {
+    "Đang đồng bộ…" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đang tải danh sách…"
+            "value" : "Đang đồng bộ…"
           }
         }
       }
@@ -3883,6 +3976,16 @@
         }
       }
     },
+    "Đo được" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đo được"
+          }
+        }
+      }
+    },
     "Đánh dấu đã gửi lịch sử" : {
       "localizations" : {
         "vi" : {
@@ -3909,6 +4012,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã cài"
+          }
+        }
+      }
+    },
+    "Đã ghi" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã ghi"
           }
         }
       }
@@ -4024,11 +4137,32 @@
       }
     },
     "Đồng bộ ADO đang tạm bỏ (ADR 0008); sẽ bật lại ở đây khi có đồng bộ hai chiều." : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đồng bộ ADO đang tạm bỏ (ADR 0008); sẽ bật lại ở đây khi có đồng bộ hai chiều."
+          }
+        }
+      }
+    },
+    "Đồng bộ lần cuối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồng bộ lần cuối"
+          }
+        }
+      }
+    },
+    "Đồng bộ ngay" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồng bộ ngay"
           }
         }
       }
@@ -4049,26 +4183,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đổi chế độ"
-          }
-        }
-      }
-    },
-    "Đổi mix sau" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đổi mix sau"
-          }
-        }
-      }
-    },
-    "Độ đậm" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Độ đậm"
           }
         }
       }

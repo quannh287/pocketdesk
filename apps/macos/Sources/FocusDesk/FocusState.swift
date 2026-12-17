@@ -17,6 +17,8 @@ struct PTask: Codable, Identifiable, Hashable, Sendable {
     var completedWork: Double?
     /// ADO iteration path, e.g. `KAI\Sprint 24`.
     var iteration: String?
+    /// Absent means the task was made in Focus and a sync never touches it (ADR 0021).
+    var ado: AdoLink?
 
     var isDone: Bool { ["Done", "Closed", "Removed"].contains(state) }
 
@@ -32,6 +34,15 @@ struct PTask: Codable, Identifiable, Hashable, Sendable {
         default: state
         }
     }
+}
+
+/// What Focus remembers about the Azure DevOps work item a task mirrors.
+struct AdoLink: Codable, Hashable, Sendable {
+    /// Hours already settled with ADO; what is owed is `completedWork` minus this.
+    var pushedWork: Double
+    var remoteWork: Double
+    var remoteState: String
+    var lastSeen: Int64
 }
 
 /// The `focus` module state, same shape as the host's snapshot.
@@ -60,6 +71,8 @@ struct FocusSnapshot: Codable, Sendable {
     var error: String?
     /// Hand-typed sprint name for lists whose tasks carry no iteration; the host stores it.
     var sprintName: String?
+    /// Epoch ms of the last successful ADO pull.
+    var syncedAt: Int64?
 
     var isPomodoro: Bool { mode == "pomodoro" }
 
@@ -77,6 +90,13 @@ struct FocusGroupView: Identifiable {
 /// Grouping and clock math shared by the phone and Mac screens.
 extension FocusSnapshot {
     var openTasks: [PTask] { tasks.filter { !$0.isDone } }
+    var adoTasks: [PTask] { tasks.filter { $0.ado != nil } }
+    var syncedAtDate: Date? { syncedAt.map { Date(timeIntervalSince1970: Double($0) / 1000) } }
+
+    /// Hours measured in Focus that ADO has not been told about yet.
+    var unsettledHours: Double {
+        adoTasks.reduce(0) { $0 + max(0, ($1.completedWork ?? 0) - ($1.ado?.pushedWork ?? 0)) }
+    }
     var doneTasks: [PTask] { tasks.filter(\.isDone) }
 
     var roots: [PTask] {
@@ -186,4 +206,8 @@ extension FocusSnapshot {
     func roots(matching query: String) -> [PTask] {
         query.isEmpty ? roots : roots.filter { $0.matches(query) || children(of: $0.id).contains { $0.matches(query) } }
     }
+}
+
+extension String {
+    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
 }

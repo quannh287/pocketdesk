@@ -21,6 +21,7 @@ fn item(id: u64, state: &str, priority: u32, parent: Option<u64>) -> WorkItem {
         estimate: None,
         planned_on: None,
         rev: 0,
+        ado: None,
     }
 }
 
@@ -482,6 +483,11 @@ async fn todo_validation_leaves_state_alone() {
             AckError::Unknown,
         ),
         ("editTask", json!({"taskId": 1}), AckError::BadArgs),
+        (
+            "editTask",
+            json!({"taskId": 1, "state": "  "}),
+            AckError::BadArgs,
+        ),
         (
             "editTask",
             json!({"taskId": 1, "title": "y"}),
@@ -984,5 +990,61 @@ async fn set_timer_changes_the_clock_rules_and_survives_a_restart() {
             state(&m2)["autoNext"].clone()
         ),
         (json!(5), json!(false))
+    );
+}
+
+#[tokio::test]
+async fn edit_task_mirrors_any_source_state() {
+    let (_, mut m) = module();
+    run(&mut m, "toggleSelected", json!({"taskId": 50}))
+        .await
+        .unwrap();
+    run(&mut m, "selectTask", json!({"taskId": 50}))
+        .await
+        .unwrap();
+
+    run(
+        &mut m,
+        "editTask",
+        json!({"taskId": 50, "state": "In Progress"}),
+    )
+    .await
+    .unwrap();
+    let t = |m: &FocusModule, id: u64| {
+        state(m)["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["id"] == id)
+            .cloned()
+            .unwrap()
+    };
+    assert_eq!(
+        t(&m, 50)["state"],
+        "In Progress",
+        "a state outside Done/New round-trips"
+    );
+    assert_eq!(
+        state(&m)["selected"],
+        json!([50]),
+        "still active, still selected"
+    );
+
+    // A done state has to drop the task from the selection, like completeTask does.
+    run(&mut m, "editTask", json!({"taskId": 50, "state": "Closed"}))
+        .await
+        .unwrap();
+    assert_eq!(state(&m)["selected"], json!([]));
+    assert_ne!(state(&m)["currentId"], json!(50));
+
+    assert_eq!(
+        run(
+            &mut m,
+            "editTask",
+            json!({"taskId": 50, "state": "x".repeat(41)})
+        )
+        .await,
+        Err(AckError::BadArgs),
+        "an overlong state is refused"
     );
 }

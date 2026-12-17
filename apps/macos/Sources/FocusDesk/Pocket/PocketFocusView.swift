@@ -8,12 +8,16 @@ struct PocketFocusView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let clockWidth = geo.size.width * 0.62
-            let u = min(geo.size.height / 100, clockWidth / 115)
-            HStack(spacing: 0) {
-                taskColumn(u).frame(width: geo.size.width * 0.38)
-                Rectangle().fill(Color.fg.opacity(0.07)).frame(width: 1)
-                clockColumn(u).frame(maxWidth: .infinity, maxHeight: .infinity)
+            let pane = geo.pane
+            // The clock pane is ~115u wide ("25:00") and ~95u tall with its label, dots and buttons.
+            let u = pane.unit(ems: 115, lines: 95)
+            pane.stack {
+                if !pane.compact {
+                    taskColumn(u).frame(width: pane.sideFrame.width, height: pane.sideFrame.height)
+                    Rectangle().fill(Color.fg.opacity(0.07))
+                        .frame(width: pane.landscape ? 1 : nil, height: pane.landscape ? nil : 1)
+                }
+                clockColumn(u, compact: pane.compact).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(Color.ink.ignoresSafeArea())
@@ -69,19 +73,25 @@ struct PocketFocusView: View {
         }
     }
 
-    private func clockColumn(_ u: CGFloat) -> some View {
-        VStack(spacing: 3 * u) {
-            Text(verbatim: modeLabel).font(label(u)).tracking(1.6).textCase(.uppercase).foregroundStyle(Color.fg)
+    private func clockColumn(_ u: CGFloat, compact: Bool = false) -> some View {
+        let list = model.focusTasks
+        return VStack(spacing: 3 * u) {
+            Text(verbatim: compact
+                ? "\(modeLabel) · \(list.count(where: { !model.focus.done.contains($0.id) }))/\(list.count)"
+                : modeLabel)
+                .font(label(u)).tracking(1.6).textCase(.uppercase).foregroundStyle(Color.fg)
+                .lineLimit(1).minimumScaleFactor(0.6)
             PocketClock(u: u)
             if model.focus.isPomodoro { PocketRoundDots(u: u) }
             currentTask(u)
-            controls(u).padding(.top, 1.5 * u)
+            controls(u, compact: compact).padding(.top, 1.5 * u)
         }
         .offset(shift)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .bottom) {
+        // safeAreaInset, not overlay: the strip must take height or it lands on the buttons.
+        .safeAreaInset(edge: .bottom) {
             let f = model.focus
-            if let sprint = f.sprint { SprintStrip(sprint: sprint, u: u, dim: !f.isRunning || f.phase != "focus").padding(.bottom, 3 * u).offset(shift) }
+            if !compact, let sprint = f.sprint { SprintStrip(sprint: sprint, u: u, dim: !f.isRunning || f.phase != "focus").padding(.bottom, 3 * u).offset(shift) }
         }
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 1.6 * u) {
@@ -107,7 +117,7 @@ struct PocketFocusView: View {
         .font(.app(max(10, 4 * u))).lineLimit(1).padding(.horizontal, 6 * u)
     }
 
-    private func controls(_ u: CGFloat) -> some View {
+    private func controls(_ u: CGFloat, compact: Bool) -> some View {
         GlassGroup {
             HStack(spacing: 1.4 * u) {
                 Button(model.focus.overtime ? "Nghỉ" : (model.focus.isRunning ? "Tạm dừng" : "Tiếp tục")) { model.send(model.focus.isRunning ? "pause" : "resume") }.accessibilityIdentifier("focus.pause")
@@ -116,7 +126,7 @@ struct PocketFocusView: View {
             }
             .font(.app(max(12, 3.2 * u), .medium))
             .glassButton()
-            .controlSize(.large)
+            .controlSize(compact ? .regular : .large)
         }
     }
 }

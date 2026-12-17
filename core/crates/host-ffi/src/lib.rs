@@ -130,6 +130,56 @@ pub struct PanelRecord {
     pub last_seen: Option<i64>,
 }
 
+/// The saved Azure DevOps connection as the UI sees it. There is no field for the token:
+/// it goes in one way, through `set_ado_config`, and never comes back out.
+#[derive(uniffi::Record)]
+pub struct AdoConfig {
+    pub host: String,
+    pub org: String,
+    pub project: String,
+    /// `@CurrentIteration` resolves against a team; empty means the project's default team.
+    pub team: String,
+    pub has_pat: bool,
+}
+
+/// One line of the end-of-day sheet.
+#[derive(uniffi::Record)]
+pub struct AdoRow {
+    pub id: u64,
+    pub title: String,
+    /// What Focus calls it, and what ADO called it when it was last read.
+    pub state: String,
+    pub remote_state: String,
+    /// Hours Focus measured; the truth, and the only one of the three it owns.
+    pub measured: f64,
+    pub remote_work: f64,
+    /// What `measured` would leave in ADO, and what the sheet offers by default.
+    pub target_work: f64,
+    /// The item did not come back in the last sync; it may have left the sprint.
+    pub stale: bool,
+}
+
+/// One line as confirmed. The numbers may differ from what the sheet offered: the person
+/// may under-report, and what they chose is what gets written.
+#[derive(uniffi::Record)]
+pub struct AdoPushRow {
+    pub id: u64,
+    pub target_work: f64,
+    /// `None` leaves the state alone.
+    pub target_state: Option<String>,
+    /// `remote_work` from the row this was built from, so a change in between is caught.
+    pub expect_work: f64,
+    /// Measured hours to settle locally once ADO takes it.
+    pub commit_pushed_work: f64,
+}
+
+#[derive(uniffi::Record)]
+pub struct AdoResult {
+    pub id: u64,
+    pub ok: bool,
+    pub error: Option<String>,
+}
+
 #[derive(uniffi::Record)]
 pub struct SnapshotRecord {
     pub rev: u64,
@@ -139,6 +189,61 @@ pub struct SnapshotRecord {
 #[derive(uniffi::Object)]
 pub struct PocketHost {
     engine: HostEngine,
+}
+
+#[uniffi::export(async_runtime = "tokio")]
+impl PocketHost {
+    /// Pulls the current sprint in; the count is how many items came back.
+    pub async fn ado_sync(&self) -> Result<u32, HostFfiError> {
+        self.engine
+            .ado_sync()
+            .await
+            .map(|n| n as u32)
+            .map_err(|e| HostFfiError::Failed { reason: e })
+    }
+
+    /// The rows the end-of-day sheet should offer.
+    pub async fn ado_pending(&self) -> Vec<AdoRow> {
+        self.engine
+            .ado_pending()
+            .await
+            .iter()
+            .map(|v| AdoRow {
+                id: v["id"].as_u64().unwrap_or_default(),
+                title: v["title"].as_str().unwrap_or_default().into(),
+                state: v["state"].as_str().unwrap_or_default().into(),
+                remote_state: v["remoteState"].as_str().unwrap_or_default().into(),
+                measured: v["measured"].as_f64().unwrap_or_default(),
+                remote_work: v["remoteWork"].as_f64().unwrap_or_default(),
+                target_work: v["targetWork"].as_f64().unwrap_or_default(),
+                stale: v["stale"].as_bool().unwrap_or_default(),
+            })
+            .collect()
+    }
+
+    /// Writes the confirmed rows, one at a time; one result per row, in the order given.
+    pub async fn ado_push(&self, rows: Vec<AdoPushRow>) -> Vec<AdoResult> {
+        let rows = rows
+            .into_iter()
+            .map(|r| pocketdesk_host::PushRow {
+                id: r.id,
+                target_work: r.target_work,
+                target_state: r.target_state,
+                expect_work: r.expect_work,
+                commit_pushed_work: r.commit_pushed_work,
+            })
+            .collect();
+        self.engine
+            .ado_push(rows)
+            .await
+            .iter()
+            .map(|v| AdoResult {
+                id: v["id"].as_u64().unwrap_or_default(),
+                ok: v["ok"].as_bool().unwrap_or_default(),
+                error: v["error"].as_str().map(str::to_string),
+            })
+            .collect()
+    }
 }
 
 #[uniffi::export(async_runtime = "tokio")]
@@ -157,6 +262,8 @@ pub async fn start_host(
         android_usb_port: (settings.android_usb_port != 0).then_some(settings.android_usb_port),
         // Binds only once a Kindle is added, so a Mac without one opens no port.
         panel_port: Some(pocketdesk_host::panel::DEFAULT_PORT),
+        // The only socket this app opens to the internet, and only once a PAT is saved.
+        ado_http: Some(pocketdesk_host::UreqHttp::shared()),
     };
     let (engine, mut events) = HostEngine::start(cfg).await.map_err(fail)?;
     tokio::spawn(async move {
@@ -266,6 +373,38 @@ impl PocketHost {
                 detail: v["detail"].as_str().map(str::to_string),
             })
             .collect()
+    }
+
+    pub fn ado_config(&self) -> AdoConfig {
+        let s = self.engine.ado_settings();
+        AdoConfig {
+            host: s.host,
+            org: s.org,
+            project: s.project,
+            team: s.team,
+            has_pat: s.has_pat,
+        }
+    }
+
+    /// An empty `pat` keeps the stored one, so editing the project does not make the person
+    /// retype the token.
+    pub fn set_ado_config(&self, config: AdoConfig, pat: String) -> Result<(), HostFfiError> {
+        self.engine
+            .set_ado_config(
+                &pocketdesk_host::AdoSettings {
+                    host: config.host,
+                    org: config.org,
+                    project: config.project,
+                    team: config.team,
+                    has_pat: false,
+                },
+                &pat,
+            )
+            .map_err(fail)
+    }
+
+    pub fn clear_ado_config(&self) {
+        self.engine.clear_ado_config();
     }
 
     /// The secret an agent needs for the local socket; it is also on disk as `agent-token`.

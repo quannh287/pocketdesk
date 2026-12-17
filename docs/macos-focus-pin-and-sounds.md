@@ -1,6 +1,6 @@
 # Ghim cửa sổ và Âm thanh trên Mac
 
-Lý do thiết kế của hai phần port từ SoundBar ([ADR 0021](adr/0021-soundbar-merged.md)); nội dung gốc bằng tiếng Anh. Phần nói về timer, Pomodoro và thống kê riêng của SoundBar nay do lõi Rust đảm nhiệm.
+Lý do thiết kế của hai phần port từ SoundBar ([ADR 0022](adr/0022-soundbar-merged.md)); nội dung gốc bằng tiếng Anh. Phần nói về timer, Pomodoro và thống kê riêng của SoundBar nay do lõi Rust đảm nhiệm.
 
 ## Focus
 

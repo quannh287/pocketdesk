@@ -13,19 +13,19 @@ struct FocusView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let landscape = geo.size.width >= geo.size.height
-            // u ≈ 1% of the short side, capped so "25:00" (~102u wide) still fits the clock column
-            let clockWidth = landscape ? geo.size.width * 0.62 : geo.size.width
-            let u = min((landscape ? geo.size.height : geo.size.width) / 100, clockWidth / 115)
-            let layout = landscape ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
-            layout {
-                taskColumn(u)
-                    .frame(width: landscape ? geo.size.width * 0.38 : nil, height: landscape ? nil : geo.size.height * 0.36)
-                Rectangle().fill(Color.fg.opacity(0.07))
-                    .frame(width: landscape ? 1 : nil, height: landscape ? nil : 1)
-                clockColumn(u).frame(maxWidth: .infinity, maxHeight: .infinity)
+            let pane = geo.pane
+            // The clock pane is ~115u wide ("25:00") and ~95u tall with its label, dots and buttons.
+            let u = pane.unit(ems: 115, lines: 95)
+            pane.stack {
+                if !pane.compact {
+                    taskColumn(u).frame(width: pane.sideFrame.width, height: pane.sideFrame.height)
+                    Rectangle().fill(Color.fg.opacity(0.07))
+                        .frame(width: pane.landscape ? 1 : nil, height: pane.landscape ? nil : 1)
+                }
+                clockColumn(u, compact: pane.compact).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .frame(minWidth: 320, minHeight: 220)
         .background(Color.ink)
         .opacity(appeared ? 1 : 0)
         .scaleEffect(appeared ? 1 : 0.985)
@@ -69,11 +69,14 @@ struct FocusView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private func clockColumn(_ u: CGFloat) -> some View {
+    private func clockColumn(_ u: CGFloat, compact: Bool = false) -> some View {
         let f = host.focus
         return VStack(spacing: 3 * u) {
-            Text(verbatim: f.phaseLabel)
+            Text(verbatim: compact
+                ? "\(f.phaseLabel) · \(f.focusTasks.count(where: { !f.done.contains($0.id) }))/\(f.focusTasks.count)"
+                : f.phaseLabel)
                 .font(label(u)).tracking(1.6).textCase(.uppercase).foregroundStyle(Color.fg)
+                .lineLimit(1).minimumScaleFactor(0.6)
 
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 Button(action: togglePause) {
@@ -123,7 +126,7 @@ struct FocusView: View {
                 }
                 .font(.app(max(12, 3.2 * u), .medium))
                 .glassButton()
-                .controlSize(.large)
+                .controlSize(compact ? .regular : .large)
             }
             .padding(.top, 1.5 * u)
             .confirmationDialog("Kết thúc phiên focus?", isPresented: $confirmStop) {
@@ -134,8 +137,9 @@ struct FocusView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .bottom) {
-            if let sprint = f.sprint { SprintStrip(sprint: sprint, u: u, dim: !f.isRunning || f.phase != "focus").padding(.bottom, 3 * u) }
+        // safeAreaInset, not overlay: the strip must take height or it lands on the buttons.
+        .safeAreaInset(edge: .bottom) {
+            if !compact, let sprint = f.sprint { SprintStrip(sprint: sprint, u: u, dim: !f.isRunning || f.phase != "focus").padding(.bottom, 3 * u) }
         }
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 1.6 * u) {

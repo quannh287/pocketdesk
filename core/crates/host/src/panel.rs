@@ -54,25 +54,19 @@ pub fn grant() -> Grant {
     Grant::tiers([Tier::Read, Tier::Low])
 }
 
+/// A panels file anybody else could read or plant is dropped: a planted one would hand the
+/// planter a working panel token, so no panel is safer than a wrong one.
 pub fn load(dir: &std::path::Path) -> Vec<Panel> {
-    store::read_json(&dir.join(FILE))
-        .and_then(|v| serde_json::from_value(v).ok())
+    store::read_private(&dir.join(FILE))
+        .ok()
+        .flatten()
+        .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default()
 }
 
-/// The file holds live tokens, so it is created owner-only (like `agent-token`) before any byte lands.
+/// The file holds live tokens, so it is owner-only before any byte lands.
 pub fn save(dir: &std::path::Path, list: &[Panel]) -> io::Result<()> {
-    use std::io::Write;
-    let path = dir.join(FILE);
-    let tmp = path.with_extension("tmp");
-    let _ = std::fs::remove_file(&tmp);
-    let mut o = std::fs::OpenOptions::new();
-    o.write(true).create_new(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
-    o.open(&tmp)?
-        .write_all(serde_json::to_string(list)?.as_bytes())?;
-    std::fs::rename(tmp, path)
+    store::write_private(&dir.join(FILE), serde_json::to_string(list)?.as_bytes())
 }
 
 pub fn new_panel(name: &str, serial: Option<String>) -> Panel {

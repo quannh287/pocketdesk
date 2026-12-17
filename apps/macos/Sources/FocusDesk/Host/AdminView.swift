@@ -167,6 +167,7 @@ struct TasksPage: View {
     @State private var showsInspector = ProcessInfo.processInfo.environment["FOCUS_TASK"] != nil
     @State private var showsDone = false
     @State private var deleting: PTask?
+    @State private var closing = ProcessInfo.processInfo.environment["FOCUS_CLOSE"] != nil
     @FocusState private var adding: Bool
     @Environment(\.undoManager) private var undo
     // FOCUS_SEARCH seeds the field for screenshots, like FOCUS_TASK and FOCUS_PAGE.
@@ -257,6 +258,7 @@ struct TasksPage: View {
         .navigationTitle("Task của tôi")
         .navigationSubtitle("\(f.openTasks.count) việc · \(f.selected.count) đã chọn")
         .toolbar { toolbar }
+        .sheet(isPresented: $closing) { AdoCloseSheet() }
         .onChange(of: picked) { _, id in if id != nil { showsInspector = true } }
         .inspector(isPresented: $showsInspector) {
             Group {
@@ -330,6 +332,13 @@ struct TasksPage: View {
         ToolbarItem {
             Button("Thêm task", systemImage: "plus") { adding = true }
                 .help("Thêm task (⌘N)")
+        }
+        // Only when there is something to close: no scheduler nags you, so the button is the nag.
+        if host.adoConnected, host.focus.unsettledHours > 0.01 {
+            ToolbarItem {
+                Button("Chốt giờ", systemImage: "square.and.arrow.up.badge.clock") { closing = true }
+                    .help("Xem lại và ghi \(SprintStrip.hours(host.focus.unsettledHours))h lên Azure DevOps")
+            }
         }
         ToolbarItem {
             Button("Xoá task", systemImage: "trash") { deletePicked() }
@@ -618,13 +627,7 @@ struct SourcesPage: View {
             } footer: {
                 Text("Todo cục bộ do bạn tạo, lưu trên Mac. Điện thoại đã ghép thấy cùng danh sách này.")
             }
-            Section {
-                LabeledContent("Trạng thái") { Label("Tạm dừng", systemImage: "pause.circle").foregroundStyle(.secondary) }
-            } header: {
-                Label("Azure DevOps", systemImage: "cloud")
-            } footer: {
-                Text("Đồng bộ ADO đang tạm bỏ (ADR 0008); sẽ bật lại ở đây khi có đồng bộ hai chiều.")
-            }
+            AdoSection()
             Section {
                 if host.devices.isEmpty {
                     Text("Chưa ghép điện thoại nào.").foregroundStyle(.secondary)
@@ -644,11 +647,88 @@ struct SourcesPage: View {
     }
 }
 
+/// The Azure DevOps connection: the form before there is one, the status after.
+private struct AdoSection: View {
+    @Environment(HostModel.self) private var host
+    @State private var org = ""
+    @State private var project = ""
+    @State private var team = ""
+    @State private var pat = ""
+    @State private var editing = false
+
+    var body: some View {
+        Section {
+            if host.adoConnected && !editing {
+                connected
+            } else {
+                form
+            }
+            if let e = host.adoError {
+                Label(e, systemImage: "exclamationmark.triangle").foregroundStyle(Color.accent)
+            }
+        } header: {
+            Label("Azure DevOps", systemImage: "cloud")
+        } footer: {
+            Text(host.adoConnected
+                 ? "Kéo sprint hiện tại của bạn về. Giờ và state chỉ được ghi lên ADO khi bạn xác nhận ở bảng chốt."
+                 : "Nhập tổ chức, project và một Personal Access Token có quyền Work Items (Read & Write). Token nằm trong Keychain, không ghi ra file.")
+        }
+        .task { reset() }
+    }
+
+    @ViewBuilder private var connected: some View {
+        LabeledContent("Tổ chức", value: "\(host.ado.org) / \(host.ado.project)")
+        LabeledContent("Đồng bộ lần cuối", value: host.focus.syncedAtDate.map(viDateTime) ?? String(localized: "Chưa đồng bộ"))
+        LabeledContent("Task từ ADO", value: String(localized: "\(host.focus.adoTasks.count) task · \(SprintStrip.hours(host.focus.unsettledHours))h chưa chốt"))
+        HStack {
+            Button(host.adoSyncing ? "Đang đồng bộ…" : "Đồng bộ ngay") { host.syncAdo() }
+                .disabled(host.adoSyncing)
+            Button("Sửa kết nối") { reset(); editing = true }
+            Spacer()
+            Button("Ngắt kết nối", role: .destructive) { host.clearAdo() }
+        }
+    }
+
+    @ViewBuilder private var form: some View {
+        TextField("Tổ chức", text: $org, prompt: Text(verbatim: "ats-technology"))
+        TextField("Project", text: $project, prompt: Text(verbatim: "Tickets"))
+        TextField("Team (tuỳ chọn)", text: $team, prompt: Text("Team mặc định của project"))
+        SecureField("Personal Access Token", text: $pat,
+                    prompt: Text(host.ado.hasPat ? "Giữ token đang lưu" : "Dán token vào đây"))
+        HStack {
+            Button("Lưu") { save() }
+                .buttonStyle(.borderedProminent)
+                .disabled(org.isEmpty || project.isEmpty || (pat.isEmpty && !host.ado.hasPat))
+            if editing {
+                Button("Huỷ") { reset(); editing = false }
+            }
+        }
+    }
+
+    private func reset() {
+        org = host.ado.org
+        project = host.ado.project
+        team = host.ado.team
+        pat = ""
+    }
+
+    private func save() {
+        host.saveAdo(
+            AdoConfig(host: host.ado.host, org: org.trimmed, project: project.trimmed, team: team.trimmed, hasPat: false),
+            pat: pat
+        )
+        pat = ""
+        editing = false
+    }
+}
+
 // MARK: - Activity
 
 struct ActivityPage: View {
     @Environment(HostModel.self) private var host
     @State private var mode = Mode.all
+    @State private var picked: Int?
+    @State private var showsInspector = false
 
     enum Mode: String, CaseIterable { case all, failed, rollup }
 
@@ -695,7 +775,8 @@ struct ActivityPage: View {
         "focus.addTask", "focus.editTask", "focus.deleteTask", "focus.completeTask",
         "focus.toggleSelected", "focus.toggleGroup", "focus.selectMode", "focus.startFocus",
         "focus.stopFocus", "focus.pause", "focus.resume", "focus.selectTask", "focus.taskDone",
-        "focus.importHistory", "focus.markExported",
+        "focus.importHistory", "focus.markExported", "focus.setCompletedWork",
+        "focus.applySync", "focus.applyPush", "ado.sync", "ado.push",
     ]
 
     @ViewBuilder private var log: some View {
@@ -705,7 +786,7 @@ struct ActivityPage: View {
             let d = viDay(e.date)
             if acc.last?.day == d { acc[acc.count - 1].rows.append(e) } else { acc.append((d, [e])) }
         }
-        Table(of: Entry.self) {
+        Table(of: Entry.self, selection: $picked) {
             TableColumn("Giờ") { e in
                 Text(e.date.formatted(Date.FormatStyle(time: .standard).locale(Locale(identifier: "vi_VN")))).monospacedDigit()
             }
@@ -731,6 +812,18 @@ struct ActivityPage: View {
         .navigationTitle("Hoạt động")
         .navigationSubtitle("\(host.audit.count) lệnh gần nhất")
         .toolbar { toolbar }
+        .onChange(of: picked) { _, id in if id != nil { showsInspector = true } }
+        .inspector(isPresented: $showsInspector) {
+            Group {
+                if let e = rows.first(where: { $0.id == picked }) {
+                    AuditDetail(entry: e, who: who(e.r.principal), command: label(String(e.r.action.split(separator: ".").last ?? "")), outcome: outcome(e.r.outcome))
+                        .id(e.id)
+                } else {
+                    ContentUnavailableView("Chọn một dòng", systemImage: "sidebar.right", description: Text("Chi tiết của lệnh hiện ở đây."))
+                }
+            }
+            .inspectorColumnWidth(min: 260, ideal: 320)
+        }
         .onAppear { host.reloadAudit() }
     }
 
@@ -742,11 +835,15 @@ struct ActivityPage: View {
                 Text("Tổng hợp").tag(Mode.rollup)
             }
             .pickerStyle(.segmented)
+            if mode != .rollup {
+                Button("Chi tiết", systemImage: "sidebar.right") { showsInspector.toggle() }
+                    .help("Xem đầy đủ một dòng nhật ký")
+            }
             Button("Làm mới", systemImage: "arrow.clockwise") { host.reloadAudit() }
         }
     }
 
-    private struct Entry: Identifiable {
+    struct Entry: Identifiable {
         let id: Int
         let r: AuditRecord
         var date: Date { Date(timeIntervalSince1970: Double(r.ts) / 1000) }
@@ -782,6 +879,11 @@ struct ActivityPage: View {
         case "taskDone": String(localized: "Xong task trong phiên")
         case "importHistory": String(localized: "Nhận lịch sử từ điện thoại")
         case "markExported": String(localized: "Đánh dấu đã gửi lịch sử")
+        case "setCompletedWork": String(localized: "Sửa giờ đo được")
+        case "sync": String(localized: "Gọi ADO lấy sprint")
+        case "push": String(localized: "Gọi ADO ghi giờ")
+        case "applySync": String(localized: "Nhận sprint từ ADO")
+        case "applyPush": String(localized: "Chốt giờ lên ADO")
         case "connected": String(localized: "Kết nối")
         case "disconnected": String(localized: "Ngắt kết nối")
         case "paired": String(localized: "Ghép thiết bị")

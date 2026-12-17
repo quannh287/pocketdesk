@@ -20,6 +20,7 @@ async fn main() -> std::io::Result<()> {
         interactive: false,
         android_usb_port: (!args.iter().any(|a| a == "--no-usb")).then_some(47870),
         panel_port: Some(pocketdesk_host::panel::DEFAULT_PORT),
+        ado_http: None,
     })
     .await?;
     println!(

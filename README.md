@@ -26,7 +26,7 @@
 - **Màn focus:** nền đen AMOLED, đồng hồ cỡ lớn, tự xoay ngang/dọc, vòng Pomodoro lấp dần theo thời gian đã focus. Dưới đồng hồ có một dòng sprint: giờ còn lại và thanh tiến độ tính theo estimate (task local không có iteration thì cả danh sách tính là sprint, như panel Kindle; tên gõ ở ô “Tên sprint” trên trang Tasks của Mac). Vào Focus thì hạ sáng và ghim 60 Hz.
 - **Tự chuyển pha:** mặc định hết 25 phút vào nghỉ ngay, hết nghỉ tự chạy vòng kế. Cài đặt > Pomodoro trên Mac cho bật quá giờ (đồng hồ đếm lên, bấm `Nghỉ` để chốt, thời gian thật cộng vào task) và tắt tự chạy vòng kế ([ADR 0016](docs/adr/0016-pomodoro-overtime.md), [ADR 0020](docs/adr/0020-auto-advance-by-default.md)).
 - **Báo hết pha:** thông báo của hệ điều hành, kể cả khi app ở nền; lõi chỉ thức theo deadline nên đứng yên gần như không tốn pin. Chưa kiểm trên máy thật.
-- **Mac:** một cửa sổ quản trị có sidebar ([ADR 0011](docs/adr/0011-macos-admin-window.md)): Tasks (danh sách hoặc kanban theo ngày, ô tìm khớp chuỗi con, bỏ dấu, inspector, ⌘N, ⌘⌫ rồi ⌘Z), Thống kê, Âm thanh (mixer Background Sounds, preset, `pocketdesk://sound/...`), Nguồn, Thiết bị, Hoạt động, Cài đặt (⌘,; có mục Ghim cửa sổ: làm tối mọi thứ trừ cửa sổ đã chọn khi focus, theo pha Pomodoro) — gộp từ SoundBar ([ADR 0021](docs/adr/0021-soundbar-merged.md)). Focus là cửa sổ rời; menu bar báo kết nối và đồng hồ; chọn hiện ở Dock hoặc chỉ thanh menu; tự mở khi đăng nhập.
+- **Mac:** một cửa sổ quản trị có sidebar ([ADR 0011](docs/adr/0011-macos-admin-window.md)): Tasks (danh sách hoặc kanban theo ngày, ô tìm khớp chuỗi con, bỏ dấu, inspector, ⌘N, ⌘⌫ rồi ⌘Z), Thống kê, Âm thanh (mixer Background Sounds, preset, `pocketdesk://sound/...`), Nguồn, Thiết bị, Hoạt động, Cài đặt (⌘,; có mục Ghim cửa sổ: làm tối mọi thứ trừ cửa sổ đã chọn khi focus, theo pha Pomodoro) — gộp từ SoundBar ([ADR 0022](docs/adr/0022-soundbar-merged.md)). Focus là cửa sổ rời; menu bar báo kết nối và đồng hồ; chọn hiện ở Dock hoặc chỉ thanh menu; tự mở khi đăng nhập.
 - **Thống kê:** focus hôm nay và 14 ngày, khung giờ hiệu quả, tỷ lệ hoàn thành vòng, thời gian thật so với ước lượng. Số liệu không rời khỏi máy ([ADR 0013](docs/adr/0013-local-analytics.md)).
 - **Agent chạy cùng máy:** MCP server qua `deskctl` cho Claude Code, Codex, Antigravity, Gemini CLI, OpenCode — cài/gỡ ngay trong Cài đặt › Agent; agent đọc task và nhật ký tự do, ra lệnh cần bạn bật lease có hạn ([agent.md](docs/agent.md)).
 - **Design:** bảng màu Lumen, font JetBrains Mono, Liquid Glass của macOS ([DESIGN.md](DESIGN.md)); chữ hiển thị đi qua i18n, hiện có tiếng Việt ([ADR 0014](docs/adr/0014-localization.md)).
@@ -45,7 +45,7 @@
 | 8, 8b | `vault`, `control` (âm lượng, media, khoá) | Chưa; crate còn rỗng |
 | 9 | Host Windows, Linux | Chưa; mới có README |
 | 13 | Màn phụ e-ink: Kindle jailbreak chạy plugin KOReader ([ADR 0017](docs/adr/0017-kindle-panel.md)) | Host, Mac và plugin xong; đã chạy trên Paperwhite 3 thật; đang đánh giá hiệu năng e-ink, dự phòng là monitor chỉ đọc |
-| — | Đồng bộ ADO | Tạm bỏ ([ADR 0008](docs/adr/0008-local-todo-instead-of-ado-sync.md)) |
+| — | Đồng bộ ADO | Kéo sprint hiện tại về; ghi ngược giờ và state chỉ khi bạn xác nhận ([ADR 0021](docs/adr/0021-ado-sync-with-a-pat.md)) |
 
 **Kế tiếp:** iOS chạy độc lập, sửa quyền theo thiết bị trong trang Thiết bị, rồi `vault` và `control`. Chi tiết và câu hỏi mở ở [roadmap](docs/roadmap.md).
 

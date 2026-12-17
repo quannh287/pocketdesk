@@ -109,9 +109,10 @@ fn wrong_token_expired_and_reused_are_rejected() {
     assert_eq!(mk().redeem(500, &[9; 32], &good), Err("bad proof"));
     assert_eq!(mk().redeem(1_001, &phone, &good), Err("invite expired"));
 
+    // A malformed proof costs a try, not the invite; the phone that scanned the QR still gets in.
     let mut p = mk();
     assert_eq!(p.redeem(500, &phone, "zz"), Err("bad proof"));
-    assert_eq!(p.redeem(500, &phone, &good), Err("invite already used"));
+    assert_eq!(p.redeem(500, &phone, &good), Ok(()));
 }
 
 #[test]
@@ -119,4 +120,67 @@ fn invite_json_round_trips() {
     let inv = Invite::new("h1", [5; 32]);
     assert_eq!(Invite::from_json(&inv.to_json()), Some(inv));
     assert_eq!(Invite::from_json("{}"), None);
+}
+
+/// A LAN peer that answers the dial first must not be able to kill the invite, or it can burn
+/// every QR the person opens and pairing never works again.
+#[test]
+fn a_wrong_proof_spends_a_try_not_the_invite() {
+    let (host, phone, bad) = (
+        Identity::generate().unwrap(),
+        Identity::generate().unwrap(),
+        Identity::generate().unwrap(),
+    );
+    let invite = Invite::new("h", host.fp());
+    let mut pending = PendingInvite::new(invite.clone());
+    let now = invite.expires_at - 1;
+
+    assert_eq!(
+        pending.redeem(now, &bad.fp(), &"00".repeat(32)),
+        Err("bad proof")
+    );
+    assert!(
+        !pending.spent(),
+        "one wrong proof must not close the invite"
+    );
+
+    // The phone that actually scanned the QR still gets in.
+    let good = proof(&invite.token, &phone.fp(), &invite.host_fp);
+    assert_eq!(pending.redeem(now, &phone.fp(), &good), Ok(()));
+    assert!(pending.spent(), "a correct proof burns the token");
+    assert_eq!(
+        pending.redeem(now, &phone.fp(), &good),
+        Err("invite already used"),
+        "replaying it is refused"
+    );
+}
+
+#[test]
+fn an_invite_closes_once_the_tries_run_out() {
+    let (host, bad) = (Identity::generate().unwrap(), Identity::generate().unwrap());
+    let invite = Invite::new("h", host.fp());
+    let mut pending = PendingInvite::new(invite.clone());
+    let now = invite.expires_at - 1;
+    for _ in 0..MAX_TRIES {
+        assert_eq!(
+            pending.redeem(now, &bad.fp(), &"00".repeat(32)),
+            Err("bad proof")
+        );
+    }
+    assert!(pending.spent());
+    assert_eq!(
+        pending.redeem(now, &bad.fp(), &"00".repeat(32)),
+        Err("invite already used")
+    );
+}
+
+#[test]
+fn an_expired_invite_is_refused_without_spending_a_try() {
+    let host = Identity::generate().unwrap();
+    let invite = Invite::new("h", host.fp());
+    let mut pending = PendingInvite::new(invite.clone());
+    assert_eq!(
+        pending.redeem(invite.expires_at + 1, &host.fp(), &"00".repeat(32)),
+        Err("invite expired")
+    );
 }

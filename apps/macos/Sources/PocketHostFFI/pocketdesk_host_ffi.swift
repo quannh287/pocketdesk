@@ -557,6 +557,22 @@ fileprivate struct FfiConverterInt64: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterDouble: FfiConverterPrimitive {
+    typealias FfiType = Double
+    typealias SwiftType = Double
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Double {
+        return try lift(readDouble(&buf))
+    }
+
+    public static func write(_ value: Double, into buf: inout [UInt8]) {
+        writeDouble(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterBool : FfiConverter {
     typealias FfiType = Int8
     typealias SwiftType = Bool
@@ -840,6 +856,23 @@ public protocol PocketHostProtocol: AnyObject, Sendable {
      */
     func addPanel(name: String, serial: String?) async throws  -> String
     
+    func adoConfig()  -> AdoConfig
+    
+    /**
+     * The rows the end-of-day sheet should offer.
+     */
+    func adoPending() async  -> [AdoRow]
+    
+    /**
+     * Writes the confirmed rows, one at a time; one result per row, in the order given.
+     */
+    func adoPush(rows: [AdoPushRow]) async  -> [AdoResult]
+    
+    /**
+     * Pulls the current sprint in; the count is how many items came back.
+     */
+    func adoSync() async throws  -> UInt32
+    
     /**
      * Whether deleting runs without asking; false whenever the lease is off.
      */
@@ -859,6 +892,8 @@ public protocol PocketHostProtocol: AnyObject, Sendable {
      * Newest first.
      */
     func audit(limit: UInt32)  -> [AuditRecord]
+    
+    func clearAdoConfig() 
     
     /**
      * Opens a 2-minute pairing window and returns the invite JSON to show as a QR code.
@@ -891,6 +926,12 @@ public protocol PocketHostProtocol: AnyObject, Sendable {
      * Answers a `PairRequested` or `ApprovalRequested` event.
      */
     func resolve(id: UInt64, answer: Bool) 
+    
+    /**
+     * An empty `pat` keeps the stored one, so editing the project does not make the person
+     * retype the token.
+     */
+    func setAdoConfig(config: AdoConfig, pat: String) throws 
     
     /**
      * Lets the lease cover deleting too, so delete stops asking on every command.
@@ -977,6 +1018,74 @@ open func addPanel(name: String, serial: String?)async throws  -> String  {
         )
 }
     
+open func adoConfig() -> AdoConfig  {
+    return try!  FfiConverterTypeAdoConfig_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_pocketdesk_host_ffi_fn_method_pockethost_ado_config(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The rows the end-of-day sheet should offer.
+     */
+open func adoPending()async  -> [AdoRow]  {
+    return
+        try!  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_pocketdesk_host_ffi_fn_method_pockethost_ado_pending(
+                        self.uniffiCloneHandle()
+                )
+            },
+            pollFunc: ffi_pocketdesk_host_ffi_rust_future_poll_rust_buffer,
+            completeFunc: ffi_pocketdesk_host_ffi_rust_future_complete_rust_buffer,
+            freeFunc: ffi_pocketdesk_host_ffi_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeAdoRow.lift,
+            errorHandler: nil
+            
+        )
+}
+    
+    /**
+     * Writes the confirmed rows, one at a time; one result per row, in the order given.
+     */
+open func adoPush(rows: [AdoPushRow])async  -> [AdoResult]  {
+    return
+        try!  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_pocketdesk_host_ffi_fn_method_pockethost_ado_push(
+                        self.uniffiCloneHandle(),FfiConverterSequenceTypeAdoPushRow.lower(rows)
+                )
+            },
+            pollFunc: ffi_pocketdesk_host_ffi_rust_future_poll_rust_buffer,
+            completeFunc: ffi_pocketdesk_host_ffi_rust_future_complete_rust_buffer,
+            freeFunc: ffi_pocketdesk_host_ffi_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterSequenceTypeAdoResult.lift,
+            errorHandler: nil
+            
+        )
+}
+    
+    /**
+     * Pulls the current sprint in; the count is how many items came back.
+     */
+open func adoSync()async throws  -> UInt32  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_pocketdesk_host_ffi_fn_method_pockethost_ado_sync(
+                        self.uniffiCloneHandle()
+                )
+            },
+            pollFunc: ffi_pocketdesk_host_ffi_rust_future_poll_u32,
+            completeFunc: ffi_pocketdesk_host_ffi_rust_future_complete_u32,
+            freeFunc: ffi_pocketdesk_host_ffi_rust_future_free_u32,
+            liftFunc: FfiConverterUInt32.lift,
+            errorHandler: FfiConverterTypeHostFfiError_lift
+        )
+}
+    
     /**
      * Whether deleting runs without asking; false whenever the lease is off.
      */
@@ -1024,6 +1133,14 @@ open func audit(limit: UInt32) -> [AuditRecord]  {
         FfiConverterUInt32.lower(limit),uniffiCallStatus
     )
 })
+}
+    
+open func clearAdoConfig()  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_pocketdesk_host_ffi_fn_method_pockethost_clear_ado_config(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+}
 }
     
     /**
@@ -1166,6 +1283,20 @@ open func resolve(id: UInt64, answer: Bool)  {try! rustCall() {
 }
     
     /**
+     * An empty `pat` keeps the stored one, so editing the project does not make the person
+     * retype the token.
+     */
+open func setAdoConfig(config: AdoConfig, pat: String)throws   {try rustCallWithError(FfiConverterTypeHostFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_pocketdesk_host_ffi_fn_method_pockethost_set_ado_config(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeAdoConfig_lower(config),
+        FfiConverterString.lower(pat),uniffiCallStatus
+    )
+}
+}
+    
+    /**
      * Lets the lease cover deleting too, so delete stops asking on every command.
      */
 open func setAgentDelete(on: Bool)  {try! rustCall() {
@@ -1252,6 +1383,333 @@ public func FfiConverterTypePocketHost_lift(_ handle: UInt64) throws -> PocketHo
 }
 
 
+
+
+/**
+ * The saved Azure DevOps connection as the UI sees it. There is no field for the token:
+ * it goes in one way, through `set_ado_config`, and never comes back out.
+ */
+public struct AdoConfig: Equatable, Hashable {
+    public var host: String
+    public var org: String
+    public var project: String
+    /**
+     * `@CurrentIteration` resolves against a team; empty means the project's default team.
+     */
+    public var team: String
+    public var hasPat: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(host: String, org: String, project: String, 
+        /**
+         * `@CurrentIteration` resolves against a team; empty means the project's default team.
+         */team: String, hasPat: Bool) {
+        self.host = host
+        self.org = org
+        self.project = project
+        self.team = team
+        self.hasPat = hasPat
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AdoConfig: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAdoConfig: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AdoConfig {
+        return
+            try AdoConfig(
+                host: FfiConverterString.read(from: &buf), 
+                org: FfiConverterString.read(from: &buf), 
+                project: FfiConverterString.read(from: &buf), 
+                team: FfiConverterString.read(from: &buf), 
+                hasPat: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AdoConfig, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.host, into: &buf)
+        FfiConverterString.write(value.org, into: &buf)
+        FfiConverterString.write(value.project, into: &buf)
+        FfiConverterString.write(value.team, into: &buf)
+        FfiConverterBool.write(value.hasPat, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAdoConfig_lift(_ buf: RustBuffer) throws -> AdoConfig {
+    return try FfiConverterTypeAdoConfig.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAdoConfig_lower(_ value: AdoConfig) -> RustBuffer {
+    return FfiConverterTypeAdoConfig.lower(value)
+}
+
+
+/**
+ * One line as confirmed. The numbers may differ from what the sheet offered: the person
+ * may under-report, and what they chose is what gets written.
+ */
+public struct AdoPushRow: Equatable, Hashable {
+    public var id: UInt64
+    public var targetWork: Double
+    /**
+     * `None` leaves the state alone.
+     */
+    public var targetState: String?
+    /**
+     * `remote_work` from the row this was built from, so a change in between is caught.
+     */
+    public var expectWork: Double
+    /**
+     * Measured hours to settle locally once ADO takes it.
+     */
+    public var commitPushedWork: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: UInt64, targetWork: Double, 
+        /**
+         * `None` leaves the state alone.
+         */targetState: String?, 
+        /**
+         * `remote_work` from the row this was built from, so a change in between is caught.
+         */expectWork: Double, 
+        /**
+         * Measured hours to settle locally once ADO takes it.
+         */commitPushedWork: Double) {
+        self.id = id
+        self.targetWork = targetWork
+        self.targetState = targetState
+        self.expectWork = expectWork
+        self.commitPushedWork = commitPushedWork
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AdoPushRow: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAdoPushRow: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AdoPushRow {
+        return
+            try AdoPushRow(
+                id: FfiConverterUInt64.read(from: &buf), 
+                targetWork: FfiConverterDouble.read(from: &buf), 
+                targetState: FfiConverterOptionString.read(from: &buf), 
+                expectWork: FfiConverterDouble.read(from: &buf), 
+                commitPushedWork: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AdoPushRow, into buf: inout [UInt8]) {
+        FfiConverterUInt64.write(value.id, into: &buf)
+        FfiConverterDouble.write(value.targetWork, into: &buf)
+        FfiConverterOptionString.write(value.targetState, into: &buf)
+        FfiConverterDouble.write(value.expectWork, into: &buf)
+        FfiConverterDouble.write(value.commitPushedWork, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAdoPushRow_lift(_ buf: RustBuffer) throws -> AdoPushRow {
+    return try FfiConverterTypeAdoPushRow.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAdoPushRow_lower(_ value: AdoPushRow) -> RustBuffer {
+    return FfiConverterTypeAdoPushRow.lower(value)
+}
+
+
+public struct AdoResult: Equatable, Hashable {
+    public var id: UInt64
+    public var ok: Bool
+    public var error: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: UInt64, ok: Bool, error: String?) {
+        self.id = id
+        self.ok = ok
+        self.error = error
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AdoResult: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAdoResult: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AdoResult {
+        return
+            try AdoResult(
+                id: FfiConverterUInt64.read(from: &buf), 
+                ok: FfiConverterBool.read(from: &buf), 
+                error: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AdoResult, into buf: inout [UInt8]) {
+        FfiConverterUInt64.write(value.id, into: &buf)
+        FfiConverterBool.write(value.ok, into: &buf)
+        FfiConverterOptionString.write(value.error, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAdoResult_lift(_ buf: RustBuffer) throws -> AdoResult {
+    return try FfiConverterTypeAdoResult.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAdoResult_lower(_ value: AdoResult) -> RustBuffer {
+    return FfiConverterTypeAdoResult.lower(value)
+}
+
+
+/**
+ * One line of the end-of-day sheet.
+ */
+public struct AdoRow: Equatable, Hashable {
+    public var id: UInt64
+    public var title: String
+    /**
+     * What Focus calls it, and what ADO called it when it was last read.
+     */
+    public var state: String
+    public var remoteState: String
+    /**
+     * Hours Focus measured; the truth, and the only one of the three it owns.
+     */
+    public var measured: Double
+    public var remoteWork: Double
+    /**
+     * What `measured` would leave in ADO, and what the sheet offers by default.
+     */
+    public var targetWork: Double
+    /**
+     * The item did not come back in the last sync; it may have left the sprint.
+     */
+    public var stale: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: UInt64, title: String, 
+        /**
+         * What Focus calls it, and what ADO called it when it was last read.
+         */state: String, remoteState: String, 
+        /**
+         * Hours Focus measured; the truth, and the only one of the three it owns.
+         */measured: Double, remoteWork: Double, 
+        /**
+         * What `measured` would leave in ADO, and what the sheet offers by default.
+         */targetWork: Double, 
+        /**
+         * The item did not come back in the last sync; it may have left the sprint.
+         */stale: Bool) {
+        self.id = id
+        self.title = title
+        self.state = state
+        self.remoteState = remoteState
+        self.measured = measured
+        self.remoteWork = remoteWork
+        self.targetWork = targetWork
+        self.stale = stale
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AdoRow: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAdoRow: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AdoRow {
+        return
+            try AdoRow(
+                id: FfiConverterUInt64.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                state: FfiConverterString.read(from: &buf), 
+                remoteState: FfiConverterString.read(from: &buf), 
+                measured: FfiConverterDouble.read(from: &buf), 
+                remoteWork: FfiConverterDouble.read(from: &buf), 
+                targetWork: FfiConverterDouble.read(from: &buf), 
+                stale: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AdoRow, into buf: inout [UInt8]) {
+        FfiConverterUInt64.write(value.id, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.state, into: &buf)
+        FfiConverterString.write(value.remoteState, into: &buf)
+        FfiConverterDouble.write(value.measured, into: &buf)
+        FfiConverterDouble.write(value.remoteWork, into: &buf)
+        FfiConverterDouble.write(value.targetWork, into: &buf)
+        FfiConverterBool.write(value.stale, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAdoRow_lift(_ buf: RustBuffer) throws -> AdoRow {
+    return try FfiConverterTypeAdoRow.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAdoRow_lower(_ value: AdoRow) -> RustBuffer {
+    return FfiConverterTypeAdoRow.lower(value)
+}
 
 
 public struct AuditRecord: Equatable, Hashable {
@@ -1884,6 +2342,81 @@ fileprivate struct FfiConverterOptionTypeSnapshotRecord: FfiConverterRustBuffer 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeAdoPushRow: FfiConverterRustBuffer {
+    typealias SwiftType = [AdoPushRow]
+
+    public static func write(_ value: [AdoPushRow], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAdoPushRow.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AdoPushRow] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AdoPushRow]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAdoPushRow.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeAdoResult: FfiConverterRustBuffer {
+    typealias SwiftType = [AdoResult]
+
+    public static func write(_ value: [AdoResult], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAdoResult.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AdoResult] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AdoResult]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAdoResult.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeAdoRow: FfiConverterRustBuffer {
+    typealias SwiftType = [AdoRow]
+
+    public static func write(_ value: [AdoRow], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAdoRow.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AdoRow] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AdoRow]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAdoRow.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeAuditRecord: FfiConverterRustBuffer {
     typealias SwiftType = [AuditRecord]
 
@@ -2042,6 +2575,18 @@ private let initializationResult: InitializationResult = {
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_add_panel() != 3817) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_ado_config() != 12702) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_ado_pending() != 33708) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_ado_push() != 41650) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_ado_sync() != 20659) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_agent_delete_allowed() != 44259) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -2052,6 +2597,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_audit() != 52874) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_clear_ado_config() != 33720) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_create_invite() != 31435) {
@@ -2082,6 +2630,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_resolve() != 29842) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_set_ado_config() != 3453) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_pocketdesk_host_ffi_checksum_method_pockethost_set_agent_delete() != 12681) {

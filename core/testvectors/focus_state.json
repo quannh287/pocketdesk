@@ -8,7 +8,13 @@
       "priority": 2,
       "completedWork": 0.0,
       "iteration": "KAI\\Sprint 42",
-      "rev": 0
+      "rev": 0,
+      "ado": {
+        "pushedWork": 0.0,
+        "remoteWork": 0.0,
+        "remoteState": "New",
+        "lastSeen": 1000
+      }
     },
     {
       "id": 11,
@@ -19,7 +25,13 @@
       "completedWork": 0.0,
       "iteration": "KAI\\Sprint 42",
       "parentId": 99,
-      "rev": 0
+      "rev": 0,
+      "ado": {
+        "pushedWork": 0.0,
+        "remoteWork": 0.0,
+        "remoteState": "Active",
+        "lastSeen": 1000
+      }
     },
     {
       "id": 10,
@@ -30,7 +42,13 @@
       "completedWork": 0.0,
       "iteration": "KAI\\Sprint 42",
       "parentId": 99,
-      "rev": 0
+      "rev": 0,
+      "ado": {
+        "pushedWork": 0.0,
+        "remoteWork": 0.0,
+        "remoteState": "New",
+        "lastSeen": 1000
+      }
     },
     {
       "id": 50,
@@ -40,7 +58,13 @@
       "priority": 1,
       "completedWork": 0.0,
       "iteration": "KAI\\Sprint 42",
-      "rev": 0
+      "rev": 0,
+      "ado": {
+        "pushedWork": 0.0,
+        "remoteWork": 0.0,
+        "remoteState": "New",
+        "lastSeen": 1000
+      }
     },
     {
       "id": 7,
@@ -51,7 +75,13 @@
       "completedWork": 0.0,
       "iteration": "KAI\\Sprint 42",
       "parentId": 404,
-      "rev": 0
+      "rev": 0,
+      "ado": {
+        "pushedWork": 0.0,
+        "remoteWork": 0.0,
+        "remoteState": "New",
+        "lastSeen": 1000
+      }
     }
   ],
   "selected": [
