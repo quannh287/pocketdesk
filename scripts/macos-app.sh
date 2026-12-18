@@ -13,6 +13,8 @@ BUILD=$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 1)
 
 # Without this cargo targets the build machine's macOS and ld warns the app may not launch on 26.
 export MACOSX_DEPLOYMENT_TARGET=26.0
+# With a deployment target set, rustc's default strip makes proc-macro dylibs fail dlopen ("mis-aligned LINKEDIT") on the macOS 27 linker.
+export CARGO_PROFILE_RELEASE_STRIP=none
 "$ROOT/scripts/macos-core.sh"
 cd "$ROOT/apps/macos"
 swift build -c release
@@ -71,6 +73,8 @@ echo "Built $APP"
 
 [ "${1:-}" = "--no-install" ] && exit 0
 osascript -e 'quit app id "dev.pocketdesk.mac"' 2>/dev/null || true
+# quit is async; removing the bundle while the app still runs leaves a half-deleted install.
+for _ in $(seq 50); do pgrep -qx PocketDesk || break; sleep 0.2; done
 rm -rf /Applications/PocketDesk.app
 ditto "$APP" /Applications/PocketDesk.app
 echo "Installed /Applications/PocketDesk.app"
