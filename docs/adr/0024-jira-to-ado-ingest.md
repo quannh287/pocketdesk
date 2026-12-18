@@ -32,6 +32,7 @@
 ## Hệ quả
 
 - **Kết nối ra ngoài thứ hai (Atlassian):** `PRIVACY.md` đổi khi triển khai.
+- **Bề mặt FFI mới trên `host-ffi`** (cấu hình Jira, xem trước, áp dụng) theo [ADR 0026](0026-boltffi-replaces-uniffi.md): bản xem trước là record `#[data]`, lỗi là mã (`JiraErrorKind` cạnh `AdoErrorKind`) để UI Mac tự dịch, export gọi I/O là async. Token chỉ đi vào như PAT ADO (`set_jira_config`), không có field nào trả nó ra.
 - **Item có Iteration lệch sprint hiện tại thì không hiện trong Focus** dù đã tạo. Bản xem trước ghi rõ dòng nào sẽ nằm ngoài sprint.
 - Mất tuỳ biến mapping theo job; `Rules` vẫn sửa được qua `jira.json` cho một kết nối.
 - `jira-ado` được archive khi bản này chạy thật trên org thật.

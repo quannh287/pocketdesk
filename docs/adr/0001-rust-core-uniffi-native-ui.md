@@ -1,6 +1,6 @@
 # ADR 0001 — Lõi Rust + UniFFI + UI native cho từng nền tảng
 
-**Trạng thái:** Accepted. **Ngày:** 2026-12-07.
+**Trạng thái:** Accepted; mục "FFI" được sửa bởi [ADR 0026](0026-boltffi-replaces-uniffi.md) (BoltFFI thay UniFFI). **Ngày:** 2026-12-07.
 
 ## Bối cảnh
 

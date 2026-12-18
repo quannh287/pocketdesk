@@ -56,7 +56,7 @@ core/                        Cargo workspace (lõi Rust dùng chung)
     cli/                     binary `deskctl` (tên tạm): `mcp`, quản lý quyền (về sau)
     client/                  engine phía điện thoại: listener, ghép cặp, phiên, bản sao state, gửi lại lệnh
     host/                    engine phía Mac: định danh, thiết bị đã ghép, App + Focus, giám sát kết nối
-    ffi/                     UniFFI cho Swift, Kotlin, C#; `LocalEngine` (App + Focus chạy trên điện thoại); lỗi qua FFI là mã, UI tự dịch (ADR 0025)
+    ffi/                     BoltFFI cho Kotlin (`host-ffi` cho Swift); `LocalEngine` (App + Focus chạy trên điện thoại); lỗi qua FFI là mã, UI tự dịch (ADR 0025, 0026)
 apps/
   macos/  windows/  linux/   host
   ios/    android/           client
@@ -66,7 +66,7 @@ docs/
 
 - **Thư mục gốc là `core/`;** không đặt tên crate `core` vì trùng crate chuẩn `core::` của Rust.
 - **Phụ thuộc một chiều:** `apps/*` → binding của `ffi` → `app` → `session` → `protocol`. Trait `Module` nằm ở `app`; module (`focus`, `vault`, `control`) phụ thuộc `app` để cài trait và được host đăng ký vào `App` lúc khởi tạo. Module không phụ thuộc `session`, `transport-*`, `ffi`, `mcp`, `cli` (có test kiểm trong `crates/app/tests/app.rs`). `ado` và `transport-*` là hạ tầng.
-- **Android:** `apps/android/core-ffi` là module thư viện chứa `libpocketdesk_ffi.so` (`jniLibs/`, gitignore) và binding Kotlin `uniffi.*` do `scripts/android-core.sh` sinh; `app` phụ thuộc `:core-ffi`, nên UI không biết lõi được dựng thế nào.
+- **Android:** `apps/android/core-ffi` là module thư viện chứa `libpocketdesk_ffi.so` (`jniLibs/`, gitignore) và binding Kotlin `dev.pocketdesk.ffi` (BoltFFI, gọi qua JNI) do `scripts/android-core.sh` sinh; `app` phụ thuộc `:core-ffi`, nên UI không biết lõi được dựng thế nào.
 - **Linux** gọi thẳng các crate Rust, không qua FFI.
 - **Dựng dần (YAGNI):** bắt đầu `protocol`, `app`, `focus`, `ffi`; còn lại thêm khi tới bước tương ứng ([roadmap](roadmap.md)).
 
@@ -74,8 +74,9 @@ docs/
 
 - **Rust:** protocol, session, TLS, ghép cặp, transport, state machine, logic module, ADO client, Command bus, uỷ quyền, kiểm toán, MCP.
 - **Native (UI):** hiển thị, animation, cửa sổ, menu, quyền hệ điều hành, hộp xác nhận, giữ màn sáng, vòng đời app.
-- **Native (dịch vụ) qua foreign trait của UniFFI:** `SecretStore` (Keychain, Credential Manager, Secret Service), `ApprovalPrompt` (hộp xác nhận), `SystemControl` (âm lượng, media, khoá màn hình, ... theo API từng hệ điều hành), thông báo. Rust gọi các trait này, không tự lưu bí mật và không tự gọi API hệ thống.
+- **Native (dịch vụ) qua callback trait của BoltFFI:** `SecretStore` (Keychain, Credential Manager, Secret Service), `ApprovalPrompt` (hộp xác nhận), `SystemControl` (âm lượng, media, khoá màn hình, ... theo API từng hệ điều hành), thông báo. Rust gọi các trait này, không tự lưu bí mật và không tự gọi API hệ thống.
 - **Rust gọi ngược native bằng callback** khi state đổi hoặc kết nối đổi; native gọi vào Rust để gửi lệnh.
+- **Async qua FFI:** BoltFFI không có executor, Swift/Kotlin poll future; mỗi crate FFI giữ một runtime tokio multi-thread và vào nó mỗi lần poll (`on_rt`, [ADR 0026](adr/0026-boltffi-replaces-uniffi.md)).
 
 ## UI theo nền tảng
 

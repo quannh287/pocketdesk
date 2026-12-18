@@ -15,7 +15,7 @@
 
 ## Cache
 
-- **Rust:** `Swatinem/rust-cache` (registry và `core/target`). **Gradle:** `setup-gradle`. **`cargo-ndk`:** `actions/cache` cho binary, bỏ qua `cargo install` khi trúng cache.
+- **Rust:** `Swatinem/rust-cache` (registry và `core/target`). **Gradle:** `setup-gradle`. **`boltffi` CLI:** `actions/cache` cho binary (khoá theo version ghim), bỏ qua `cargo install` khi trúng cache. Job Android và macOS đều diff binding đã commit sau khi sinh lại.
 - **Chỉ `main` ghi cache Gradle,** PR chỉ đọc. Cache tạo trên nhánh PR không dùng được cho nhánh khác, nên lần chạy đầu sau khi merge vào `main` sẽ nguội; từ lần sau mới nhanh.
 - **Lần chạy đầu luôn nguội:** `android-apk` mất khoảng 6 phút khi chưa có cache.
 
