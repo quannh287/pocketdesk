@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "vi",
   "strings" : {
+    "#%llu" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "#%llu",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
     "%@ / ước %@h" : {
       "localizations" : {
         "vi" : {
@@ -47,6 +67,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$@ · tạm dừng"
+          }
+        }
+      }
+    },
+    "%@ · %@%@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@%3$@"
           }
         }
       }
@@ -131,6 +161,16 @@
         }
       }
     },
+    "%lld cập nhật" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "%lld cập nhật",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "%lld dòng · %@h đo được" : {
       "localizations" : {
         "vi" : {
@@ -147,6 +187,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld giây"
+          }
+        }
+      }
+    },
+    "%lld hỏng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "%lld hỏng",
+            "state" : "translated"
           }
         }
       }
@@ -231,6 +281,16 @@
         }
       }
     },
+    "%lld tạo" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "%lld tạo",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "%lld việc · %lld đã chọn" : {
       "localizations" : {
         "vi" : {
@@ -311,6 +371,16 @@
         }
       }
     },
+    "%llu ms · %u lần thử lại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$llu ms · %2$u lần thử lại"
+          }
+        }
+      }
+    },
     "14 ngày gần nhất" : {
       "localizations" : {
         "vi" : {
@@ -387,8 +457,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "ADO đã đổi từ lúc mở bảng; xem lại",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "ADO đã đổi từ lúc mở bảng; xem lại"
           }
         }
       }
@@ -397,8 +467,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "ADO đã đổi từ lúc xem trước; xem lại",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "ADO đã đổi từ lúc xem trước; xem lại"
           }
         }
       }
@@ -407,8 +477,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "API Token",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "API Token"
           }
         }
       }
@@ -469,8 +539,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Area Path",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Area Path"
           }
         }
       }
@@ -509,8 +579,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Bản xem trước so Jira với ADO. Bỏ chọn dòng không muốn, rồi mới ghi.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Bản xem trước so Jira với ADO. Bỏ chọn dòng không muốn, rồi mới ghi."
           }
         }
       }
@@ -612,6 +682,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bỏ ngày dự kiến"
+          }
+        }
+      }
+    },
+    "Bỏ qua" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Bỏ qua",
+            "state" : "translated"
           }
         }
       }
@@ -777,6 +857,16 @@
         }
       }
     },
+    "Chưa có lần nhập nào" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chưa có lần nhập nào",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Chưa có phiên focus nào" : {
       "localizations" : {
         "vi" : {
@@ -902,8 +992,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chưa kết nối Jira",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chưa kết nối Jira"
           }
         }
       }
@@ -974,6 +1064,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chưa đồng bộ"
+          }
+        }
+      }
+    },
+    "Chạy Dry Run hoặc nhập từ Jira ở Tasks để xem lịch sử tại đây." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chạy Dry Run hoặc nhập từ Jira ở Tasks để xem lịch sử tại đây.",
+            "state" : "translated"
           }
         }
       }
@@ -1065,6 +1165,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chọn một dòng"
+          }
+        }
+      }
+    },
+    "Chọn một lần chạy" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chọn một lần chạy",
+            "state" : "translated"
           }
         }
       }
@@ -1243,8 +1353,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Cập nhật",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Cập nhật"
           }
         }
       }
@@ -1309,6 +1419,16 @@
         }
       }
     },
+    "Dry Run" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Dry Run",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Duyệt yêu cầu của agent từ điện thoại" : {
       "localizations" : {
         "vi" : {
@@ -1349,6 +1469,16 @@
         }
       }
     },
+    "Dò trước (Dry Run)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Dò trước (Dry Run)",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Dừng" : {
       "localizations" : {
         "vi" : {
@@ -1373,8 +1503,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Email",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Email"
           }
         }
       }
@@ -1383,8 +1513,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Field khoá",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Field khoá"
           }
         }
       }
@@ -1869,11 +1999,51 @@
         }
       }
     },
+    "ID work item ADO" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "ID work item ADO",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Issue Type → ADO" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Issue Type → ADO",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Issue này không còn khớp với bản xem trước" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Issue này không còn khớp với bản xem trước",
+            "state" : "translated",
+            "value" : "Issue này không còn khớp với bản xem trước"
+          }
+        }
+      }
+    },
+    "Issue type, trạng thái và priority Jira ánh xạ sang giá trị ADO nào." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Issue type, trạng thái và priority Jira ánh xạ sang giá trị ADO nào.",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Item History" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Item History",
             "state" : "translated"
           }
         }
@@ -1883,8 +2053,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "JQL thêm (tuỳ chọn)",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "JQL thêm (tuỳ chọn)"
           }
         }
       }
@@ -1893,8 +2063,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Jira",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Jira"
           }
         }
       }
@@ -1903,8 +2073,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Jira hoặc Azure DevOps trả lỗi",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Jira hoặc Azure DevOps trả lỗi"
           }
         }
       }
@@ -1913,8 +2083,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Jira token hết hạn hoặc bị thu hồi",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Jira token hết hạn hoặc bị thu hồi"
           }
         }
       }
@@ -2054,8 +2224,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không có gì để nhập",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không có gì để nhập"
           }
         }
       }
@@ -2070,12 +2240,32 @@
         }
       }
     },
+    "Không có lời gọi HTTP nào ghi lại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Không có lời gọi HTTP nào ghi lại",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Không có quyền" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không có quyền"
+          }
+        }
+      }
+    },
+    "Không có thay đổi" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Không có thay đổi",
+            "state" : "translated"
           }
         }
       }
@@ -2144,8 +2334,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không nối được Jira",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không nối được Jira"
           }
         }
       }
@@ -2190,6 +2380,16 @@
         }
       }
     },
+    "Không thấy revision nào" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Không thấy revision nào",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Không tìm thấy deskctl trong app." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2207,6 +2407,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không tạo được khoá mới: %@"
+          }
+        }
+      }
+    },
+    "Không tải được danh mục" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Không tải được danh mục",
+            "state" : "translated"
           }
         }
       }
@@ -2268,6 +2478,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kindle chỉ xem và điều khiển timer, task; không xoá được gì."
+          }
+        }
+      }
+    },
+    "Kiểm tra lại kết nối Jira/ADO rồi thử lại." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Kiểm tra lại kết nối Jira/ADO rồi thử lại.",
+            "state" : "translated"
           }
         }
       }
@@ -2383,6 +2603,16 @@
         }
       }
     },
+    "Làm mới danh mục" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Làm mới danh mục",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Làm thêm sau 25 phút" : {
       "localizations" : {
         "vi" : {
@@ -2487,8 +2717,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Lệnh nhập từ Jira bị từ chối",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Lệnh nhập từ Jira bị từ chối"
           }
         }
       }
@@ -2519,6 +2749,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lệnh thiếu hoặc sai tham số"
+          }
+        }
+      }
+    },
+    "Lịch sử 1 work item" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Lịch sử 1 work item",
+            "state" : "translated"
           }
         }
       }
@@ -2624,6 +2864,16 @@
         }
       }
     },
+    "Mappings" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Mappings",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Mã" : {
       "localizations" : {
         "vi" : {
@@ -2679,8 +2929,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Mọi issue được giao đã khớp với ADO.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Mọi issue được giao đã khớp với ADO."
           }
         }
       }
@@ -2691,6 +2941,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mọi lệnh từ Mac, điện thoại và agent đều được ghi ở đây."
+          }
+        }
+      }
+    },
+    "Mỗi revision sẽ ghi rõ có phải do PocketDesk tự ghi hay không." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Mỗi revision sẽ ghi rõ có phải do PocketDesk tự ghi hay không.",
+            "state" : "translated"
           }
         }
       }
@@ -2859,8 +3119,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Ngày neo (YYYY-MM-DD)",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Ngày neo (YYYY-MM-DD)"
           }
         }
       }
@@ -2905,12 +3165,22 @@
         }
       }
     },
+    "Nhập ID work item" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Nhập ID work item",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Nhập site Jira, email và một API token. Token nằm trong Keychain, không ghi ra file." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Nhập site Jira, email và một API token. Token nằm trong Keychain, không ghi ra file.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Nhập site Jira, email và một API token. Token nằm trong Keychain, không ghi ra file."
           }
         }
       }
@@ -2929,17 +3199,28 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Nhập từ Jira",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Nhập từ Jira"
           }
         }
       }
     },
     "Nhập từ Jira ở nút trên thanh công cụ của Tasks: xem bản xem trước rồi mới tạo/cập nhật work item ADO." : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Nhập từ Jira ở nút trên thanh công cụ của Tasks: xem bản xem trước rồi mới tạo/cập nhật work item ADO.",
+            "state" : "translated",
+            "value" : "Nhập từ Jira ở nút trên thanh công cụ của Tasks: xem bản xem trước rồi mới tạo/cập nhật work item ADO."
+          }
+        }
+      }
+    },
+    "Nhập từ Jira ở nút trên thanh công cụ của Tasks: xem bản xem trước rồi mới tạo/cập nhật work item ADO. Lịch sử mọi lần chạy nằm ở trang “Jira”." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Nhập từ Jira ở nút trên thanh công cụ của Tasks: xem bản xem trước rồi mới tạo/cập nhật work item ADO. Lịch sử mọi lần chạy nằm ở trang “Jira”.",
             "state" : "translated"
           }
         }
@@ -3071,6 +3352,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Preset"
+          }
+        }
+      }
+    },
+    "Priority" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Priority",
+            "state" : "translated"
           }
         }
       }
@@ -3219,8 +3510,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Site",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Site"
           }
         }
       }
@@ -3239,8 +3530,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Sprint Root",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Sprint Root"
           }
         }
       }
@@ -3249,8 +3540,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Sprint neo",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Sprint neo"
           }
         }
       }
@@ -3261,6 +3552,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "State: %1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "Sync" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Sync",
+            "state" : "translated"
           }
         }
       }
@@ -3726,6 +4027,16 @@
         }
       }
     },
+    "Thủ công" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Thủ công",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Thứ 2" : {
       "localizations" : {
         "vi" : {
@@ -3782,6 +4093,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thứ 7"
+          }
+        }
+      }
+    },
+    "Thử lại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Thử lại",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Thử lại %lld ticket hỏng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Thử lại %lld ticket hỏng",
+            "state" : "translated"
           }
         }
       }
@@ -3886,6 +4217,26 @@
         }
       }
     },
+    "Trạng thái (Task)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Trạng thái (Task)",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Trạng thái (khác)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Trạng thái (khác)",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Trộn ngẫu nhiên" : {
       "localizations" : {
         "vi" : {
@@ -3940,8 +4291,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tài khoản",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tài khoản"
           }
         }
       }
@@ -4016,6 +4367,16 @@
         }
       }
     },
+    "Tạo" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Tạo",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Tạo khoá mới" : {
       "localizations" : {
         "vi" : {
@@ -4050,8 +4411,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tạo mới",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tạo mới"
           }
         }
       }
@@ -4216,6 +4577,16 @@
         }
       }
     },
+    "Xem" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Xem",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Xem bí mật đã che, reveal có xác nhận" : {
       "localizations" : {
         "vi" : {
@@ -4230,8 +4601,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Xem bản xem trước rồi tạo/cập nhật work item ADO từ Jira",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Xem bản xem trước rồi tạo/cập nhật work item ADO từ Jira"
           }
         }
       }
@@ -4362,6 +4733,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Xoá “%@” và các task con?"
+          }
+        }
+      }
+    },
+    "Xuất JSON" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Xuất JSON",
+            "state" : "translated"
           }
         }
       }
@@ -4547,6 +4928,16 @@
         }
       }
     },
+    "rev %llu" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "rev %llu",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "running" : {
       "localizations" : {
         "vi" : {
@@ -4571,8 +4962,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "status != Backlog",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "status != Backlog"
           }
         }
       }
@@ -4723,6 +5114,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đang nối"
+          }
+        }
+      }
+    },
+    "Đang thử lại…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đang thử lại…",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Đang tìm…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đang tìm…",
+            "state" : "translated"
           }
         }
       }
@@ -4967,6 +5378,16 @@
         }
       }
     },
+    "Đồng bộ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đồng bộ",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Đồng bộ ADO đang tạm bỏ (ADR 0008); sẽ bật lại ở đây khi có đồng bộ hai chiều." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4974,6 +5395,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đồng bộ ADO đang tạm bỏ (ADR 0008); sẽ bật lại ở đây khi có đồng bộ hai chiều."
+          }
+        }
+      }
+    },
+    "Đồng bộ comment" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đồng bộ comment",
+            "state" : "translated"
           }
         }
       }

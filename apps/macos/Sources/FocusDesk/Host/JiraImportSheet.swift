@@ -123,7 +123,7 @@ struct JiraImportSheet: View {
         applying = true
         defer { applying = false }
         let keys = confirmed.map(\.key)
-        for r in await host.jiraApply(keys) { results[r.key] = r }
+        for r in await host.jiraApply(keys).results { results[r.key] = r }
         let fresh = await host.jiraPreview()
         rows = fresh
         chosen.formIntersection(Set(fresh.map(\.key)))

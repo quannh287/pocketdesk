@@ -5,7 +5,7 @@ use crate::Error;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub const API: &str = "7.1";
 /// The `ids=` read caps at 200 per call.
@@ -154,7 +154,8 @@ impl Op {
         }
     }
 
-    fn json(&self) -> Value {
+    /// A dry-run caller's only use for this: showing what a patch would have sent (ADR 0027).
+    pub fn json(&self) -> Value {
         let op = match self.kind {
             OpKind::Add => "add",
             OpKind::Test => "test",
@@ -163,11 +164,44 @@ impl Op {
     }
 }
 
+/// One HTTP call a [`Client`] made — built from the same `req`/`Response` `send` already has,
+/// never the `Authorization` header (that lives only in `send`'s local `auth` string). Handed to
+/// a [`CallSink`] when one is set, for a caller building a run log (ADR 0027).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Call {
+    pub method: String,
+    pub url: String,
+    pub status: Option<u16>,
+    pub request: Option<String>,
+    pub response: Option<String>,
+    pub retries: u32,
+    pub duration_ms: u64,
+    pub error: Option<String>,
+}
+
+/// Where a [`Client`] reports every call it makes, when `with_call_sink` set one.
+pub trait CallSink: Send + Sync {
+    fn push(&self, call: Call);
+}
+
+/// One ADO revision of a work item — `rev` plus who changed it and when, for Item History
+/// (ADR 0027) to tell a sync write apart from a person editing it in the ADO web UI.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Revision {
+    pub rev: u64,
+    pub changed_date: String,
+    pub changed_by: String,
+}
+
+/// `Clone` so a caller can attach a call-scoped `CallSink` (ADR 0027) without rebuilding the
+/// transport/config — `Arc<dyn Http>`/`Arc<dyn CallSink>` clone cheaply, nothing is reconnected.
+#[derive(Clone)]
 pub struct Client {
     http: Arc<dyn Http>,
     cfg: Config,
     /// Backoff base; tests set it to zero.
     retry_delay: Duration,
+    sink: Option<Arc<dyn CallSink>>,
 }
 
 impl Client {
@@ -176,11 +210,18 @@ impl Client {
             http,
             cfg,
             retry_delay: Duration::from_secs(1),
+            sink: None,
         }
     }
 
     pub fn with_retry_delay(mut self, d: Duration) -> Self {
         self.retry_delay = d;
+        self
+    }
+
+    /// Every call this client makes from here on is also reported to `sink` (ADR 0027's run log).
+    pub fn with_call_sink(mut self, sink: Arc<dyn CallSink>) -> Self {
+        self.sink = Some(sink);
         self
     }
 
@@ -278,6 +319,99 @@ impl Client {
         })
     }
 
+    /// Every revision of one work item, oldest first — a work item id is unique across the whole
+    /// org, so this is org-scoped like `whoami`, not project-scoped (ADR 0027, Item History).
+    pub fn revisions(&self, id: u64) -> Result<Vec<Revision>, Error> {
+        let v = self.send(Request {
+            method: "GET",
+            url: format!(
+                "{}/_apis/wit/workitems/{id}/revisions?api-version={API}",
+                self.base()
+            ),
+            body: None,
+            content_type: "",
+        })?;
+        Ok(v["value"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|r| Revision {
+                rev: r["rev"].as_u64().unwrap_or(0),
+                changed_date: r["fields"]["System.ChangedDate"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .into(),
+                changed_by: r["fields"]["System.ChangedBy"]["displayName"]
+                    .as_str()
+                    .or_else(|| r["fields"]["System.ChangedBy"].as_str())
+                    .unwrap_or_default()
+                    .into(),
+            })
+            .collect())
+    }
+
+    /// Adds a comment to the work item's discussion, returning its new id (ADR 0027).
+    pub fn add_comment(&self, id: u64, text: &str) -> Result<u64, Error> {
+        let v = self.send(Request {
+            method: "POST",
+            url: format!(
+                "{}/_apis/wit/workItems/{id}/comments?api-version=7.1-preview.3",
+                self.base()
+            ),
+            body: Some(json!({ "text": text }).to_string().into_bytes()),
+            content_type: "application/json",
+        })?;
+        Ok(v["id"].as_u64().unwrap_or(0))
+    }
+
+    /// Replaces an existing comment's text, so a re-synced Jira comment patches in place instead
+    /// of duplicating (ADR 0027).
+    pub fn update_comment(&self, id: u64, comment_id: u64, text: &str) -> Result<(), Error> {
+        self.send(Request {
+            method: "PATCH",
+            url: format!(
+                "{}/_apis/wit/workItems/{id}/comments/{comment_id}?api-version=7.1-preview.3",
+                self.base()
+            ),
+            body: Some(json!({ "text": text }).to_string().into_bytes()),
+            content_type: "application/json",
+        })?;
+        Ok(())
+    }
+
+    /// Work item type names this project accepts — real options for a Mappings picker (ADR 0027)
+    /// instead of free text.
+    pub fn work_item_types(&self) -> Result<Vec<String>, Error> {
+        let v = self.send(Request {
+            method: "GET",
+            url: format!(
+                "{}/{}/_apis/wit/workitemtypes?api-version={API}",
+                self.base(),
+                esc(&self.cfg.project)
+            ),
+            body: None,
+            content_type: "",
+        })?;
+        Ok(names(&v))
+    }
+
+    /// The state names `kind` can be in, e.g. for `Task` vs everything else — ADO's state machine
+    /// differs by work item type (ADR 0027).
+    pub fn states(&self, kind: &str) -> Result<Vec<String>, Error> {
+        let v = self.send(Request {
+            method: "GET",
+            url: format!(
+                "{}/{}/_apis/wit/workitemtypes/{}/states?api-version={API}",
+                self.base(),
+                esc(&self.cfg.project),
+                esc(kind)
+            ),
+            body: None,
+            content_type: "",
+        })?;
+        Ok(names(&v))
+    }
+
     fn query_ids(&self) -> Result<Vec<u64>, Error> {
         let types = field::TYPES.map(|t| format!("'{t}'")).join(", ");
         let wiql = format!(
@@ -342,25 +476,55 @@ impl Client {
         if !self.cfg.is_complete() {
             return Err(Error::NotConfigured);
         }
+        let start = Instant::now();
         let auth = self.cfg.pat.header();
         let mut last = Error::NotConfigured;
+        let mut retries = 0;
+        let mut final_status = None;
+        let mut final_body: Option<Vec<u8>> = None;
+        let mut result = Err(last.clone());
         for attempt in 0..ATTEMPTS {
+            retries = attempt;
             if attempt > 0 {
                 std::thread::sleep(self.retry_delay * (1 << (attempt - 1)));
             }
             match self.http.send(&req, &auth) {
-                Ok(r) => match status(&r) {
-                    None => {
-                        return Ok(serde_json::from_slice(&r.body).unwrap_or(Value::Null));
+                Ok(r) => {
+                    final_status = Some(r.status);
+                    final_body = Some(r.body.clone());
+                    match status(&r) {
+                        None => {
+                            result = Ok(serde_json::from_slice(&r.body).unwrap_or(Value::Null));
+                            break;
+                        }
+                        Some(e) if !e.transient() => {
+                            result = Err(e);
+                            break;
+                        }
+                        Some(e) => last = e,
                     }
-                    Some(e) if !e.transient() => return Err(e),
-                    Some(e) => last = e,
-                },
+                }
                 Err(Transport::Timeout) => last = Error::Network("hết thời gian chờ".into()),
                 Err(Transport::Network(e)) => last = Error::Network(e),
             }
+            result = Err(last.clone());
         }
-        Err(last)
+        if let Some(sink) = &self.sink {
+            sink.push(Call {
+                method: req.method.to_string(),
+                url: req.url.clone(),
+                status: final_status,
+                request: req
+                    .body
+                    .as_ref()
+                    .map(|b| String::from_utf8_lossy(b).into_owned()),
+                response: final_body.map(|b| String::from_utf8_lossy(&b).into_owned()),
+                retries,
+                duration_ms: start.elapsed().as_millis() as u64,
+                error: result.as_ref().err().map(ToString::to_string),
+            });
+        }
+        result
     }
 }
 
@@ -379,6 +543,16 @@ fn clip(body: &[u8]) -> String {
         Some((i, _)) => format!("{}…", &text[..i]),
         None => text.into_owned(),
     }
+}
+
+/// `value[].name` out of a catalog-style ADO response (work item types, states).
+fn names(v: &Value) -> Vec<String> {
+    v["value"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|t| t["name"].as_str().map(str::to_string))
+        .collect()
 }
 
 fn item(raw: &Value) -> Item {

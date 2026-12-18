@@ -3,7 +3,7 @@ import SwiftUI
 import PocketHostFFI
 
 enum Page: String, CaseIterable, Identifiable {
-    case tasks, stats, sounds, sources, devices, activity, settings
+    case tasks, stats, sounds, sources, devices, jira, activity, settings
     var id: Self { self }
 
     var title: String {
@@ -13,6 +13,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .sounds: String(localized: "Âm thanh")
         case .sources: String(localized: "Nguồn")
         case .devices: String(localized: "Thiết bị")
+        case .jira: "Jira"
         case .activity: String(localized: "Hoạt động")
         case .settings: String(localized: "Cài đặt")
         }
@@ -25,6 +26,7 @@ enum Page: String, CaseIterable, Identifiable {
         case .sounds: "waveform"
         case .sources: "externaldrive"
         case .devices: "iphone"
+        case .jira: "arrow.triangle.branch"
         case .activity: "list.bullet.rectangle"
         case .settings: "gearshape"
         }
@@ -48,6 +50,7 @@ struct AdminView: View {
                 Section("Hệ thống") {
                     row(.sources)
                     row(.devices, badge: host.connected.count)
+                    if host.jiraConnected { row(.jira) }
                     row(.activity)
                     row(.settings)
                 }
@@ -62,6 +65,7 @@ struct AdminView: View {
                 case .sounds: SoundsPage(mixer: host.mixer)
                 case .sources: SourcesPage()
                 case .devices: DevicesPage()
+                case .jira: JiraSyncPage()
                 case .activity: ActivityPage()
                 case .settings: SettingsPage()
                 }
@@ -742,6 +746,7 @@ private struct JiraSection: View {
     @State private var sprintRoot = ""
     @State private var anchorSprint = ""
     @State private var anchorDate = ""
+    @State private var syncComments = false
     @State private var token = ""
     @State private var editing = false
 
@@ -759,7 +764,7 @@ private struct JiraSection: View {
             Label("Jira", systemImage: "arrow.triangle.branch")
         } footer: {
             Text(host.jiraConnected
-                 ? "Nhập từ Jira ở nút trên thanh công cụ của Tasks: xem bản xem trước rồi mới tạo/cập nhật work item ADO."
+                 ? "Nhập từ Jira ở nút trên thanh công cụ của Tasks: xem bản xem trước rồi mới tạo/cập nhật work item ADO. Lịch sử mọi lần chạy nằm ở trang “Jira”."
                  : "Nhập site Jira, email và một API token. Token nằm trong Keychain, không ghi ra file.")
         }
         .task { reset() }
@@ -768,6 +773,10 @@ private struct JiraSection: View {
     @ViewBuilder private var connected: some View {
         LabeledContent("Site", value: host.jira.site)
         LabeledContent("Tài khoản", value: host.jira.email)
+        Toggle("Đồng bộ comment", isOn: Binding(
+            get: { host.jira.syncComments },
+            set: { save(syncComments: $0) }
+        ))
         Button("Sửa kết nối") { reset(); editing = true }
         HStack {
             Spacer()
@@ -786,6 +795,7 @@ private struct JiraSection: View {
         TextField("Sprint Root", text: $sprintRoot, prompt: Text(verbatim: "KAI\\Team"))
         TextField("Sprint neo", text: $anchorSprint, prompt: Text(verbatim: "63"))
         TextField("Ngày neo (YYYY-MM-DD)", text: $anchorDate, prompt: Text(verbatim: "2026-06-01"))
+        Toggle("Đồng bộ comment", isOn: $syncComments)
         HStack {
             Button("Lưu") { save() }
                 .buttonStyle(.borderedProminent)
@@ -805,6 +815,7 @@ private struct JiraSection: View {
         sprintRoot = host.jira.sprintRoot
         anchorSprint = String(host.jira.anchorSprint)
         anchorDate = host.jira.anchorDate
+        syncComments = host.jira.syncComments
         token = ""
     }
 
@@ -814,12 +825,20 @@ private struct JiraSection: View {
                 site: site.trimmed, email: email.trimmed, hasToken: false,
                 extraJql: extraJql.trimmed, keyField: keyField.trimmed.isEmpty ? "Custom.JiraID" : keyField.trimmed,
                 areaPath: areaPath.trimmed, sprintRoot: sprintRoot.trimmed,
-                anchorSprint: UInt32(anchorSprint) ?? 1, anchorDate: anchorDate.trimmed
+                anchorSprint: UInt32(anchorSprint) ?? 1, anchorDate: anchorDate.trimmed,
+                syncComments: syncComments
             ),
             token: token
         )
         token = ""
         editing = false
+    }
+
+    /// The toggle on the connected row saves immediately — it has no form to submit.
+    private func save(syncComments: Bool) {
+        var config = host.jira
+        config.syncComments = syncComments
+        host.saveJira(config, token: "")
     }
 }
 

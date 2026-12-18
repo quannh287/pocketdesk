@@ -47,6 +47,7 @@
 | 13 | Màn phụ e-ink: Kindle jailbreak chạy plugin KOReader ([ADR 0017](docs/adr/0017-kindle-panel.md)) | Host, Mac và plugin xong; đã chạy trên Paperwhite 3 thật; đang đánh giá hiệu năng e-ink, dự phòng là monitor chỉ đọc |
 | — | Đồng bộ ADO | Kéo sprint hiện tại về; ghi ngược giờ, state và priority chỉ khi bạn xác nhận ([ADR 0021](docs/adr/0021-ado-sync-with-a-pat.md), [ADR 0023](docs/adr/0023-ado-priority-pushback.md)) |
 | — | Nhập từ Jira | Xem bản xem trước (tạo/cập nhật work item ADO từ issue Jira của bạn) rồi ghi khi xác nhận; không ghi gì ngược Jira ([ADR 0024](docs/adr/0024-jira-to-ado-ingest.md)) |
+| — | Jira: lịch sử, Dry Run, comment, Mappings, Item History | Trang riêng xem lại mọi lần nhập (log từng lời gọi HTTP, Retry N Failed, Export JSON), chạy thử không ghi, đồng bộ comment, mapping issue type/status/priority bằng catalog thật, soi revision nào do host này ghi ([ADR 0027](docs/adr/0027-jira-sync-depth.md)) |
 
 **Kế tiếp:** iOS chạy độc lập, sửa quyền theo thiết bị trong trang Thiết bị, rồi `vault` và `control`. Chi tiết và câu hỏi mở ở [roadmap](docs/roadmap.md).
 

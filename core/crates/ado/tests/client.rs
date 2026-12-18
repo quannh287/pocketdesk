@@ -445,3 +445,115 @@ fn a_parent_outside_the_mirrored_types_is_not_pulled_in() {
         "the link is kept; the parent is simply not loaded, so the Bug groups as a root"
     );
 }
+
+#[test]
+fn revisions_reads_rev_changed_date_and_changed_by_org_scoped() {
+    let http = Arc::new(FakeHttp::default().route(
+        "revisions",
+        200,
+        r#"{"value":[{"rev":1,"fields":{"System.ChangedDate":"2026-01-01T00:00:00Z","System.ChangedBy":{"displayName":"Quan"}}}]}"#,
+    ));
+    let revs = client(http.clone()).revisions(42).unwrap();
+
+    assert_eq!(revs.len(), 1);
+    assert_eq!(revs[0].rev, 1);
+    assert_eq!(revs[0].changed_date, "2026-01-01T00:00:00Z");
+    assert_eq!(revs[0].changed_by, "Quan");
+    assert_eq!(
+        http.urls()[0],
+        "https://ado.test/my%20org/_apis/wit/workitems/42/revisions?api-version=7.1"
+    );
+}
+
+#[test]
+fn add_comment_posts_text_and_returns_the_new_id() {
+    let http = Arc::new(FakeHttp::default().route("comments", 200, r#"{"id":9}"#));
+    let id = client(http.clone()).add_comment(42, "hello").unwrap();
+
+    assert_eq!(id, 9);
+    let seen = http.seen.lock().unwrap();
+    assert_eq!(seen[0].method, "POST");
+    assert_eq!(
+        seen[0].url,
+        "https://ado.test/my%20org/_apis/wit/workItems/42/comments?api-version=7.1-preview.3"
+    );
+    assert_eq!(seen[0].body, r#"{"text":"hello"}"#);
+}
+
+#[test]
+fn update_comment_patches_the_existing_comment_by_id() {
+    let http = Arc::new(FakeHttp::default().route("comments/9", 200, "{}"));
+    client(http.clone())
+        .update_comment(42, 9, "edited")
+        .unwrap();
+
+    let seen = http.seen.lock().unwrap();
+    assert_eq!(seen[0].method, "PATCH");
+    assert_eq!(
+        seen[0].url,
+        "https://ado.test/my%20org/_apis/wit/workItems/42/comments/9?api-version=7.1-preview.3"
+    );
+    assert_eq!(seen[0].body, r#"{"text":"edited"}"#);
+}
+
+#[test]
+fn work_item_types_and_states_read_the_project_scoped_catalog() {
+    let http = Arc::new(
+        FakeHttp::default()
+            .route(
+                "workitemtypes?",
+                200,
+                r#"{"value":[{"name":"Task"},{"name":"Bug"}]}"#,
+            )
+            .route(
+                "workitemtypes/Task/states",
+                200,
+                r#"{"value":[{"name":"New"},{"name":"Active"}]}"#,
+            ),
+    );
+    let c = client(http.clone());
+
+    assert_eq!(c.work_item_types().unwrap(), ["Task", "Bug"]);
+    assert_eq!(c.states("Task").unwrap(), ["New", "Active"]);
+    assert_eq!(
+        http.urls()[0],
+        "https://ado.test/my%20org/kai/_apis/wit/workitemtypes?api-version=7.1"
+    );
+    assert_eq!(
+        http.urls()[1],
+        "https://ado.test/my%20org/kai/_apis/wit/workitemtypes/Task/states?api-version=7.1"
+    );
+}
+
+#[test]
+fn a_call_sink_sees_one_call_per_logical_request_with_retries_and_duration() {
+    #[derive(Default)]
+    struct Sink(Mutex<Vec<Call>>);
+    impl CallSink for Sink {
+        fn push(&self, call: Call) {
+            self.0.lock().unwrap().push(call);
+        }
+    }
+
+    let http = Arc::new(FakeHttp::default().route("connectionData", 200, r#"{"ok":true}"#));
+    let sink = Arc::new(Sink::default());
+    client(http).with_call_sink(sink.clone()).whoami().unwrap();
+
+    let calls = sink.0.lock().unwrap();
+    assert_eq!(calls.len(), 1, "one logical call, not one per attempt");
+    assert_eq!(calls[0].method, "GET");
+    assert_eq!(calls[0].retries, 0);
+    assert_eq!(calls[0].status, Some(200));
+    assert!(calls[0].error.is_none());
+    assert_eq!(calls[0].response.as_deref(), Some(r#"{"ok":true}"#));
+
+    // A retried-then-successful call reports the retry count and no error.
+    let http = Arc::new(
+        FakeHttp::default()
+            .script(&[500])
+            .route("connectionData", 200, "{}"),
+    );
+    let sink = Arc::new(Sink::default());
+    client(http).with_call_sink(sink.clone()).whoami().unwrap();
+    assert_eq!(sink.0.lock().unwrap()[0].retries, 1);
+}

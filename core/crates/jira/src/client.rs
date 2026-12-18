@@ -2,10 +2,10 @@
 //! ponytail: two call sites, copied rather than pulled into a shared transport crate for one reuse.
 
 use crate::Error;
-use pocketdesk_ado::{Http, Request, Response, Transport};
+use pocketdesk_ado::{Call, CallSink, Http, Request, Response, Transport};
 use serde_json::{json, Value};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const API: &str = "3";
 const PAGE: u32 = 100;
@@ -65,10 +65,20 @@ pub struct Issue {
     pub parent_key: Option<String>,
 }
 
+/// One comment on an issue, plain text (ADF already flattened like `Issue.description`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Comment {
+    pub id: String,
+    pub body: String,
+}
+
+/// `Clone` so a caller can attach a call-scoped `CallSink` (ADR 0027) without rebuilding it.
+#[derive(Clone)]
 pub struct Client {
     http: Arc<dyn Http>,
     cfg: Config,
     retry_delay: Duration,
+    sink: Option<Arc<dyn CallSink>>,
 }
 
 impl Client {
@@ -77,11 +87,18 @@ impl Client {
             http,
             cfg,
             retry_delay: Duration::from_secs(1),
+            sink: None,
         }
     }
 
     pub fn with_retry_delay(mut self, d: Duration) -> Self {
         self.retry_delay = d;
+        self
+    }
+
+    /// Every call this client makes from here on is also reported to `sink` (ADR 0027's run log).
+    pub fn with_call_sink(mut self, sink: Arc<dyn CallSink>) -> Self {
+        self.sink = Some(sink);
         self
     }
 
@@ -117,27 +134,119 @@ impl Client {
         Ok(out)
     }
 
+    /// Every comment on an issue, oldest first; paginated via `startAt` (the comment endpoint
+    /// predates the search endpoint's `nextPageToken`).
+    pub fn comments(&self, issue_key: &str) -> Result<Vec<Comment>, Error> {
+        const PAGE: u32 = 100;
+        let mut out = Vec::new();
+        let mut start = 0u32;
+        loop {
+            let v = self.send(Request {
+                method: "GET",
+                url: format!(
+                    "{}/rest/api/{API}/issue/{issue_key}/comment?startAt={start}&maxResults={PAGE}",
+                    self.cfg.host
+                ),
+                body: None,
+                content_type: "",
+            })?;
+            let page = v["comments"].as_array().cloned().unwrap_or_default();
+            let got = page.len() as u32;
+            out.extend(page.iter().map(|c| Comment {
+                id: c["id"].as_str().unwrap_or_default().into(),
+                body: adf_text(&c["body"]),
+            }));
+            start += got;
+            if got < PAGE || start >= v["total"].as_u64().unwrap_or(0) as u32 {
+                break;
+            }
+        }
+        Ok(out)
+    }
+
+    /// Every issue type name this site has — real options for a Mappings picker (ADR 0027)
+    /// instead of free text; site-wide, not scoped to the configured project.
+    pub fn issue_types(&self) -> Result<Vec<String>, Error> {
+        self.names(&format!("{}/rest/api/{API}/issuetype", self.cfg.host))
+    }
+
+    /// Every status name this site has, site-wide (ADR 0027, same scoping note as `issue_types`).
+    pub fn statuses(&self) -> Result<Vec<String>, Error> {
+        self.names(&format!("{}/rest/api/{API}/status", self.cfg.host))
+    }
+
+    /// Every priority name this site has (ADR 0027).
+    pub fn priorities(&self) -> Result<Vec<String>, Error> {
+        self.names(&format!("{}/rest/api/{API}/priority", self.cfg.host))
+    }
+
+    fn names(&self, url: &str) -> Result<Vec<String>, Error> {
+        let v = self.send(Request {
+            method: "GET",
+            url: url.to_string(),
+            body: None,
+            content_type: "",
+        })?;
+        Ok(v.as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|t| t["name"].as_str().map(str::to_string))
+            .collect())
+    }
+
     fn send(&self, req: Request) -> Result<Value, Error> {
         if !self.cfg.is_complete() {
             return Err(Error::NotConfigured);
         }
+        let start = Instant::now();
         let auth = self.cfg.token.header(&self.cfg.email);
         let mut last = Error::NotConfigured;
+        let mut retries = 0;
+        let mut final_status = None;
+        let mut final_body: Option<Vec<u8>> = None;
+        let mut result = Err(last.clone());
         for attempt in 0..ATTEMPTS {
+            retries = attempt;
             if attempt > 0 {
                 std::thread::sleep(self.retry_delay * (1 << (attempt - 1)));
             }
             match self.http.send(&req, &auth) {
-                Ok(r) => match status(&r) {
-                    None => return Ok(serde_json::from_slice(&r.body).unwrap_or(Value::Null)),
-                    Some(e) if !e.transient() => return Err(e),
-                    Some(e) => last = e,
-                },
+                Ok(r) => {
+                    final_status = Some(r.status);
+                    final_body = Some(r.body.clone());
+                    match status(&r) {
+                        None => {
+                            result = Ok(serde_json::from_slice(&r.body).unwrap_or(Value::Null));
+                            break;
+                        }
+                        Some(e) if !e.transient() => {
+                            result = Err(e);
+                            break;
+                        }
+                        Some(e) => last = e,
+                    }
+                }
                 Err(Transport::Timeout) => last = Error::Network("request timed out".into()),
                 Err(Transport::Network(e)) => last = Error::Network(e),
             }
+            result = Err(last.clone());
         }
-        Err(last)
+        if let Some(sink) = &self.sink {
+            sink.push(Call {
+                method: req.method.to_string(),
+                url: req.url.clone(),
+                status: final_status,
+                request: req
+                    .body
+                    .as_ref()
+                    .map(|b| String::from_utf8_lossy(b).into_owned()),
+                response: final_body.map(|b| String::from_utf8_lossy(&b).into_owned()),
+                retries,
+                duration_ms: start.elapsed().as_millis() as u64,
+                error: result.as_ref().err().map(ToString::to_string),
+            });
+        }
+        result
     }
 }
 

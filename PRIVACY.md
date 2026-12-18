@@ -27,7 +27,10 @@ Trên Mac, trong `~/Library/Application Support/PocketDesk/`:
 | `ado.json` | Tổ chức/project/team ADO bạn nhập (quyền `600`). **Trên Mac không chứa PAT.** |
 | `ado-pending.json` | Chỉ tồn tại trong lúc đang ghi lên ADO; xoá khi xong (quyền `600`) |
 | `jira.json` | Site/email Jira, JQL thêm, field khoá, area path/sprint root bạn nhập (quyền `600`). **Trên Mac không chứa token.** |
-| `jira-rules.json` | Mapping issue type/status/priority → ADO tuỳ chỉnh (ghi đè mặc định biên dịch sẵn), nếu bạn tự tạo file |
+| `jira-rules.json` | Mapping issue type/status/priority → ADO, sửa được qua màn Mappings ([ADR 0027](docs/adr/0027-jira-sync-depth.md)) hoặc tự tạo file, ghi đè mặc định biên dịch sẵn |
+| `jira-runs.json` | Lịch sử tối đa 50 lần "Nhập từ Jira" gần nhất: issue nào tạo/cập nhật/hỏng, cộng toàn bộ request/response HTTP đã gọi cho từng ticket ([ADR 0027](docs/adr/0027-jira-sync-depth.md)). Không phải secret, nhưng chứa nguyên văn summary/field issue — chỉ nằm trên máy này. |
+| `jira-comments.json` | Map comment Jira đã đồng bộ sang comment ADO nào, để lần sau sửa thay vì tạo trùng (chỉ ghi khi bật "Đồng bộ comment") |
+| `ado-writes.json` | Rev nào của work item nào do chính host này ghi ra — dùng để Item History phân biệt sync/thủ công, không phải secret |
 
 Trên điện thoại, cùng cấu trúc trong thư mục dữ liệu riêng của app.
 

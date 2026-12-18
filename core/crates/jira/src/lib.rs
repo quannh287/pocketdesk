@@ -3,8 +3,8 @@
 
 mod client;
 
-pub use client::{Client, Config, Issue, Secret};
-pub use pocketdesk_ado::{Http, Request, Response, Transport};
+pub use client::{Client, Comment, Config, Issue, Secret};
+pub use pocketdesk_ado::{Call, CallSink, Http, Request, Response, Transport};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
