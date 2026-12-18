@@ -476,7 +476,7 @@ pub async fn reconcile(inner: &Arc<Inner>) {
             apply(
                 inner,
                 "applySync",
-                json!({"error": format!("Work item {} bị người khác sửa giữa chừng; đồng bộ lại rồi chốt", r.id)}),
+                json!({"error": format!("work item {} changed by someone else mid-push; sync before settling", r.id)}),
             )
             .await;
         }
@@ -484,7 +484,7 @@ pub async fn reconcile(inner: &Arc<Inner>) {
 }
 
 /// Runs a sync in the background, and only when one could succeed: an automatic trigger must
-/// never put "Chưa kết nối Azure DevOps" in front of somebody who never asked for ADO.
+/// never put a not-configured error in front of somebody who never asked for ADO.
 pub fn spawn(inner: &Arc<Inner>) {
     if !configured(&inner.dir, inner.keys) {
         return;
