@@ -1,6 +1,6 @@
 # ADR 0025 — Lỗi qua FFI là mã, câu chữ do UI native dịch
 
-**Trạng thái:** Accepted; sửa phần "Chưa làm" của [ADR 0014](0014-localization.md). **Ngày:** 2026-12-18.
+**Trạng thái:** Superseded bởi [ADR 0026](0026-boltffi-replaces-uniffi.md) (đổi generator FFI sang BoltFFI; thiết kế mã lỗi ở ADR này vẫn giữ, chỉ đổi cách sinh exception bản ngữ). Sửa phần "Chưa làm" của [ADR 0014](0014-localization.md). **Ngày:** 2026-12-18.
 
 ## Bối cảnh
 

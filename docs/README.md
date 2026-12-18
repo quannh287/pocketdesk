@@ -39,7 +39,8 @@
 - [0022 — Gộp SoundBar: Âm thanh và ghim cửa sổ thành module của app Mac](adr/0022-soundbar-merged.md)
 - [0023 — Ghi Priority lên ADO; chặn ghi đè bằng `rev` (sửa 0021)](adr/0023-ado-priority-pushback.md) (Proposed)
 - [0024 — Gộp Jira→ADO vào Focus (sửa 0021)](adr/0024-jira-to-ado-ingest.md) (Proposed)
-- [0025 — Lỗi qua FFI là mã, câu chữ do UI native dịch (sửa 0014)](adr/0025-coded-errors-across-ffi.md) (Proposed)
+- [0025 — Lỗi qua FFI là mã, câu chữ do UI native dịch (sửa 0014)](adr/0025-coded-errors-across-ffi.md) (Superseded bởi 0026)
+- [0026 — Generator FFI đổi từ UniFFI sang BoltFFI (thay 0025, sửa 0001)](adr/0026-boltffi-replaces-uniffi.md) (Proposed)
 
 ## Quy ước
 
