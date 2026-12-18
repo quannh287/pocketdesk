@@ -1006,7 +1006,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_pocketdesk_ffi_checksum_method_pocketclient_snapshot() and 0xFFFF) != 54557) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_pocketdesk_ffi_checksum_method_localengine_send() and 0xFFFF) != 25586) {
+    if ((lib.uniffi_pocketdesk_ffi_checksum_method_localengine_send() and 0xFFFF) != 14615) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_pocketdesk_ffi_checksum_method_localengine_snapshot() and 0xFFFF) != 61612) {
@@ -1886,9 +1886,9 @@ public object FfiConverterTypeClientListener: FfiConverter<ClientListener, Long>
 public interface LocalEngineInterface {
     
     /**
-     * Runs a command at once; returns the ack error name (`badArgs`, `conflict`, ...) or nothing on success.
+     * Runs a command at once; `None` on success.
      */
-    fun `send`(`module`: kotlin.String, `action`: kotlin.String, `argsJson`: kotlin.String): kotlin.String?
+    fun `send`(`module`: kotlin.String, `action`: kotlin.String, `argsJson`: kotlin.String): AckCode?
     
     fun `snapshot`(`module`: kotlin.String): MirrorRecord?
     
@@ -2008,9 +2008,9 @@ open class LocalEngine: Disposable, AutoCloseable, LocalEngineInterface
 
     
     /**
-     * Runs a command at once; returns the ack error name (`badArgs`, `conflict`, ...) or nothing on success.
-     */override fun `send`(`module`: kotlin.String, `action`: kotlin.String, `argsJson`: kotlin.String): kotlin.String? {
-            return FfiConverterOptionalString.lift(
+     * Runs a command at once; `None` on success.
+     */override fun `send`(`module`: kotlin.String, `action`: kotlin.String, `argsJson`: kotlin.String): AckCode? {
+            return FfiConverterOptionalTypeAckCode.lift(
     callWithHandle {
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_pocketdesk_ffi_fn_method_localengine_send(
@@ -2668,6 +2668,85 @@ public object FfiConverterTypePairedHostRecord: FfiConverterRustBuffer<PairedHos
 
 
 
+
+enum class AckCode {
+    
+    DENIED,
+    EXPIRED,
+    UNKNOWN,
+    BAD_ARGS,
+    FAILED,
+    CONFLICT;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAckCode: FfiConverterRustBuffer<AckCode> {
+    override fun read(buf: ByteBuffer) = try {
+        AckCode.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: AckCode) = 4UL
+
+    override fun write(value: AckCode, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class ClientErrorKind {
+    
+    INVITE_EXPIRED,
+    LAN_FAILED,
+    ACCEPT_FAILED,
+    PAIR_FAILED,
+    SESSION_ENDED,
+    /**
+     * `LocalEngine` could not write its list to disk.
+     */
+    SAVE_FAILED;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClientErrorKind: FfiConverterRustBuffer<ClientErrorKind> {
+    override fun read(buf: ByteBuffer) = try {
+        ClientErrorKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: ClientErrorKind) = 4UL
+
+    override fun write(value: ClientErrorKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
 sealed class ClientEvent {
     
     data class Connection(
@@ -2691,7 +2770,7 @@ sealed class ClientEvent {
     data class Ack(
         val `cmdId`: kotlin.String, 
         val `ok`: kotlin.Boolean, 
-        val `error`: kotlin.String?) : ClientEvent()
+        val `error`: uniffi.pocketdesk_ffi.AckCode?) : ClientEvent()
         
     {
         
@@ -2708,8 +2787,12 @@ sealed class ClientEvent {
         companion object
     }
     
+    /**
+     * `detail` is technical English for logs; show text chosen from `kind`.
+     */
     data class Error(
-        val `message`: kotlin.String) : ClientEvent()
+        val `kind`: uniffi.pocketdesk_ffi.ClientErrorKind, 
+        val `detail`: kotlin.String) : ClientEvent()
         
     {
         
@@ -2742,12 +2825,13 @@ public object FfiConverterTypeClientEvent : FfiConverterRustBuffer<ClientEvent>{
             3 -> ClientEvent.Ack(
                 FfiConverterString.read(buf),
                 FfiConverterBoolean.read(buf),
-                FfiConverterOptionalString.read(buf),
+                FfiConverterOptionalTypeAckCode.read(buf),
                 )
             4 -> ClientEvent.Paired(
                 FfiConverterTypePairedHostRecord.read(buf),
                 )
             5 -> ClientEvent.Error(
+                FfiConverterTypeClientErrorKind.read(buf),
                 FfiConverterString.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
@@ -2775,7 +2859,7 @@ public object FfiConverterTypeClientEvent : FfiConverterRustBuffer<ClientEvent>{
                 4UL
                 + FfiConverterString.allocationSize(value.`cmdId`)
                 + FfiConverterBoolean.allocationSize(value.`ok`)
-                + FfiConverterOptionalString.allocationSize(value.`error`)
+                + FfiConverterOptionalTypeAckCode.allocationSize(value.`error`)
             )
         }
         is ClientEvent.Paired -> {
@@ -2789,7 +2873,8 @@ public object FfiConverterTypeClientEvent : FfiConverterRustBuffer<ClientEvent>{
             // Add the size for the Int that specifies the variant plus the size needed for all fields
             (
                 4UL
-                + FfiConverterString.allocationSize(value.`message`)
+                + FfiConverterTypeClientErrorKind.allocationSize(value.`kind`)
+                + FfiConverterString.allocationSize(value.`detail`)
             )
         }
     }
@@ -2810,7 +2895,7 @@ public object FfiConverterTypeClientEvent : FfiConverterRustBuffer<ClientEvent>{
                 buf.putInt(3)
                 FfiConverterString.write(value.`cmdId`, buf)
                 FfiConverterBoolean.write(value.`ok`, buf)
-                FfiConverterOptionalString.write(value.`error`, buf)
+                FfiConverterOptionalTypeAckCode.write(value.`error`, buf)
                 Unit
             }
             is ClientEvent.Paired -> {
@@ -2820,7 +2905,8 @@ public object FfiConverterTypeClientEvent : FfiConverterRustBuffer<ClientEvent>{
             }
             is ClientEvent.Error -> {
                 buf.putInt(5)
-                FfiConverterString.write(value.`message`, buf)
+                FfiConverterTypeClientErrorKind.write(value.`kind`, buf)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -2868,14 +2954,25 @@ public object FfiConverterTypeConnectionState: FfiConverterRustBuffer<Connection
 
 
 
+/**
+ * Codes, not sentences: the app words each one in its own catalog (ADR 0025).
+ */
 sealed class FfiException: kotlin.Exception() {
     
-    class Failed(
+    class Io(
         
-        val `reason`: kotlin.String
+        val `detail`: kotlin.String
         ) : FfiException() {
         override val message
-            get() = "reason=${ `reason` }"
+            get() = "detail=${ `detail` }"
+    }
+    
+    class BadInput(
+        
+        val `detail`: kotlin.String
+        ) : FfiException() {
+        override val message
+            get() = "detail=${ `detail` }"
     }
     
 
@@ -2897,7 +2994,10 @@ public object FfiConverterTypeFfiError : FfiConverterRustBuffer<FfiException> {
         
 
         return when(buf.getInt()) {
-            1 -> FfiException.Failed(
+            1 -> FfiException.Io(
+                FfiConverterString.read(buf),
+                )
+            2 -> FfiException.BadInput(
                 FfiConverterString.read(buf),
                 )
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
@@ -2906,19 +3006,29 @@ public object FfiConverterTypeFfiError : FfiConverterRustBuffer<FfiException> {
 
     override fun allocationSize(value: FfiException): ULong {
         return when(value) {
-            is FfiException.Failed -> (
+            is FfiException.Io -> (
                 // Add the size for the Int that specifies the variant plus the size needed for all fields
                 4UL
-                + FfiConverterString.allocationSize(value.`reason`)
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+            is FfiException.BadInput -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`detail`)
             )
         }
     }
 
     override fun write(value: FfiException, buf: ByteBuffer) {
         when(value) {
-            is FfiException.Failed -> {
+            is FfiException.Io -> {
                 buf.putInt(1)
-                FfiConverterString.write(value.`reason`, buf)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+            is FfiException.BadInput -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`detail`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -3018,6 +3128,38 @@ public object FfiConverterOptionalTypePairedHostRecord: FfiConverterRustBuffer<P
         } else {
             buf.put(1)
             FfiConverterTypePairedHostRecord.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeAckCode: FfiConverterRustBuffer<AckCode?> {
+    override fun read(buf: ByteBuffer): AckCode? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAckCode.read(buf)
+    }
+
+    override fun allocationSize(value: AckCode?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAckCode.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AckCode?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAckCode.write(value, buf)
         }
     }
 }
