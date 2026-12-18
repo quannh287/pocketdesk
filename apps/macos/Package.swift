@@ -7,7 +7,7 @@ let package = Package(
     targets: [
         // C header and module map of the Rust host core; built by scripts/macos-core.sh.
         .systemLibrary(name: "CPocketHost", path: "Sources/CPocketHost"),
-        // UniFFI output is not Swift 6 clean, so it lives in its own Swift 5 target.
+        // BoltFFI output is not Swift 6 clean, so it lives in its own Swift 5 target.
         .target(
             name: "PocketHostFFI",
             dependencies: ["CPocketHost"],

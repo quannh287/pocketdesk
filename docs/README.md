@@ -2,7 +2,7 @@
 
 **Mục tiêu sản phẩm:** app quản trị (token, keystore, tasks, syncing, ...) có UI native trên từng desktop (macOS, Windows, Linux), cùng app trên iPhone/Android vừa mirror UI native vừa điều khiển lại máy host (âm lượng, agent, các điều khiển cơ bản). Về sau agent điều khiển được app, như OSMates. Phần lõi kết nối viết chung bằng Rust. Tên sản phẩm là **Pocketdesk** ([ADR 0007](adr/0007-product-name.md)); module đầu tiên là Focus (task sprint ADO + Pomodoro/Timer, trước đây ADO Focus Desk).
 
-**Tech stack chốt:** Rust làm lõi dùng chung + UniFFI + UI native cho từng nền tảng. Ngày chốt: 2026-12-07.
+**Tech stack chốt:** Rust làm lõi dùng chung + BoltFFI ([ADR 0026](adr/0026-boltffi-replaces-uniffi.md), thay UniFFI) + UI native cho từng nền tảng. Ngày chốt: 2026-12-07.
 
 ## Mục lục
 
@@ -39,6 +39,8 @@
 - [0022 — Gộp SoundBar: Âm thanh và ghim cửa sổ thành module của app Mac](adr/0022-soundbar-merged.md)
 - [0023 — Ghi Priority lên ADO; chặn ghi đè bằng `rev` (sửa 0021)](adr/0023-ado-priority-pushback.md) (Proposed)
 - [0024 — Gộp Jira→ADO vào Focus (sửa 0021)](adr/0024-jira-to-ado-ingest.md) (Proposed)
+- [0025 — Lỗi qua FFI là mã, câu chữ do UI native dịch (sửa 0014)](adr/0025-coded-errors-across-ffi.md) (Superseded bởi 0026)
+- [0026 — Generator FFI đổi từ UniFFI sang BoltFFI (thay 0025, sửa 0001)](adr/0026-boltffi-replaces-uniffi.md)
 
 ## Quy ước
 

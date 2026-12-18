@@ -11,6 +11,7 @@ Trạng thái: **đã đọc** (nội dung được lấy từ chính trang), **
 
 ## Chọn lõi và FFI
 
+- [BoltFFI](https://github.com/boltffi/boltffi) và [docs](https://boltffi.dev/docs/overview) — đã đọc: classes, callbacks, async (không có executor), errors; đã thử bằng crate mẫu trước khi đổi ([ADR 0026](adr/0026-boltffi-replaces-uniffi.md)).
 - [UniFFI manual](https://mozilla.github.io/uniffi-rs/latest/) — đã đọc: Kotlin, Swift, Python chính thức; proc-macro, async, callback có trang riêng (chưa đọc chi tiết).
 - [uniffi-bindgen-cs](https://github.com/NordSecurity/uniffi-bindgen-cs) — tìm kiếm: .NET Core 6+, async; chậm phiên bản UniFFI; không nhắc WinUI.
 - [Tauri v2: Start](https://v2.tauri.app/start/), [Architecture](https://v2.tauri.app/concept/architecture/), [IPC](https://v2.tauri.app/concept/inter-process-communication/), [Mobile plugins](https://v2.tauri.app/develop/plugins/develop-mobile/) — đã đọc: UI webview; Swift/Kotlin chỉ cho plugin.

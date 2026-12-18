@@ -2,7 +2,7 @@
 //! The caller proves it is this user by reading the 0600 token file; everything it asks for
 //! still goes through `App::dispatch`, so grants, approval dialogs and the audit log apply.
 
-use crate::{HostEvent, Inner};
+use crate::{ErrorKind, Inner};
 use pocketdesk_app::{Grant, Principal, Tier};
 use serde_json::{json, Value};
 use std::io;
@@ -56,16 +56,15 @@ pub(crate) async fn serve(inner: Arc<Inner>) {
     let listener = match UnixListener::bind(&path) {
         Ok(l) => l,
         Err(e) => {
-            inner.emit(HostEvent::Error(format!(
-                "Không mở được cổng cho agent: {e}"
-            )));
+            inner.fail(
+                ErrorKind::AgentFailed,
+                format!("bind {}: {e}", path.display()),
+            );
             return;
         }
     };
     if let Err(e) = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)) {
-        inner.emit(HostEvent::Error(format!(
-            "Không khoá được cổng cho agent: {e}"
-        )));
+        inner.fail(ErrorKind::AgentFailed, format!("chmod 600: {e}"));
         return;
     }
     loop {
@@ -74,7 +73,7 @@ pub(crate) async fn serve(inner: Arc<Inner>) {
                 tokio::spawn(session(inner.clone(), stream));
             }
             Err(e) => {
-                inner.emit(HostEvent::Error(format!("Agent không nối được: {e}")));
+                inner.fail(ErrorKind::AgentFailed, format!("accept: {e}"));
                 return;
             }
         }

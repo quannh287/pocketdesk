@@ -13,7 +13,7 @@
 - **Thêm `Priority` (`Microsoft.VSTS.Common.Priority`) vào bảng cuối ngày**, cạnh `CompletedWork`/`State`. Vẫn không bao giờ tự động ghi.
 - **Priority trộn ba chiều — cơ chế mới, không phải tái dùng `completedWork`:** `AdoLink` thêm `remote_priority` (cạnh `remote_work`/`remote_state`). Kéo về: `priority == remote_priority` thì nhận giá trị ADO; khác thì giữ bản cục bộ vì đang chờ đẩy. `remote_priority` chỉ đổi khi (a) lần kéo được nhận, hoặc (b) push thành công; đổi ở chỗ khác là phá chính phép so "đang chờ đẩy". Dòng chờ đẩy khi `priority != remote_priority`. Item lần đầu kéo về (kể cả item vừa tạo từ Jira, [ADR 0024](0024-jira-to-ado-ingest.md)) đặt cả hai bằng giá trị ADO.
 - **Chặn ghi đè bằng `rev`, không bằng từng field:** `Item` đọc thêm `ado_rev` (tên tránh nhầm với `focus::WorkItem.rev`, bộ đếm sửa cục bộ); `PushRow` thay `expect_work` bằng `expect_rev`; patch mở đầu bằng `{"op":"test","path":"/rev","value":expect_rev}`. ADO từ chối nguyên patch nếu item đã đổi, nên khe đọc-rồi-ghi biến mất và field thêm sau không cần check riêng.
-- **Nhận diện xung đột:** test thất bại về là HTTP 400 (VS403351), không transient nên không bị retry, nhưng không phân biệt được với 400 vì giá trị sai. Gặp 400, host đọc lại item: `ado_rev` khác `expect_rev` thì báo "ADO đã đổi từ lúc mở bảng; đồng bộ rồi mở lại", không thì hiện lỗi gốc. Chỉ tốn thêm một request khi đã lỗi.
+- **Nhận diện xung đột:** test thất bại về là HTTP 400 (VS403351), không transient nên không bị retry, nhưng không phân biệt được với 400 vì giá trị sai. Gặp 400, host đọc lại item: `ado_rev` khác `expect_rev` thì dòng trả mã `changed` (`AdoErrorKind::Changed`, đã có), không thì mã của lỗi gốc; câu chữ do UI chọn theo mã ([ADR 0025](0025-coded-errors-across-ffi.md), [ADR 0026](0026-boltffi-replaces-uniffi.md)). Chỉ tốn thêm một request khi đã lỗi.
 - **`reconcile` (crash giữa PATCH và commit) so mọi field trong dòng:** journal giữ giá trị đích của cả `CompletedWork` lẫn `Priority`; mở lại app, field nào trên ADO đã bằng đích thì commit phần đó, còn lại để chờ. Không sửa thì dòng priority crash giữa chừng không bao giờ được giải quyết.
 - **`Op` mang loại op (`add`/`remove`/`test`)** thay vì ngầm định `add`: `test` cần ngay, `remove` cần khi một field phải về rỗng.
 
@@ -36,6 +36,7 @@ Chưa làm cho tới khi trả lời được:
 - **Người khác đổi priority cùng lúc** không làm mất bản sửa: lần kéo giữ bản cục bộ, `test /rev` chặn lúc push. Xung đột báo trễ tới lúc push, đúng nguyên tắc ADR 0021.
 - `focus.json` có thêm `remote_priority`; thiếu thì coi bằng `priority` (không có gì chờ đẩy), nên file cũ đọc được.
 - Snapshot/protocol không đổi: `remote_priority` là chuyện của host.
+- **FFI đổi:** `AdoPushRow` thay `expect_work` bằng `expect_rev`, `AdoRow` thêm priority; sinh lại binding bằng `scripts/macos-core.sh` ([ADR 0026](0026-boltffi-replaces-uniffi.md)).
 
 ## Chưa kiểm chứng
 

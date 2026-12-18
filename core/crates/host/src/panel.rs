@@ -1,7 +1,7 @@
 //! Kindle panel surface (ADR 0016): HTTPS on the LAN with the host's pinned certificate and a
 //! bearer token per panel. Two routes, both through `App`, so grants and the audit log apply.
 
-use crate::{now_ms, store, HostEvent, Inner};
+use crate::{now_ms, store, ErrorKind, Inner};
 use pocketdesk_app::{AuditEntry, Grant, Outcome, Principal, Tier};
 use pocketdesk_session::tls;
 use serde_json::{json, Value};
@@ -198,9 +198,7 @@ pub(crate) async fn serve(inner: Arc<Inner>, port: u16) {
     let listener = match TcpListener::bind(("0.0.0.0", port)).await {
         Ok(l) => l,
         Err(e) => {
-            inner.emit(HostEvent::Error(format!(
-                "Không mở được cổng {port} cho Kindle: {e}"
-            )));
+            inner.fail(ErrorKind::PanelFailed, format!("bind port {port}: {e}"));
             return;
         }
     };

@@ -123,7 +123,14 @@
     <string name="error_start">Không khởi động được: %1$s</string>
     <string name="ack_denied">Mac từ chối lệnh</string>
     <string name="ack_conflict">Task vừa đổi ở máy khác, xem lại rồi thử lại</string>
-    <string name="ack_error">Lỗi: %1$s</string>
+    <string name="ack_expired">Hết thời gian chờ Mac duyệt</string>
+    <string name="ack_unknown">Lệnh không được hỗ trợ</string>
+    <string name="ack_bad_args">Lệnh thiếu hoặc sai tham số</string>
+    <string name="ack_failed">Lệnh không chạy được</string>
+    <string name="error_invite_expired">Lời mời đã hết hạn, hãy quét lại mã QR</string>
+    <string name="error_pair_failed">Ghép không thành công</string>
+    <string name="error_lan_failed">Không phát được tên thiết bị trong mạng LAN</string>
+    <string name="error_save_failed">Không lưu được danh sách trên máy</string>
 
     <string name="notif_link_channel">Kết nối với Mac</string>
     <string name="notif_link_text">Đang chờ kết nối từ Mac</string>

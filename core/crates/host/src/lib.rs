@@ -34,6 +34,7 @@ use tokio::time::sleep;
 #[cfg(feature = "ado")]
 pub use ado_http::UreqHttp;
 pub use ado_sync::{PushRow, Settings as AdoSettings};
+pub use pocketdesk_ado::Error as AdoError;
 pub use store::{Device, KeyStore};
 
 pub struct HostConfig {
@@ -50,6 +51,21 @@ pub struct HostConfig {
     /// Transport the Azure DevOps client uses; `None` leaves the host with no way out to the
     /// network at all, which is what every test and every unconfigured build wants.
     pub ado_http: Option<Arc<dyn pocketdesk_ado::Http>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ErrorKind {
+    SaveFailed,
+    UsbFailed,
+    LanFailed,
+    InviteExpired,
+    PairRejected,
+    PairFailed,
+    /// One endpoint was not ready; the invite stays and the next one is tried.
+    PairRetrying,
+    SessionEnded,
+    AgentFailed,
+    PanelFailed,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,7 +87,11 @@ pub enum HostEvent {
     },
     Connected(String),
     Disconnected(String),
-    Error(String),
+    /// `detail` is technical English for the log; the UI words it from `kind`.
+    Error {
+        kind: ErrorKind,
+        detail: String,
+    },
     /// A module's state changed (any principal, or a timer phase); read it with `snapshot`.
     StateChanged(String),
     /// The host rotated its key: every device was unpaired, reload the device list.
@@ -199,11 +219,11 @@ impl Inner {
                 Some((Principal::Device(hex(&d.fp)), "paired", Outcome::Ok, None))
             }
             HostEvent::NewKey => Some((Principal::LocalUser, "newKey", Outcome::Ok, None)),
-            HostEvent::Error(msg) => Some((
+            HostEvent::Error { kind, detail } => Some((
                 Principal::LocalUser,
                 "error",
                 Outcome::Failed,
-                Some(msg.clone()),
+                Some(format!("{kind:?}: {detail}")),
             )),
             _ => None,
         };
@@ -220,12 +240,17 @@ impl Inner {
         let _ = self.events.send(e);
     }
 
+    fn fail(&self, kind: ErrorKind, detail: impl std::fmt::Display) {
+        self.emit(HostEvent::Error {
+            kind,
+            detail: detail.to_string(),
+        });
+    }
+
     fn save_devices(&self) {
         let list = self.devices.lock().unwrap().clone();
         if let Err(e) = store::save_devices(&self.dir, &list) {
-            self.emit(HostEvent::Error(format!(
-                "Không lưu được danh sách thiết bị: {e}"
-            )));
+            self.fail(ErrorKind::SaveFailed, format!("devices: {e}"));
         }
     }
 
@@ -474,8 +499,8 @@ impl HostEngine {
     }
 
     /// Pulls the current sprint in; returns how many items came back.
-    pub async fn ado_sync(&self) -> Result<usize, String> {
-        ado_sync::sync(&self.inner).await.map_err(|e| e.to_string())
+    pub async fn ado_sync(&self) -> Result<usize, pocketdesk_ado::Error> {
+        ado_sync::sync(&self.inner).await
     }
 
     /// The rows the end-of-day sheet should offer.
@@ -679,7 +704,7 @@ async fn timekeeper(inner: Arc<Inner>) {
                 Ok(()) => {
                     saved.insert(name, rev);
                 }
-                Err(e) => inner.emit(HostEvent::Error(format!("Không lưu được {name}: {e}"))),
+                Err(e) => inner.fail(ErrorKind::SaveFailed, format!("{name}: {e}")),
             }
         }
         match wait {
@@ -718,7 +743,7 @@ async fn usb_loop(inner: Arc<Inner>, port: u16) {
                     .unwrap()
                     .retain(|_, c| c.id.as_deref() != Some(&id));
             }
-            usb::UsbEvent::Error(m) => inner.emit(HostEvent::Error(m)),
+            usb::UsbEvent::Error(m) => inner.fail(ErrorKind::UsbFailed, m),
         }
     }
 }
@@ -738,9 +763,7 @@ async fn supervise(
     let mut browser = match lan::browse() {
         Ok(b) => Some(b),
         Err(e) => {
-            inner.emit(HostEvent::Error(format!(
-                "Không dò được thiết bị trong mạng LAN: {e}"
-            )));
+            inner.fail(ErrorKind::LanFailed, format!("mDNS browse: {e}"));
             None
         }
     };
@@ -787,7 +810,7 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
         return false;
     };
     if now_ms() > pending.invite().expires_at {
-        inner.emit(HostEvent::Error("Lời mời đã hết hạn".into()));
+        inner.fail(ErrorKind::InviteExpired, "invite expired");
         return false;
     }
     for (addr, cand) in inner.candidate_addrs(true) {
@@ -836,18 +859,14 @@ async fn try_pair(inner: &Arc<Inner>) -> bool {
             }
             // A correct proof burns the token, so declining ends the invite.
             Err(Error::Pairing(DECLINED)) => {
-                inner.emit(HostEvent::Error("Bạn đã từ chối ghép thiết bị".into()));
+                inner.fail(ErrorKind::PairRejected, "declined at the Mac");
                 return false;
             }
             // A wrong proof only spends a try: keep going, because the phone that scanned the QR
             // may be the next endpoint and a LAN peer must not be able to stand in front of it.
-            Err(e @ Error::Pairing(_)) => {
-                inner.emit(HostEvent::Error(format!("Ghép không thành công: {e}")))
-            }
+            Err(e @ Error::Pairing(_)) => inner.fail(ErrorKind::PairFailed, e),
             // Phone not ready (USB forward up before the invite reached it): keep the invite, try the next endpoint.
-            Err(e) => inner.emit(HostEvent::Error(format!(
-                "Chưa ghép được qua {addr}, đang thử lại: {e}"
-            ))),
+            Err(e) => inner.fail(ErrorKind::PairRetrying, format!("{addr}: {e}")),
         }
     }
     if !pending.spent() {
@@ -890,7 +909,7 @@ async fn try_session(
         };
         if let Err(e) = res {
             if !matches!(e, Error::Closed) {
-                inner.emit(HostEvent::Error(format!("Phiên kết nối kết thúc: {e}")));
+                inner.fail(ErrorKind::SessionEnded, e);
             }
         }
         inner.emit(HostEvent::Disconnected(who));

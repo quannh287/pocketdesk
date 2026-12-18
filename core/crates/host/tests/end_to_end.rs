@@ -1,8 +1,10 @@
 //! Real host engine + real client engine over TCP loopback and TLS (mDNS is not needed:
 //! the host is handed the phone's address directly).
 
-use pocketdesk_client::{ClientConfig, ClientEngine, ConnState, Event, PairedHost};
-use pocketdesk_host::{Device, HostConfig, HostEngine, HostEvent};
+use pocketdesk_client::{
+    ClientConfig, ClientEngine, ConnState, ErrorKind as ClientErrorKind, Event, PairedHost,
+};
+use pocketdesk_host::{Device, ErrorKind, HostConfig, HostEngine, HostEvent};
 use pocketdesk_protocol::{AckError, Panel};
 use pocketdesk_session::tls::Identity;
 use serde_json::json;
@@ -246,10 +248,15 @@ async fn pairing_and_high_tier_commands_wait_for_the_person_at_the_mac() {
         unreachable!()
     };
     h.resolve(id, false);
-    until(
-        &mut hev,
-        |e| matches!(e, HostEvent::Error(m) if m.contains("từ chối")),
-    )
+    until(&mut hev, |e| {
+        matches!(
+            e,
+            HostEvent::Error {
+                kind: ErrorKind::PairRejected,
+                ..
+            }
+        )
+    })
     .await;
     assert!(h.devices().is_empty());
 
@@ -380,10 +387,11 @@ async fn a_phone_drops_an_invite_that_has_already_expired() {
     let mut stale = pocketdesk_session::pair::Invite::new("h1", [3; 32]);
     stale.expires_at = pocketdesk_session::now_ms() - 1;
     let (p, mut pev) = phone(Identity::generate().unwrap(), None, Some(stale)).await;
-    let Event::Error(msg) = until(&mut pev, |e| matches!(e, Event::Error(_))).await else {
+    let Event::Error { kind, .. } = until(&mut pev, |e| matches!(e, Event::Error { .. })).await
+    else {
         unreachable!()
     };
-    assert!(msg.contains("hết hạn"), "got {msg}");
+    assert_eq!(kind, ClientErrorKind::InviteExpired);
     assert!(
         p.paired_host().is_none(),
         "an expired window never pairs anything"

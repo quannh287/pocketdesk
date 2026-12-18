@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
-import uniffi.pocketdesk_ffi.*
+import dev.pocketdesk.ffi.*
 import java.io.File
 import java.util.UUID
 
@@ -75,7 +75,7 @@ class PocketCore(private val app: Application) : ClientListener {
             local = startLocal(File(app.filesDir, "local").path, LocalListener())
             if (_source.value == Source.Phone) reload()
         } catch (e: Exception) {
-            _toast.value = app.getString(R.string.error_local_list, e.message)
+            _toast.value = app.getString(R.string.error_local_list, detail(e))
         }
         try {
             client = startClient(
@@ -85,7 +85,7 @@ class PocketCore(private val app: Application) : ClientListener {
             )
             Log.i("Pocketdesk", "listening on ${client?.port()}")
         } catch (e: Exception) {
-            _toast.value = app.getString(R.string.error_start, e.message)
+            _toast.value = app.getString(R.string.error_start, detail(e))
         }
     }
 
@@ -110,7 +110,7 @@ class PocketCore(private val app: Application) : ClientListener {
                 !event.ok -> _toast.value = ackText(event.error)
             }
             is ClientEvent.Paired -> { saveHost(event.host); selectSource(Source.Mac) }
-            is ClientEvent.Error -> { Log.w("Pocketdesk", event.message); _toast.value = event.message }
+            is ClientEvent.Error -> showError(event.kind, event.detail)
         }
     }
 
@@ -119,7 +119,7 @@ class PocketCore(private val app: Application) : ClientListener {
         override fun onEvent(event: ClientEvent) {
             when (event) {
                 is ClientEvent.Snapshot -> if (event.module == "focus" && _source.value == Source.Phone) reload()
-                is ClientEvent.Error -> _toast.value = event.message
+                is ClientEvent.Error -> showError(event.kind, event.detail)
                 else -> {}
             }
         }
@@ -144,10 +144,31 @@ class PocketCore(private val app: Application) : ClientListener {
         TimerAlarm.sync(app, _focus.value, hostNow())
     }
 
-    private fun ackText(error: String?) = when (error) {
-        "denied" -> app.getString(R.string.ack_denied)
-        "conflict" -> app.getString(R.string.ack_conflict)
-        else -> app.getString(R.string.ack_error, error)
+    private fun ackText(error: AckCode?) = app.getString(when (error) {
+        AckCode.DENIED -> R.string.ack_denied
+        AckCode.EXPIRED -> R.string.ack_expired
+        AckCode.UNKNOWN -> R.string.ack_unknown
+        AckCode.BAD_ARGS -> R.string.ack_bad_args
+        AckCode.CONFLICT -> R.string.ack_conflict
+        AckCode.FAILED, null -> R.string.ack_failed
+    })
+
+    /** The core sends codes, never sentences (ADR 0025); the retry chatter goes to the log only. */
+    private fun showError(kind: ClientErrorKind, detail: String) {
+        Log.w("Pocketdesk", "$kind: $detail")
+        _toast.value = app.getString(when (kind) {
+            ClientErrorKind.INVITE_EXPIRED -> R.string.error_invite_expired
+            ClientErrorKind.PAIR_FAILED -> R.string.error_pair_failed
+            ClientErrorKind.LAN_FAILED -> R.string.error_lan_failed
+            ClientErrorKind.SAVE_FAILED -> R.string.error_save_failed
+            ClientErrorKind.ACCEPT_FAILED, ClientErrorKind.SESSION_ENDED -> return
+        })
+    }
+
+    private fun detail(e: Exception) = when (e) {
+        is FfiError.Io -> e.detail
+        is FfiError.BadInput -> e.detail
+        else -> e.message
     }
 
     val canSend get() = _source.value == Source.Phone || _link.value == Link.Connected

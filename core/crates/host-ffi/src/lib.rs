@@ -1,30 +1,150 @@
-//! UniFFI surface for the Mac host engine. The SwiftUI app calls these; it never touches sockets or TLS.
+//! FFI surface for the Mac host engine (BoltFFI, ADR 0026). The SwiftUI app calls these; it never touches sockets or TLS.
 
-use pocketdesk_host::{HostConfig, HostEngine, HostEvent as Event, KeyStore};
+use boltffi::{data, error, export};
+use pocketdesk_host::{AdoError, ErrorKind, HostConfig, HostEngine, HostEvent as Event, KeyStore};
+use pocketdesk_protocol::AckError;
 use pocketdesk_session::pair::hex;
-use std::sync::Arc;
+use std::future::Future;
+use std::sync::{Arc, LazyLock};
 
-uniffi::setup_scaffolding!();
+boltffi::scaffolding!();
 
-#[derive(Debug, uniffi::Error)]
+/// BoltFFI has no executor: Swift polls the futures, so the engine's tokio tasks need a runtime of their own.
+static RT: LazyLock<tokio::runtime::Runtime> = LazyLock::new(|| {
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .expect("tokio runtime")
+});
+
+/// Polls `f` inside `RT`, so `tokio::spawn`, timers and sockets find their runtime.
+async fn on_rt<F: Future>(f: F) -> F::Output {
+    let mut f = std::pin::pin!(f);
+    std::future::poll_fn(|cx| {
+        let _guard = RT.enter();
+        f.as_mut().poll(cx)
+    })
+    .await
+}
+
+/// Codes, not sentences: the app words each one in its own catalog (ADR 0025).
+#[error]
+#[derive(Debug)]
 pub enum HostFfiError {
-    Failed { reason: String },
+    Ack { code: AckCode },
+    Ado { kind: AdoErrorKind, detail: String },
+    Io { detail: String },
+    BadInput { detail: String },
 }
 
 impl std::fmt::Display for HostFfiError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let HostFfiError::Failed { reason } = self;
-        write!(f, "{reason}")
+        write!(f, "{self:?}")
     }
 }
 
-fn fail(e: impl std::fmt::Debug) -> HostFfiError {
-    HostFfiError::Failed {
-        reason: format!("{e:?}"),
+fn io(e: impl std::fmt::Display) -> HostFfiError {
+    HostFfiError::Io {
+        detail: e.to_string(),
     }
 }
 
-#[derive(uniffi::Record)]
+#[data]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AckCode {
+    Denied,
+    Expired,
+    Unknown,
+    BadArgs,
+    Failed,
+    Conflict,
+}
+
+impl From<AckError> for AckCode {
+    fn from(e: AckError) -> Self {
+        match e {
+            AckError::Denied => AckCode::Denied,
+            AckError::Expired => AckCode::Expired,
+            AckError::Unknown => AckCode::Unknown,
+            AckError::BadArgs => AckCode::BadArgs,
+            AckError::Failed => AckCode::Failed,
+            AckError::Conflict => AckCode::Conflict,
+        }
+    }
+}
+
+#[data]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AdoErrorKind {
+    NotConfigured,
+    Unauthorized,
+    Network,
+    Http,
+    /// Push only: the item did not come back from ADO.
+    Missing,
+    /// Push only: the item is `Removed` on ADO.
+    Removed,
+    /// Push only: ADO's hours moved since the sheet opened.
+    Changed,
+}
+
+impl AdoErrorKind {
+    fn of(e: &AdoError) -> Self {
+        match e {
+            AdoError::NotConfigured => AdoErrorKind::NotConfigured,
+            AdoError::Unauthorized => AdoErrorKind::Unauthorized,
+            AdoError::Http(..) => AdoErrorKind::Http,
+            AdoError::Network(_) => AdoErrorKind::Network,
+        }
+    }
+
+    /// The `code` of a push result row; an unknown one reads as a network failure.
+    fn from_code(code: &str) -> Self {
+        match code {
+            "notConfigured" => AdoErrorKind::NotConfigured,
+            "unauthorized" => AdoErrorKind::Unauthorized,
+            "http" => AdoErrorKind::Http,
+            "missing" => AdoErrorKind::Missing,
+            "removed" => AdoErrorKind::Removed,
+            "changed" => AdoErrorKind::Changed,
+            _ => AdoErrorKind::Network,
+        }
+    }
+}
+
+#[data]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HostErrorKind {
+    SaveFailed,
+    UsbFailed,
+    LanFailed,
+    InviteExpired,
+    PairRejected,
+    PairFailed,
+    PairRetrying,
+    SessionEnded,
+    AgentFailed,
+    PanelFailed,
+}
+
+impl From<ErrorKind> for HostErrorKind {
+    fn from(k: ErrorKind) -> Self {
+        match k {
+            ErrorKind::SaveFailed => HostErrorKind::SaveFailed,
+            ErrorKind::UsbFailed => HostErrorKind::UsbFailed,
+            ErrorKind::LanFailed => HostErrorKind::LanFailed,
+            ErrorKind::InviteExpired => HostErrorKind::InviteExpired,
+            ErrorKind::PairRejected => HostErrorKind::PairRejected,
+            ErrorKind::PairFailed => HostErrorKind::PairFailed,
+            ErrorKind::PairRetrying => HostErrorKind::PairRetrying,
+            ErrorKind::SessionEnded => HostErrorKind::SessionEnded,
+            ErrorKind::AgentFailed => HostErrorKind::AgentFailed,
+            ErrorKind::PanelFailed => HostErrorKind::PanelFailed,
+        }
+    }
+}
+
+#[data]
 pub struct DeviceRecord {
     pub id: String,
     pub name: String,
@@ -32,7 +152,7 @@ pub struct DeviceRecord {
     pub fp: String,
 }
 
-#[derive(uniffi::Enum)]
+#[data]
 pub enum HostEvent {
     Paired {
         device: DeviceRecord,
@@ -54,8 +174,10 @@ pub enum HostEvent {
     Disconnected {
         fp: String,
     },
+    /// `detail` is technical English for logs; show text chosen from `kind`.
     Error {
-        message: String,
+        kind: HostErrorKind,
+        detail: String,
     },
     StateChanged {
         module: String,
@@ -64,7 +186,7 @@ pub enum HostEvent {
     NewKey,
 }
 
-#[derive(uniffi::Record)]
+#[data]
 pub struct AuditRecord {
     /// Unix ms.
     pub ts: i64,
@@ -100,19 +222,22 @@ fn to_ffi(e: Event) -> HostEvent {
         },
         Event::Connected(fp) => HostEvent::Connected { fp },
         Event::Disconnected(fp) => HostEvent::Disconnected { fp },
-        Event::Error(message) => HostEvent::Error { message },
+        Event::Error { kind, detail } => HostEvent::Error {
+            kind: kind.into(),
+            detail,
+        },
         Event::StateChanged(module) => HostEvent::StateChanged { module },
         Event::NewKey => HostEvent::NewKey,
     }
 }
 
 /// Implemented by the app; called from a background thread.
-#[uniffi::export(with_foreign)]
+#[export]
 pub trait HostListener: Send + Sync {
     fn on_event(&self, event: HostEvent);
 }
 
-#[derive(uniffi::Record)]
+#[data]
 pub struct HostSettings {
     pub dir: String,
     /// Keep the host's TLS key in the macOS Keychain instead of `identity.json`.
@@ -121,7 +246,7 @@ pub struct HostSettings {
     pub android_usb_port: u16,
 }
 
-#[derive(uniffi::Record)]
+#[data]
 pub struct PanelRecord {
     pub id: String,
     pub name: String,
@@ -132,7 +257,7 @@ pub struct PanelRecord {
 
 /// The saved Azure DevOps connection as the UI sees it. There is no field for the token:
 /// it goes in one way, through `set_ado_config`, and never comes back out.
-#[derive(uniffi::Record)]
+#[data]
 pub struct AdoConfig {
     pub host: String,
     pub org: String,
@@ -143,7 +268,7 @@ pub struct AdoConfig {
 }
 
 /// One line of the end-of-day sheet.
-#[derive(uniffi::Record)]
+#[data]
 pub struct AdoRow {
     pub id: u64,
     pub title: String,
@@ -161,7 +286,7 @@ pub struct AdoRow {
 
 /// One line as confirmed. The numbers may differ from what the sheet offered: the person
 /// may under-report, and what they chose is what gets written.
-#[derive(uniffi::Record)]
+#[data]
 pub struct AdoPushRow {
     pub id: u64,
     pub target_work: f64,
@@ -173,39 +298,42 @@ pub struct AdoPushRow {
     pub commit_pushed_work: f64,
 }
 
-#[derive(uniffi::Record)]
+#[data]
 pub struct AdoResult {
     pub id: u64,
     pub ok: bool,
-    pub error: Option<String>,
+    pub error: Option<AdoErrorKind>,
+    /// Technical detail for the log; `None` when the row went through.
+    pub detail: Option<String>,
 }
 
-#[derive(uniffi::Record)]
+#[data]
 pub struct SnapshotRecord {
     pub rev: u64,
     pub state_json: String,
 }
 
-#[derive(uniffi::Object)]
+#[export]
 pub struct PocketHost {
     engine: HostEngine,
 }
 
-#[uniffi::export(async_runtime = "tokio")]
+#[export]
 impl PocketHost {
     /// Pulls the current sprint in; the count is how many items came back.
     pub async fn ado_sync(&self) -> Result<u32, HostFfiError> {
-        self.engine
-            .ado_sync()
+        on_rt(self.engine.ado_sync())
             .await
             .map(|n| n as u32)
-            .map_err(|e| HostFfiError::Failed { reason: e })
+            .map_err(|e| HostFfiError::Ado {
+                kind: AdoErrorKind::of(&e),
+                detail: e.to_string(),
+            })
     }
 
     /// The rows the end-of-day sheet should offer.
     pub async fn ado_pending(&self) -> Vec<AdoRow> {
-        self.engine
-            .ado_pending()
+        on_rt(self.engine.ado_pending())
             .await
             .iter()
             .map(|v| AdoRow {
@@ -233,24 +361,31 @@ impl PocketHost {
                 commit_pushed_work: r.commit_pushed_work,
             })
             .collect();
-        self.engine
-            .ado_push(rows)
+        on_rt(self.engine.ado_push(rows))
             .await
             .iter()
             .map(|v| AdoResult {
                 id: v["id"].as_u64().unwrap_or_default(),
                 ok: v["ok"].as_bool().unwrap_or_default(),
-                error: v["error"].as_str().map(str::to_string),
+                error: v["code"].as_str().map(AdoErrorKind::from_code),
+                detail: v["error"].as_str().map(str::to_string),
             })
             .collect()
     }
 }
 
-#[uniffi::export(async_runtime = "tokio")]
+#[export]
 pub async fn start_host(
     settings: HostSettings,
     listener: Arc<dyn HostListener>,
-) -> Result<Arc<PocketHost>, HostFfiError> {
+) -> Result<PocketHost, HostFfiError> {
+    on_rt(start(settings, listener)).await
+}
+
+async fn start(
+    settings: HostSettings,
+    listener: Arc<dyn HostListener>,
+) -> Result<PocketHost, HostFfiError> {
     let cfg = HostConfig {
         dir: settings.dir.into(),
         keys: if settings.use_keychain {
@@ -265,16 +400,16 @@ pub async fn start_host(
         // The only socket this app opens to the internet, and only once a PAT is saved.
         ado_http: Some(pocketdesk_host::UreqHttp::shared()),
     };
-    let (engine, mut events) = HostEngine::start(cfg).await.map_err(fail)?;
+    let (engine, mut events) = HostEngine::start(cfg).await.map_err(io)?;
     tokio::spawn(async move {
         while let Some(e) = events.recv().await {
             listener.on_event(to_ffi(e));
         }
     });
-    Ok(Arc::new(PocketHost { engine }))
+    Ok(PocketHost { engine })
 }
 
-#[uniffi::export(async_runtime = "tokio")]
+#[export]
 impl PocketHost {
     pub fn host_id(&self) -> String {
         self.engine.host_id().to_string()
@@ -299,13 +434,13 @@ impl PocketHost {
 
     pub async fn forget_device(&self, fp: String) -> Result<(), HostFfiError> {
         let fp = parse_fp(&fp)?;
-        self.engine.forget_device(&fp).await;
+        on_rt(self.engine.forget_device(&fp)).await;
         Ok(())
     }
 
     /// New key: a fresh host identity, every phone unpaired and asked to scan a new QR.
     pub async fn new_key(&self) -> Result<(), HostFfiError> {
-        self.engine.new_key().await.map_err(fail)
+        on_rt(self.engine.new_key()).await.map_err(io)
     }
 
     /// Answers a `PairRequested` or `ApprovalRequested` event.
@@ -314,8 +449,7 @@ impl PocketHost {
     }
 
     pub async fn snapshot(&self, module: String) -> Option<SnapshotRecord> {
-        self.engine
-            .snapshot(&module)
+        on_rt(self.engine.snapshot(&module))
             .await
             .map(|(rev, v)| SnapshotRecord {
                 rev,
@@ -325,11 +459,13 @@ impl PocketHost {
 
     /// Focus statistics as JSON; `tz_ms` is the viewer's UTC offset, which the core has no way to know.
     pub async fn focus_stats(&self, tz_ms: i64) -> String {
-        self.engine
-            .query("focus", "stats", serde_json::json!({ "tzMs": tz_ms }))
-            .await
-            .unwrap_or(serde_json::Value::Null)
-            .to_string()
+        on_rt(
+            self.engine
+                .query("focus", "stats", serde_json::json!({ "tzMs": tz_ms })),
+        )
+        .await
+        .unwrap_or(serde_json::Value::Null)
+        .to_string()
     }
 
     /// Adds a Kindle panel; returns the setup file (JSON with url, pinned cert, token) to copy onto it.
@@ -338,7 +474,9 @@ impl PocketHost {
         name: String,
         serial: Option<String>,
     ) -> Result<String, HostFfiError> {
-        self.engine.add_panel(&name, serial).await.map_err(fail)
+        on_rt(self.engine.add_panel(&name, serial))
+            .await
+            .map_err(io)
     }
 
     pub fn panels(&self) -> Vec<PanelRecord> {
@@ -355,7 +493,7 @@ impl PocketHost {
     }
 
     pub async fn forget_panel(&self, id: String) -> Result<(), HostFfiError> {
-        self.engine.forget_panel(&id).await.map_err(fail)
+        on_rt(self.engine.forget_panel(&id)).await.map_err(io)
     }
 
     /// Newest first.
@@ -400,7 +538,7 @@ impl PocketHost {
                 },
                 &pat,
             )
-            .map_err(fail)
+            .map_err(io)
     }
 
     pub fn clear_ado_config(&self) {
@@ -438,11 +576,12 @@ impl PocketHost {
         action: String,
         args_json: String,
     ) -> Result<(), HostFfiError> {
-        let args = serde_json::from_str(&args_json).map_err(fail)?;
-        self.engine
-            .local_command(&module, &action, args)
+        let args = serde_json::from_str(&args_json).map_err(|e| HostFfiError::BadInput {
+            detail: e.to_string(),
+        })?;
+        on_rt(self.engine.local_command(&module, &action, args))
             .await
-            .map_err(fail)
+            .map_err(|e| HostFfiError::Ack { code: e.into() })
     }
 }
 
@@ -453,7 +592,43 @@ fn parse_fp(s: &str) -> Result<pocketdesk_session::tls::Fp, HostFfiError> {
                 .and_then(|h| u8::from_str_radix(h, 16).ok())
         })
         .collect();
-    bytes.try_into().map_err(|_| HostFfiError::Failed {
-        reason: "fingerprint must be 64 hex characters".into(),
+    bytes.try_into().map_err(|_| HostFfiError::BadInput {
+        detail: "fingerprint must be 64 hex characters".into(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::task::{Context, Poll, Wake};
+
+    struct Unpark(std::thread::Thread);
+    impl Wake for Unpark {
+        fn wake(self: Arc<Self>) {
+            self.0.unpark();
+        }
+    }
+
+    /// Polls like Swift and Kotlin do: from a thread with no tokio runtime.
+    fn foreign_block_on<F: Future>(f: F) -> F::Output {
+        let mut f = std::pin::pin!(f);
+        let waker = Arc::new(Unpark(std::thread::current())).into();
+        loop {
+            if let Poll::Ready(v) = f.as_mut().poll(&mut Context::from_waker(&waker)) {
+                return v;
+            }
+            std::thread::park();
+        }
+    }
+
+    #[test]
+    fn exports_reach_a_multi_thread_runtime_without_one_of_their_own() {
+        let flavor = foreign_block_on(on_rt(async {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            tokio::spawn(async { tokio::runtime::Handle::current().runtime_flavor() })
+                .await
+                .unwrap()
+        }));
+        assert_eq!(flavor, tokio::runtime::RuntimeFlavor::MultiThread);
+    }
 }
