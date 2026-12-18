@@ -31,6 +31,7 @@ jobs:
               - '.github/workflows/ci.yml'
             macos:
               - 'apps/macos/**'
+              - 'core/crates/host*/**'
               - 'scripts/macos-core.sh'
               - 'scripts/macos-app.sh'
             android:
@@ -76,16 +77,16 @@ jobs:
           workspaces: core
       - uses: gradle/actions/setup-gradle@v4
       - uses: actions/cache@v4
-        id: ndk
+        id: boltffi
         with:
-          path: ~/.cargo/bin/cargo-ndk
-          key: cargo-ndk-${{ runner.os }}-v1
-      - if: steps.ndk.outputs.cache-hit != 'true'
-        run: cargo install cargo-ndk --locked
+          path: ~/.cargo/bin/boltffi
+          key: boltffi-${{ runner.os }}-0.32.1
+      - if: steps.boltffi.outputs.cache-hit != 'true'
+        run: cargo install boltffi_cli@0.32.1 --locked
       - name: Build core + regenerate bindings
         run: scripts/android-core.sh
       - name: Committed bindings are up to date
-        run: git diff --exit-code -- apps/android/core-ffi/src/main/kotlin/uniffi
+        run: git diff --exit-code -- apps/android/core-ffi/src/main/kotlin/dev/pocketdesk/ffi
       - name: Unit tests + debug APK
         working-directory: apps/android
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
@@ -107,8 +108,17 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: core
+      - uses: actions/cache@v4
+        id: boltffi
+        with:
+          path: ~/.cargo/bin/boltffi
+          key: boltffi-${{ runner.os }}-0.32.1
+      - if: steps.boltffi.outputs.cache-hit != 'true'
+        run: cargo install boltffi_cli@0.32.1 --locked
       # swift test links libpocketdesk_host_ffi.a, so the core builds first.
       - run: scripts/macos-core.sh
+      - name: Committed bindings are up to date
+        run: git diff --exit-code -- apps/macos/Sources/PocketHostFFI apps/macos/Sources/CPocketHost
       - working-directory: apps/macos
         run: swift test
       # The same release build as release.yml, so a compiler crash shows up here, not at tag time.
