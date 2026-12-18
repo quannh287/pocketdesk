@@ -1,6 +1,7 @@
 //! The phone's own Focus list (ADR 0009): the same `App` + `FocusModule` the host runs, saved in the app's data dir.
 
 use crate::{AckCode, ClientErrorKind, ClientEvent, ClientListener, MirrorRecord};
+use boltffi::export;
 use pocketdesk_app::{App, ApprovalRequest, Approver, BoxFuture, FileAudit, Principal};
 use pocketdesk_focus::FocusModule;
 use serde_json::Value;
@@ -75,7 +76,7 @@ impl Local {
     }
 }
 
-#[derive(uniffi::Object)]
+#[export]
 pub struct LocalEngine {
     inner: Arc<Shared>,
 }
@@ -87,11 +88,11 @@ impl Drop for LocalEngine {
     }
 }
 
-#[uniffi::export]
+#[export]
 pub fn start_local(
     dir: String,
     listener: Arc<dyn ClientListener>,
-) -> Result<Arc<LocalEngine>, crate::FfiError> {
+) -> Result<LocalEngine, crate::FfiError> {
     let dir = PathBuf::from(dir);
     std::fs::create_dir_all(&dir).map_err(crate::io)?;
     // Nobody else drives this engine, so the log is a usage log, not a security one.
@@ -130,7 +131,7 @@ pub fn start_local(
         wake: Condvar::new(),
     });
     spawn_ticker(inner.clone());
-    Ok(Arc::new(LocalEngine { inner }))
+    Ok(LocalEngine { inner })
 }
 
 /// Runs this thread on an efficiency core: it only ticks timers and writes files.
@@ -166,7 +167,7 @@ fn spawn_ticker(sh: Arc<Shared>) {
     });
 }
 
-#[uniffi::export]
+#[export]
 impl LocalEngine {
     /// Runs a command at once; `None` on success.
     pub fn send(&self, module: String, action: String, args_json: String) -> Option<AckCode> {
@@ -272,7 +273,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().to_str().unwrap().to_string();
         let events = Arc::new(Events(StdMutex::new(vec![]), StdMutex::new(None)));
-        let e = start_local(path.clone(), events.clone()).unwrap();
+        let e = Arc::new(start_local(path.clone(), events.clone()).unwrap());
         *events.1.lock().unwrap() = Some(Arc::downgrade(&e));
         assert_eq!(
             e.send(

@@ -1,19 +1,40 @@
-//! UniFFI surface for the phone-side engine. UI code calls these; it never touches sockets or TLS.
+//! FFI surface for the phone-side engine (BoltFFI, ADR 0026). UI code calls these; it never touches sockets or TLS.
 //! State crosses the boundary as JSON strings so the native UI owns its own models.
 
+use boltffi::{data, error, export};
 use pocketdesk_client::{ClientConfig, ClientEngine, ConnState, ErrorKind, Event, PairedHost};
 use pocketdesk_protocol::{AckError, Panel};
 use pocketdesk_session::pair::Invite;
 use pocketdesk_session::tls::Identity;
-use std::sync::Arc;
+use std::future::Future;
+use std::sync::{Arc, LazyLock};
 
-uniffi::setup_scaffolding!();
+boltffi::scaffolding!();
+
+/// BoltFFI has no executor: Kotlin polls the futures, so the engine's tokio tasks need a runtime of their own.
+static RT: LazyLock<tokio::runtime::Runtime> = LazyLock::new(|| {
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .expect("tokio runtime")
+});
+
+/// Polls `f` inside `RT`, so `tokio::spawn`, timers and sockets find their runtime.
+async fn on_rt<F: Future>(f: F) -> F::Output {
+    let mut f = std::pin::pin!(f);
+    std::future::poll_fn(|cx| {
+        let _guard = RT.enter();
+        f.as_mut().poll(cx)
+    })
+    .await
+}
 
 mod local;
 pub use local::{start_local, LocalEngine};
 
 /// Codes, not sentences: the app words each one in its own catalog (ADR 0025).
-#[derive(Debug, uniffi::Error)]
+#[error]
+#[derive(Debug)]
 pub enum FfiError {
     Io { detail: String },
     BadInput { detail: String },
@@ -37,7 +58,8 @@ fn bad(detail: impl std::fmt::Display) -> FfiError {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+#[data]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AckCode {
     Denied,
     Expired,
@@ -60,7 +82,8 @@ impl From<AckError> for AckCode {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+#[data]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClientErrorKind {
     InviteExpired,
     LanFailed,
@@ -84,13 +107,13 @@ impl From<ErrorKind> for ClientErrorKind {
 }
 
 /// The phone's TLS identity; the app stores it in the OS keystore and passes it back on every start.
-#[derive(uniffi::Record)]
+#[data]
 pub struct IdentityBlob {
     pub cert: Vec<u8>,
     pub key: Vec<u8>,
 }
 
-#[uniffi::export]
+#[export]
 pub fn generate_identity() -> Result<IdentityBlob, FfiError> {
     let id = Identity::generate().map_err(io)?;
     Ok(IdentityBlob {
@@ -99,13 +122,13 @@ pub fn generate_identity() -> Result<IdentityBlob, FfiError> {
     })
 }
 
-#[derive(uniffi::Record)]
+#[data]
 pub struct PairedHostRecord {
     pub host_id: String,
     pub fp: Vec<u8>,
 }
 
-#[derive(uniffi::Record)]
+#[data]
 pub struct ClientSettings {
     pub id: String,
     pub name: String,
@@ -121,14 +144,14 @@ pub struct ClientSettings {
     pub invite_json: Option<String>,
 }
 
-#[derive(uniffi::Enum)]
+#[data]
 pub enum ConnectionState {
     Waiting,
     Connected,
     UpdateRequired,
 }
 
-#[derive(uniffi::Enum)]
+#[data]
 pub enum ClientEvent {
     Connection {
         state: ConnectionState,
@@ -151,7 +174,7 @@ pub enum ClientEvent {
     },
 }
 
-#[derive(uniffi::Record)]
+#[data]
 pub struct MirrorRecord {
     pub rev: u64,
     pub host_now: i64,
@@ -159,7 +182,7 @@ pub struct MirrorRecord {
 }
 
 /// Implemented by the app; called from a background thread.
-#[uniffi::export(with_foreign)]
+#[export]
 pub trait ClientListener: Send + Sync {
     fn on_event(&self, event: ClientEvent);
 }
@@ -197,16 +220,16 @@ fn to_ffi(e: Event) -> ClientEvent {
     }
 }
 
-#[derive(uniffi::Object)]
+#[export]
 pub struct PocketClient {
     engine: ClientEngine,
 }
 
-#[uniffi::export(async_runtime = "tokio")]
+#[export]
 pub async fn start_client(
     settings: ClientSettings,
     listener: Arc<dyn ClientListener>,
-) -> Result<Arc<PocketClient>, FfiError> {
+) -> Result<PocketClient, FfiError> {
     let host = settings
         .host
         .map(|h| {
@@ -234,23 +257,16 @@ pub async fn start_client(
         host,
         invite,
     };
-    let (engine, mut events) = ClientEngine::start(cfg).await.map_err(io)?;
-    tokio::spawn(async move {
+    let (engine, mut events) = on_rt(ClientEngine::start(cfg)).await.map_err(io)?;
+    RT.spawn(async move {
         while let Some(e) = events.recv().await {
-            // A listener that throws must not take the whole stream down: the session would stay
-            // up, commands would still go out, and the phone would never see host state again.
-            let ev = to_ffi(e);
-            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener.on_event(ev)))
-                .is_err()
-            {
-                eprintln!("pocketdesk: client listener panicked, dropping that event");
-            }
+            listener.on_event(to_ffi(e));
         }
     });
-    Ok(Arc::new(PocketClient { engine }))
+    Ok(PocketClient { engine })
 }
 
-#[uniffi::export]
+#[export]
 impl PocketClient {
     pub fn port(&self) -> u16 {
         self.engine.port()

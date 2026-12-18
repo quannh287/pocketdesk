@@ -1,0 +1,16 @@
+# Swift bindings for the Mac app; scripts/macos-core.sh runs `boltffi generate swift` here.
+[package]
+name = "pocketdesk_host_ffi"
+
+[targets.apple]
+include_macos = true
+
+[targets.apple.swift]
+module_name = "PocketHostFFI"
+ffi_module_name = "CPocketHost"
+
+[targets.android]
+enabled = false
+
+[targets.wasm]
+enabled = false

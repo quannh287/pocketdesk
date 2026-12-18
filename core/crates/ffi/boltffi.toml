@@ -1,0 +1,20 @@
+# Kotlin bindings and jniLibs for the Android app; scripts/android-core.sh runs `boltffi pack android` here.
+[package]
+name = "pocketdesk_ffi"
+
+[targets.apple]
+enabled = false
+
+[targets.android]
+output = "../../target/boltffi-android"
+min_sdk = 31
+architectures = ["arm64", "x86_64"]
+
+[targets.android.kotlin]
+package = "dev.pocketdesk.ffi"
+
+[targets.android.pack]
+output = "../../../apps/android/core-ffi/src/main/jniLibs"
+
+[targets.wasm]
+enabled = false
