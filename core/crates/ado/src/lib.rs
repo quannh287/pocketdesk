@@ -33,10 +33,10 @@ impl Error {
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Error::NotConfigured => write!(f, "Chưa kết nối Azure DevOps"),
-            Error::Unauthorized => write!(f, "ADO token hết hạn hoặc bị thu hồi"),
-            Error::Http(s, body) => write!(f, "ADO trả lỗi {s}: {body}"),
-            Error::Network(e) => write!(f, "Không nối được Azure DevOps: {e}"),
+            Error::NotConfigured => write!(f, "Azure DevOps is not configured"),
+            Error::Unauthorized => write!(f, "Azure DevOps rejected the token"),
+            Error::Http(s, body) => write!(f, "Azure DevOps answered {s}: {body}"),
+            Error::Network(e) => write!(f, "Azure DevOps unreachable: {e}"),
         }
     }
 }

@@ -55,7 +55,21 @@ pub enum Event {
     },
     /// Pairing succeeded; the app must persist the host.
     Paired(PairedHost),
-    Error(String),
+    /// `detail` is technical English for the log; the UI words it from `kind`.
+    Error {
+        kind: ErrorKind,
+        detail: String,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ErrorKind {
+    InviteExpired,
+    LanFailed,
+    /// The listener could not take one connection; it retries after a second.
+    AcceptFailed,
+    PairFailed,
+    SessionEnded,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -106,6 +120,13 @@ impl Shared {
         let _ = self.events.send(e);
     }
 
+    fn fail(&self, kind: ErrorKind, detail: impl std::fmt::Display) {
+        self.emit(Event::Error {
+            kind,
+            detail: detail.to_string(),
+        });
+    }
+
     fn local_now(&self) -> i64 {
         self.start.elapsed().as_millis() as i64
     }
@@ -119,9 +140,7 @@ impl Shared {
         *inv = None;
         drop(inv);
         self.advertise(self.port);
-        self.emit(Event::Error(
-            "Lời mời đã hết hạn, hãy quét lại mã QR".into(),
-        ));
+        self.fail(ErrorKind::InviteExpired, "invite expired");
         true
     }
 
@@ -129,9 +148,7 @@ impl Shared {
         let pair = self.invite.lock().unwrap().is_some();
         match lan::advertise(&self.id, pocketdesk_protocol::PV, pair, port) {
             Ok(a) => *self.advertiser.lock().unwrap() = Some(a),
-            Err(e) => self.emit(Event::Error(format!(
-                "Không phát được tên thiết bị trong mạng LAN: {e}"
-            ))),
+            Err(e) => self.fail(ErrorKind::LanFailed, format!("mDNS advertise: {e}")),
         }
     }
 }
@@ -190,7 +207,7 @@ impl ClientEngine {
                         tokio::spawn(handle(sh.clone(), tcp));
                     }
                     Some(Err(e)) => {
-                        sh.emit(Event::Error(format!("Không nhận được kết nối: {e}")));
+                        sh.fail(ErrorKind::AcceptFailed, e);
                         tokio::time::sleep(std::time::Duration::from_secs(1)).await;
                     }
                     None => {}
@@ -275,7 +292,7 @@ async fn handle(sh: Arc<Shared>, tcp: tokio::net::TcpStream) {
                 sh.advertise(sh.port);
                 sh.emit(Event::Paired(host));
             }
-            Err(e) => sh.emit(Event::Error(format!("Ghép không thành công: {e}"))),
+            Err(e) => sh.fail(ErrorKind::PairFailed, e),
         }
         return;
     }
@@ -346,7 +363,7 @@ where
         match r {
             Err(Error::UpdateRequired) => sh.emit(Event::Connection(ConnState::UpdateRequired)),
             Err(e) => {
-                sh.emit(Event::Error(format!("Phiên kết nối kết thúc: {e}")));
+                sh.fail(ErrorKind::SessionEnded, e);
                 sh.emit(Event::Connection(ConnState::Waiting));
             }
             Ok(()) => sh.emit(Event::Connection(ConnState::Waiting)),

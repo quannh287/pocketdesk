@@ -317,7 +317,7 @@ pub async fn push(inner: &Arc<Inner>, rows: Vec<PushRow>) -> Vec<Value> {
     }
     let c = match client(inner) {
         Ok(c) => Arc::new(c),
-        Err(e) => return rows.iter().map(|r| failed(r.id, &e.to_string())).collect(),
+        Err(e) => return rows.iter().map(|r| ado_failed(r.id, &e)).collect(),
     };
     // Written before the first PATCH: a crash between a 2xx and its commit is the one
     // ambiguous state, and only this file tells it apart from a colleague's edit.
@@ -333,28 +333,28 @@ pub async fn push(inner: &Arc<Inner>, rows: Vec<PushRow>) -> Vec<Value> {
         let fresh = match fresh {
             Ok(Ok(items)) => items.into_iter().next(),
             Ok(Err(e)) => {
-                out.push(failed(id, &e.to_string()));
+                out.push(ado_failed(id, &e));
                 if e == Error::Unauthorized {
-                    out.extend(rows[n + 1..].iter().map(|r| failed(r.id, &e.to_string())));
+                    out.extend(rows[n + 1..].iter().map(|r| ado_failed(r.id, &e)));
                     break;
                 }
                 continue;
             }
             Err(e) => {
-                out.push(failed(id, &e.to_string()));
+                out.push(failed(id, "network", &e.to_string()));
                 continue;
             }
         };
         let Some(fresh) = fresh else {
-            out.push(failed(id, "Không còn thấy work item này trên ADO"));
+            out.push(failed(id, "missing", "not returned by Azure DevOps"));
             continue;
         };
         match write_row(inner, &c, r, &fresh).await {
             Ok(v) => out.push(v),
             Err(e) => {
-                out.push(failed(id, &e.to_string()));
+                out.push(ado_failed(id, &e));
                 if e == Error::Unauthorized {
-                    out.extend(rows[n + 1..].iter().map(|r| failed(r.id, &e.to_string())));
+                    out.extend(rows[n + 1..].iter().map(|r| ado_failed(r.id, &e)));
                     break;
                 }
             }
@@ -378,8 +378,19 @@ pub async fn push(inner: &Arc<Inner>, rows: Vec<PushRow>) -> Vec<Value> {
     out
 }
 
-fn failed(id: u64, why: &str) -> Value {
-    json!({"id": id, "ok": false, "error": why})
+/// `code` is what the UI words; `error` is the technical detail for the log.
+fn failed(id: u64, code: &str, detail: &str) -> Value {
+    json!({"id": id, "ok": false, "code": code, "error": detail})
+}
+
+fn ado_failed(id: u64, e: &Error) -> Value {
+    let code = match e {
+        Error::NotConfigured => "notConfigured",
+        Error::Unauthorized => "unauthorized",
+        Error::Http(..) => "http",
+        Error::Network(_) => "network",
+    };
+    failed(id, code, &e.to_string())
 }
 
 /// The checks that stand between a confirmed row and someone else's data.
@@ -390,13 +401,14 @@ async fn write_row(
     fresh: &Item,
 ) -> Result<Value, Error> {
     if fresh.state == "Removed" {
-        return Ok(failed(r.id, "Work item đã bị Removed trên ADO"));
+        return Ok(failed(r.id, "removed", "state is Removed"));
     }
     if (fresh.completed_work - r.expect_work).abs() > EPS {
         return Ok(failed(
             r.id,
+            "changed",
             &format!(
-                "ADO đã đổi {} → {} từ lúc mở bảng; xem lại",
+                "CompletedWork {} -> {} since the sheet opened",
                 r.expect_work, fresh.completed_work
             ),
         ));

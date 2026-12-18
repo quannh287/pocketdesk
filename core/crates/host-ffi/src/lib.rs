@@ -1,26 +1,122 @@
 //! UniFFI surface for the Mac host engine. The SwiftUI app calls these; it never touches sockets or TLS.
 
-use pocketdesk_host::{HostConfig, HostEngine, HostEvent as Event, KeyStore};
+use pocketdesk_host::{AdoError, ErrorKind, HostConfig, HostEngine, HostEvent as Event, KeyStore};
+use pocketdesk_protocol::AckError;
 use pocketdesk_session::pair::hex;
 use std::sync::Arc;
 
 uniffi::setup_scaffolding!();
 
+/// Codes, not sentences: the app words each one in its own catalog (ADR 0025).
 #[derive(Debug, uniffi::Error)]
 pub enum HostFfiError {
-    Failed { reason: String },
+    Ack { code: AckCode },
+    Ado { kind: AdoErrorKind, detail: String },
+    Io { detail: String },
+    BadInput { detail: String },
 }
 
 impl std::fmt::Display for HostFfiError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let HostFfiError::Failed { reason } = self;
-        write!(f, "{reason}")
+        write!(f, "{self:?}")
     }
 }
 
-fn fail(e: impl std::fmt::Debug) -> HostFfiError {
-    HostFfiError::Failed {
-        reason: format!("{e:?}"),
+fn io(e: impl std::fmt::Display) -> HostFfiError {
+    HostFfiError::Io {
+        detail: e.to_string(),
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum AckCode {
+    Denied,
+    Expired,
+    Unknown,
+    BadArgs,
+    Failed,
+    Conflict,
+}
+
+impl From<AckError> for AckCode {
+    fn from(e: AckError) -> Self {
+        match e {
+            AckError::Denied => AckCode::Denied,
+            AckError::Expired => AckCode::Expired,
+            AckError::Unknown => AckCode::Unknown,
+            AckError::BadArgs => AckCode::BadArgs,
+            AckError::Failed => AckCode::Failed,
+            AckError::Conflict => AckCode::Conflict,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum AdoErrorKind {
+    NotConfigured,
+    Unauthorized,
+    Network,
+    Http,
+    /// Push only: the item did not come back from ADO.
+    Missing,
+    /// Push only: the item is `Removed` on ADO.
+    Removed,
+    /// Push only: ADO's hours moved since the sheet opened.
+    Changed,
+}
+
+impl AdoErrorKind {
+    fn of(e: &AdoError) -> Self {
+        match e {
+            AdoError::NotConfigured => AdoErrorKind::NotConfigured,
+            AdoError::Unauthorized => AdoErrorKind::Unauthorized,
+            AdoError::Http(..) => AdoErrorKind::Http,
+            AdoError::Network(_) => AdoErrorKind::Network,
+        }
+    }
+
+    /// The `code` of a push result row; an unknown one reads as a network failure.
+    fn from_code(code: &str) -> Self {
+        match code {
+            "notConfigured" => AdoErrorKind::NotConfigured,
+            "unauthorized" => AdoErrorKind::Unauthorized,
+            "http" => AdoErrorKind::Http,
+            "missing" => AdoErrorKind::Missing,
+            "removed" => AdoErrorKind::Removed,
+            "changed" => AdoErrorKind::Changed,
+            _ => AdoErrorKind::Network,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum HostErrorKind {
+    SaveFailed,
+    UsbFailed,
+    LanFailed,
+    InviteExpired,
+    PairRejected,
+    PairFailed,
+    PairRetrying,
+    SessionEnded,
+    AgentFailed,
+    PanelFailed,
+}
+
+impl From<ErrorKind> for HostErrorKind {
+    fn from(k: ErrorKind) -> Self {
+        match k {
+            ErrorKind::SaveFailed => HostErrorKind::SaveFailed,
+            ErrorKind::UsbFailed => HostErrorKind::UsbFailed,
+            ErrorKind::LanFailed => HostErrorKind::LanFailed,
+            ErrorKind::InviteExpired => HostErrorKind::InviteExpired,
+            ErrorKind::PairRejected => HostErrorKind::PairRejected,
+            ErrorKind::PairFailed => HostErrorKind::PairFailed,
+            ErrorKind::PairRetrying => HostErrorKind::PairRetrying,
+            ErrorKind::SessionEnded => HostErrorKind::SessionEnded,
+            ErrorKind::AgentFailed => HostErrorKind::AgentFailed,
+            ErrorKind::PanelFailed => HostErrorKind::PanelFailed,
+        }
     }
 }
 
@@ -54,8 +150,10 @@ pub enum HostEvent {
     Disconnected {
         fp: String,
     },
+    /// `detail` is technical English for logs; show text chosen from `kind`.
     Error {
-        message: String,
+        kind: HostErrorKind,
+        detail: String,
     },
     StateChanged {
         module: String,
@@ -100,7 +198,10 @@ fn to_ffi(e: Event) -> HostEvent {
         },
         Event::Connected(fp) => HostEvent::Connected { fp },
         Event::Disconnected(fp) => HostEvent::Disconnected { fp },
-        Event::Error(message) => HostEvent::Error { message },
+        Event::Error { kind, detail } => HostEvent::Error {
+            kind: kind.into(),
+            detail,
+        },
         Event::StateChanged(module) => HostEvent::StateChanged { module },
         Event::NewKey => HostEvent::NewKey,
     }
@@ -177,7 +278,9 @@ pub struct AdoPushRow {
 pub struct AdoResult {
     pub id: u64,
     pub ok: bool,
-    pub error: Option<String>,
+    pub error: Option<AdoErrorKind>,
+    /// Technical detail for the log; `None` when the row went through.
+    pub detail: Option<String>,
 }
 
 #[derive(uniffi::Record)]
@@ -199,7 +302,10 @@ impl PocketHost {
             .ado_sync()
             .await
             .map(|n| n as u32)
-            .map_err(|e| HostFfiError::Failed { reason: e })
+            .map_err(|e| HostFfiError::Ado {
+                kind: AdoErrorKind::of(&e),
+                detail: e.to_string(),
+            })
     }
 
     /// The rows the end-of-day sheet should offer.
@@ -240,7 +346,8 @@ impl PocketHost {
             .map(|v| AdoResult {
                 id: v["id"].as_u64().unwrap_or_default(),
                 ok: v["ok"].as_bool().unwrap_or_default(),
-                error: v["error"].as_str().map(str::to_string),
+                error: v["code"].as_str().map(AdoErrorKind::from_code),
+                detail: v["error"].as_str().map(str::to_string),
             })
             .collect()
     }
@@ -265,7 +372,7 @@ pub async fn start_host(
         // The only socket this app opens to the internet, and only once a PAT is saved.
         ado_http: Some(pocketdesk_host::UreqHttp::shared()),
     };
-    let (engine, mut events) = HostEngine::start(cfg).await.map_err(fail)?;
+    let (engine, mut events) = HostEngine::start(cfg).await.map_err(io)?;
     tokio::spawn(async move {
         while let Some(e) = events.recv().await {
             listener.on_event(to_ffi(e));
@@ -305,7 +412,7 @@ impl PocketHost {
 
     /// New key: a fresh host identity, every phone unpaired and asked to scan a new QR.
     pub async fn new_key(&self) -> Result<(), HostFfiError> {
-        self.engine.new_key().await.map_err(fail)
+        self.engine.new_key().await.map_err(io)
     }
 
     /// Answers a `PairRequested` or `ApprovalRequested` event.
@@ -338,7 +445,7 @@ impl PocketHost {
         name: String,
         serial: Option<String>,
     ) -> Result<String, HostFfiError> {
-        self.engine.add_panel(&name, serial).await.map_err(fail)
+        self.engine.add_panel(&name, serial).await.map_err(io)
     }
 
     pub fn panels(&self) -> Vec<PanelRecord> {
@@ -355,7 +462,7 @@ impl PocketHost {
     }
 
     pub async fn forget_panel(&self, id: String) -> Result<(), HostFfiError> {
-        self.engine.forget_panel(&id).await.map_err(fail)
+        self.engine.forget_panel(&id).await.map_err(io)
     }
 
     /// Newest first.
@@ -400,7 +507,7 @@ impl PocketHost {
                 },
                 &pat,
             )
-            .map_err(fail)
+            .map_err(io)
     }
 
     pub fn clear_ado_config(&self) {
@@ -438,11 +545,13 @@ impl PocketHost {
         action: String,
         args_json: String,
     ) -> Result<(), HostFfiError> {
-        let args = serde_json::from_str(&args_json).map_err(fail)?;
+        let args = serde_json::from_str(&args_json).map_err(|e| HostFfiError::BadInput {
+            detail: e.to_string(),
+        })?;
         self.engine
             .local_command(&module, &action, args)
             .await
-            .map_err(fail)
+            .map_err(|e| HostFfiError::Ack { code: e.into() })
     }
 }
 
@@ -453,7 +562,7 @@ fn parse_fp(s: &str) -> Result<pocketdesk_session::tls::Fp, HostFfiError> {
                 .and_then(|h| u8::from_str_radix(h, 16).ok())
         })
         .collect();
-    bytes.try_into().map_err(|_| HostFfiError::Failed {
-        reason: "fingerprint must be 64 hex characters".into(),
+    bytes.try_into().map_err(|_| HostFfiError::BadInput {
+        detail: "fingerprint must be 64 hex characters".into(),
     })
 }

@@ -1,7 +1,7 @@
 //! UniFFI surface for the phone-side engine. UI code calls these; it never touches sockets or TLS.
 //! State crosses the boundary as JSON strings so the native UI owns its own models.
 
-use pocketdesk_client::{ClientConfig, ClientEngine, ConnState, Event, PairedHost};
+use pocketdesk_client::{ClientConfig, ClientEngine, ConnState, ErrorKind, Event, PairedHost};
 use pocketdesk_protocol::{AckError, Panel};
 use pocketdesk_session::pair::Invite;
 use pocketdesk_session::tls::Identity;
@@ -12,21 +12,74 @@ uniffi::setup_scaffolding!();
 mod local;
 pub use local::{start_local, LocalEngine};
 
+/// Codes, not sentences: the app words each one in its own catalog (ADR 0025).
 #[derive(Debug, uniffi::Error)]
 pub enum FfiError {
-    Failed { reason: String },
+    Io { detail: String },
+    BadInput { detail: String },
 }
 
 impl std::fmt::Display for FfiError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let FfiError::Failed { reason } = self;
-        write!(f, "{reason}")
+        write!(f, "{self:?}")
     }
 }
 
-fn fail(e: impl std::fmt::Debug) -> FfiError {
-    FfiError::Failed {
-        reason: format!("{e:?}"),
+fn io(e: impl std::fmt::Display) -> FfiError {
+    FfiError::Io {
+        detail: e.to_string(),
+    }
+}
+
+fn bad(detail: impl std::fmt::Display) -> FfiError {
+    FfiError::BadInput {
+        detail: detail.to_string(),
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum AckCode {
+    Denied,
+    Expired,
+    Unknown,
+    BadArgs,
+    Failed,
+    Conflict,
+}
+
+impl From<AckError> for AckCode {
+    fn from(e: AckError) -> Self {
+        match e {
+            AckError::Denied => AckCode::Denied,
+            AckError::Expired => AckCode::Expired,
+            AckError::Unknown => AckCode::Unknown,
+            AckError::BadArgs => AckCode::BadArgs,
+            AckError::Failed => AckCode::Failed,
+            AckError::Conflict => AckCode::Conflict,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum ClientErrorKind {
+    InviteExpired,
+    LanFailed,
+    AcceptFailed,
+    PairFailed,
+    SessionEnded,
+    /// `LocalEngine` could not write its list to disk.
+    SaveFailed,
+}
+
+impl From<ErrorKind> for ClientErrorKind {
+    fn from(k: ErrorKind) -> Self {
+        match k {
+            ErrorKind::InviteExpired => ClientErrorKind::InviteExpired,
+            ErrorKind::LanFailed => ClientErrorKind::LanFailed,
+            ErrorKind::AcceptFailed => ClientErrorKind::AcceptFailed,
+            ErrorKind::PairFailed => ClientErrorKind::PairFailed,
+            ErrorKind::SessionEnded => ClientErrorKind::SessionEnded,
+        }
     }
 }
 
@@ -39,7 +92,7 @@ pub struct IdentityBlob {
 
 #[uniffi::export]
 pub fn generate_identity() -> Result<IdentityBlob, FfiError> {
-    let id = Identity::generate().map_err(fail)?;
+    let id = Identity::generate().map_err(io)?;
     Ok(IdentityBlob {
         cert: id.cert_der().to_vec(),
         key: id.key_der().to_vec(),
@@ -86,13 +139,15 @@ pub enum ClientEvent {
     Ack {
         cmd_id: String,
         ok: bool,
-        error: Option<String>,
+        error: Option<AckCode>,
     },
     Paired {
         host: PairedHostRecord,
     },
+    /// `detail` is technical English for logs; show text chosen from `kind`.
     Error {
-        message: String,
+        kind: ClientErrorKind,
+        detail: String,
     },
 }
 
@@ -110,13 +165,8 @@ pub trait ClientListener: Send + Sync {
 }
 
 fn fp32(v: &[u8]) -> Result<[u8; 32], FfiError> {
-    v.try_into().map_err(|_| FfiError::Failed {
-        reason: "fingerprint must be 32 bytes".into(),
-    })
-}
-
-fn ack_name(e: AckError) -> String {
-    format!("{e:?}").to_lowercase()
+    v.try_into()
+        .map_err(|_| bad("fingerprint must be 32 bytes"))
 }
 
 fn to_ffi(e: Event) -> ClientEvent {
@@ -132,7 +182,7 @@ fn to_ffi(e: Event) -> ClientEvent {
         Event::Ack { cmd_id, ok, error } => ClientEvent::Ack {
             cmd_id,
             ok,
-            error: error.map(ack_name),
+            error: error.map(AckCode::from),
         },
         Event::Paired(h) => ClientEvent::Paired {
             host: PairedHostRecord {
@@ -140,7 +190,10 @@ fn to_ffi(e: Event) -> ClientEvent {
                 fp: h.fp.to_vec(),
             },
         },
-        Event::Error(message) => ClientEvent::Error { message },
+        Event::Error { kind, detail } => ClientEvent::Error {
+            kind: kind.into(),
+            detail,
+        },
     }
 }
 
@@ -165,11 +218,7 @@ pub async fn start_client(
         .transpose()?;
     let invite = settings
         .invite_json
-        .map(|j| {
-            Invite::from_json(&j).ok_or(FfiError::Failed {
-                reason: "invalid invite".into(),
-            })
-        })
+        .map(|j| Invite::from_json(&j).ok_or_else(|| bad("invalid invite")))
         .transpose()?;
     let cfg = ClientConfig {
         id: settings.id,
@@ -185,7 +234,7 @@ pub async fn start_client(
         host,
         invite,
     };
-    let (engine, mut events) = ClientEngine::start(cfg).await.map_err(fail)?;
+    let (engine, mut events) = ClientEngine::start(cfg).await.map_err(io)?;
     tokio::spawn(async move {
         while let Some(e) = events.recv().await {
             // A listener that throws must not take the whole stream down: the session would stay
@@ -214,7 +263,7 @@ impl PocketClient {
         action: String,
         args_json: String,
     ) -> Result<String, FfiError> {
-        let args = serde_json::from_str(&args_json).map_err(fail)?;
+        let args = serde_json::from_str(&args_json).map_err(bad)?;
         Ok(self.engine.send(&module, &action, args))
     }
 
@@ -239,9 +288,7 @@ impl PocketClient {
     }
 
     pub fn begin_pairing(&self, invite_json: String) -> Result<(), FfiError> {
-        let invite = Invite::from_json(&invite_json).ok_or(FfiError::Failed {
-            reason: "invalid invite".into(),
-        })?;
+        let invite = Invite::from_json(&invite_json).ok_or_else(|| bad("invalid invite"))?;
         self.engine.begin_pairing(invite);
         Ok(())
     }

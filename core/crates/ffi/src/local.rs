@@ -1,6 +1,6 @@
 //! The phone's own Focus list (ADR 0009): the same `App` + `FocusModule` the host runs, saved in the app's data dir.
 
-use crate::{ack_name, ClientEvent, ClientListener, MirrorRecord};
+use crate::{AckCode, ClientErrorKind, ClientEvent, ClientListener, MirrorRecord};
 use pocketdesk_app::{App, ApprovalRequest, Approver, BoxFuture, FileAudit, Principal};
 use pocketdesk_focus::FocusModule;
 use serde_json::Value;
@@ -61,7 +61,8 @@ impl Local {
                     self.saved.insert(name, rev);
                 }
                 Err(e) => out.push(ClientEvent::Error {
-                    message: format!("Không lưu được {name}: {e}"),
+                    kind: ClientErrorKind::SaveFailed,
+                    detail: format!("{name}: {e}"),
                 }),
             }
         }
@@ -92,9 +93,9 @@ pub fn start_local(
     listener: Arc<dyn ClientListener>,
 ) -> Result<Arc<LocalEngine>, crate::FfiError> {
     let dir = PathBuf::from(dir);
-    std::fs::create_dir_all(&dir).map_err(crate::fail)?;
+    std::fs::create_dir_all(&dir).map_err(crate::io)?;
     // Nobody else drives this engine, so the log is a usage log, not a security one.
-    let audit = Arc::new(FileAudit::open(&dir.join("audit.jsonl")).map_err(crate::fail)?);
+    let audit = Arc::new(FileAudit::open(&dir.join("audit.jsonl")).map_err(crate::io)?);
     let (mut app, changed) = App::new(Box::new(NoApprover), audit);
     let mut focus = FocusModule::new(Arc::new(now_ms));
     if let Some(saved) = std::fs::read(dir.join("focus.json"))
@@ -107,7 +108,7 @@ pub fn start_local(
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .map_err(crate::fail)?;
+        .map_err(crate::io)?;
     let mut local = Local {
         app,
         changed,
@@ -167,10 +168,10 @@ fn spawn_ticker(sh: Arc<Shared>) {
 
 #[uniffi::export]
 impl LocalEngine {
-    /// Runs a command at once; returns the ack error name (`badArgs`, `conflict`, ...) or nothing on success.
-    pub fn send(&self, module: String, action: String, args_json: String) -> Option<String> {
+    /// Runs a command at once; `None` on success.
+    pub fn send(&self, module: String, action: String, args_json: String) -> Option<AckCode> {
         let Ok(args) = serde_json::from_str::<Value>(&args_json) else {
-            return Some("badArgs".into());
+            return Some(AckCode::BadArgs);
         };
         let (res, events, listener) = {
             let mut l = self.inner.local.lock().unwrap();
@@ -180,7 +181,7 @@ impl LocalEngine {
         };
         self.inner.wake.notify_one();
         events.into_iter().for_each(|e| listener.on_event(e));
-        res.err().map(ack_name)
+        res.err().map(AckCode::from)
     }
 
     /// Focus runs this phone has not pushed to a host yet, as a JSON array; empty when there is nothing to send.
@@ -287,15 +288,15 @@ mod tests {
                 "editTask".into(),
                 r#"{"taskId":1,"title":"x","rev":5}"#.into()
             ),
-            Some("conflict".into())
+            Some(AckCode::Conflict)
         );
         assert_eq!(
             e.send("focus".into(), "nope".into(), "{}".into()),
-            Some("unknown".into())
+            Some(AckCode::Unknown)
         );
         assert_eq!(
             e.send("focus".into(), "addTask".into(), "not json".into()),
-            Some("badArgs".into())
+            Some(AckCode::BadArgs)
         );
         assert_eq!(
             events.0.lock().unwrap().as_slice(),

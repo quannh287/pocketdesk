@@ -707,6 +707,7 @@ name = "pocketdesk-host-ffi"
 version = "0.1.0"
 dependencies = [
  "pocketdesk-host",
+ "pocketdesk-protocol",
  "pocketdesk-session",
  "serde_json",
  "tokio",

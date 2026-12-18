@@ -184,7 +184,7 @@ async fn a_pull_lands_in_focus_and_a_token_without_a_project_never_leaves_the_ma
     assert!(fake.urls().is_empty(), "and so nothing was sent");
     assert_eq!(
         h.snapshot("focus").await.unwrap().1["error"],
-        json!("Chưa kết nối Azure DevOps")
+        json!("Azure DevOps is not configured")
     );
 
     h.set_ado_config(&configured(), "pat").unwrap();
@@ -278,7 +278,7 @@ async fn a_rejected_token_shows_up_as_itself_and_is_not_retried() {
     assert_eq!(fake.urls().len(), 1, "a revoked token stays revoked");
     assert_eq!(
         h.snapshot("focus").await.unwrap().1["error"],
-        json!("ADO token hết hạn hoặc bị thu hồi")
+        json!("Azure DevOps rejected the token")
     );
 }
 
@@ -407,6 +407,7 @@ async fn a_row_someone_else_moved_is_left_for_the_next_round() {
 
     let out = h.ado_push(vec![row(10, 2.0, 0.0)]).await;
     assert_eq!(out[0]["ok"], json!(false));
+    assert_eq!(out[0]["code"], json!("changed"));
     assert!(out[0]["error"].as_str().unwrap().contains("4.5"));
     assert!(
         fake.patches().is_empty(),
