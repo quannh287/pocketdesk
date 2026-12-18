@@ -56,7 +56,7 @@ core/                        Cargo workspace (lõi Rust dùng chung)
     cli/                     binary `deskctl` (tên tạm): `mcp`, quản lý quyền (về sau)
     client/                  engine phía điện thoại: listener, ghép cặp, phiên, bản sao state, gửi lại lệnh
     host/                    engine phía Mac: định danh, thiết bị đã ghép, App + Focus, giám sát kết nối
-    ffi/                     UniFFI cho Swift, Kotlin, C#; `LocalEngine` (App + Focus chạy trên điện thoại)
+    ffi/                     UniFFI cho Swift, Kotlin, C#; `LocalEngine` (App + Focus chạy trên điện thoại); lỗi qua FFI là mã, UI tự dịch (ADR 0025)
 apps/
   macos/  windows/  linux/   host
   ios/    android/           client
