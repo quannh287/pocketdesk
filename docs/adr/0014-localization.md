@@ -23,6 +23,6 @@
 
 ## Hệ quả
 
-- **Chưa làm:** thông báo lỗi tiếng Việt do lõi Rust phát ra (tới cả hai UI), chuỗi trong `Info.plist` (`NSLocalNetworkUsageDescription`), dữ liệu mẫu của chế độ demo. Làm khi thêm ngôn ngữ thứ hai.
+- **Chưa làm:** thông báo lỗi tiếng Việt do lõi Rust phát ra (tới cả hai UI; [ADR 0025](0025-coded-errors-across-ffi.md) chuyển thành mã), chuỗi trong `Info.plist` (`NSLocalNetworkUsageDescription`), dữ liệu mẫu của chế độ demo. Làm khi thêm ngôn ngữ thứ hai.
 - `apps/ios/Pocketdesk.xcodeproj` do `xcodegen` sinh và đã lệch khỏi `project.yml`; chạy lại `xcodegen` để nó nhận catalog.
 - Hàm nhận `String` rồi đưa vào `Text` lọt khỏi i18n mà không báo lỗi biên dịch; chữ nào không thấy trong catalog sau `scripts/i18n-sync.sh` là chữ đó chưa được bắt.
