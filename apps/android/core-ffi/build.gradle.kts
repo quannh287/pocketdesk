@@ -14,6 +14,5 @@ android {
 }
 
 dependencies {
-    api("net.java.dev.jna:jna:5.17.0@aar")
     api("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 }

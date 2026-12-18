@@ -1,6 +1,2 @@
-# JNA + UniFFI bindings are reached by reflection only; R8 cannot see the callers.
--keep class com.sun.jna.** { *; }
--keep class * implements com.sun.jna.** { *; }
+# The JNI glue looks the BoltFFI bindings up by name; R8 cannot see those callers.
 -keep class dev.pocketdesk.ffi.** { *; }
-# JNA ships a desktop AWT bridge that is dead on Android.
--dontwarn java.awt.**

@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
-import uniffi.pocketdesk_ffi.*
+import dev.pocketdesk.ffi.*
 import java.io.File
 import java.util.UUID
 
@@ -166,8 +166,8 @@ class PocketCore(private val app: Application) : ClientListener {
     }
 
     private fun detail(e: Exception) = when (e) {
-        is FfiException.Io -> e.detail
-        is FfiException.BadInput -> e.detail
+        is FfiError.Io -> e.detail
+        is FfiError.BadInput -> e.detail
         else -> e.message
     }
 
