@@ -42,6 +42,10 @@ struct AdoLink: Codable, Hashable, Sendable {
     var pushedWork: Double
     var remoteWork: Double
     var remoteState: String
+    /// `Priority` as of the last pull accepted or push settled; absent means nothing pending.
+    var remotePriority: Int?
+    /// ADO's `rev` as of the last read or write.
+    var remoteRev: Int64?
     var lastSeen: Int64
 }
 

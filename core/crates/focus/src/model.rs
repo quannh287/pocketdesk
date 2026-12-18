@@ -27,6 +27,10 @@ pub struct WorkItem {
     /// Absent means the task was made in Focus, and a sync never touches it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ado: Option<AdoLink>,
+    /// ADO's own revision counter, as of the sync that produced this task. Input only: `apply`
+    /// moves it into `AdoLink.remote_rev` and it is never part of what a client sees.
+    #[serde(default, skip_serializing)]
+    pub ado_rev: u64,
 }
 
 /// What Focus remembers about the Azure DevOps work item a task mirrors.
@@ -39,6 +43,13 @@ pub struct AdoLink {
     pub remote_work: f64,
     /// `System.State` as of the last read.
     pub remote_state: String,
+    /// `Priority` as of the last pull accepted or push settled; `None` only until the first
+    /// pull, so a `focus.json` written before this field existed still reads as "nothing owed".
+    #[serde(default)]
+    pub remote_priority: Option<u32>,
+    /// ADO's `rev` as of the last read or write; the `test /rev` guard on the next push.
+    #[serde(default)]
+    pub remote_rev: u64,
     /// Last sync the item came back in; an older value means it fell out of the query.
     pub last_seen: i64,
 }

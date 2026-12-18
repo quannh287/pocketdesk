@@ -24,6 +24,7 @@ fn ado(id: u64, state: &str, hours: f64) -> WorkItem {
         planned_on: None,
         rev: 0,
         ado: None,
+        ado_rev: 0,
     }
 }
 
@@ -103,6 +104,71 @@ async fn a_pull_keeps_what_focus_owns_and_never_touches_a_hand_made_task() {
         None,
         "a hand-made task stays out of sync"
     );
+}
+
+#[tokio::test]
+async fn a_pending_priority_edit_survives_a_pull_and_a_settled_one_does_not() {
+    let mut m = module();
+    run(
+        &mut m,
+        "applySync",
+        json!({"tasks": [ado(100, "Active", 0.0)]}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(task(&m, 100).priority, 2, "both start equal to ADO's");
+
+    // The person raises the priority locally, waiting to push it.
+    run(&mut m, "editTask", json!({"taskId": 100, "priority": 1}))
+        .await
+        .unwrap();
+    run(
+        &mut m,
+        "applySync",
+        json!({"tasks": [ado(100, "Active", 0.0)]}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        task(&m, 100).priority,
+        1,
+        "a pull must not overwrite an edit still waiting to push"
+    );
+    let pending = m.ado_pending();
+    let row = pending.iter().find(|r| r["id"] == json!(100)).unwrap();
+    assert_eq!(
+        (row["priority"].clone(), row["remotePriority"].clone()),
+        (json!(1), json!(2)),
+        "the sheet shows both sides of the edit waiting to push"
+    );
+
+    // ADO settles on a third value of its own; nothing was pushed, so the pull still waits.
+    let mut moved = ado(100, "Active", 0.0);
+    moved.priority = 3;
+    run(&mut m, "applySync", json!({"tasks": [moved]}))
+        .await
+        .unwrap();
+    assert_eq!(
+        task(&m, 100).priority,
+        1,
+        "still pending, so a second pull does not fold in ADO's own change either"
+    );
+
+    // Pushing the edit settles it; the next pull then adopts ADO's value cleanly.
+    run(
+        &mut m,
+        "applyPush",
+        json!({"taskId": 100, "pushedWork": 0.0, "remoteWork": 0.0, "priority": 1, "remoteRev": 7}),
+    )
+    .await
+    .unwrap();
+    assert!(!m.ado_pending().iter().any(|r| r["id"] == json!(100)));
+    let mut again = ado(100, "Active", 0.0);
+    again.priority = 4;
+    run(&mut m, "applySync", json!({"tasks": [again]}))
+        .await
+        .unwrap();
+    assert_eq!(task(&m, 100).priority, 4, "settled, so the next pull wins");
 }
 
 #[tokio::test]

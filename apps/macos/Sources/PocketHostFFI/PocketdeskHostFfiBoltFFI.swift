@@ -63,8 +63,10 @@ public struct AdoPushRow: Hashable, Equatable, Sendable {
     public var targetWork: Double
     /// `None` leaves the state alone.
     public var targetState: String?
-    /// `remote_work` from the row this was built from, so a change in between is caught.
-    public var expectWork: Double
+    /// `None` leaves the priority alone.
+    public var targetPriority: UInt32?
+    /// `remote_rev` from the row this was built from; the patch is rejected whole if it moved.
+    public var expectRev: UInt64
     /// Measured hours to settle locally once ADO takes it.
     public var commitPushedWork: Double
 
@@ -72,13 +74,15 @@ public struct AdoPushRow: Hashable, Equatable, Sendable {
         id: UInt64,
         targetWork: Double,
         targetState: String?,
-        expectWork: Double,
+        targetPriority: UInt32?,
+        expectRev: UInt64,
         commitPushedWork: Double
     ) {
         self.id = id
         self.targetWork = targetWork
         self.targetState = targetState
-        self.expectWork = expectWork
+        self.targetPriority = targetPriority
+        self.expectRev = expectRev
         self.commitPushedWork = commitPushedWork
     }
 
@@ -87,7 +91,8 @@ public struct AdoPushRow: Hashable, Equatable, Sendable {
             id: reader.readU64(),
             targetWork: reader.readF64(),
             targetState: reader.readOptional { reader in reader.readString() },
-            expectWork: reader.readF64(),
+            targetPriority: reader.readOptional { reader in reader.readU32() },
+            expectRev: reader.readU64(),
             commitPushedWork: reader.readF64()
         )
     }
@@ -96,7 +101,8 @@ public struct AdoPushRow: Hashable, Equatable, Sendable {
         writer.writeU64(self.id)
         writer.writeF64(self.targetWork)
         writer.writeOptional(self.targetState) { writer, boltffiValue0 in writer.writeString(boltffiValue0) }
-        writer.writeF64(self.expectWork)
+        writer.writeOptional(self.targetPriority) { writer, boltffiValue0 in writer.writeU32(boltffiValue0) }
+        writer.writeU64(self.expectRev)
         writer.writeF64(self.commitPushedWork)
     }
 }
@@ -144,11 +150,15 @@ public struct AdoRow: Hashable, Equatable, Sendable {
     /// What Focus calls it, and what ADO called it when it was last read.
     public var state: String
     public var remoteState: String
+    public var priority: UInt32
+    public var remotePriority: UInt32
     /// Hours Focus measured; the truth, and the only one of the three it owns.
     public var measured: Double
     public var remoteWork: Double
     /// What `measured` would leave in ADO, and what the sheet offers by default.
     public var targetWork: Double
+    /// ADO's `rev` as of this row; a push opens with `test /rev` on this value.
+    public var remoteRev: UInt64
     /// The item did not come back in the last sync; it may have left the sprint.
     public var stale: Bool
 
@@ -157,18 +167,24 @@ public struct AdoRow: Hashable, Equatable, Sendable {
         title: String,
         state: String,
         remoteState: String,
+        priority: UInt32,
+        remotePriority: UInt32,
         measured: Double,
         remoteWork: Double,
         targetWork: Double,
+        remoteRev: UInt64,
         stale: Bool
     ) {
         self.id = id
         self.title = title
         self.state = state
         self.remoteState = remoteState
+        self.priority = priority
+        self.remotePriority = remotePriority
         self.measured = measured
         self.remoteWork = remoteWork
         self.targetWork = targetWork
+        self.remoteRev = remoteRev
         self.stale = stale
     }
 
@@ -178,9 +194,12 @@ public struct AdoRow: Hashable, Equatable, Sendable {
             title: reader.readString(),
             state: reader.readString(),
             remoteState: reader.readString(),
+            priority: reader.readU32(),
+            remotePriority: reader.readU32(),
             measured: reader.readF64(),
             remoteWork: reader.readF64(),
             targetWork: reader.readF64(),
+            remoteRev: reader.readU64(),
             stale: reader.readBool()
         )
     }
@@ -190,9 +209,12 @@ public struct AdoRow: Hashable, Equatable, Sendable {
         writer.writeString(self.title)
         writer.writeString(self.state)
         writer.writeString(self.remoteState)
+        writer.writeU32(self.priority)
+        writer.writeU32(self.remotePriority)
         writer.writeF64(self.measured)
         writer.writeF64(self.remoteWork)
         writer.writeF64(self.targetWork)
+        writer.writeU64(self.remoteRev)
         writer.writeBool(self.stale)
     }
 }

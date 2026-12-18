@@ -13,6 +13,8 @@
         "pushedWork": 0.0,
         "remoteWork": 0.0,
         "remoteState": "New",
+        "remotePriority": 2,
+        "remoteRev": 0,
         "lastSeen": 1000
       }
     },
@@ -30,6 +32,8 @@
         "pushedWork": 0.0,
         "remoteWork": 0.0,
         "remoteState": "Active",
+        "remotePriority": 3,
+        "remoteRev": 0,
         "lastSeen": 1000
       }
     },
@@ -47,6 +51,8 @@
         "pushedWork": 0.0,
         "remoteWork": 0.0,
         "remoteState": "New",
+        "remotePriority": 2,
+        "remoteRev": 0,
         "lastSeen": 1000
       }
     },
@@ -63,6 +69,8 @@
         "pushedWork": 0.0,
         "remoteWork": 0.0,
         "remoteState": "New",
+        "remotePriority": 1,
+        "remoteRev": 0,
         "lastSeen": 1000
       }
     },
@@ -80,6 +88,8 @@
         "pushedWork": 0.0,
         "remoteWork": 0.0,
         "remoteState": "New",
+        "remotePriority": 2,
+        "remoteRev": 0,
         "lastSeen": 1000
       }
     }

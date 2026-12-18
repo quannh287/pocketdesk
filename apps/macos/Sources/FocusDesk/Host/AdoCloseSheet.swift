@@ -22,6 +22,7 @@ struct AdoCloseSheet: View {
         var include = true
         var work: Double
         var state: String?
+        var priority: UInt32?
     }
 
     var body: some View {
@@ -91,6 +92,14 @@ struct AdoCloseSheet: View {
                         Text("State: \(r.remoteState) → \(r.state)")
                     }
                 }
+                if r.priority != r.remotePriority {
+                    Toggle(isOn: Binding(
+                        get: { fresh(r).priority != nil },
+                        set: { on in mutate(r) { $0.priority = on ? r.priority : nil } }
+                    )) {
+                        Text("Priority: P\(r.remotePriority) → P\(r.priority)")
+                    }
+                }
             }
             .font(.callout)
             .disabled(!d.include || pushing)
@@ -128,7 +137,11 @@ struct AdoCloseSheet: View {
     /// A row the person has not touched yet proposes the measured hours and the state Focus
     /// already shows; everything after that is their edit.
     private func fresh(_ r: AdoRow) -> Draft {
-        draft[r.id] ?? Draft(work: r.targetWork, state: r.state == r.remoteState ? nil : r.state)
+        draft[r.id] ?? Draft(
+            work: r.targetWork,
+            state: r.state == r.remoteState ? nil : r.state,
+            priority: r.priority == r.remotePriority ? nil : r.priority
+        )
     }
 
     private func binding<V>(_ r: AdoRow, _ key: WritableKeyPath<Draft, V>) -> Binding<V> {
@@ -157,8 +170,9 @@ struct AdoCloseSheet: View {
                 id: r.id,
                 targetWork: d.work,
                 targetState: d.state,
-                // `remoteWork` is what the row was built on; a change since then is caught by the host.
-                expectWork: r.remoteWork,
+                targetPriority: d.priority,
+                // `remoteRev` is what the row was built on; a change since then is caught by the host.
+                expectRev: r.remoteRev,
                 // The measured figure, not the one sent: under-reporting is forgiven, not carried over.
                 commitPushedWork: r.measured
             )

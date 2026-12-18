@@ -90,11 +90,12 @@ fn wiql(ids: &[u64]) -> String {
     json!({ "workItems": rows }).to_string()
 }
 
-fn items(rows: &[(u64, &str, f64)]) -> String {
+/// `rev` is ADO's own revision counter; `test /rev` on a push is rejected whole if it moved.
+fn items(rows: &[(u64, &str, f64, u64)]) -> String {
     let v: Vec<Value> = rows
         .iter()
-        .map(|(id, state, work)| {
-            json!({"id": id, "fields": {
+        .map(|(id, state, work, rev)| {
+            json!({"id": id, "rev": rev, "fields": {
                 "System.Title": format!("t{id}"),
                 "System.WorkItemType": "Task",
                 "System.State": state,
@@ -175,7 +176,7 @@ async fn a_pull_lands_in_focus_and_a_token_without_a_project_never_leaves_the_ma
         .route("wiql", &[(200, &wiql(&[10, 11]))])
         .route(
             "ids=10,11",
-            &[(200, &items(&[(10, "Active", 1.0), (11, "New", 0.0)]))],
+            &[(200, &items(&[(10, "Active", 1.0, 1), (11, "New", 0.0, 1)]))],
         )
         .arc();
     let (h, _d) = host(Some(fake.clone())).await;
@@ -282,12 +283,13 @@ async fn a_rejected_token_shows_up_as_itself_and_is_not_retried() {
     );
 }
 
-fn row(id: u64, target: f64, expect: f64) -> PushRow {
+fn row(id: u64, target: f64, expect_rev: u64) -> PushRow {
     PushRow {
         id,
         target_work: target,
         target_state: Some("Done".into()),
-        expect_work: expect,
+        target_priority: None,
+        expect_rev,
         commit_pushed_work: target,
     }
 }
@@ -295,17 +297,17 @@ fn row(id: u64, target: f64, expect: f64) -> PushRow {
 #[tokio::test]
 async fn a_push_commits_row_by_row_and_a_failure_in_the_middle_stops_only_itself() {
     let three = items(&[
-        (10, "Active", 0.0),
-        (20, "Active", 0.0),
-        (30, "Active", 0.0),
+        (10, "Active", 0.0, 1),
+        (20, "Active", 0.0, 1),
+        (30, "Active", 0.0, 1),
     ]);
     let fake = Fake::default()
         .route("wiql", &[(200, &wiql(&[10, 20, 30]))])
         .route("ids=10,20,30", &[(200, &three)])
         // Each row is read fresh at confirm time, then patched. ADO rejects row 20's write.
-        .route("ids=10&", &[(200, &items(&[(10, "Active", 0.0)]))])
-        .route("ids=20&", &[(200, &items(&[(20, "Active", 0.0)]))])
-        .route("ids=30&", &[(200, &items(&[(30, "Active", 0.0)]))])
+        .route("ids=10&", &[(200, &items(&[(10, "Active", 0.0, 1)]))])
+        .route("ids=20&", &[(200, &items(&[(20, "Active", 0.0, 1)]))])
+        .route("ids=30&", &[(200, &items(&[(30, "Active", 0.0, 1)]))])
         .route("workitems/10?", &[(200, "{}")])
         .route("workitems/20?", &[(500, "boom")])
         .route("workitems/30?", &[(200, "{}")])
@@ -325,11 +327,7 @@ async fn a_push_commits_row_by_row_and_a_failure_in_the_middle_stops_only_itself
     assert_eq!(h.ado_pending().await.len(), 3);
 
     let out = h
-        .ado_push(vec![
-            row(10, 2.0, 0.0),
-            row(20, 2.0, 0.0),
-            row(30, 2.0, 0.0),
-        ])
+        .ado_push(vec![row(10, 2.0, 1), row(20, 2.0, 1), row(30, 2.0, 1)])
         .await;
     assert_eq!(
         out.iter()
@@ -352,9 +350,10 @@ async fn a_push_commits_row_by_row_and_a_failure_in_the_middle_stops_only_itself
     );
     assert_eq!(
         fake.patches()[0].1[0]["op"],
-        json!("add"),
-        "ADO's patch body is a bare array"
+        json!("test"),
+        "ADO's patch body is a bare array, opening with the rev guard"
     );
+    assert_eq!(fake.patches()[0].1[1]["op"], json!("add"));
     assert!(
         !dir.join("ado-pending.json").exists(),
         "the journal is cleared"
@@ -366,13 +365,13 @@ async fn a_row_ado_already_matches_sends_no_request_but_still_settles() {
     let fake = Fake::default()
         .route("wiql", &[(200, &wiql(&[10]))])
         // One URL, two moments: the sync read, then the fresh read at confirm time.
-        .route("ids=10&", &[(200, &items(&[(10, "Done", 2.0)]))])
+        .route("ids=10&", &[(200, &items(&[(10, "Done", 2.0, 1)]))])
         .arc();
     let (h, _d) = host(Some(fake.clone())).await;
     h.set_ado_config(&configured(), "pat").unwrap();
     h.ado_sync().await.unwrap();
 
-    let out = h.ado_push(vec![row(10, 2.0, 2.0)]).await;
+    let out = h.ado_push(vec![row(10, 2.0, 1)]).await;
     assert_eq!(out[0]["ok"], json!(true));
     assert_eq!(out[0]["skipped"], json!(true));
     assert!(
@@ -382,17 +381,55 @@ async fn a_row_ado_already_matches_sends_no_request_but_still_settles() {
 }
 
 #[tokio::test]
+async fn a_pushed_priority_patches_ado_and_settles_locally() {
+    let fake = Fake::default()
+        .route("wiql", &[(200, &wiql(&[10]))])
+        .route("ids=10&", &[(200, &items(&[(10, "Active", 0.0, 1)]))])
+        .route("workitems/10?", &[(200, &json!({"rev": 2}).to_string())])
+        .arc();
+    let (h, _d) = host(Some(fake.clone())).await;
+    h.set_ado_config(&configured(), "pat").unwrap();
+    h.ado_sync().await.unwrap();
+
+    let out = h
+        .ado_push(vec![PushRow {
+            id: 10,
+            target_work: 0.0,
+            target_state: None,
+            target_priority: Some(1),
+            expect_rev: 1,
+            commit_pushed_work: 0.0,
+        }])
+        .await;
+    assert_eq!(out[0]["ok"], json!(true));
+    let body = &fake.patches()[0].1;
+    assert_eq!(body[0], json!({"op": "test", "path": "/rev", "value": 1}));
+    assert_eq!(
+        body[1],
+        json!({"op": "add", "path": "/fields/Microsoft.VSTS.Common.Priority", "value": 1})
+    );
+    let t = tasks(&h).await;
+    let task = t.iter().find(|t| t["id"] == json!(10)).unwrap();
+    assert_eq!(task["priority"], json!(1));
+    assert_eq!(h.ado_pending().await.len(), 0, "the push settled it");
+}
+
+#[tokio::test]
 async fn a_row_someone_else_moved_is_left_for_the_next_round() {
     let fake = Fake::default()
         .route("wiql", &[(200, &wiql(&[10]))])
-        // A colleague logged 4.5h between the sync read and the confirm read.
+        // A colleague logged 4.5h and bumped the rev between the sync read and the confirm
+        // read; the third reply is the re-read `test /rev` triggers once ADO rejects the patch.
         .route(
             "ids=10&",
             &[
-                (200, &items(&[(10, "Active", 0.0)])),
-                (200, &items(&[(10, "Active", 4.5)])),
+                (200, &items(&[(10, "Active", 0.0, 1)])),
+                (200, &items(&[(10, "Active", 4.5, 2)])),
+                (200, &items(&[(10, "Active", 4.5, 2)])),
             ],
         )
+        // `test /rev` failing is HTTP 400, same as any other rejected patch.
+        .route("workitems/10?", &[(400, "rev test failed")])
         .arc();
     let (h, _d) = host(Some(fake.clone())).await;
     h.set_ado_config(&configured(), "pat").unwrap();
@@ -405,15 +442,34 @@ async fn a_row_someone_else_moved_is_left_for_the_next_round() {
     .await
     .unwrap();
 
-    let out = h.ado_push(vec![row(10, 2.0, 0.0)]).await;
+    let out = h.ado_push(vec![row(10, 2.0, 1)]).await;
     assert_eq!(out[0]["ok"], json!(false));
     assert_eq!(out[0]["code"], json!("changed"));
-    assert!(out[0]["error"].as_str().unwrap().contains("4.5"));
-    assert!(
-        fake.patches().is_empty(),
-        "an absolute number chosen on stale data is not rebased"
+    assert!(out[0]["error"].as_str().unwrap().contains("1 -> 2"));
+    assert_eq!(
+        fake.patches().len(),
+        1,
+        "the whole patch is sent and rejected, not skipped ahead of time"
     );
     assert_eq!(h.ado_pending().await.len(), 1);
+}
+
+#[tokio::test]
+async fn a_400_with_an_unmoved_rev_is_not_mistaken_for_a_conflict() {
+    let fake = Fake::default()
+        .route("wiql", &[(200, &wiql(&[10]))])
+        // The rev never moves: ADO's 400 is for some other reason (a bad field value, say).
+        .route("ids=10&", &[(200, &items(&[(10, "Active", 0.0, 1)]))])
+        .route("workitems/10?", &[(400, "bad value")])
+        .arc();
+    let (h, _d) = host(Some(fake.clone())).await;
+    h.set_ado_config(&configured(), "pat").unwrap();
+    h.ado_sync().await.unwrap();
+
+    let out = h.ado_push(vec![row(10, 2.0, 1)]).await;
+    assert_eq!(out[0]["ok"], json!(false));
+    assert_eq!(out[0]["code"], json!("http"));
+    assert!(out[0]["error"].as_str().unwrap().contains("bad value"));
 }
 
 #[tokio::test]
@@ -422,11 +478,14 @@ async fn a_crash_between_the_write_and_the_commit_is_settled_from_the_journal() 
         .route("wiql", &[(200, &wiql(&[10, 20]))])
         .route(
             "ids=10,20",
-            &[(200, &items(&[(10, "Active", 0.0), (20, "Active", 0.0)]))],
+            &[(
+                200,
+                &items(&[(10, "Active", 0.0, 1), (20, "Active", 0.0, 1)]),
+            )],
         )
         // 10 shows the hours, so its PATCH landed; 20 still shows what the row expected.
-        .route("ids=10&", &[(200, &items(&[(10, "Done", 2.0)]))])
-        .route("ids=20&", &[(200, &items(&[(20, "Active", 0.0)]))])
+        .route("ids=10&", &[(200, &items(&[(10, "Done", 2.0, 2)]))])
+        .route("ids=20&", &[(200, &items(&[(20, "Active", 0.0, 1)]))])
         .arc();
     let (h, dir) = host(Some(fake.clone())).await;
     h.set_ado_config(&configured(), "pat").unwrap();
@@ -445,7 +504,7 @@ async fn a_crash_between_the_write_and_the_commit_is_settled_from_the_journal() 
     let journal = dir.join("ado-pending.json");
     std::fs::write(
         &journal,
-        serde_json::to_vec(&vec![row(10, 2.0, 0.0), row(20, 2.0, 0.0)]).unwrap(),
+        serde_json::to_vec(&vec![row(10, 2.0, 1), row(20, 2.0, 1)]).unwrap(),
     )
     .unwrap();
     std::fs::set_permissions(

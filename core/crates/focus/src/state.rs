@@ -281,22 +281,37 @@ impl FocusModule {
                 pushed_work: incoming.completed_work,
                 remote_work: incoming.completed_work,
                 remote_state: incoming.state.clone(),
+                remote_priority: Some(incoming.priority),
+                remote_rev: incoming.ado_rev,
                 last_seen: now,
             };
             match self.tasks.iter_mut().find(|t| t.id == incoming.id) {
                 Some(t) => {
                     // Adopting a task that had no link must not propose its whole local history.
                     let pushed = t.ado.as_ref().map_or(t.completed_work, |l| l.pushed_work);
+                    // Priority is contested like hours: a pull takes ADO's value only once the
+                    // local edit it was waiting on has gone through (or there never was one).
+                    let old_remote_priority = t.ado.as_ref().and_then(|l| l.remote_priority);
+                    let priority_settled =
+                        old_remote_priority.is_none() || old_remote_priority == Some(t.priority);
                     t.title = incoming.title;
                     t.kind = incoming.kind;
                     t.state = incoming.state;
-                    t.priority = incoming.priority;
                     t.iteration = incoming.iteration;
                     t.parent_id = incoming.parent_id;
-                    t.ado = Some(AdoLink {
-                        pushed_work: pushed,
-                        ..link
-                    });
+                    if priority_settled {
+                        t.priority = incoming.priority;
+                        t.ado = Some(AdoLink {
+                            pushed_work: pushed,
+                            ..link
+                        });
+                    } else {
+                        t.ado = Some(AdoLink {
+                            pushed_work: pushed,
+                            remote_priority: old_remote_priority,
+                            ..link
+                        });
+                    }
                 }
                 None => self.tasks.push(WorkItem {
                     ado: Some(link),
@@ -325,23 +340,29 @@ impl FocusModule {
         self.rev += 1;
     }
 
-    /// Rows the end-of-day sheet offers: linked tasks whose hours or state are not in ADO yet.
+    /// Rows the end-of-day sheet offers: linked tasks whose hours, state or priority are not in
+    /// ADO yet.
     pub fn ado_pending(&self) -> Vec<Value> {
         self.tasks
             .iter()
             .filter_map(|t| {
                 let l = t.ado.as_ref()?;
                 let owed = t.completed_work - l.pushed_work;
-                (owed > SETTLED_EPS || t.state != l.remote_state).then(|| {
+                let remote_priority = l.remote_priority.unwrap_or(t.priority);
+                let priority_pending = remote_priority != t.priority;
+                (owed > SETTLED_EPS || t.state != l.remote_state || priority_pending).then(|| {
                     json!({
                         "id": t.id,
                         "title": t.title,
                         "state": t.state,
                         "remoteState": l.remote_state,
+                        "priority": t.priority,
+                        "remotePriority": remote_priority,
                         "measured": t.completed_work,
                         "pushedWork": l.pushed_work,
                         "remoteWork": l.remote_work,
                         "targetWork": l.remote_work + owed.max(0.0),
+                        "remoteRev": l.remote_rev,
                         "lastSeen": l.last_seen,
                         "stale": self.synced_at.is_some_and(|s| l.last_seen < s),
                     })
@@ -592,6 +613,7 @@ impl FocusModule {
                     planned_on: planned_arg(args)?.flatten(),
                     rev: 0,
                     ado: None,
+                    ado_rev: 0,
                 });
                 self.next_id += 1;
                 Ok(true)
@@ -674,6 +696,8 @@ impl FocusModule {
                 let pushed = work_arg(args, "pushedWork")?;
                 let remote = work_arg(args, "remoteWork")?;
                 let state = state_arg(args)?;
+                let priority = args.get("priority").map(priority_arg).transpose()?;
+                let remote_rev = args.get("remoteRev").and_then(Value::as_u64);
                 let t = self
                     .tasks
                     .iter_mut()
@@ -687,9 +711,18 @@ impl FocusModule {
                 if let Some(s) = &state {
                     link.remote_state = s.clone();
                 }
+                if let Some(p) = priority {
+                    link.remote_priority = Some(p);
+                }
+                if let Some(r) = remote_rev {
+                    link.remote_rev = r;
+                }
                 let changed = *link != before;
                 if let Some(s) = state {
                     t.state = s;
+                }
+                if let Some(p) = priority {
+                    t.priority = p;
                 }
                 Ok(changed)
             }

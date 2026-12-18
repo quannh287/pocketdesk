@@ -63,9 +63,12 @@ pub struct PushRow {
     /// `System.State` to leave in ADO; absent leaves it alone.
     #[serde(default)]
     pub target_state: Option<String>,
-    /// What ADO read as `CompletedWork` when the row was built. A different value now means
-    /// somebody wrote in between, and the absolute number chosen here no longer means what it did.
-    pub expect_work: f64,
+    /// `Priority` to leave in ADO; absent leaves it alone.
+    #[serde(default)]
+    pub target_priority: Option<u32>,
+    /// ADO's `rev` when the row was built. The patch opens with `test /rev` on this value, so
+    /// the whole write is rejected if anyone touched the item since — one check for every field.
+    pub expect_rev: u64,
     /// `pushed_work` to commit locally once ADO has taken it. The measured figure, not the one
     /// sent: a deliberate under-report is forgiven, not carried over as a debt to tomorrow.
     pub commit_pushed_work: f64,
@@ -177,6 +180,7 @@ fn as_task(i: &Item) -> Value {
         "iteration": i.iteration,
         "parentId": i.parent_id,
         "rev": 0,
+        "adoRev": i.ado_rev,
     })
 }
 
@@ -403,19 +407,14 @@ async fn write_row(
     if fresh.state == "Removed" {
         return Ok(failed(r.id, "removed", "state is Removed"));
     }
-    if (fresh.completed_work - r.expect_work).abs() > EPS {
-        return Ok(failed(
-            r.id,
-            "changed",
-            &format!(
-                "CompletedWork {} -> {} since the sheet opened",
-                r.expect_work, fresh.completed_work
-            ),
-        ));
-    }
     let mut ops = Vec::new();
     if (fresh.completed_work - r.target_work).abs() > EPS {
         ops.push(Op::set(field::COMPLETED_WORK, r.target_work));
+    }
+    if let Some(p) = r.target_priority {
+        if p != fresh.priority {
+            ops.push(Op::set(field::PRIORITY, p));
+        }
     }
     // A Done item still takes hours, and somebody is looking at the button; only the state
     // is off limits once ADO already calls it finished.
@@ -426,33 +425,68 @@ async fn write_row(
         _ => {}
     }
     let nothing_to_do = ops.is_empty();
-    if !nothing_to_do {
-        let (c, id) = (c.clone(), r.id);
-        tokio::task::spawn_blocking(move || c.patch(id, &ops))
-            .await
-            .map_err(|e| Error::Network(e.to_string()))??;
-    }
-    commit(inner, r, r.target_work).await;
+    let committed_rev = if nothing_to_do {
+        fresh.ado_rev
+    } else {
+        // `test /rev` opens the patch: ADO rejects the whole write if anyone touched the item
+        // since the row was built, one check instead of one `expect_*` per field.
+        ops.insert(0, Op::test_rev(r.expect_rev));
+        let (c2, id) = (c.clone(), r.id);
+        match tokio::task::spawn_blocking(move || c2.patch(id, &ops)).await {
+            Ok(Ok(rev)) => rev.unwrap_or(fresh.ado_rev),
+            Ok(Err(Error::Http(400, detail))) => return Ok(rev_conflict(c, r, &detail).await),
+            Ok(Err(e)) => return Err(e),
+            Err(e) => return Err(Error::Network(e.to_string())),
+        }
+    };
+    commit(inner, r, r.target_work, committed_rev).await;
     // A row whose values ADO already holds still counts as settled; it just sends no request,
     // and so raises no ADO notification for a change nobody made.
     Ok(json!({"id": r.id, "ok": true, "skipped": nothing_to_do}))
 }
 
-async fn commit(inner: &Arc<Inner>, r: &PushRow, remote_work: f64) {
+/// `test /rev` failing is HTTP 400 for any reason, not only a real conflict; a fresh read tells
+/// "someone else's rev" apart from a 400 ADO would have raised anyway (so retrying never helps).
+async fn rev_conflict(c: &Arc<Client>, r: &PushRow, detail: &str) -> Value {
+    let (c2, id) = (c.clone(), r.id);
+    let fresh = tokio::task::spawn_blocking(move || c2.read(&[id])).await;
+    match fresh {
+        Ok(Ok(items)) => match items.into_iter().next() {
+            Some(item) if item.ado_rev != r.expect_rev => failed(
+                r.id,
+                "changed",
+                &format!(
+                    "rev {} -> {} since the sheet opened",
+                    r.expect_rev, item.ado_rev
+                ),
+            ),
+            _ => failed(r.id, "http", detail),
+        },
+        _ => failed(r.id, "http", detail),
+    }
+}
+
+async fn commit(inner: &Arc<Inner>, r: &PushRow, remote_work: f64, remote_rev: u64) {
     let mut args = json!({
         "taskId": r.id,
         "pushedWork": r.commit_pushed_work,
         "remoteWork": remote_work,
+        "remoteRev": remote_rev,
     });
     if let Some(s) = &r.target_state {
         args["state"] = json!(s);
+    }
+    if let Some(p) = r.target_priority {
+        args["priority"] = json!(p);
     }
     apply(inner, "applyPush", args).await;
 }
 
 /// Settles a batch that a crash cut between a PATCH and its commit. A fresh read tells the
-/// three cases apart: ADO holds the target (the write landed, commit it), ADO still holds what
-/// the row expected (nothing happened, drop it), or neither (somebody else wrote; say so).
+/// three cases apart: ADO holds every target (the write landed, commit it), ADO's `rev` still
+/// matches what the row expected (nothing happened, drop it), or neither (somebody else wrote;
+/// say so). One PATCH carries `test /rev` plus every field op, so there is no partial write to
+/// reconcile field by field.
 pub async fn reconcile(inner: &Arc<Inner>) {
     let path = journal_path(&inner.dir);
     let Ok(Some(raw)) = store::read_private(&path) else {
@@ -470,9 +504,11 @@ pub async fn reconcile(inner: &Arc<Inner>) {
         let Some(fresh) = items.into_iter().next() else {
             continue;
         };
-        if (fresh.completed_work - r.target_work).abs() <= EPS {
-            commit(inner, &r, fresh.completed_work).await;
-        } else if (fresh.completed_work - r.expect_work).abs() > EPS {
+        let work_matches = (fresh.completed_work - r.target_work).abs() <= EPS;
+        let priority_matches = r.target_priority.is_none_or(|p| p == fresh.priority);
+        if work_matches && priority_matches {
+            commit(inner, &r, fresh.completed_work, fresh.ado_rev).await;
+        } else if fresh.ado_rev != r.expect_rev {
             apply(
                 inner,
                 "applySync",
