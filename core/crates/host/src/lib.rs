@@ -35,8 +35,11 @@ use tokio::time::sleep;
 #[cfg(feature = "ado")]
 pub use ado_http::UreqHttp;
 pub use ado_sync::{PushRow, Settings as AdoSettings};
-pub use jira_sync::{Error as JiraError, Settings as JiraSettings};
-pub use pocketdesk_ado::Error as AdoError;
+pub use jira_sync::{
+    Error as JiraError, Outcome as JiraOutcome, Rules as JiraRules, Run as JiraRun,
+    RunKind as JiraRunKind, Settings as JiraSettings, Ticket as JiraTicket,
+};
+pub use pocketdesk_ado::{Call as JiraCall, Error as AdoError};
 pub use store::{Device, KeyStore};
 
 pub struct HostConfig {
@@ -538,10 +541,41 @@ impl HostEngine {
         jira_sync::preview(&self.inner).await
     }
 
-    /// Writes the confirmed rows (by `key`, from a fresh `jira_preview`) and pulls ADO once
-    /// afterward so a created item shows up in Focus right away.
-    pub async fn jira_apply(&self, keys: Vec<String>) -> Vec<Value> {
-        jira_sync::apply(&self.inner, &keys).await
+    /// Writes the confirmed rows (by `key`, from a fresh `jira_preview`) — or, with `dry_run`,
+    /// builds the same report without sending anything — and pulls ADO once afterward so a
+    /// created item shows up in Focus right away. Returns the saved run's id alongside the
+    /// per-key results (ADR 0027).
+    pub async fn jira_apply(&self, keys: Vec<String>, dry_run: bool) -> (u64, Vec<Value>) {
+        jira_sync::apply(&self.inner, &keys, dry_run).await
+    }
+
+    /// Re-applies only the tickets `run_id` marked failed, as its own new run.
+    pub async fn jira_retry_failed(&self, run_id: u64) -> (u64, Vec<Value>) {
+        jira_sync::retry_failed(&self.inner, run_id).await
+    }
+
+    /// Every kept run for this connection, newest first.
+    pub fn jira_runs(&self) -> Vec<JiraRun> {
+        jira_sync::runs(&self.inner.dir)
+    }
+
+    /// The real Jira/ADO option lists for the Mappings screen.
+    pub async fn jira_catalog(&self) -> Result<Value, JiraError> {
+        jira_sync::catalog(&self.inner).await
+    }
+
+    pub fn jira_rules(&self) -> JiraRules {
+        jira_sync::rules(&self.inner.dir)
+    }
+
+    pub fn set_jira_rules(&self, r: &JiraRules) -> io::Result<()> {
+        jira_sync::save_rules(&self.inner.dir, r)
+    }
+
+    /// `id`'s ADO revisions, each tagged whether this host's own write ledger says it was a sync
+    /// write or someone editing the item directly.
+    pub async fn jira_item_history(&self, id: u64) -> Result<Vec<Value>, JiraError> {
+        jira_sync::item_history(&self.inner, id).await
     }
 
     /// Local read-only extras from a module (focus stats); see `Module::query`.

@@ -2,10 +2,13 @@
 
 use boltffi::{data, error, export};
 use pocketdesk_host::{
-    AdoError, ErrorKind, HostConfig, HostEngine, HostEvent as Event, JiraError, KeyStore,
+    AdoError, ErrorKind, HostConfig, HostEngine, HostEvent as Event, JiraCall as HJiraCall,
+    JiraError, JiraOutcome as HJiraOutcome, JiraRules as HJiraRules, JiraRun as HJiraRun,
+    JiraRunKind as HJiraRunKind, JiraTicket as HJiraTicket, KeyStore,
 };
 use pocketdesk_protocol::AckError;
 use pocketdesk_session::pair::hex;
+use std::collections::HashMap;
 use std::future::Future;
 use std::sync::{Arc, LazyLock};
 
@@ -365,6 +368,7 @@ pub struct JiraConfig {
     pub anchor_sprint: u32,
     /// `YYYY-MM-DD`.
     pub anchor_date: String,
+    pub sync_comments: bool,
 }
 
 #[data]
@@ -399,6 +403,198 @@ pub struct JiraResult {
     pub error: Option<JiraErrorKind>,
     /// Technical detail for the log; `None` when the row went through.
     pub detail: Option<String>,
+}
+
+/// One HTTP call a run made (or, for a dry run, would have made) — the Jira page's per-ticket
+/// call log (ADR 0027).
+#[data]
+pub struct JiraCall {
+    pub method: String,
+    pub url: String,
+    /// `None` for a dry run's synthetic, never-sent call.
+    pub status: Option<u32>,
+    pub request: Option<String>,
+    pub response: Option<String>,
+    pub retries: u32,
+    pub duration_ms: u64,
+    pub error: Option<String>,
+}
+
+#[data]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JiraOutcome {
+    Created,
+    Updated,
+    Skipped,
+    Failed,
+}
+
+#[data]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JiraRunKind {
+    Sync,
+    DryRun,
+    Retry,
+}
+
+/// One ticket's result within a [`JiraRun`]: the field write plus every call it took.
+#[data]
+pub struct JiraTicket {
+    pub key: String,
+    pub jira_key: String,
+    pub title: String,
+    pub outcome: JiraOutcome,
+    pub work_item_type: String,
+    pub ado_id: Option<u64>,
+    pub message: String,
+    pub error: Option<String>,
+    pub calls: Vec<JiraCall>,
+}
+
+/// One "Nhập từ Jira" execution, kept so the person can look back at what a past run did
+/// (ADR 0027).
+#[data]
+pub struct JiraRun {
+    pub id: u64,
+    pub started_ms: i64,
+    pub duration_ms: u64,
+    pub kind: JiraRunKind,
+    pub error: Option<String>,
+    pub tickets: Vec<JiraTicket>,
+}
+
+/// `jira_apply`/`jira_retry_failed`'s return: the run it was saved as, plus one result per row.
+#[data]
+pub struct JiraApplyResult {
+    pub run_id: u64,
+    pub results: Vec<JiraResult>,
+}
+
+/// The real option lists for the Mappings screen's pickers (ADR 0027).
+#[data]
+pub struct JiraCatalog {
+    pub jira_issue_types: Vec<String>,
+    pub jira_statuses: Vec<String>,
+    pub jira_priorities: Vec<String>,
+    pub ado_work_item_types: Vec<String>,
+    pub ado_states: HashMap<String, Vec<String>>,
+}
+
+/// Issue-type/status/priority name -> ADO value, editable from the Mappings screen (ADR 0027).
+#[data]
+pub struct JiraRules {
+    pub types: HashMap<String, String>,
+    pub task_states: HashMap<String, String>,
+    pub states: HashMap<String, String>,
+    pub priorities: HashMap<String, String>,
+}
+
+/// One revision of an ADO work item, tagged whether this host's own write ledger produced it
+/// (ADR 0027, Item History).
+#[data]
+pub struct JiraRevision {
+    pub rev: u64,
+    pub changed_date: String,
+    pub changed_by: String,
+    pub source: String,
+}
+
+impl From<HJiraOutcome> for JiraOutcome {
+    fn from(o: HJiraOutcome) -> Self {
+        match o {
+            HJiraOutcome::Created => JiraOutcome::Created,
+            HJiraOutcome::Updated => JiraOutcome::Updated,
+            HJiraOutcome::Skipped => JiraOutcome::Skipped,
+            HJiraOutcome::Failed => JiraOutcome::Failed,
+        }
+    }
+}
+
+impl From<HJiraRunKind> for JiraRunKind {
+    fn from(k: HJiraRunKind) -> Self {
+        match k {
+            HJiraRunKind::Sync => JiraRunKind::Sync,
+            HJiraRunKind::DryRun => JiraRunKind::DryRun,
+            HJiraRunKind::Retry => JiraRunKind::Retry,
+        }
+    }
+}
+
+impl From<HJiraCall> for JiraCall {
+    fn from(c: HJiraCall) -> Self {
+        JiraCall {
+            method: c.method,
+            url: c.url,
+            status: c.status.map(u32::from),
+            request: c.request,
+            response: c.response,
+            retries: c.retries,
+            duration_ms: c.duration_ms,
+            error: c.error,
+        }
+    }
+}
+
+impl From<HJiraTicket> for JiraTicket {
+    fn from(t: HJiraTicket) -> Self {
+        JiraTicket {
+            key: t.key,
+            jira_key: t.jira_key,
+            title: t.title,
+            outcome: t.outcome.into(),
+            work_item_type: t.work_item_type,
+            ado_id: t.ado_id,
+            message: t.message,
+            error: t.error,
+            calls: t.calls.into_iter().map(JiraCall::from).collect(),
+        }
+    }
+}
+
+impl From<HJiraRun> for JiraRun {
+    fn from(r: HJiraRun) -> Self {
+        JiraRun {
+            id: r.id,
+            started_ms: r.started_ms,
+            duration_ms: r.duration_ms,
+            kind: r.kind.into(),
+            error: r.error,
+            tickets: r.tickets.into_iter().map(JiraTicket::from).collect(),
+        }
+    }
+}
+
+impl From<HJiraRules> for JiraRules {
+    fn from(r: HJiraRules) -> Self {
+        JiraRules {
+            types: r.types,
+            task_states: r.task_states,
+            states: r.states,
+            priorities: r.priorities,
+        }
+    }
+}
+
+impl From<JiraRules> for HJiraRules {
+    fn from(r: JiraRules) -> Self {
+        HJiraRules {
+            types: r.types,
+            task_states: r.task_states,
+            states: r.states,
+            priorities: r.priorities,
+        }
+    }
+}
+
+fn jira_results(out: Vec<serde_json::Value>) -> Vec<JiraResult> {
+    out.iter()
+        .map(|v| JiraResult {
+            key: v["key"].as_str().unwrap_or_default().into(),
+            ok: v["ok"].as_bool().unwrap_or_default(),
+            error: v["code"].as_str().map(JiraErrorKind::from_code),
+            detail: v["error"].as_str().map(str::to_string),
+        })
+        .collect()
 }
 
 #[data]
@@ -505,19 +701,95 @@ impl PocketHost {
             })
     }
 
-    /// Writes the confirmed rows, one at a time; one result per row, in the order given.
-    pub async fn jira_apply(&self, keys: Vec<String>) -> Vec<JiraResult> {
-        on_rt(self.engine.jira_apply(keys))
-            .await
-            .iter()
-            .map(|v| JiraResult {
-                key: v["key"].as_str().unwrap_or_default().into(),
-                ok: v["ok"].as_bool().unwrap_or_default(),
-                error: v["code"].as_str().map(JiraErrorKind::from_code),
-                detail: v["error"].as_str().map(str::to_string),
-            })
+    /// Writes the confirmed rows, one at a time — or, with `dry_run`, builds the same report
+    /// without sending anything — and keeps the result as a new run (ADR 0027).
+    pub async fn jira_apply(&self, keys: Vec<String>, dry_run: bool) -> JiraApplyResult {
+        let (run_id, out) = on_rt(self.engine.jira_apply(keys, dry_run)).await;
+        JiraApplyResult {
+            run_id,
+            results: jira_results(out),
+        }
+    }
+
+    /// Re-applies only the tickets an earlier run marked Failed, as its own new run.
+    pub async fn jira_retry_failed(&self, run_id: u64) -> JiraApplyResult {
+        let (run_id, out) = on_rt(self.engine.jira_retry_failed(run_id)).await;
+        JiraApplyResult {
+            run_id,
+            results: jira_results(out),
+        }
+    }
+
+    /// Every run kept for this connection, newest first — the Jira page's history list.
+    pub fn jira_runs(&self) -> Vec<JiraRun> {
+        self.engine
+            .jira_runs()
+            .into_iter()
+            .map(JiraRun::from)
             .collect()
     }
+
+    /// The real option lists for the Mappings screen's pickers.
+    pub async fn jira_catalog(&self) -> Result<JiraCatalog, HostFfiError> {
+        on_rt(self.engine.jira_catalog())
+            .await
+            .map(|v| JiraCatalog {
+                jira_issue_types: strings(&v["jiraIssueTypes"]),
+                jira_statuses: strings(&v["jiraStatuses"]),
+                jira_priorities: strings(&v["jiraPriorities"]),
+                ado_work_item_types: strings(&v["adoWorkItemTypes"]),
+                ado_states: v["adoStates"]
+                    .as_object()
+                    .into_iter()
+                    .flatten()
+                    .map(|(k, v)| (k.clone(), strings(v)))
+                    .collect(),
+            })
+            .map_err(|e| HostFfiError::Jira {
+                kind: JiraErrorKind::of(&e),
+                detail: e.to_string(),
+            })
+    }
+
+    /// Every revision of an ADO work item, tagged whether this host's own writes produced it.
+    pub async fn jira_item_history(&self, id: u64) -> Result<Vec<JiraRevision>, HostFfiError> {
+        on_rt(self.engine.jira_item_history(id))
+            .await
+            .map(|rows| {
+                rows.iter()
+                    .map(|v| JiraRevision {
+                        rev: v["rev"].as_u64().unwrap_or_default(),
+                        changed_date: v["changedDate"].as_str().unwrap_or_default().into(),
+                        changed_by: v["changedBy"].as_str().unwrap_or_default().into(),
+                        source: v["source"].as_str().unwrap_or_default().into(),
+                    })
+                    .collect()
+            })
+            .map_err(|e| HostFfiError::Jira {
+                kind: JiraErrorKind::of(&e),
+                detail: e.to_string(),
+            })
+    }
+
+    /// The Mappings screen's current issue-type/status/priority -> ADO mapping.
+    pub fn jira_rules(&self) -> JiraRules {
+        self.engine.jira_rules().into()
+    }
+
+    /// Overwrites the mapping outright; the screen always saves the full merged set.
+    pub fn set_jira_rules(&self, rules: JiraRules) -> Result<(), HostFfiError> {
+        self.engine
+            .set_jira_rules(&HJiraRules::from(rules))
+            .map_err(io)
+    }
+}
+
+fn strings(v: &serde_json::Value) -> Vec<String> {
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|s| s.as_str().map(str::to_string))
+        .collect()
 }
 
 #[export]
@@ -703,6 +975,7 @@ impl PocketHost {
             sprint_root: s.sprint_root,
             anchor_sprint: s.anchor_sprint,
             anchor_date: s.anchor_date,
+            sync_comments: s.sync_comments,
         }
     }
 
@@ -720,6 +993,7 @@ impl PocketHost {
                     sprint_root: config.sprint_root,
                     anchor_sprint: config.anchor_sprint,
                     anchor_date: config.anchor_date,
+                    sync_comments: config.sync_comments,
                     has_token: false,
                 },
                 &token,

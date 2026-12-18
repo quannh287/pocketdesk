@@ -74,14 +74,19 @@ impl Http for Fake {
     }
 }
 
+/// Nanosecond timestamps alone collide often enough under heavy parallel test threads to make
+/// two tests share a dir; a per-process counter on top guarantees uniqueness.
+static DIR_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 async fn host(http: Arc<Fake>) -> (HostEngine, std::path::PathBuf) {
     let dir = std::env::temp_dir().join(format!(
-        "pocketdesk-jira-{}-{:?}",
+        "pocketdesk-jira-{}-{:?}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
-            .as_nanos()
+            .as_nanos(),
+        DIR_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
     std::fs::create_dir_all(&dir).unwrap();
     let (h, _rx) = HostEngine::start(HostConfig {
@@ -117,6 +122,7 @@ fn jira_configured() -> JiraSettings {
         sprint_root: "KAI".into(),
         anchor_sprint: 1,
         anchor_date: "2020-01-01".into(),
+        sync_comments: false,
         has_token: false,
     }
 }
@@ -212,7 +218,7 @@ async fn apply_creates_a_new_item_and_pulls_it_into_focus() {
         .arc();
     let h = setup(fake.clone()).await;
 
-    let out = h.jira_apply(vec!["XYZ-9 - 6002".into()]).await;
+    let (_, out) = h.jira_apply(vec!["XYZ-9 - 6002".into()], false).await;
     assert_eq!(out.len(), 1);
     assert_eq!(out[0]["ok"], json!(true));
     assert_eq!(out[0]["id"], json!(100));
@@ -263,7 +269,7 @@ async fn apply_patches_an_existing_item_with_the_rev_guard_and_only_the_changed_
         "priority was already 2, so it is left out"
     );
 
-    let out = h.jira_apply(vec!["ABC-1 - 5001".into()]).await;
+    let (_, out) = h.jira_apply(vec!["ABC-1 - 5001".into()], false).await;
     assert_eq!(out[0]["ok"], json!(true));
     let body = &fake.patches()[0].1;
     assert_eq!(body[0], json!({"op": "test", "path": "/rev", "value": 1}));
@@ -291,17 +297,114 @@ async fn a_rev_that_moves_between_the_read_and_the_patch_is_reported_as_changed(
         .arc();
     let h = setup(fake.clone()).await;
 
-    let out = h.jira_apply(vec!["ABC-1 - 5001".into()]).await;
+    let (_, out) = h.jira_apply(vec!["ABC-1 - 5001".into()], false).await;
     assert_eq!(out[0]["ok"], json!(false));
     assert_eq!(out[0]["code"], json!("changed"));
     assert!(out[0]["error"].as_str().unwrap().contains("1 -> 2"));
 }
 
 #[tokio::test]
+async fn dry_run_reads_the_real_state_but_sends_no_create_or_patch() {
+    let fake = Fake::default()
+        .route(
+            "search/jql",
+            &[(
+                200,
+                &jira_search(6002, "XYZ-9", "created issue", "To Do", "Medium"),
+            )],
+        )
+        .route("connectionData", &[(200, whoami())])
+        .route("wiql", &[(200, &wiql(&[]))])
+        .arc();
+    let h = setup(fake.clone()).await;
+
+    let (run_id, out) = h.jira_apply(vec!["XYZ-9 - 6002".into()], true).await;
+    assert_eq!(out[0]["ok"], json!(true));
+    assert!(
+        fake.posts("workitems/$Task") == 0,
+        "a dry run never creates"
+    );
+    assert!(fake.patches().is_empty(), "a dry run never patches");
+
+    let runs = h.jira_runs();
+    assert_eq!(runs[0].id, run_id);
+    assert!(matches!(runs[0].kind, pocketdesk_host::JiraRunKind::DryRun));
+    assert_eq!(runs[0].tickets.len(), 1);
+    assert!(matches!(
+        runs[0].tickets[0].outcome,
+        pocketdesk_host::JiraOutcome::Created
+    ));
+    assert!(
+        runs[0].tickets[0]
+            .calls
+            .iter()
+            .any(|c| c.status.is_none() && c.method == "POST"),
+        "the would-be create is reported as a synthetic, never-sent call"
+    );
+}
+
+#[tokio::test]
+async fn retry_failed_resends_only_the_failed_ticket_and_item_history_labels_the_new_rev_as_sync() {
+    let fake = Fake::default()
+        .route(
+            "search/jql",
+            &[(
+                200,
+                &jira_search(5001, "ABC-1", "new summary", "In Progress", "High"),
+            )],
+        )
+        .route("connectionData", &[(200, whoami())])
+        .route("wiql", &[(200, &wiql(&[10]))])
+        .route("ids=10", &[(200, &ado_items(&[10]))])
+        .route(
+            "workitems/10?",
+            &[(400, "boom"), (200, &json!({"rev": 2}).to_string())],
+        )
+        .route("revisions", &[(200, &json!({"value": [
+            {"rev": 1, "fields": {"System.ChangedDate": "2026-01-01", "System.ChangedBy": {"displayName": "Someone"}}},
+            {"rev": 2, "fields": {"System.ChangedDate": "2026-01-02", "System.ChangedBy": {"displayName": "Jira Sync"}}},
+        ]}).to_string())])
+        .arc();
+    let h = setup(fake.clone()).await;
+
+    let (first_run, out) = h.jira_apply(vec!["ABC-1 - 5001".into()], false).await;
+    assert_eq!(out[0]["ok"], json!(false));
+    assert_eq!(out[0]["code"], json!("http"));
+
+    let (retry_run, retried) = h.jira_retry_failed(first_run).await;
+    assert_ne!(retry_run, first_run);
+    assert_eq!(retried.len(), 1);
+    assert_eq!(retried[0]["ok"], json!(true));
+
+    let runs = h.jira_runs();
+    let original = runs.iter().find(|r| r.id == first_run).unwrap();
+    assert!(matches!(
+        original.tickets[0].outcome,
+        pocketdesk_host::JiraOutcome::Failed
+    ));
+    let retry = runs.iter().find(|r| r.id == retry_run).unwrap();
+    assert!(matches!(retry.kind, pocketdesk_host::JiraRunKind::Retry));
+    assert!(matches!(
+        retry.tickets[0].outcome,
+        pocketdesk_host::JiraOutcome::Updated
+    ));
+
+    let history = h.jira_item_history(10).await.unwrap();
+    assert_eq!(history[0]["rev"], json!(1));
+    assert_eq!(history[0]["source"], json!("manual"));
+    assert_eq!(history[1]["rev"], json!(2));
+    assert_eq!(
+        history[1]["source"],
+        json!("sync"),
+        "the rev the retried patch produced is in the write ledger"
+    );
+}
+
+#[tokio::test]
 async fn an_unconfirmed_key_apply_with_no_state_to_write_does_nothing() {
     let fake = Fake::default().arc();
     let h = setup(fake).await;
-    assert_eq!(h.jira_apply(vec![]).await, Vec::<Value>::new());
+    assert_eq!(h.jira_apply(vec![], false).await, (0, Vec::<Value>::new()));
 }
 
 #[tokio::test]

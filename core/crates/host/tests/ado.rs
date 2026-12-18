@@ -130,14 +130,19 @@ fn nested(rows: &[(u64, Option<u64>)]) -> String {
     json!({ "value": v }).to_string()
 }
 
+/// Nanosecond timestamps alone collide often enough under heavy parallel test threads to make
+/// two tests share a dir; a per-process counter on top guarantees uniqueness.
+static DIR_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 async fn host(http: Option<Arc<Fake>>) -> (HostEngine, std::path::PathBuf) {
     let dir = std::env::temp_dir().join(format!(
-        "pocketdesk-ado-{}-{:?}",
+        "pocketdesk-ado-{}-{:?}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
-            .as_nanos()
+            .as_nanos(),
+        DIR_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
     std::fs::create_dir_all(&dir).unwrap();
     let (h, _rx) = HostEngine::start(HostConfig {

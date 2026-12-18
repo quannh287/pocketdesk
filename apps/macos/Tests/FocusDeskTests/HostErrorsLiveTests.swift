@@ -87,7 +87,7 @@ struct HostErrorsLiveTests {
                 config: JiraConfig(
                     site: "http://127.0.0.1:\(server.port)", email: "me@x.com", hasToken: false,
                     extraJql: "", keyField: "Custom.JiraID", areaPath: "KAI", sprintRoot: "KAI",
-                    anchorSprint: 1, anchorDate: "2026-01-01"
+                    anchorSprint: 1, anchorDate: "2026-01-01", syncComments: false
                 ),
                 token: "x"
             )
@@ -100,7 +100,7 @@ struct HostErrorsLiveTests {
             config: JiraConfig(
                 site: "http://127.0.0.1:9", email: "me@x.com", hasToken: false,
                 extraJql: "", keyField: "Custom.JiraID", areaPath: "KAI", sprintRoot: "KAI",
-                anchorSprint: 1, anchorDate: "2026-01-01"
+                anchorSprint: 1, anchorDate: "2026-01-01", syncComments: false
             ),
             token: ""
         )

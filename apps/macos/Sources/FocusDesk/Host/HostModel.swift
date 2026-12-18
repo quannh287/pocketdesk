@@ -51,7 +51,7 @@ final class HostModel {
     /// The saved Jira connection; never carries the token.
     private(set) var jira = JiraConfig(
         site: "", email: "", hasToken: false, extraJql: "", keyField: "Custom.JiraID",
-        areaPath: "", sprintRoot: "", anchorSprint: 1, anchorDate: ""
+        areaPath: "", sprintRoot: "", anchorSprint: 1, anchorDate: "", syncComments: false
     )
     private(set) var jiraError: String?
 
@@ -205,8 +205,32 @@ final class HostModel {
         (try? await host?.jiraPreview()) ?? []
     }
 
-    func jiraApply(_ keys: [String]) async -> [JiraResult] {
-        (try? await host?.jiraApply(keys: keys)) ?? []
+    func jiraApply(_ keys: [String], dryRun: Bool = false) async -> JiraApplyResult {
+        (try? await host?.jiraApply(keys: keys, dryRun: dryRun)) ?? JiraApplyResult(runId: 0, results: [])
+    }
+
+    func jiraRetryFailed(_ runId: UInt64) async -> JiraApplyResult {
+        (try? await host?.jiraRetryFailed(runId: runId)) ?? JiraApplyResult(runId: 0, results: [])
+    }
+
+    func jiraRuns() -> [JiraRun] {
+        host?.jiraRuns() ?? []
+    }
+
+    func jiraCatalog() async -> JiraCatalog? {
+        try? await host?.jiraCatalog()
+    }
+
+    func jiraRules() -> JiraRules {
+        host?.jiraRules() ?? JiraRules(types: [:], taskStates: [:], states: [:], priorities: [:])
+    }
+
+    func setJiraRules(_ rules: JiraRules) {
+        try? host?.setJiraRules(rules: rules)
+    }
+
+    func jiraItemHistory(_ id: UInt64) async -> [JiraRevision] {
+        (try? await host?.jiraItemHistory(id: id)) ?? []
     }
 
     func setAgentLease(minutes: UInt32) {

@@ -12,6 +12,7 @@ use pocketdesk_ado::{field, Client, Config, Error, Http, Item, Op, Secret};
 use pocketdesk_app::{AuditEntry, Outcome, Principal};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -80,6 +81,34 @@ fn config_path(dir: &Path) -> PathBuf {
 
 fn journal_path(dir: &Path) -> PathBuf {
     dir.join("ado-pending.json")
+}
+
+fn ledger_path(dir: &Path) -> PathBuf {
+    dir.join("ado-writes.json")
+}
+
+/// Every rev this host itself wrote to a work item, across every writer (`push` here and
+/// `jira_sync::apply`) — Item History's one source of truth for telling a sync write apart from
+/// someone editing the item in the ADO web UI (ADR 0027). Exact, not inferred from a time window.
+pub(crate) fn record_write(dir: &Path, id: u64, rev: u64) {
+    let mut ledger: HashMap<u64, Vec<u64>> = store::read_json(&ledger_path(dir))
+        .and_then(|v| serde_json::from_value(v).ok())
+        .unwrap_or_default();
+    let revs = ledger.entry(id).or_default();
+    if !revs.contains(&rev) {
+        revs.push(rev);
+    }
+    let _ = store::write_atomic(
+        &ledger_path(dir),
+        &serde_json::to_vec(&ledger).unwrap_or_default(),
+    );
+}
+
+pub(crate) fn written_revs(dir: &Path, id: u64) -> Vec<u64> {
+    let ledger: HashMap<u64, Vec<u64>> = store::read_json(&ledger_path(dir))
+        .and_then(|v| serde_json::from_value(v).ok())
+        .unwrap_or_default();
+    ledger.get(&id).cloned().unwrap_or_default()
 }
 
 /// Reads the saved connection. The PAT comes back separately, so a caller that only shows
@@ -440,6 +469,9 @@ async fn write_row(
             Err(e) => return Err(Error::Network(e.to_string())),
         }
     };
+    if !nothing_to_do {
+        record_write(&inner.dir, r.id, committed_rev);
+    }
     commit(inner, r, r.target_work, committed_rev).await;
     // A row whose values ADO already holds still counts as settled; it just sends no request,
     // and so raises no ADO notification for a change nobody made.

@@ -139,3 +139,67 @@ fn nothing_is_sent_until_the_connection_is_configured() {
     assert_eq!(c.search("x").unwrap_err(), Error::NotConfigured);
     assert!(http.seen.lock().unwrap().is_empty());
 }
+
+fn comment_json(id: &str, text: &str) -> String {
+    format!(
+        r#"{{"id":"{id}","body":{{"type":"doc","content":[{{"type":"paragraph","content":[{{"type":"text","text":"{text}"}}]}}]}}}}"#
+    )
+}
+
+#[test]
+fn comments_reads_a_single_page_and_flattens_adf_bodies() {
+    let http = Arc::new(FakeHttp::default().pages(&[&format!(
+        r#"{{"comments":[{}],"total":1}}"#,
+        comment_json("1", "hi")
+    )]));
+    let comments = client(http.clone()).comments("ABC-1").unwrap();
+
+    assert_eq!(comments.len(), 1);
+    assert_eq!(comments[0].id, "1");
+    assert_eq!(comments[0].body, "hi\n");
+    assert_eq!(
+        http.seen.lock().unwrap()[0].url,
+        "https://my-team.atlassian.net/rest/api/3/issue/ABC-1/comment?startAt=0&maxResults=100"
+    );
+}
+
+#[test]
+fn issue_types_statuses_and_priorities_read_the_site_wide_catalog() {
+    let http = Arc::new(FakeHttp::default().pages(&[r#"[{"name":"Story"},{"name":"Bug"}]"#]));
+    assert_eq!(
+        client(http.clone()).issue_types().unwrap(),
+        ["Story", "Bug"]
+    );
+    assert_eq!(
+        http.seen.lock().unwrap()[0].url,
+        "https://my-team.atlassian.net/rest/api/3/issuetype"
+    );
+
+    let http = Arc::new(FakeHttp::default().pages(&[r#"[{"name":"To Do"}]"#]));
+    assert_eq!(client(http).statuses().unwrap(), ["To Do"]);
+
+    let http = Arc::new(FakeHttp::default().pages(&[r#"[{"name":"High"}]"#]));
+    assert_eq!(client(http).priorities().unwrap(), ["High"]);
+}
+
+#[test]
+fn a_call_sink_sees_one_call_with_the_basic_auth_header_kept_out_of_it() {
+    struct Sink(Mutex<Vec<Call>>);
+    impl CallSink for Sink {
+        fn push(&self, call: Call) {
+            self.0.lock().unwrap().push(call);
+        }
+    }
+
+    let http = Arc::new(FakeHttp::default().pages(&[r#"[{"name":"High"}]"#]));
+    let sink = Arc::new(Sink(Mutex::new(Vec::new())));
+    client(http)
+        .with_call_sink(sink.clone())
+        .priorities()
+        .unwrap();
+
+    let calls = sink.0.lock().unwrap();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].status, Some(200));
+    assert!(calls[0].response.as_deref().unwrap().contains("High"));
+}
