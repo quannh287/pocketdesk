@@ -1552,14 +1552,22 @@ public func FfiConverterTypeAdoPushRow_lift(_ buf: RustBuffer) throws -> AdoPush
 public struct AdoResult: Equatable, Hashable {
     public var id: UInt64
     public var ok: Bool
-    public var error: String?
+    public var error: AdoErrorKind?
+    /**
+     * Technical detail for the log; `None` when the row went through.
+     */
+    public var detail: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: UInt64, ok: Bool, error: String?) {
+    public init(id: UInt64, ok: Bool, error: AdoErrorKind?, 
+        /**
+         * Technical detail for the log; `None` when the row went through.
+         */detail: String?) {
         self.id = id
         self.ok = ok
         self.error = error
+        self.detail = detail
     }
 
     
@@ -1580,14 +1588,16 @@ public struct FfiConverterTypeAdoResult: FfiConverterRustBuffer {
             try AdoResult(
                 id: FfiConverterUInt64.read(from: &buf), 
                 ok: FfiConverterBool.read(from: &buf), 
-                error: FfiConverterOptionString.read(from: &buf)
+                error: FfiConverterOptionTypeAdoErrorKind.read(from: &buf), 
+                detail: FfiConverterOptionString.read(from: &buf)
         )
     }
 
     public static func write(_ value: AdoResult, into buf: inout [UInt8]) {
         FfiConverterUInt64.write(value.id, into: &buf)
         FfiConverterBool.write(value.ok, into: &buf)
-        FfiConverterOptionString.write(value.error, into: &buf)
+        FfiConverterOptionTypeAdoErrorKind.write(value.error, into: &buf)
+        FfiConverterOptionString.write(value.detail, into: &buf)
     }
 }
 
@@ -2057,6 +2067,332 @@ public func FfiConverterTypeSnapshotRecord_lift(_ buf: RustBuffer) throws -> Sna
 
 
 
+public enum AckCode: Equatable, Hashable {
+    
+    case denied
+    case expired
+    case unknown
+    case badArgs
+    case failed
+    case conflict
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AckCode: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAckCode: FfiConverterRustBuffer {
+    typealias SwiftType = AckCode
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AckCode {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .denied
+        
+        case 2: return .expired
+        
+        case 3: return .unknown
+        
+        case 4: return .badArgs
+        
+        case 5: return .failed
+        
+        case 6: return .conflict
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AckCode, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .denied:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .expired:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .unknown:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .badArgs:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .failed:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .conflict:
+            writeInt(&buf, Int32(6))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAckCode_lift(_ buf: RustBuffer) throws -> AckCode {
+    return try FfiConverterTypeAckCode.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAckCode_lower(_ value: AckCode) -> RustBuffer {
+    return FfiConverterTypeAckCode.lower(value)
+}
+
+
+
+
+public enum AdoErrorKind: Equatable, Hashable {
+    
+    case notConfigured
+    case unauthorized
+    case network
+    case http
+    /**
+     * Push only: the item did not come back from ADO.
+     */
+    case missing
+    /**
+     * Push only: the item is `Removed` on ADO.
+     */
+    case removed
+    /**
+     * Push only: ADO's hours moved since the sheet opened.
+     */
+    case changed
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AdoErrorKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAdoErrorKind: FfiConverterRustBuffer {
+    typealias SwiftType = AdoErrorKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AdoErrorKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .notConfigured
+        
+        case 2: return .unauthorized
+        
+        case 3: return .network
+        
+        case 4: return .http
+        
+        case 5: return .missing
+        
+        case 6: return .removed
+        
+        case 7: return .changed
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AdoErrorKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .notConfigured:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .unauthorized:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .network:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .http:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .missing:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .removed:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .changed:
+            writeInt(&buf, Int32(7))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAdoErrorKind_lift(_ buf: RustBuffer) throws -> AdoErrorKind {
+    return try FfiConverterTypeAdoErrorKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAdoErrorKind_lower(_ value: AdoErrorKind) -> RustBuffer {
+    return FfiConverterTypeAdoErrorKind.lower(value)
+}
+
+
+
+
+public enum HostErrorKind: Equatable, Hashable {
+    
+    case saveFailed
+    case usbFailed
+    case lanFailed
+    case inviteExpired
+    case pairRejected
+    case pairFailed
+    case pairRetrying
+    case sessionEnded
+    case agentFailed
+    case panelFailed
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension HostErrorKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHostErrorKind: FfiConverterRustBuffer {
+    typealias SwiftType = HostErrorKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HostErrorKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .saveFailed
+        
+        case 2: return .usbFailed
+        
+        case 3: return .lanFailed
+        
+        case 4: return .inviteExpired
+        
+        case 5: return .pairRejected
+        
+        case 6: return .pairFailed
+        
+        case 7: return .pairRetrying
+        
+        case 8: return .sessionEnded
+        
+        case 9: return .agentFailed
+        
+        case 10: return .panelFailed
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HostErrorKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .saveFailed:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .usbFailed:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .lanFailed:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .inviteExpired:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .pairRejected:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .pairFailed:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .pairRetrying:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .sessionEnded:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .agentFailed:
+            writeInt(&buf, Int32(9))
+        
+        
+        case .panelFailed:
+            writeInt(&buf, Int32(10))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHostErrorKind_lift(_ buf: RustBuffer) throws -> HostErrorKind {
+    return try FfiConverterTypeHostErrorKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeHostErrorKind_lower(_ value: HostErrorKind) -> RustBuffer {
+    return FfiConverterTypeHostErrorKind.lower(value)
+}
+
+
+
+
 public enum HostEvent: Equatable, Hashable {
     
     case paired(device: DeviceRecord
@@ -2069,7 +2405,10 @@ public enum HostEvent: Equatable, Hashable {
     )
     case disconnected(fp: String
     )
-    case error(message: String
+    /**
+     * `detail` is technical English for logs; show text chosen from `kind`.
+     */
+    case error(kind: HostErrorKind, detail: String
     )
     case stateChanged(module: String
     )
@@ -2113,7 +2452,7 @@ public struct FfiConverterTypeHostEvent: FfiConverterRustBuffer {
         case 5: return .disconnected(fp: try FfiConverterString.read(from: &buf)
         )
         
-        case 6: return .error(message: try FfiConverterString.read(from: &buf)
+        case 6: return .error(kind: try FfiConverterTypeHostErrorKind.read(from: &buf), detail: try FfiConverterString.read(from: &buf)
         )
         
         case 7: return .stateChanged(module: try FfiConverterString.read(from: &buf)
@@ -2159,9 +2498,10 @@ public struct FfiConverterTypeHostEvent: FfiConverterRustBuffer {
             FfiConverterString.write(fp, into: &buf)
             
         
-        case let .error(message):
+        case let .error(kind,detail):
             writeInt(&buf, Int32(6))
-            FfiConverterString.write(message, into: &buf)
+            FfiConverterTypeHostErrorKind.write(kind, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         
         case let .stateChanged(module):
@@ -2193,12 +2533,21 @@ public func FfiConverterTypeHostEvent_lift(_ buf: RustBuffer) throws -> HostEven
 
 
 
+/**
+ * Codes, not sentences: the app words each one in its own catalog (ADR 0025).
+ */
 public 
 enum HostFfiError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
 
     
     
-    case Failed(reason: String
+    case Ack(code: AckCode
+    )
+    case Ado(kind: AdoErrorKind, detail: String
+    )
+    case Io(detail: String
+    )
+    case BadInput(detail: String
     )
 
     
@@ -2229,8 +2578,18 @@ public struct FfiConverterTypeHostFfiError: FfiConverterRustBuffer {
         
 
         
-        case 1: return .Failed(
-            reason: try FfiConverterString.read(from: &buf)
+        case 1: return .Ack(
+            code: try FfiConverterTypeAckCode.read(from: &buf)
+            )
+        case 2: return .Ado(
+            kind: try FfiConverterTypeAdoErrorKind.read(from: &buf), 
+            detail: try FfiConverterString.read(from: &buf)
+            )
+        case 3: return .Io(
+            detail: try FfiConverterString.read(from: &buf)
+            )
+        case 4: return .BadInput(
+            detail: try FfiConverterString.read(from: &buf)
             )
 
          default: throw UniffiInternalError.unexpectedEnumCase
@@ -2244,9 +2603,25 @@ public struct FfiConverterTypeHostFfiError: FfiConverterRustBuffer {
 
         
         
-        case let .Failed(reason):
+        case let .Ack(code):
             writeInt(&buf, Int32(1))
-            FfiConverterString.write(reason, into: &buf)
+            FfiConverterTypeAckCode.write(code, into: &buf)
+            
+        
+        case let .Ado(kind,detail):
+            writeInt(&buf, Int32(2))
+            FfiConverterTypeAdoErrorKind.write(kind, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
+            
+        
+        case let .Io(detail):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(detail, into: &buf)
+            
+        
+        case let .BadInput(detail):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(detail, into: &buf)
             
         }
     }
@@ -2334,6 +2709,30 @@ fileprivate struct FfiConverterOptionTypeSnapshotRecord: FfiConverterRustBuffer 
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeSnapshotRecord.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeAdoErrorKind: FfiConverterRustBuffer {
+    typealias SwiftType = AdoErrorKind?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeAdoErrorKind.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeAdoErrorKind.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }

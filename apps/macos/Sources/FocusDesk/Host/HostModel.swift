@@ -100,7 +100,7 @@ final class HostModel {
             await reloadFocus()
             reloadAudit()
         } catch {
-            self.error = String(localized: "Không khởi động được: \(error.localizedDescription)")
+            self.error = String(localized: "Không khởi động được: \(HostErrors.text(error))")
         }
     }
 
@@ -111,7 +111,7 @@ final class HostModel {
             do {
                 try await host.localCommand(module: "focus", action: action, argsJson: json)
             } catch {
-                self.error = String(localized: "Không chạy được \(action): \(error.localizedDescription)")
+                self.error = String(localized: "Không chạy được \(action): \(HostErrors.text(error))")
             }
         }
     }
@@ -134,7 +134,7 @@ final class HostModel {
             reloadAdo()
             if adoConnected { syncAdo() }
         } catch {
-            adoError = error.localizedDescription
+            adoError = HostErrors.text(error)
         }
     }
 
@@ -153,7 +153,7 @@ final class HostModel {
                 _ = try await host.adoSync()
                 adoError = nil
             } catch {
-                adoError = error.localizedDescription
+                adoError = HostErrors.text(error)
             }
         }
     }
@@ -351,9 +351,8 @@ final class HostModel {
             reloadAudit()
         case .connected(let fp): connected.insert(fp)
         case .disconnected(let fp): connected.remove(fp)
-        case .error(let m):
-            // Retry chatter from the supervisor is not worth a banner.
-            if ["Ghép không", "Không lưu", "Lời mời", "Bạn đã từ chối", "Không mở được cổng"].contains(where: m.hasPrefix) { error = m }
+        case .error(let kind, _):
+            if let text = HostErrors.banner(kind) { error = text }
         case .stateChanged(let module):
             // Stats fold over the whole history, so they are recomputed only while that page is open.
             if module == "focus" { Task { await reloadFocus(); if page == .stats { await reloadStats() } } }

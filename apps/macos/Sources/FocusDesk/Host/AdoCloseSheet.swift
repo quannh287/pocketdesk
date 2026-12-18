@@ -95,7 +95,7 @@ struct AdoCloseSheet: View {
             .font(.callout)
             .disabled(!d.include || pushing)
             if let res = results[r.id] {
-                Label(res.ok ? String(localized: "Đã ghi") : (res.error ?? String(localized: "Hỏng")),
+                Label(res.ok ? String(localized: "Đã ghi") : (res.error.map(HostErrors.text) ?? String(localized: "Hỏng")),
                       systemImage: res.ok ? "checkmark.circle.fill" : "exclamationmark.triangle")
                     .font(.caption)
                     .foregroundStyle(res.ok ? Color.positive : Color.accent)
