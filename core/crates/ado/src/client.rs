@@ -14,7 +14,7 @@ const ATTEMPTS: u32 = 3;
 /// Error bodies reach the UI; ADO answers failures with whole HTML pages.
 const BODY_MAX: usize = 300;
 
-/// ADO reference names. Writing uses `state` and `completed_work`; the rest are read-only here.
+/// ADO reference names. Writing uses `state`, `priority` and `completed_work`; the rest are read-only here.
 pub mod field {
     pub const TITLE: &str = "System.Title";
     pub const KIND: &str = "System.WorkItemType";
@@ -105,6 +105,9 @@ pub struct Item {
     pub completed_work: f64,
     pub iteration: String,
     pub parent_id: Option<u64>,
+    /// ADO's own revision counter. Named apart from `focus::WorkItem.rev` (that one counts local
+    /// edits) — a write's `test /rev` op rejects the whole patch if this moved since it was read.
+    pub ado_rev: u64,
 }
 
 impl Item {
@@ -113,23 +116,46 @@ impl Item {
     }
 }
 
-/// One JSON-patch operation. `op` is always `add`: ADO treats add-on-existing as replace.
+/// One JSON-patch operation.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Op {
-    pub path: String,
-    pub value: Value,
+    kind: OpKind,
+    path: String,
+    value: Value,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum OpKind {
+    /// ADO treats add-on-existing as replace.
+    Add,
+    Test,
 }
 
 impl Op {
     pub fn set(field: &str, value: impl Into<Value>) -> Self {
         Op {
+            kind: OpKind::Add,
             path: format!("/fields/{field}"),
             value: value.into(),
         }
     }
 
+    /// Fails the whole patch (HTTP 400) if ADO's `rev` has moved since it was read, so a stale
+    /// write can never land silently on top of someone else's edit.
+    pub fn test_rev(rev: u64) -> Self {
+        Op {
+            kind: OpKind::Test,
+            path: "/rev".into(),
+            value: json!(rev),
+        }
+    }
+
     fn json(&self) -> Value {
-        json!({"op": "add", "path": self.path, "value": self.value})
+        let op = match self.kind {
+            OpKind::Add => "add",
+            OpKind::Test => "test",
+        };
+        json!({"op": op, "path": self.path, "value": self.value})
     }
 }
 
@@ -244,18 +270,19 @@ impl Client {
     }
 
     /// No ops means no request: an unchanged item must not raise an ADO revision or notification.
-    pub fn patch(&self, id: u64, ops: &[Op]) -> Result<(), Error> {
+    /// Returns the new `rev` so a caller can commit it without a second read.
+    pub fn patch(&self, id: u64, ops: &[Op]) -> Result<Option<u64>, Error> {
         if ops.is_empty() {
-            return Ok(());
+            return Ok(None);
         }
         let body: Vec<Value> = ops.iter().map(Op::json).collect();
-        self.send(Request {
+        let v = self.send(Request {
             method: "PATCH",
             url: format!("{}/_apis/wit/workitems/{id}?api-version={API}", self.base()),
             body: Some(Value::Array(body).to_string().into_bytes()),
             content_type: "application/json-patch+json",
         })?;
-        Ok(())
+        Ok(v["rev"].as_u64())
     }
 
     fn send(&self, req: Request) -> Result<Value, Error> {
@@ -312,6 +339,7 @@ fn item(raw: &Value) -> Item {
         completed_work: f[field::COMPLETED_WORK].as_f64().unwrap_or(0.0),
         iteration: f[field::ITERATION].as_str().unwrap_or_default().into(),
         parent_id: f[field::PARENT].as_u64(),
+        ado_rev: raw["rev"].as_u64().unwrap_or(0),
     }
 }
 
@@ -386,5 +414,13 @@ mod tests {
     fn an_overlong_error_body_is_clipped() {
         assert_eq!(clip(b"short"), "short");
         assert_eq!(clip(&vec![b'x'; 400]).chars().count(), BODY_MAX + 1);
+    }
+
+    #[test]
+    fn test_rev_serializes_as_a_test_op_on_rev() {
+        assert_eq!(
+            Op::test_rev(7).json(),
+            json!({"op": "test", "path": "/rev", "value": 7})
+        );
     }
 }

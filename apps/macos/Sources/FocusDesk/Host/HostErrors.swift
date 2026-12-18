@@ -33,7 +33,7 @@ enum HostErrors {
         case .http: String(localized: "Azure DevOps trả lỗi")
         case .missing: String(localized: "Không còn thấy work item này trên ADO")
         case .removed: String(localized: "Work item đã bị Removed trên ADO")
-        case .changed: String(localized: "ADO đã đổi số giờ từ lúc mở bảng; xem lại")
+        case .changed: String(localized: "ADO đã đổi từ lúc mở bảng; xem lại")
         }
     }
 

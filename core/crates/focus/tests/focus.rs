@@ -22,6 +22,7 @@ fn item(id: u64, state: &str, priority: u32, parent: Option<u64>) -> WorkItem {
         planned_on: None,
         rev: 0,
         ado: None,
+        ado_rev: 0,
     }
 }
 

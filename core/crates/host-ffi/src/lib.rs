@@ -275,11 +275,15 @@ pub struct AdoRow {
     /// What Focus calls it, and what ADO called it when it was last read.
     pub state: String,
     pub remote_state: String,
+    pub priority: u32,
+    pub remote_priority: u32,
     /// Hours Focus measured; the truth, and the only one of the three it owns.
     pub measured: f64,
     pub remote_work: f64,
     /// What `measured` would leave in ADO, and what the sheet offers by default.
     pub target_work: f64,
+    /// ADO's `rev` as of this row; a push opens with `test /rev` on this value.
+    pub remote_rev: u64,
     /// The item did not come back in the last sync; it may have left the sprint.
     pub stale: bool,
 }
@@ -292,8 +296,10 @@ pub struct AdoPushRow {
     pub target_work: f64,
     /// `None` leaves the state alone.
     pub target_state: Option<String>,
-    /// `remote_work` from the row this was built from, so a change in between is caught.
-    pub expect_work: f64,
+    /// `None` leaves the priority alone.
+    pub target_priority: Option<u32>,
+    /// `remote_rev` from the row this was built from; the patch is rejected whole if it moved.
+    pub expect_rev: u64,
     /// Measured hours to settle locally once ADO takes it.
     pub commit_pushed_work: f64,
 }
@@ -341,9 +347,12 @@ impl PocketHost {
                 title: v["title"].as_str().unwrap_or_default().into(),
                 state: v["state"].as_str().unwrap_or_default().into(),
                 remote_state: v["remoteState"].as_str().unwrap_or_default().into(),
+                priority: v["priority"].as_u64().unwrap_or_default() as u32,
+                remote_priority: v["remotePriority"].as_u64().unwrap_or_default() as u32,
                 measured: v["measured"].as_f64().unwrap_or_default(),
                 remote_work: v["remoteWork"].as_f64().unwrap_or_default(),
                 target_work: v["targetWork"].as_f64().unwrap_or_default(),
+                remote_rev: v["remoteRev"].as_u64().unwrap_or_default(),
                 stale: v["stale"].as_bool().unwrap_or_default(),
             })
             .collect()
@@ -357,7 +366,8 @@ impl PocketHost {
                 id: r.id,
                 target_work: r.target_work,
                 target_state: r.target_state,
-                expect_work: r.expect_work,
+                target_priority: r.target_priority,
+                expect_rev: r.expect_rev,
                 commit_pushed_work: r.commit_pushed_work,
             })
             .collect();

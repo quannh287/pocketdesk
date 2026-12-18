@@ -25,6 +25,7 @@ fn item(id: u64) -> WorkItem {
         planned_on: None,
         rev: 0,
         ado: None,
+        ado_rev: 0,
     }
 }
 
