@@ -1,7 +1,4 @@
-module pocketdesk_host_ffiFFI {
-    header "pocketdesk_host_ffiFFI.h"
+module CPocketHost {
+    header "boltffi.h"
     export *
-    use "Darwin"
-    use "_Builtin_stdbool"
-    use "_Builtin_stdint"
 }

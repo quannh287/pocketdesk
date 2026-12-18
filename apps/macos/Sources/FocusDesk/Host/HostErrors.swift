@@ -7,10 +7,10 @@ enum HostErrors {
     static func text(_ error: Error) -> String {
         guard let e = error as? HostFfiError else { return error.localizedDescription }
         switch e {
-        case .Ack(let code): return text(code)
-        case .Ado(let kind, _): return text(kind)
-        case .Io: return String(localized: "Không đọc hoặc ghi được dữ liệu trên máy")
-        case .BadInput: return String(localized: "Dữ liệu gửi vào không hợp lệ")
+        case .ack(let code): return text(code)
+        case .ado(let kind, _): return text(kind)
+        case .io: return String(localized: "Không đọc hoặc ghi được dữ liệu trên máy")
+        case .badInput: return String(localized: "Dữ liệu gửi vào không hợp lệ")
         }
     }
 

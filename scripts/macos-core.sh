@@ -1,18 +1,18 @@
 #!/bin/sh
 # Builds the Rust host core for macOS and generates the Swift bindings into apps/macos.
 # Run once before `swift build` and again whenever core/crates/host* changes.
+# Needs the BoltFFI CLI pinned to the crate's version: `cargo install boltffi_cli@0.32.1 --locked`.
 set -eu
 cd "$(dirname "$0")/../core"
 PKG=../apps/macos/Sources
 GEN=$(mktemp -d)
 
 cargo build -p pocketdesk-host-ffi --release
-cargo build -p pocketdesk-host-ffi --features bindgen
-cargo run -q -p pocketdesk-host-ffi --features bindgen --bin uniffi-bindgen -- \
-  generate --library target/debug/libpocketdesk_host_ffi.a --language swift --out-dir "$GEN"
+(cd crates/host-ffi && boltffi generate swift --output "$GEN")
 
 mkdir -p "$PKG/PocketHostFFI" "$PKG/CPocketHost"
-cp "$GEN/pocketdesk_host_ffi.swift" "$PKG/PocketHostFFI/"
-cp "$GEN/pocketdesk_host_ffiFFI.h" "$PKG/CPocketHost/"
-cp "$GEN/pocketdesk_host_ffiFFI.modulemap" "$PKG/CPocketHost/module.modulemap"
+rm -f "$PKG/PocketHostFFI/"*.swift
+cp "$GEN"/*.swift "$PKG/PocketHostFFI/"
+cp "$GEN/boltffi.h" "$PKG/CPocketHost/"
+printf 'module CPocketHost {\n    header "boltffi.h"\n    export *\n}\n' > "$PKG/CPocketHost/module.modulemap"
 rm -rf "$GEN"

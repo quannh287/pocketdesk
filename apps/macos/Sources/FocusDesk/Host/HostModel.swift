@@ -7,6 +7,9 @@ import PocketHostFFI
 import SoundKit
 import SwiftUI
 
+// BoltFFI exports classes as Send + Sync on the Rust side but does not mark the Swift wrapper.
+extension PocketHost: @unchecked Sendable {}
+
 /// Mac side of the phone link: owns the Rust `HostEngine` and turns its questions into native dialogs.
 @MainActor @Observable
 final class HostModel {
@@ -159,11 +162,11 @@ final class HostModel {
     }
 
     func adoPending() async -> [AdoRow] {
-        await host?.adoPending() ?? []
+        (try? await host?.adoPending()) ?? []
     }
 
     func adoPush(_ rows: [AdoPushRow]) async -> [AdoResult] {
-        await host?.adoPush(rows: rows) ?? []
+        (try? await host?.adoPush(rows: rows)) ?? []
     }
 
     func setAgentLease(minutes: UInt32) {
@@ -186,13 +189,13 @@ final class HostModel {
     /// The core keeps no timezone, so the viewer's offset decides which local day each run lands in.
     func reloadStats() async {
         let tz = Int64(TimeZone.current.secondsFromGMT()) * 1000
-        guard let json = await host?.focusStats(tzMs: tz),
+        guard let json = try? await host?.focusStats(tzMs: tz),
               let s = try? JSONDecoder().decode(FocusStats.self, from: Data(json.utf8)) else { return }
         stats = s
     }
 
     private func reloadFocus() async {
-        guard let snap = await host?.snapshot(module: "focus"), snap.rev >= focusRev,
+        guard let snap = try? await host?.snapshot(module: "focus"), snap.rev >= focusRev,
               let state = try? JSONDecoder().decode(FocusSnapshot.self, from: Data(snap.stateJson.utf8)) else { return }
         focusRev = snap.rev
         focus = state
