@@ -12,6 +12,8 @@ Kết nối giữa Mac và điện thoại **của bạn** đi trong mạng nộ
 
 App đọc sprint hiện tại của bạn, và **chỉ ghi lên ADO khi bạn bấm xác nhận trên bảng chốt cuối ngày** — không có đường nào ghi tự động. Bản Android không có phần này: engine trên điện thoại không kèm tầng ADO.
 
+**Ngoại lệ thứ hai, cũng do bạn bật:** nếu bạn nhập site Atlassian, email và một API token ở trang Nguồn, app gọi thẳng site Jira đó để tìm issue của bạn ([ADR 0024](docs/adr/0024-jira-to-ado-ingest.md)) — chỉ nơi bạn nhập. App chỉ dựng bản xem trước (tạo/cập nhật gì trên ADO); **chỉ ghi lên ADO khi bạn bấm xác nhận trên sheet "Nhập từ Jira"**, không có đường ghi tự động.
+
 ## Dữ liệu lưu ở đâu
 
 Trên Mac, trong `~/Library/Application Support/PocketDesk/`:
@@ -24,10 +26,12 @@ Trên Mac, trong `~/Library/Application Support/PocketDesk/`:
 | `identity.json` | Chứng chỉ TLS của Mac này (quyền `600`) |
 | `ado.json` | Tổ chức/project/team ADO bạn nhập (quyền `600`). **Trên Mac không chứa PAT.** |
 | `ado-pending.json` | Chỉ tồn tại trong lúc đang ghi lên ADO; xoá khi xong (quyền `600`) |
+| `jira.json` | Site/email Jira, JQL thêm, field khoá, area path/sprint root bạn nhập (quyền `600`). **Trên Mac không chứa token.** |
+| `jira-rules.json` | Mapping issue type/status/priority → ADO tuỳ chỉnh (ghi đè mặc định biên dịch sẵn), nếu bạn tự tạo file |
 
 Trên điện thoại, cùng cấu trúc trong thư mục dữ liệu riêng của app.
 
-PAT của Azure DevOps nằm trong Keychain (`dev.pocketdesk.mac`, mục `ado-pat`), không bao giờ ghi ra file hay log, và **không bao giờ gửi sang điện thoại** — nó nằm ngoài mọi snapshot mà điện thoại nhận được. Xoá kết nối ở trang Nguồn là xoá nó khỏi Keychain.
+PAT của Azure DevOps nằm trong Keychain (`dev.pocketdesk.mac`, mục `ado-pat`), không bao giờ ghi ra file hay log, và **không bao giờ gửi sang điện thoại** — nó nằm ngoài mọi snapshot mà điện thoại nhận được. Token API của Jira nằm cạnh đó trong Keychain (mục `jira-token`), cùng quy tắc. Xoá kết nối ở trang Nguồn là xoá nó khỏi Keychain.
 
 ## Thống kê
 

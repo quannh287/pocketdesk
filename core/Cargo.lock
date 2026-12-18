@@ -678,6 +678,7 @@ dependencies = [
  "pocketdesk-app",
  "pocketdesk-client",
  "pocketdesk-focus",
+ "pocketdesk-jira",
  "pocketdesk-protocol",
  "pocketdesk-session",
  "pocketdesk-transport-lan",
@@ -701,6 +702,15 @@ dependencies = [
  "pocketdesk-session",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "pocketdesk-jira"
+version = "0.1.0"
+dependencies = [
+ "pocketdesk-ado",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -152,7 +152,8 @@ pub fn clear(dir: &Path, keys: KeyStore) {
     let _ = std::fs::remove_file(journal_path(dir));
 }
 
-fn client(inner: &Arc<Inner>) -> Result<Client, Error> {
+/// Also the connection `jira_sync` writes through (ADR 0024): one ADO write path, one rev guard.
+pub(crate) fn client(inner: &Arc<Inner>) -> Result<Client, Error> {
     let http: Arc<dyn Http> = inner.ado_http.clone().ok_or(Error::NotConfigured)?;
     let (s, pat) = load(&inner.dir, inner.keys).map_err(|e| Error::Network(e.to_string()))?;
     let cfg = Config {

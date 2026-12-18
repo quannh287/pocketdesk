@@ -23,6 +23,10 @@ pub mod field {
     pub const PARENT: &str = "System.Parent";
     pub const PRIORITY: &str = "Microsoft.VSTS.Common.Priority";
     pub const COMPLETED_WORK: &str = "Microsoft.VSTS.Scheduling.CompletedWork";
+    /// Write-only: set when creating a work item from Jira (ADR 0024), never read back here.
+    pub const AREA_PATH: &str = "System.AreaPath";
+    pub const DESCRIPTION: &str = "System.Description";
+    pub const ASSIGNED_TO: &str = "System.AssignedTo";
 
     /// The only types Focus mirrors. A sprint also carries Features, Epics and test artefacts;
     /// those are somebody else's planning layer, not a thing you sit down and work on.
@@ -225,6 +229,55 @@ impl Client {
         Ok(all)
     }
 
+    /// Creates a work item of `kind`, write-only (ADO rejects creating directly in a non-initial
+    /// state: a caller that needs a different one must `patch` it right after). ADR 0024.
+    pub fn create(&self, kind: &str, ops: &[Op]) -> Result<Item, Error> {
+        let body: Vec<Value> = ops.iter().map(Op::json).collect();
+        let v = self.send(Request {
+            method: "POST",
+            url: format!(
+                "{}/{}/_apis/wit/workitems/${}?api-version={API}",
+                self.base(),
+                esc(&self.cfg.project),
+                esc(kind)
+            ),
+            body: Some(Value::Array(body).to_string().into_bytes()),
+            content_type: "application/json-patch+json",
+        })?;
+        Ok(item(&v))
+    }
+
+    /// The id of the one item with `value` in `field`, if any — ADR 0024's create-vs-update check.
+    pub fn find_by_field(&self, field: &str, value: &str) -> Result<Option<u64>, Error> {
+        let wiql = format!(
+            "SELECT [System.Id] FROM WorkItems \
+             WHERE [System.TeamProject] = '{}' AND [{field}] = '{}'",
+            wiql_escape(&self.cfg.project),
+            wiql_escape(value),
+        );
+        let v = self.send(Request {
+            method: "POST",
+            url: self.wiql_url(),
+            body: Some(json!({ "query": wiql }).to_string().into_bytes()),
+            content_type: "application/json",
+        })?;
+        Ok(v["workItems"]
+            .as_array()
+            .and_then(|a| a.first())
+            .and_then(|w| w["id"].as_u64()))
+    }
+
+    /// Raw `connectionData`; a caller picks the field it needs for `AssignedTo` (ADR 0024,
+    /// unverified which one ADO accepts back as a valid identity).
+    pub fn whoami(&self) -> Result<Value, Error> {
+        self.send(Request {
+            method: "GET",
+            url: format!("{}/_apis/connectionData?api-version={API}", self.cfg.host),
+            body: None,
+            content_type: "",
+        })
+    }
+
     fn query_ids(&self) -> Result<Vec<u64>, Error> {
         let types = field::TYPES.map(|t| format!("'{t}'")).join(", ");
         let wiql = format!(
@@ -341,6 +394,12 @@ fn item(raw: &Value) -> Item {
         parent_id: f[field::PARENT].as_u64(),
         ado_rev: raw["rev"].as_u64().unwrap_or(0),
     }
+}
+
+/// WIQL quotes a literal's embedded `'` by doubling it; `value` is a Jira key, user-typed JQL
+/// leaks nowhere near it.
+fn wiql_escape(value: &str) -> String {
+    value.replace('\'', "''")
 }
 
 /// Percent-escapes one path segment; org, project and team are user-typed.

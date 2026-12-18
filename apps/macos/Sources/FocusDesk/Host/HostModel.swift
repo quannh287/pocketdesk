@@ -48,6 +48,12 @@ final class HostModel {
     private(set) var adoSyncing = false
     /// Set by the last manual sync only; the automatic ones stay quiet about failing.
     private(set) var adoError: String?
+    /// The saved Jira connection; never carries the token.
+    private(set) var jira = JiraConfig(
+        site: "", email: "", hasToken: false, extraJql: "", keyField: "Custom.JiraID",
+        areaPath: "", sprintRoot: "", anchorSprint: 1, anchorDate: ""
+    )
+    private(set) var jiraError: String?
 
     // Navigation lives here because the menu bar extra opens pages of the main window.
     var page: Page = Page(rawValue: ProcessInfo.processInfo.environment["FOCUS_PAGE"] ?? "") ?? .tasks
@@ -98,6 +104,7 @@ final class HostModel {
             agentLeaseUntil = host.agentLeaseUntil()
             agentDeleteAllowed = host.agentDeleteAllowed()
             ado = host.adoConfig()
+            jira = host.jiraConfig()
             if wantsInvite { newInvite() }
             if isDemo { await seedDemo() }
             await reloadFocus()
@@ -167,6 +174,39 @@ final class HostModel {
 
     func adoPush(_ rows: [AdoPushRow]) async -> [AdoResult] {
         (try? await host?.adoPush(rows: rows)) ?? []
+    }
+
+    // MARK: - Jira
+
+    var jiraConnected: Bool { jira.hasToken && !jira.site.isEmpty && !jira.email.isEmpty }
+
+    func reloadJira() {
+        jira = host?.jiraConfig() ?? jira
+    }
+
+    /// An empty `token` keeps the stored one, so editing a field does not make you retype it.
+    func saveJira(_ config: JiraConfig, token: String) {
+        do {
+            try host?.setJiraConfig(config: config, token: token)
+            jiraError = nil
+            reloadJira()
+        } catch {
+            jiraError = HostErrors.text(error)
+        }
+    }
+
+    func clearJira() {
+        host?.clearJiraConfig()
+        jiraError = nil
+        reloadJira()
+    }
+
+    func jiraPreview() async -> [JiraPreviewRow] {
+        (try? await host?.jiraPreview()) ?? []
+    }
+
+    func jiraApply(_ keys: [String]) async -> [JiraResult] {
+        (try? await host?.jiraApply(keys: keys)) ?? []
     }
 
     func setAgentLease(minutes: UInt32) {

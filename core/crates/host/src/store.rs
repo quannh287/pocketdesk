@@ -93,6 +93,9 @@ pub const ACCOUNT: &str = "host-identity-key";
 /// The account the Azure DevOps personal access token is stored under.
 pub const PAT_ACCOUNT: &str = "ado-pat";
 
+/// The account the Jira API token is stored under (ADR 0024).
+pub const JIRA_TOKEN_ACCOUNT: &str = "jira-token";
+
 /// Reads a secret from the OS keystore. `KeyStore::File` has none, so a caller on that path
 /// keeps its secret in its own `write_private` file instead.
 pub fn read_secret(store: KeyStore, account: &str) -> Option<String> {
