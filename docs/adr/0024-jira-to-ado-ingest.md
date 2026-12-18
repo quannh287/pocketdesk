@@ -1,6 +1,6 @@
 # ADR 0024 — Gộp Jira→ADO vào Focus
 
-**Trạng thái:** Proposed. **Ngày:** 2026-12-18. Sửa [ADR 0021](0021-ado-sync-with-a-pat.md) ("không query builder, không mapping" không còn đúng cho phía Jira).
+**Trạng thái:** Accepted. **Ngày:** 2026-12-18. Sửa [ADR 0021](0021-ado-sync-with-a-pat.md) ("không query builder, không mapping" không còn đúng cho phía Jira).
 
 ## Bối cảnh
 

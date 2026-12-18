@@ -56,6 +56,7 @@
 - **Module `control`:** `state` gồm `volume` (0..100), `muted`, `media` (`playing`, `title`?), `capabilities`[] (lệnh host cho phép thiết bị này, để client ẩn nút không dùng được).
 - **Lệnh `control`:** `volume.set` {`level`}, `volume.mute` {`on`}, `media.playPause`, `media.next`, `media.previous`; lệnh nhóm rủi ro cao (`lock`, `sleep`) chỉ có khi `capabilities` liệt kê và cần xác nhận trên host. Danh sách lệnh cơ bản chưa chốt hết.
 - **Lệnh agent (về sau):** liệt kê phiên agent, xem và trả lời yêu cầu phê duyệt; phạm vi xem [ADR 0006](adr/0006-agent-control-surface.md).
+- **Module `jira`:** không `snapshot`, không state nào lên dây — tồn tại chỉ để `apply` là `Tier::Top` ([ADR 0024](adr/0024-jira-to-ado-ingest.md)). Luồng "Nhập từ Jira" (xem trước, áp dụng) chỉ gọi được qua `host-ffi` trên Mac, không phải lệnh client/agent của protocol này; item tạo ra quay về Focus qua lệnh `applySync` có sẵn ở trên.
 
 ## Lệnh
 

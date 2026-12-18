@@ -1,7 +1,9 @@
 //! FFI surface for the Mac host engine (BoltFFI, ADR 0026). The SwiftUI app calls these; it never touches sockets or TLS.
 
 use boltffi::{data, error, export};
-use pocketdesk_host::{AdoError, ErrorKind, HostConfig, HostEngine, HostEvent as Event, KeyStore};
+use pocketdesk_host::{
+    AdoError, ErrorKind, HostConfig, HostEngine, HostEvent as Event, JiraError, KeyStore,
+};
 use pocketdesk_protocol::AckError;
 use pocketdesk_session::pair::hex;
 use std::future::Future;
@@ -33,6 +35,7 @@ async fn on_rt<F: Future>(f: F) -> F::Output {
 pub enum HostFfiError {
     Ack { code: AckCode },
     Ado { kind: AdoErrorKind, detail: String },
+    Jira { kind: JiraErrorKind, detail: String },
     Io { detail: String },
     BadInput { detail: String },
 }
@@ -108,6 +111,41 @@ impl AdoErrorKind {
             "removed" => AdoErrorKind::Removed,
             "changed" => AdoErrorKind::Changed,
             _ => AdoErrorKind::Network,
+        }
+    }
+}
+
+#[data]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JiraErrorKind {
+    NotConfigured,
+    Unauthorized,
+    Network,
+    Http,
+    /// Apply only: the row no longer matches a fresh preview.
+    Missing,
+    /// Apply only: ADO's `rev` moved since the preview was built.
+    Changed,
+    /// Apply only: the tier gate refused the write (never a human-reachable case today).
+    Denied,
+}
+
+impl JiraErrorKind {
+    fn of(e: &JiraError) -> Self {
+        Self::from_code(e.code())
+    }
+
+    /// The `code` of a `jira_apply` result row, or of a whole-batch failure (`JiraError::code`);
+    /// an unknown one reads as a network failure.
+    fn from_code(code: &str) -> Self {
+        match code {
+            "notConfigured" => JiraErrorKind::NotConfigured,
+            "unauthorized" => JiraErrorKind::Unauthorized,
+            "http" => JiraErrorKind::Http,
+            "missing" => JiraErrorKind::Missing,
+            "changed" => JiraErrorKind::Changed,
+            "denied" => JiraErrorKind::Denied,
+            _ => JiraErrorKind::Network,
         }
     }
 }
@@ -313,6 +351,56 @@ pub struct AdoResult {
     pub detail: Option<String>,
 }
 
+/// The saved Jira connection as the UI sees it. There is no field for the token: it goes in one
+/// way, through `set_jira_config`, and never comes back out.
+#[data]
+pub struct JiraConfig {
+    pub site: String,
+    pub email: String,
+    pub has_token: bool,
+    pub extra_jql: String,
+    pub key_field: String,
+    pub area_path: String,
+    pub sprint_root: String,
+    pub anchor_sprint: u32,
+    /// `YYYY-MM-DD`.
+    pub anchor_date: String,
+}
+
+#[data]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JiraAction {
+    Create,
+    Update,
+}
+
+#[data]
+pub struct JiraFieldDiff {
+    pub name: String,
+    /// Empty on a `Create` row: there is nothing on ADO yet to show as "from".
+    pub from: String,
+    pub to: String,
+}
+
+/// One line of the "Nhập từ Jira" sheet. `key` is what `jira_apply` is handed back to confirm it.
+#[data]
+pub struct JiraPreviewRow {
+    pub key: String,
+    pub jira_key: String,
+    pub title: String,
+    pub action: JiraAction,
+    pub fields: Vec<JiraFieldDiff>,
+}
+
+#[data]
+pub struct JiraResult {
+    pub key: String,
+    pub ok: bool,
+    pub error: Option<JiraErrorKind>,
+    /// Technical detail for the log; `None` when the row went through.
+    pub detail: Option<String>,
+}
+
 #[data]
 pub struct SnapshotRecord {
     pub rev: u64,
@@ -378,6 +466,54 @@ impl PocketHost {
                 id: v["id"].as_u64().unwrap_or_default(),
                 ok: v["ok"].as_bool().unwrap_or_default(),
                 error: v["code"].as_str().map(AdoErrorKind::from_code),
+                detail: v["error"].as_str().map(str::to_string),
+            })
+            .collect()
+    }
+
+    /// The rows the "Nhập từ Jira" sheet should offer.
+    pub async fn jira_preview(&self) -> Result<Vec<JiraPreviewRow>, HostFfiError> {
+        on_rt(self.engine.jira_preview())
+            .await
+            .map(|rows| {
+                rows.iter()
+                    .map(|v| JiraPreviewRow {
+                        key: v["key"].as_str().unwrap_or_default().into(),
+                        jira_key: v["jiraKey"].as_str().unwrap_or_default().into(),
+                        title: v["title"].as_str().unwrap_or_default().into(),
+                        action: if v["action"] == "create" {
+                            JiraAction::Create
+                        } else {
+                            JiraAction::Update
+                        },
+                        fields: v["fields"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .map(|f| JiraFieldDiff {
+                                name: f["name"].as_str().unwrap_or_default().into(),
+                                from: f["from"].as_str().unwrap_or_default().into(),
+                                to: f["to"].as_str().unwrap_or_default().into(),
+                            })
+                            .collect(),
+                    })
+                    .collect()
+            })
+            .map_err(|e| HostFfiError::Jira {
+                kind: JiraErrorKind::of(&e),
+                detail: e.to_string(),
+            })
+    }
+
+    /// Writes the confirmed rows, one at a time; one result per row, in the order given.
+    pub async fn jira_apply(&self, keys: Vec<String>) -> Vec<JiraResult> {
+        on_rt(self.engine.jira_apply(keys))
+            .await
+            .iter()
+            .map(|v| JiraResult {
+                key: v["key"].as_str().unwrap_or_default().into(),
+                ok: v["ok"].as_bool().unwrap_or_default(),
+                error: v["code"].as_str().map(JiraErrorKind::from_code),
                 detail: v["error"].as_str().map(str::to_string),
             })
             .collect()
@@ -553,6 +689,46 @@ impl PocketHost {
 
     pub fn clear_ado_config(&self) {
         self.engine.clear_ado_config();
+    }
+
+    pub fn jira_config(&self) -> JiraConfig {
+        let s = self.engine.jira_settings();
+        JiraConfig {
+            site: s.site,
+            email: s.email,
+            has_token: s.has_token,
+            extra_jql: s.extra_jql,
+            key_field: s.key_field,
+            area_path: s.area_path,
+            sprint_root: s.sprint_root,
+            anchor_sprint: s.anchor_sprint,
+            anchor_date: s.anchor_date,
+        }
+    }
+
+    /// An empty `token` keeps the stored one, so editing a field does not make the person
+    /// retype it.
+    pub fn set_jira_config(&self, config: JiraConfig, token: String) -> Result<(), HostFfiError> {
+        self.engine
+            .set_jira_config(
+                &pocketdesk_host::JiraSettings {
+                    site: config.site,
+                    email: config.email,
+                    extra_jql: config.extra_jql,
+                    key_field: config.key_field,
+                    area_path: config.area_path,
+                    sprint_root: config.sprint_root,
+                    anchor_sprint: config.anchor_sprint,
+                    anchor_date: config.anchor_date,
+                    has_token: false,
+                },
+                &token,
+            )
+            .map_err(io)
+    }
+
+    pub fn clear_jira_config(&self) {
+        self.engine.clear_jira_config();
     }
 
     /// The secret an agent needs for the local socket; it is also on disk as `agent-token`.

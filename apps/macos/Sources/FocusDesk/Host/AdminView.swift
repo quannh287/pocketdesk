@@ -168,6 +168,7 @@ struct TasksPage: View {
     @State private var showsDone = false
     @State private var deleting: PTask?
     @State private var closing = ProcessInfo.processInfo.environment["FOCUS_CLOSE"] != nil
+    @State private var jiraImporting = false
     @FocusState private var adding: Bool
     @Environment(\.undoManager) private var undo
     // FOCUS_SEARCH seeds the field for screenshots, like FOCUS_TASK and FOCUS_PAGE.
@@ -259,6 +260,7 @@ struct TasksPage: View {
         .navigationSubtitle("\(f.openTasks.count) việc · \(f.selected.count) đã chọn")
         .toolbar { toolbar }
         .sheet(isPresented: $closing) { AdoCloseSheet() }
+        .sheet(isPresented: $jiraImporting) { JiraImportSheet() }
         .onChange(of: picked) { _, id in if id != nil { showsInspector = true } }
         .inspector(isPresented: $showsInspector) {
             Group {
@@ -338,6 +340,12 @@ struct TasksPage: View {
             ToolbarItem {
                 Button("Chốt giờ", systemImage: "square.and.arrow.up.badge.clock") { closing = true }
                     .help("Xem lại và ghi \(SprintStrip.hours(host.focus.unsettledHours))h lên Azure DevOps")
+            }
+        }
+        if host.jiraConnected {
+            ToolbarItem {
+                Button("Nhập từ Jira", systemImage: "square.and.arrow.down.on.square") { jiraImporting = true }
+                    .help("Xem bản xem trước rồi tạo/cập nhật work item ADO từ Jira")
             }
         }
         ToolbarItem {
@@ -628,6 +636,7 @@ struct SourcesPage: View {
                 Text("Todo cục bộ do bạn tạo, lưu trên Mac. Điện thoại đã ghép thấy cùng danh sách này.")
             }
             AdoSection()
+            JiraSection()
             Section {
                 if host.devices.isEmpty {
                     Text("Chưa ghép điện thoại nào.").foregroundStyle(.secondary)
@@ -718,6 +727,98 @@ private struct AdoSection: View {
             pat: pat
         )
         pat = ""
+        editing = false
+    }
+}
+
+/// The Jira connection: the form before there is one, the status after (ADR 0024).
+private struct JiraSection: View {
+    @Environment(HostModel.self) private var host
+    @State private var site = ""
+    @State private var email = ""
+    @State private var extraJql = ""
+    @State private var keyField = ""
+    @State private var areaPath = ""
+    @State private var sprintRoot = ""
+    @State private var anchorSprint = ""
+    @State private var anchorDate = ""
+    @State private var token = ""
+    @State private var editing = false
+
+    var body: some View {
+        Section {
+            if host.jiraConnected && !editing {
+                connected
+            } else {
+                form
+            }
+            if let e = host.jiraError {
+                Label(e, systemImage: "exclamationmark.triangle").foregroundStyle(Color.accent)
+            }
+        } header: {
+            Label("Jira", systemImage: "arrow.triangle.branch")
+        } footer: {
+            Text(host.jiraConnected
+                 ? "Nhập từ Jira ở nút trên thanh công cụ của Tasks: xem bản xem trước rồi mới tạo/cập nhật work item ADO."
+                 : "Nhập site Jira, email và một API token. Token nằm trong Keychain, không ghi ra file.")
+        }
+        .task { reset() }
+    }
+
+    @ViewBuilder private var connected: some View {
+        LabeledContent("Site", value: host.jira.site)
+        LabeledContent("Tài khoản", value: host.jira.email)
+        Button("Sửa kết nối") { reset(); editing = true }
+        HStack {
+            Spacer()
+            Button("Ngắt kết nối", role: .destructive) { host.clearJira() }
+        }
+    }
+
+    @ViewBuilder private var form: some View {
+        TextField("Site", text: $site, prompt: Text(verbatim: "https://my-team.atlassian.net"))
+        TextField("Email", text: $email, prompt: Text(verbatim: "me@company.com"))
+        SecureField("API Token", text: $token,
+                    prompt: Text(host.jira.hasToken ? "Giữ token đang lưu" : "Dán token vào đây"))
+        TextField("JQL thêm (tuỳ chọn)", text: $extraJql, prompt: Text("status != Backlog"))
+        TextField("Field khoá", text: $keyField, prompt: Text(verbatim: "Custom.JiraID"))
+        TextField("Area Path", text: $areaPath, prompt: Text(verbatim: "KAI\\Team"))
+        TextField("Sprint Root", text: $sprintRoot, prompt: Text(verbatim: "KAI\\Team"))
+        TextField("Sprint neo", text: $anchorSprint, prompt: Text(verbatim: "63"))
+        TextField("Ngày neo (YYYY-MM-DD)", text: $anchorDate, prompt: Text(verbatim: "2026-06-01"))
+        HStack {
+            Button("Lưu") { save() }
+                .buttonStyle(.borderedProminent)
+                .disabled(site.isEmpty || email.isEmpty || (token.isEmpty && !host.jira.hasToken))
+            if editing {
+                Button("Huỷ") { reset(); editing = false }
+            }
+        }
+    }
+
+    private func reset() {
+        site = host.jira.site
+        email = host.jira.email
+        extraJql = host.jira.extraJql
+        keyField = host.jira.keyField
+        areaPath = host.jira.areaPath
+        sprintRoot = host.jira.sprintRoot
+        anchorSprint = String(host.jira.anchorSprint)
+        anchorDate = host.jira.anchorDate
+        token = ""
+    }
+
+    private func save() {
+        host.saveJira(
+            JiraConfig(
+                site: site.trimmed, email: email.trimmed, hasToken: false,
+                extraJql: extraJql.trimmed, keyField: keyField.trimmed.isEmpty ? "Custom.JiraID" : keyField.trimmed,
+                areaPath: areaPath.trimmed, sprintRoot: sprintRoot.trimmed,
+                anchorSprint: UInt32(anchorSprint) ?? 1, anchorDate: anchorDate.trimmed
+            ),
+            token: token
+        )
+        token = ""
         editing = false
     }
 }

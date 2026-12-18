@@ -77,6 +77,36 @@ struct HostErrorsLiveTests {
         #expect(adoKind(await failure("ADO unreachable", { _ = try await host.adoSync() })) == .network)
     }
 
+    @Test func jiraFailuresKeepTheirKind() async throws {
+        let (host, _) = try await start()
+        #expect(jiraKind(await failure("Jira not configured", { _ = try await host.jiraPreview() })) == .notConfigured)
+
+        for (status, kind) in [(401, JiraErrorKind.unauthorized), (404, .http)] {
+            let server = try await StatusServer(status: status)
+            try host.setJiraConfig(
+                config: JiraConfig(
+                    site: "http://127.0.0.1:\(server.port)", email: "me@x.com", hasToken: false,
+                    extraJql: "", keyField: "Custom.JiraID", areaPath: "KAI", sprintRoot: "KAI",
+                    anchorSprint: 1, anchorDate: "2026-01-01"
+                ),
+                token: "x"
+            )
+            #expect(jiraKind(await failure("Jira answers \(status)", { _ = try await host.jiraPreview() })) == kind)
+            server.stop()
+        }
+
+        // Port 9 (discard) is closed on a Mac, so the connection is refused after the client's retries.
+        try host.setJiraConfig(
+            config: JiraConfig(
+                site: "http://127.0.0.1:9", email: "me@x.com", hasToken: false,
+                extraJql: "", keyField: "Custom.JiraID", areaPath: "KAI", sprintRoot: "KAI",
+                anchorSprint: 1, anchorDate: "2026-01-01"
+            ),
+            token: ""
+        )
+        #expect(jiraKind(await failure("Jira unreachable", { _ = try await host.jiraPreview() })) == .network)
+    }
+
     @Test func hostEventsBecomeBanners() async throws {
         // A directory where the agent socket goes, and one where focus.json goes: bind and save both fail.
         let (host, events) = try await start { dir in
@@ -93,6 +123,10 @@ struct HostErrorsLiveTests {
 
     private func adoKind(_ e: HostFfiError?) -> AdoErrorKind? {
         if case .ado(let kind, _) = e { kind } else { nil }
+    }
+
+    private func jiraKind(_ e: HostFfiError?) -> JiraErrorKind? {
+        if case .jira(let kind, _) = e { kind } else { nil }
     }
 }
 

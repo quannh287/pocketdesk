@@ -339,6 +339,75 @@ fn the_query_asks_only_for_the_four_mirrored_types() {
 }
 
 #[test]
+fn create_posts_add_only_ops_to_the_typed_endpoint() {
+    let http =
+        Arc::new(FakeHttp::default().route("workitems/$Task", 200, &typed(42, "Task", None)));
+    let created = client(http.clone())
+        .create(
+            "Task",
+            &[
+                Op::set(field::TITLE, "ABC-1 - imported"),
+                Op::set(field::AREA_PATH, "KAI"),
+            ],
+        )
+        .unwrap();
+
+    assert_eq!(created.id, 42);
+    let seen = http.seen.lock().unwrap();
+    assert_eq!(seen[0].method, "POST");
+    assert_eq!(
+        seen[0].url,
+        "https://ado.test/my%20org/kai/_apis/wit/workitems/$Task?api-version=7.1"
+    );
+    let body: serde_json::Value = serde_json::from_str(&seen[0].body).unwrap();
+    assert_eq!(body.as_array().unwrap().len(), 2, "no test op on a create");
+    assert!(body.as_array().unwrap().iter().all(|op| op["op"] == "add"));
+}
+
+#[test]
+fn find_by_field_queries_by_team_project_and_the_given_field_escaped() {
+    let http = Arc::new(FakeHttp::default().route("wiql", 200, r#"{"workItems":[{"id":7}]}"#));
+    let id = client(http.clone())
+        .find_by_field("Custom.JiraID", "ABC-1's key")
+        .unwrap();
+
+    assert_eq!(id, Some(7));
+    let body = http.seen.lock().unwrap()[0].body.clone();
+    assert!(body.contains("[System.TeamProject] = 'kai'"));
+    assert!(
+        body.contains("[Custom.JiraID] = 'ABC-1''s key'"),
+        "a literal quote is doubled: {body}"
+    );
+}
+
+#[test]
+fn find_by_field_is_none_when_wiql_answers_no_rows() {
+    let http = Arc::new(FakeHttp::default().route("wiql", 200, r#"{"workItems":[]}"#));
+    assert_eq!(
+        client(http)
+            .find_by_field("Custom.JiraID", "ABC-1")
+            .unwrap(),
+        None
+    );
+}
+
+#[test]
+fn whoami_reads_connection_data_from_the_host_not_the_project() {
+    let http = Arc::new(FakeHttp::default().route(
+        "connectionData",
+        200,
+        r#"{"authenticatedUser":{"id":"u1"}}"#,
+    ));
+    let v = client(http.clone()).whoami().unwrap();
+
+    assert_eq!(v["authenticatedUser"]["id"], "u1");
+    assert_eq!(
+        http.urls()[0],
+        "https://ado.test/_apis/connectionData?api-version=7.1"
+    );
+}
+
+#[test]
 fn a_parent_outside_the_mirrored_types_is_not_pulled_in() {
     let http = Arc::new(
         FakeHttp::default()

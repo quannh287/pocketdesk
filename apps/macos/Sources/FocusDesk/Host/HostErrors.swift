@@ -9,6 +9,7 @@ enum HostErrors {
         switch e {
         case .ack(let code): return text(code)
         case .ado(let kind, _): return text(kind)
+        case .jira(let kind, _): return text(kind)
         case .io: return String(localized: "Không đọc hoặc ghi được dữ liệu trên máy")
         case .badInput: return String(localized: "Dữ liệu gửi vào không hợp lệ")
         }
@@ -34,6 +35,18 @@ enum HostErrors {
         case .missing: String(localized: "Không còn thấy work item này trên ADO")
         case .removed: String(localized: "Work item đã bị Removed trên ADO")
         case .changed: String(localized: "ADO đã đổi từ lúc mở bảng; xem lại")
+        }
+    }
+
+    static func text(_ kind: JiraErrorKind) -> String {
+        switch kind {
+        case .notConfigured: String(localized: "Chưa kết nối Jira")
+        case .unauthorized: String(localized: "Jira token hết hạn hoặc bị thu hồi")
+        case .network: String(localized: "Không nối được Jira")
+        case .http: String(localized: "Jira hoặc Azure DevOps trả lỗi")
+        case .missing: String(localized: "Issue này không còn khớp với bản xem trước")
+        case .changed: String(localized: "ADO đã đổi từ lúc xem trước; xem lại")
+        case .denied: String(localized: "Lệnh nhập từ Jira bị từ chối")
         }
     }
 

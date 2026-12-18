@@ -8,6 +8,7 @@ mod ado_sync;
 mod agent;
 mod ask;
 mod audit;
+mod jira_sync;
 pub mod panel;
 pub mod store;
 
@@ -34,6 +35,7 @@ use tokio::time::sleep;
 #[cfg(feature = "ado")]
 pub use ado_http::UreqHttp;
 pub use ado_sync::{PushRow, Settings as AdoSettings};
+pub use jira_sync::{Error as JiraError, Settings as JiraSettings};
 pub use pocketdesk_ado::Error as AdoError;
 pub use store::{Device, KeyStore};
 
@@ -316,6 +318,9 @@ impl HostEngine {
             focus.restore(&saved);
         }
         app.register(Box::new(focus));
+        // No state of its own; registered only so `apply` has a `Tier::Top` to dispatch against
+        // (ADR 0024).
+        app.register(Box::new(jira_sync::JiraModule));
         for d in devices.lock().unwrap().iter() {
             app.grants
                 .set(Principal::Device(hex(&d.fp)), device_grant());
@@ -511,6 +516,32 @@ impl HostEngine {
     /// Writes the confirmed rows back, one at a time; one result per row, in order.
     pub async fn ado_push(&self, rows: Vec<PushRow>) -> Vec<Value> {
         ado_sync::push(&self.inner, rows).await
+    }
+
+    /// The saved Jira connection; never the token itself.
+    pub fn jira_settings(&self) -> JiraSettings {
+        jira_sync::settings(&self.inner.dir, self.inner.keys)
+    }
+
+    /// Saves the connection. An empty `token` keeps the stored one.
+    pub fn set_jira_config(&self, s: &JiraSettings, token: &str) -> io::Result<()> {
+        jira_sync::save(&self.inner.dir, self.inner.keys, s, token)
+    }
+
+    pub fn clear_jira_config(&self) {
+        jira_sync::clear(&self.inner.dir, self.inner.keys);
+    }
+
+    /// The rows the "Nhập từ Jira" sheet should offer: every assigned issue not already fully
+    /// mirrored on ADO, each marked to create or update.
+    pub async fn jira_preview(&self) -> Result<Vec<Value>, JiraError> {
+        jira_sync::preview(&self.inner).await
+    }
+
+    /// Writes the confirmed rows (by `key`, from a fresh `jira_preview`) and pulls ADO once
+    /// afterward so a created item shows up in Focus right away.
+    pub async fn jira_apply(&self, keys: Vec<String>) -> Vec<Value> {
+        jira_sync::apply(&self.inner, &keys).await
     }
 
     /// Local read-only extras from a module (focus stats); see `Module::query`.

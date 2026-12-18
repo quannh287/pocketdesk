@@ -1,0 +1,314 @@
+//! Preview-then-apply import from Jira, with no socket anywhere: one scripted transport stands
+//! in for both Jira and Azure DevOps (ADR 0024 — they share the one `Http` seam).
+
+use pocketdesk_ado::{Http, Request, Response, Transport};
+use pocketdesk_host::{AdoSettings, HostConfig, HostEngine, JiraSettings, KeyStore};
+use serde_json::{json, Value};
+use std::sync::{Arc, Mutex};
+
+#[derive(Default)]
+struct Fake {
+    routes: Mutex<Vec<Route>>,
+    seen: Mutex<Vec<Request>>,
+}
+
+struct Route {
+    needle: String,
+    replies: Vec<(u16, String)>,
+    calls: usize,
+}
+
+impl Fake {
+    fn route(self, needle: &str, replies: &[(u16, &str)]) -> Self {
+        self.routes.lock().unwrap().push(Route {
+            needle: needle.into(),
+            replies: replies.iter().map(|(s, b)| (*s, b.to_string())).collect(),
+            calls: 0,
+        });
+        self
+    }
+
+    fn arc(self) -> Arc<Fake> {
+        Arc::new(self)
+    }
+
+    fn patches(&self) -> Vec<(String, Value)> {
+        self.seen
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|r| r.method == "PATCH")
+            .map(|r| {
+                (
+                    r.url.clone(),
+                    serde_json::from_slice(r.body.as_deref().unwrap_or(b"null")).unwrap(),
+                )
+            })
+            .collect()
+    }
+
+    fn posts(&self, needle: &str) -> usize {
+        self.seen
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|r| r.method == "POST" && r.url.contains(needle))
+            .count()
+    }
+}
+
+impl Http for Fake {
+    fn send(&self, req: &Request, _auth: &str) -> Result<Response, Transport> {
+        self.seen.lock().unwrap().push(req.clone());
+        let mut routes = self.routes.lock().unwrap();
+        let r = routes
+            .iter_mut()
+            .find(|r| req.url.contains(r.needle.as_str()))
+            .unwrap_or_else(|| panic!("no route for {} {}", req.method, req.url));
+        let (status, body) = r.replies[r.calls.min(r.replies.len() - 1)].clone();
+        r.calls += 1;
+        Ok(Response {
+            status,
+            body: body.into_bytes(),
+        })
+    }
+}
+
+async fn host(http: Arc<Fake>) -> (HostEngine, std::path::PathBuf) {
+    let dir = std::env::temp_dir().join(format!(
+        "pocketdesk-jira-{}-{:?}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (h, _rx) = HostEngine::start(HostConfig {
+        dir: dir.clone(),
+        keys: KeyStore::File,
+        interactive: false,
+        android_usb_port: None,
+        panel_port: None,
+        ado_http: Some(http),
+    })
+    .await
+    .unwrap();
+    (h, dir)
+}
+
+fn ado_configured() -> AdoSettings {
+    AdoSettings {
+        host: "https://ado.test".into(),
+        org: "kai".into(),
+        project: "Catalyst".into(),
+        team: String::new(),
+        has_pat: false,
+    }
+}
+
+fn jira_configured() -> JiraSettings {
+    JiraSettings {
+        site: "https://jira.test".into(),
+        email: "me@x.com".into(),
+        extra_jql: String::new(),
+        key_field: "Custom.JiraID".into(),
+        area_path: "KAI".into(),
+        sprint_root: "KAI".into(),
+        anchor_sprint: 1,
+        anchor_date: "2020-01-01".into(),
+        has_token: false,
+    }
+}
+
+fn whoami() -> &'static str {
+    r#"{"authenticatedUser":{"id":"u1"}}"#
+}
+
+fn jira_search(id: u64, key: &str, summary: &str, status: &str, priority: &str) -> String {
+    format!(
+        r#"{{"issues":[{{"id":"{id}","key":"{key}","fields":{{"summary":"{summary}","description":null,
+        "priority":{{"name":"{priority}"}},"status":{{"name":"{status}"}},"issuetype":{{"name":"Task"}}}}}}],"isLast":true}}"#
+    )
+}
+
+fn wiql(ids: &[u64]) -> String {
+    let rows: Vec<Value> = ids.iter().map(|i| json!({"id": i})).collect();
+    json!({ "workItems": rows }).to_string()
+}
+
+fn ado_item(id: u64, state: &str, priority: u32, rev: u64) -> String {
+    json!({"id": id, "rev": rev, "fields": {
+        "System.Title": format!("t{id}"),
+        "System.WorkItemType": "Task",
+        "System.State": state,
+        "System.IterationPath": "KAI\\Sprint 90",
+        "Microsoft.VSTS.Common.Priority": priority,
+        "Microsoft.VSTS.Scheduling.CompletedWork": 0.0,
+    }})
+    .to_string()
+}
+
+fn ado_items(ids: &[u64]) -> String {
+    let v: Vec<Value> = ids
+        .iter()
+        .map(|id| serde_json::from_str::<Value>(&ado_item(*id, "New", 2, 1)).unwrap())
+        .collect();
+    json!({ "value": v }).to_string()
+}
+
+async fn setup(fake: Arc<Fake>) -> HostEngine {
+    let (h, _d) = host(fake).await;
+    h.set_ado_config(&ado_configured(), "pat").unwrap();
+    h.set_jira_config(&jira_configured(), "tok").unwrap();
+    h
+}
+
+#[tokio::test]
+async fn preview_lists_a_new_issue_as_a_create_row() {
+    let fake = Fake::default()
+        .route(
+            "search/jql",
+            &[(
+                200,
+                &jira_search(6002, "XYZ-9", "created issue", "To Do", "Medium"),
+            )],
+        )
+        .route("connectionData", &[(200, whoami())])
+        .route("wiql", &[(200, &wiql(&[]))])
+        .arc();
+    let h = setup(fake.clone()).await;
+
+    let rows = h.jira_preview().await.unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["action"], json!("create"));
+    assert_eq!(rows[0]["key"], json!("XYZ-9 - 6002"));
+    assert_eq!(rows[0]["title"], json!("created issue"));
+    let names: Vec<&str> = rows[0]["fields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["name"].as_str().unwrap())
+        .collect();
+    assert!(names.contains(&"Type") && names.contains(&"Title") && names.contains(&"State"));
+}
+
+#[tokio::test]
+async fn apply_creates_a_new_item_and_pulls_it_into_focus() {
+    let fake = Fake::default()
+        .route(
+            "search/jql",
+            &[(
+                200,
+                &jira_search(6002, "XYZ-9", "created issue", "To Do", "Medium"),
+            )],
+        )
+        .route("connectionData", &[(200, whoami())])
+        // Not found once (`apply`'s own lookup), found once the auto-pull's `my_items` runs.
+        .route("wiql", &[(200, &wiql(&[])), (200, &wiql(&[100]))])
+        // The created item already comes back in its target state ("New"), so no follow-up patch.
+        .route("workitems/$Task", &[(200, &ado_item(100, "New", 3, 1))])
+        .route("ids=100", &[(200, &ado_items(&[100]))])
+        .arc();
+    let h = setup(fake.clone()).await;
+
+    let out = h.jira_apply(vec!["XYZ-9 - 6002".into()]).await;
+    assert_eq!(out.len(), 1);
+    assert_eq!(out[0]["ok"], json!(true));
+    assert_eq!(out[0]["id"], json!(100));
+    assert_eq!(fake.posts("workitems/$Task"), 1);
+    assert!(
+        fake.patches().is_empty(),
+        "the item already landed in its target state"
+    );
+
+    let tasks = h.snapshot("focus").await.unwrap().1["tasks"]
+        .as_array()
+        .cloned()
+        .unwrap();
+    assert!(
+        tasks.iter().any(|t| t["id"] == json!(100)),
+        "the created item reached Focus through the auto-pull"
+    );
+}
+
+#[tokio::test]
+async fn apply_patches_an_existing_item_with_the_rev_guard_and_only_the_changed_fields() {
+    let fake = Fake::default()
+        .route(
+            "search/jql",
+            &[(
+                200,
+                &jira_search(5001, "ABC-1", "new summary", "In Progress", "High"),
+            )],
+        )
+        .route("connectionData", &[(200, whoami())])
+        .route("wiql", &[(200, &wiql(&[10]))])
+        .route("ids=10", &[(200, &ado_items(&[10]))])
+        .route("workitems/10?", &[(200, &json!({"rev": 2}).to_string())])
+        .arc();
+    let h = setup(fake.clone()).await;
+
+    let rows = h.jira_preview().await.unwrap();
+    assert_eq!(rows[0]["action"], json!("update"));
+    let names: Vec<&str> = rows[0]["fields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        ["Title", "State"],
+        "priority was already 2, so it is left out"
+    );
+
+    let out = h.jira_apply(vec!["ABC-1 - 5001".into()]).await;
+    assert_eq!(out[0]["ok"], json!(true));
+    let body = &fake.patches()[0].1;
+    assert_eq!(body[0], json!({"op": "test", "path": "/rev", "value": 1}));
+    assert_eq!(body[1]["path"], json!("/fields/System.Title"));
+    assert_eq!(body[2]["path"], json!("/fields/System.State"));
+}
+
+#[tokio::test]
+async fn a_rev_that_moves_between_the_read_and_the_patch_is_reported_as_changed() {
+    // `apply` reads the item once to build the row (rev 1), then PATCH is rejected, so the
+    // second "ids=10" reply is the re-read `rev_conflict` triggers, showing the moved rev; a
+    // third call (the trailing auto-pull) just reuses that same reply.
+    let fake = Fake::default()
+        .route("search/jql", &[(200, &jira_search(5001, "ABC-1", "new summary", "In Progress", "High"))])
+        .route("connectionData", &[(200, whoami())])
+        .route("wiql", &[(200, &wiql(&[10]))])
+        .route(
+            "ids=10",
+            &[
+                (200, &ado_items(&[10])),
+                (200, &json!({"value": [serde_json::from_str::<Value>(&ado_item(10, "New", 2, 2)).unwrap()]}).to_string()),
+            ],
+        )
+        .route("workitems/10?", &[(400, "rev test failed")])
+        .arc();
+    let h = setup(fake.clone()).await;
+
+    let out = h.jira_apply(vec!["ABC-1 - 5001".into()]).await;
+    assert_eq!(out[0]["ok"], json!(false));
+    assert_eq!(out[0]["code"], json!("changed"));
+    assert!(out[0]["error"].as_str().unwrap().contains("1 -> 2"));
+}
+
+#[tokio::test]
+async fn an_unconfirmed_key_apply_with_no_state_to_write_does_nothing() {
+    let fake = Fake::default().arc();
+    let h = setup(fake).await;
+    assert_eq!(h.jira_apply(vec![]).await, Vec::<Value>::new());
+}
+
+#[tokio::test]
+async fn the_jira_module_exists_only_for_the_apply_gate() {
+    let fake = Fake::default().arc();
+    let h = setup(fake).await;
+    // A registered action runs (the module is a no-op gate); an unknown one is `Unknown`.
+    h.local_command("jira", "apply", json!({})).await.unwrap();
+    assert!(h.local_command("jira", "bogus", json!({})).await.is_err());
+}
