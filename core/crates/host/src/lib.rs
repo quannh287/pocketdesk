@@ -577,9 +577,9 @@ impl HostEngine {
         jira_sync::runs(&self.inner.dir)
     }
 
-    /// The real Jira/ADO option lists for the Mappings screen.
-    pub async fn jira_catalog(&self) -> Result<Value, JiraError> {
-        jira_sync::catalog(&self.inner).await
+    /// The Jira/ADO option lists for the Mappings screen; cached on disk until `refresh`.
+    pub async fn jira_catalog(&self, refresh: bool) -> Result<Value, JiraError> {
+        jira_sync::catalog(&self.inner, refresh).await
     }
 
     pub fn jira_default_rules(&self) -> JiraRules {

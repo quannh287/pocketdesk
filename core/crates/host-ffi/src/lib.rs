@@ -833,8 +833,8 @@ impl PocketHost {
     }
 
     /// The real option lists for the Mappings screen's pickers.
-    pub async fn jira_catalog(&self) -> Result<JiraCatalog, HostFfiError> {
-        on_rt(self.engine.jira_catalog())
+    pub async fn jira_catalog(&self, refresh: bool) -> Result<JiraCatalog, HostFfiError> {
+        on_rt(self.engine.jira_catalog(refresh))
             .await
             .map(|v| JiraCatalog {
                 jira_issue_types: strings(&v["jiraIssueTypes"]),

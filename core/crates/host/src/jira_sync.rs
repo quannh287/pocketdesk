@@ -123,6 +123,7 @@ pub fn settings(dir: &Path, keys: KeyStore) -> Settings {
 
 /// An empty `token` keeps the stored one, so editing a field does not make the person retype it.
 pub fn save(dir: &Path, keys: KeyStore, s: &Settings, token: &str) -> io::Result<()> {
+    let _ = std::fs::remove_file(catalog_path(dir));
     let kept = load(dir, keys).map(|(_, t)| t).unwrap_or_default();
     let token = if token.is_empty() {
         kept.as_str()
@@ -152,6 +153,7 @@ pub fn save(dir: &Path, keys: KeyStore, s: &Settings, token: &str) -> io::Result
 }
 
 pub fn clear(dir: &Path, keys: KeyStore) {
+    let _ = std::fs::remove_file(catalog_path(dir));
     store::delete_secret(keys, store::JIRA_TOKEN_ACCOUNT);
     let _ = std::fs::remove_file(config_path(dir));
 }
@@ -291,7 +293,20 @@ pub fn save_rules(dir: &Path, r: &Rules) -> io::Result<()> {
     store::write_atomic(
         &rules_path(dir),
         serde_json::to_vec(r).map_err(io::Error::other)?.as_slice(),
-    )
+    )?;
+    // The cache only holds states for the ADO types mapped when it was fetched.
+    if let Some(c) = cached_catalog(dir) {
+        let known = &c["adoStates"];
+        if r.types.values().any(|t| {
+            known.get(t).is_none()
+                && c["adoWorkItemTypes"]
+                    .as_array()
+                    .is_some_and(|a| a.iter().any(|x| x == t))
+        }) {
+            let _ = std::fs::remove_file(catalog_path(dir));
+        }
+    }
+    Ok(())
 }
 
 /// What became of one ticket in a run (ADR 0027).
@@ -1324,7 +1339,28 @@ pub async fn check(inner: &Arc<Inner>) -> Result<String, Error> {
 /// The real option lists for the Mappings screen's pickers (ADR 0027): Jira's own issue
 /// types/statuses/priorities (site-wide, not scoped to the one project configured — a wrong
 /// option here is merely an unused picker row) plus ADO's work item types and each one's states.
-pub async fn catalog(inner: &Arc<Inner>) -> Result<Value, Error> {
+pub async fn catalog(inner: &Arc<Inner>, refresh: bool) -> Result<Value, Error> {
+    if !refresh {
+        if let Some(v) = cached_catalog(&inner.dir) {
+            return Ok(v);
+        }
+    }
+    let v = fetch_catalog(inner).await?;
+    if let Ok(bytes) = serde_json::to_vec(&v) {
+        let _ = store::write_atomic(&catalog_path(&inner.dir), &bytes);
+    }
+    Ok(v)
+}
+
+fn catalog_path(dir: &Path) -> PathBuf {
+    dir.join("jira-catalog.json")
+}
+
+fn cached_catalog(dir: &Path) -> Option<Value> {
+    serde_json::from_slice(&std::fs::read(catalog_path(dir)).ok()?).ok()
+}
+
+async fn fetch_catalog(inner: &Arc<Inner>) -> Result<Value, Error> {
     let jc = Arc::new(jira_client(inner)?);
     let (j1, j2, j3) = (jc.clone(), jc.clone(), jc.clone());
     let jira_issue_types = spawn_jira(move || j1.issue_types()).await?;

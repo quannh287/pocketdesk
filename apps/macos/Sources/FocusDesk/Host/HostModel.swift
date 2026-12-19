@@ -250,9 +250,9 @@ final class HostModel {
         return try await host.jiraCheck()
     }
 
-    func jiraCatalog() async throws -> JiraCatalog {
+    func jiraCatalog(refresh: Bool = false) async throws -> JiraCatalog {
         guard let host else { throw HostFfiError.jira(kind: .notConfigured, detail: "") }
-        return try await host.jiraCatalog()
+        return try await host.jiraCatalog(refresh: refresh)
     }
 
     func jiraRules() -> JiraRules {

@@ -673,3 +673,30 @@ async fn the_jira_module_exists_only_for_the_apply_gate() {
     h.local_command("jira", "apply", json!({})).await.unwrap();
     assert!(h.local_command("jira", "bogus", json!({})).await.is_err());
 }
+
+#[tokio::test]
+async fn the_mappings_catalog_is_fetched_once_and_reused_until_refreshed() {
+    let fake = base()
+        .route("issuetype", &[(200, r#"[{"name":"Story"}]"#)])
+        .route("rest/api/3/status", &[(200, r#"[{"name":"Done"}]"#)])
+        .route("priority", &[(200, r#"[{"name":"High"}]"#)])
+        .route("workitemtypes/", &[(200, r#"{"value":[{"name":"Task"}]}"#)])
+        .route("workitemtypes?", &[(200, r#"{"value":[{"name":"Task"}]}"#)])
+        .arc();
+    let h = setup(fake.clone()).await;
+    let first = h.jira_catalog(false).await.unwrap();
+    let seen = fake.seen.lock().unwrap().len();
+
+    assert_eq!(h.jira_catalog(false).await.unwrap(), first);
+    assert_eq!(
+        fake.seen.lock().unwrap().len(),
+        seen,
+        "second open hits no network"
+    );
+
+    h.jira_catalog(true).await.unwrap();
+    assert!(
+        fake.seen.lock().unwrap().len() > seen,
+        "refresh goes to the network"
+    );
+}

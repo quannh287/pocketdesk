@@ -1380,8 +1380,8 @@ public final class PocketHost {
     }
 
     /// The real option lists for the Mappings screen's pickers.
-    public func jiraCatalog() async throws -> JiraCatalog {
-        let boltffiFuture = boltffi_method_class_19pocketdesk_host_ffi10PocketHost12jira_catalog(self.handle)
+    public func jiraCatalog(refresh: Bool) async throws -> JiraCatalog {
+        let boltffiFuture = boltffi_method_class_19pocketdesk_host_ffi10PocketHost12jira_catalog(self.handle, refresh)
         return try await boltffiAsyncCall(
             futureHandle: boltffiFuture,
             poll: boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost12jira_catalog_poll,

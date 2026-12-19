@@ -117,7 +117,7 @@ struct JiraMappingsView: View {
                     .font(.callout).foregroundStyle(Color.accent)
             }
             HStack {
-                Button("Làm mới danh mục") { Task { await load() } }
+                Button("Làm mới danh mục") { Task { await load(refresh: true) } }
                 Button("Về mặc định") { rules = host.jiraDefaultRules() }
                 Spacer()
                 Button("Đóng") { dismiss() }
@@ -138,12 +138,12 @@ struct JiraMappingsView: View {
         }
     }
 
-    private func load() async {
+    private func load(refresh: Bool = false) async {
         loading = true
         loadError = nil
         rules = host.jiraRules()
         do {
-            catalog = try await host.jiraCatalog()
+            catalog = try await host.jiraCatalog(refresh: refresh)
         } catch {
             catalog = nil
             loadError = HostErrors.text(error, jira: true)
