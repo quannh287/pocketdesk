@@ -72,7 +72,7 @@ enum HostErrors {
     static func text(_ error: Error, jira: Bool) -> String {
         guard jira, case .jira(let kind, let detail) = error as? HostFfiError else { return text(error) }
         switch kind {
-        case .areaMissing, .iterationMissing where !detail.isEmpty: return "\(text(kind)): \(detail)"
+        case .areaMissing where !detail.isEmpty, .iterationMissing where !detail.isEmpty: return "\(text(kind)): \(detail)"
         default: return text(kind)
         }
     }
