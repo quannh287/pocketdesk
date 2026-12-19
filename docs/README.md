@@ -43,6 +43,7 @@
 - [0026 — Generator FFI đổi từ UniFFI sang BoltFFI (thay 0025, sửa 0001)](adr/0026-boltffi-replaces-uniffi.md)
 - [0027 — Đào sâu Jira→ADO: lịch sử run, Dry Run, comment, Mappings, Item History](adr/0027-jira-sync-depth.md)
 - [0028 — Nhập Jira cho đủ: ngữ nghĩa ghi, bảo vệ item đã xong](adr/0028-jira-import-parity.md) (Proposed)
+- [0029 — Module `sound` trong lõi Rust: host phát, client điều khiển](adr/0029-sound-module-in-core.md) (Accepted)
 
 ## Quy ước
 

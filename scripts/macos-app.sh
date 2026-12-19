@@ -27,7 +27,7 @@ cp "$BIN/FocusDesk" "$APP/Contents/MacOS/PocketDesk"
 cargo build --release --manifest-path "$ROOT/core/Cargo.toml" -p pocketdesk-cli
 cp "$ROOT/core/target/release/deskctl" "$APP/Contents/MacOS/deskctl"
 # Bundle.module looks in Bundle.main.resourceURL first.
-cp -R "$BIN/FocusDesk_FocusDesk.bundle" "$APP/Contents/Resources/"
+cp -R "$BIN/FocusDesk_FocusDesk.bundle" "$BIN/FocusDesk_SoundKit.bundle" "$APP/Contents/Resources/"
 # SwiftUI looks strings up in Bundle.main, not in the SwiftPM resource bundle, so the catalog is compiled next to the executable.
 xcrun xcstringstool compile Sources/FocusDesk/Localizable.xcstrings --output-directory "$APP/Contents/Resources"
 

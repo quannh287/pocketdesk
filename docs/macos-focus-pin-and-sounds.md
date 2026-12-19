@@ -41,8 +41,13 @@ Lý do thiết kế của hai phần port từ SoundBar ([ADR 0022](adr/0022-sou
 - **Sound follows the session.** `HostModel.syncSound` reads the same snapshot as the pin:
   a new session starts the chosen mix only when nothing is playing, a break fades the
   master to zero without touching the mix, and the end of the session stops it.
-- **The tick is synthesized** (`Ticker`), not a ComfortSounds asset: nothing to download,
-  and its own small engine runs only while ticking, so a paused clock costs nothing.
+- **The tick is a sound of its own**, first in the sound list: on means it plays, with or
+  without a session; inside a session it follows the clock (silent while paused, breaks by
+  choice). Stop silences it with the mix.
+- **The tick is a real clock** (`Ticker`): eight consecutive beats cut from public-domain/CC0
+  recordings (`SoundKit/Resources/ticks-credits.txt`), played in turn so the tick/tock and
+  its small irregularities survive. A synthesized click sounded fake. Its own small engine
+  runs only while ticking, so a paused clock costs nothing.
 
 ## Cost
 

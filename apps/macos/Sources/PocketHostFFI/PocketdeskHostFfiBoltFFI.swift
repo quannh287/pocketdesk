@@ -998,6 +998,8 @@ public enum HostEvent: Hashable, Equatable, Sendable {
     case stateChanged(module: String)
     /// The host rotated its key; every device was unpaired.
     case newKey
+    /// A client asked the sound player to act; `args` is JSON (ADR 0029).
+    case soundCommand(action: String, args: String)
 
     @inlinable static func decode(from reader: inout WireReader) -> HostEvent {
         let tag = reader.readU32()
@@ -1018,6 +1020,8 @@ public enum HostEvent: Hashable, Equatable, Sendable {
             return .stateChanged(module: reader.readString())
         case 7:
             return .newKey
+        case 8:
+            return .soundCommand(action: reader.readString(), args: reader.readString())
         default:
             fatalError("Invalid HostEvent tag: \(tag)")
         }
@@ -1054,6 +1058,10 @@ public enum HostEvent: Hashable, Equatable, Sendable {
             writer.writeString(module)
         case .newKey:
             writer.writeU32(7)
+        case let .soundCommand(action, args):
+            writer.writeU32(8)
+            writer.writeString(action)
+            writer.writeString(args)
         }
     }
 }

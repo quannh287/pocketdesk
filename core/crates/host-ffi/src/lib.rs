@@ -244,6 +244,11 @@ pub enum HostEvent {
     },
     /// The host rotated its key; every device was unpaired.
     NewKey,
+    /// A client asked the sound player to act; `args` is JSON (ADR 0029).
+    SoundCommand {
+        action: String,
+        args: String,
+    },
 }
 
 #[data]
@@ -288,6 +293,7 @@ fn to_ffi(e: Event) -> HostEvent {
         },
         Event::StateChanged(module) => HostEvent::StateChanged { module },
         Event::NewKey => HostEvent::NewKey,
+        Event::SoundCommand { action, args } => HostEvent::SoundCommand { action, args },
     }
 }
 

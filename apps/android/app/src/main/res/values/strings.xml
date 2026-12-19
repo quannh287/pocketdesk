@@ -33,6 +33,14 @@
     <string name="focus_mode_pomodoro_round">Pomodoro · vòng %1$d/4</string>
     <string name="focus_short_break">Nghỉ ngắn</string>
     <string name="focus_long_break">Nghỉ dài</string>
+    <string name="sound_title">Âm thanh</string>
+    <string name="sound_custom_mix">Mix riêng</string>
+    <string name="sound_presets">Preset</string>
+    <string name="sound_master">Âm lượng chung</string>
+    <string name="sound_tick">Tích tắc</string>
+    <string name="sound_hush_on_break">Tắt nhạc khi nghỉ</string>
+    <string name="sound_shuffle">Trộn ngẫu nhiên</string>
+    <string name="sound_stop">Dừng</string>
 
     <string name="tasks_title">Task của tôi</string>
     <string name="tasks_summary">%1$d việc · %2$d đã chọn</string>

@@ -22,6 +22,7 @@ final class PocketModel {
     /// Commands waiting for a human on the Mac, like "deleteTask:5".
     var awaitingHost: Set<String> = []
     var toast: String?
+    var sound = SoundState()
 
     init(link: Link, host: HostInfo, focus: FocusSnapshot) {
         self.link = link
@@ -118,6 +119,20 @@ final class PocketModel {
         }
     }
 
+    /// Stand-in for the host's player: applies the command the way the Mac would report it back.
+    func sendSound(_ action: String, _ args: [String: Any] = [:]) {
+        guard canSend else { return }
+        switch action {
+        case "play": if let p = args["preset"] as? String { sound.preset = p; sound.playing = true; sound.hushed = false }
+        case "stop": sound.playing = false; sound.preset = nil; sound.tick = false
+        case "shuffle": sound.preset = nil; sound.playing = true
+        case "setMaster": if let l = args["level"] as? Double { sound.master = l }
+        case "setTick": if let on = args["on"] as? Bool { sound.tick = on }
+        case "setHush": if let on = args["on"] as? Bool { sound.hushOnBreak = on }
+        default: break
+        }
+    }
+
     func forgetHost() {
         link = .unpaired
         focus.isFocusing = false
@@ -172,7 +187,11 @@ extension PocketModel {
             if name == "lost" { link = .lost }
         default: break
         }
-        return PocketModel(link: link, host: sampleHost, focus: focus)
+        let model = PocketModel(link: link, host: sampleHost, focus: focus)
+        model.sound = SoundState(available: true, playing: true, preset: "Coding & Logic",
+                                 presets: ["Coding & Logic", "Reading & Study", "Brainstorming", "Noisy Room Masker"],
+                                 master: 0.45, hushed: name == "break", tick: true)
+        return model
     }
 
     static func launch() -> PocketModel {

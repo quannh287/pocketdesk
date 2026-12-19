@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import Combine
 import CoreImage.CIFilterBuiltins
 import IOKit.usb
 import Observation
@@ -40,12 +41,14 @@ final class HostModel {
     }
     static let lastMixTag = "_last"
     var soundHushOnBreak = UserDefaults.standard.object(forKey: "soundHushOnBreak") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(soundHushOnBreak, forKey: "soundHushOnBreak"); syncSound() }
+        didSet { UserDefaults.standard.set(soundHushOnBreak, forKey: "soundHushOnBreak"); syncSound(); reportSound() }
     }
     var soundStopOnEnd = UserDefaults.standard.object(forKey: "soundStopOnEnd") as? Bool ?? true {
         didSet { UserDefaults.standard.set(soundStopOnEnd, forKey: "soundStopOnEnd") }
     }
     @ObservationIgnored private var soundWasFocusing = false
+    @ObservationIgnored private var soundSink: AnyCancellable?
+    @ObservationIgnored private var lastSoundReport = ""
     private(set) var focusRev: UInt64 = 0
     private(set) var audit: [AuditRecord] = []
     private(set) var stats = FocusStats()
@@ -93,6 +96,10 @@ final class HostModel {
                 Task { @MainActor in self?.kindleVolume = Self.mountedKindle() }
             }
         }
+        // Debounced: a crossfade publishes ~30 changes, the phone needs the settled result.
+        soundSink = mixer.objectWillChange.merge(with: ticker.objectWillChange)
+            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
+            .sink { [weak self] in self?.reportSound() }
         Task { await start() }
     }
 
@@ -125,6 +132,7 @@ final class HostModel {
             if wantsInvite { newInvite() }
             if isDemo { await seedDemo() }
             await reloadFocus()
+            reportSound()
             reloadAudit()
         } catch {
             self.error = String(localized: "Không khởi động được: \(HostErrors.text(error))")
@@ -326,13 +334,16 @@ final class HostModel {
         let ended = !f.isFocusing && soundWasFocusing
         soundWasFocusing = f.isFocusing
         if started, mixer.mix.isEmpty {
-            if soundOnFocus == Self.lastMixTag { mixer.resumeLast() }
+            if soundOnFocus == Self.lastMixTag {
+                mixer.resumeLast()
+                if UserDefaults.standard.bool(forKey: "lastTick") { ticker.enabled = true }
+            }
             else if let preset = mixer.presets.first(where: { $0.name == soundOnFocus }) { mixer.apply(preset) }
         }
-        if ended, soundStopOnEnd { mixer.stopAll() }
+        if ended, soundStopOnEnd { stopSounds() }
         mixer.hush(f.isFocusing && soundHushOnBreak && f.phase != "focus")
         let ends = f.isPomodoro ? f.endsAt.map { Date(timeIntervalSince1970: Double($0) / 1000) } : nil
-        ticker.follow(running: f.isFocusing && f.isRunning, focusPhase: f.phase == "focus", endsAt: ends)
+        ticker.follow(session: f.isFocusing, running: f.isRunning, focusPhase: f.phase == "focus", endsAt: ends)
     }
 
     /// The host's Pomodoro is the only clock; the pin just follows its phase.
@@ -554,7 +565,47 @@ final class HostModel {
             reloadAudit()
         case .pairRequested(let id, let device, let fp): enqueue(.pair(id: id, device: device, fp: fp))
         case .approvalRequested(let id, let device, let module, let action): enqueue(.approve(id: id, device: device, module: module, action: action))
+        case .soundCommand(let action, let args): runSound(action, args)
         }
+    }
+
+    /// A client's `sound` command (ADR 0029); the result reaches it through the next report.
+    private func runSound(_ action: String, _ json: String) {
+        let args = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:]
+        switch action {
+        case "play":
+            if let name = args["preset"] as? String, let p = mixer.presets.first(where: { $0.name == name }) { mixer.apply(p) }
+        case "stop": stopSounds()
+        case "shuffle": mixer.shuffle()
+        case "setMaster": if let level = args["level"] as? Double { mixer.setMaster(Float(level)) }
+        case "setTick": if let on = args["on"] as? Bool { ticker.enabled = on }
+        case "setHush": if let on = args["on"] as? Bool { soundHushOnBreak = on }
+        default: break
+        }
+    }
+
+    /// "Stop" means every sound, the tick included; "last mix" brings the tick back with the mix.
+    func stopSounds() {
+        if ticker.enabled || !mixer.mix.isEmpty { UserDefaults.standard.set(ticker.enabled, forKey: "lastTick") }
+        mixer.stopAll()
+        ticker.enabled = false
+    }
+
+    /// Mirrors the player into the core's `sound` module; skipped when nothing a client shows changed.
+    private func reportSound() {
+        let state: [String: Any] = [
+            "playing": !mixer.mix.isEmpty,
+            "preset": mixer.playingName ?? NSNull(),
+            "presets": (Preset.groups[0] + mixer.userPresets).map(\.name),
+            "master": (Double(mixer.master) * 100).rounded() / 100,
+            "hushed": mixer.hushed,
+            "tick": ticker.enabled,
+            "hushOnBreak": soundHushOnBreak,
+        ]
+        guard let host, let data = try? JSONSerialization.data(withJSONObject: state, options: .sortedKeys),
+              let json = String(data: data, encoding: .utf8), json != lastSoundReport else { return }
+        lastSoundReport = json
+        Task { try? await host.localCommand(module: "sound", action: "report", argsJson: json) }
     }
 
     private func enqueue(_ p: Prompt) {

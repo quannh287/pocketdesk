@@ -270,13 +270,15 @@ final class PresetHintTests: XCTestCase {
 }
 
 final class TickerTests: XCTestCase {
-    func testClickIsAudibleThenDecaysToSilence() {
-        let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
+    func testEveryKindHasEightAudibleBeats() {
         for kind in TickKind.allCases {
-            let buf = Ticker.click(kind, high: true, format: format)
-            let s = UnsafeBufferPointer(start: buf.floatChannelData![0], count: Int(buf.frameLength))
-            XCTAssertGreaterThan(s.prefix(200).map(abs).max()!, 0.1, "\(kind) onset")
-            XCTAssertLessThan(s.suffix(200).map(abs).max()!, 0.01, "\(kind) tail")
+            let clips = Ticker.clips(kind)
+            XCTAssertEqual(clips.count, 8, "\(kind)")
+            for clip in clips {
+                let s = UnsafeBufferPointer(start: clip.floatChannelData![0], count: Int(clip.frameLength))
+                XCTAssertGreaterThan(s.map(abs).max()!, 0.3, "\(kind) beat")
+                XCTAssertLessThan(s.suffix(500).map(abs).max()!, 0.01, "\(kind) tail fades out")
+            }
         }
     }
 }

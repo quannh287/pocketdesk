@@ -170,6 +170,7 @@ typedef uint32_t ___HostEvent;
 #define HOST_EVENT_ERROR ((___HostEvent)5)
 #define HOST_EVENT_STATE_CHANGED ((___HostEvent)6)
 #define HOST_EVENT_NEW_KEY ((___HostEvent)7)
+#define HOST_EVENT_SOUND_COMMAND ((___HostEvent)8)
 typedef uint32_t ___HostFfiError;
 #define HOST_FFI_ERROR_ACK ((___HostFfiError)0)
 #define HOST_FFI_ERROR_ADO ((___HostFfiError)1)

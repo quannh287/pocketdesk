@@ -10,6 +10,7 @@ mod ask;
 mod audit;
 mod jira_sync;
 pub mod panel;
+mod sound;
 pub mod store;
 
 use ask::{AskApprover, Asker};
@@ -102,6 +103,11 @@ pub enum HostEvent {
     StateChanged(String),
     /// The host rotated its key: every device was unpaired, reload the device list.
     NewKey,
+    /// A client asked the host's sound player to act; `args` is JSON (ADR 0029).
+    SoundCommand {
+        action: String,
+        args: String,
+    },
 }
 
 /// A place a phone may be listening: found by mDNS, or supplied (USB forwards, tests).
@@ -326,6 +332,15 @@ impl HostEngine {
         // No state of its own; registered only so `apply` has a `Tier::Top` to dispatch against
         // (ADR 0024).
         app.register(Box::new(jira_sync::JiraModule));
+        let to_player = events.clone();
+        app.register(Box::new(sound::SoundModule::new(Box::new(
+            move |action, args| {
+                let _ = to_player.send(HostEvent::SoundCommand {
+                    action: action.into(),
+                    args: args.to_string(),
+                });
+            },
+        ))));
         for d in devices.lock().unwrap().iter() {
             app.grants
                 .set(Principal::Device(hex(&d.fp)), device_grant());

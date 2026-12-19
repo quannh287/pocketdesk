@@ -9,8 +9,8 @@ struct PocketFocusView: View {
     var body: some View {
         GeometryReader { geo in
             let pane = geo.pane
-            // The clock pane is ~115u wide ("25:00") and ~95u tall with its label, dots and buttons.
-            let u = pane.unit(ems: 115, lines: 95)
+            // The clock pane is ~115u wide ("25:00") and ~104u tall with the top row, label, dots and buttons.
+            let u = pane.unit(ems: 115, lines: 104)
             pane.stack {
                 if !pane.compact {
                     taskColumn(u).frame(width: pane.sideFrame.width, height: pane.sideFrame.height)
@@ -93,13 +93,16 @@ struct PocketFocusView: View {
             let f = model.focus
             if !compact, let sprint = f.sprint { SprintStrip(sprint: sprint, u: u, dim: !f.isRunning || f.phase != "focus").padding(.bottom, 3 * u).offset(shift) }
         }
+        // The padding keeps the phase label below this row, which the sound pill made wide enough to reach it.
+        .padding(.top, 9 * u)
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 1.6 * u) {
+                PocketSoundPill()
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in Text(verbatim: ctx.date.formatted(date: .omitted, time: .shortened)) }
                 Circle().fill(model.link == .connected ? Color.positive : Color.accent).frame(width: 1.3 * u, height: 1.3 * u)
             }
             .font(label(u)).foregroundStyle(Color.fg3)
-            .padding(.top, 6 * u).padding(.trailing, 5 * u)
+            .padding(.top, 3 * u).padding(.trailing, 5 * u)
         }
     }
 

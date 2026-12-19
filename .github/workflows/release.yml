@@ -35,12 +35,12 @@ jobs:
           workspaces: core
       - uses: gradle/actions/setup-gradle@v4
       - uses: actions/cache@v4
-        id: ndk
+        id: boltffi
         with:
-          path: ~/.cargo/bin/cargo-ndk
-          key: cargo-ndk-${{ runner.os }}-v1
-      - if: steps.ndk.outputs.cache-hit != 'true'
-        run: cargo install cargo-ndk --locked
+          path: ~/.cargo/bin/boltffi
+          key: boltffi-${{ runner.os }}-0.32.1
+      - if: steps.boltffi.outputs.cache-hit != 'true'
+        run: cargo install boltffi_cli@0.32.1 --locked
       # The tag can be ahead of the published AAR, so the core is built from this commit.
       - run: scripts/android-core.sh
       - name: Build signed APK
@@ -65,6 +65,13 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: core
+      - uses: actions/cache@v4
+        id: boltffi
+        with:
+          path: ~/.cargo/bin/boltffi
+          key: boltffi-${{ runner.os }}-0.32.1
+      - if: steps.boltffi.outputs.cache-hit != 'true'
+        run: cargo install boltffi_cli@0.32.1 --locked
       - run: scripts/macos-app.sh --no-install
       - name: Zip the app
         run: ditto -c -k --keepParent apps/macos/build/PocketDesk.app "$RUNNER_TEMP/PocketDesk-${TAG#v}-macos.zip"
