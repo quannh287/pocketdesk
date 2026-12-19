@@ -7,7 +7,7 @@ use pocketdesk_client::{
 use pocketdesk_host::{Device, ErrorKind, HostConfig, HostEngine, HostEvent};
 use pocketdesk_protocol::{AckError, Panel};
 use pocketdesk_session::tls::Identity;
-use serde_json::json;
+use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::time::Duration;
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -448,4 +448,50 @@ async fn keychain_holds_the_identity_and_the_file_keeps_only_the_host_id() {
         ])
         .output()
         .ok();
+}
+
+#[tokio::test]
+async fn a_phone_drives_the_sound_player_but_cannot_report_for_it() {
+    let dir = temp_dir();
+    let (h, mut hev) = host(&dir).await;
+    let (p, mut pev) = phone(Identity::generate().unwrap(), None, Some(h.create_invite())).await;
+    h.add_candidate(addr(p.port()), true);
+    until(&mut pev, |e| *e == Event::Connection(ConnState::Connected)).await;
+
+    let play = p.send("sound", "play", json!({"preset": "Power Nap"}));
+    let HostEvent::SoundCommand { action, args } =
+        until(&mut hev, |e| matches!(e, HostEvent::SoundCommand { .. })).await
+    else {
+        unreachable!()
+    };
+    assert_eq!(action, "play");
+    assert_eq!(
+        serde_json::from_str::<Value>(&args).unwrap()["preset"],
+        "Power Nap"
+    );
+    until(
+        &mut pev,
+        |e| matches!(e, Event::Ack { cmd_id, ok: true, .. } if *cmd_id == play),
+    )
+    .await;
+
+    // `report` is Top: from a phone it needs the person at the Mac, and this host refuses.
+    let fake = p.send("sound", "report", json!({"playing": true}));
+    until(
+        &mut pev,
+        |e| matches!(e, Event::Ack { cmd_id, ok: false, .. } if *cmd_id == fake),
+    )
+    .await;
+    assert_eq!(h.snapshot("sound").await.unwrap().1["available"], false);
+
+    h.local_command(
+        "sound",
+        "report",
+        json!({"playing": true, "preset": "Power Nap"}),
+    )
+    .await
+    .unwrap();
+    let (rev, state) = h.snapshot("sound").await.unwrap();
+    assert_eq!((rev, &state["preset"]), (1, &json!("Power Nap")));
+    std::fs::remove_dir_all(dir).ok();
 }
