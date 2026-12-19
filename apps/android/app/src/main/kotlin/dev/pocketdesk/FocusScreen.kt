@@ -97,6 +97,7 @@ fun FocusScreen(vm: PocketCore) {
                 val linked = source == Source.Phone || link == Link.Connected
                 Row(Modifier.align(Alignment.End).padding(top = (3 * u).dp, end = (5 * u).dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy((1.6f * u).dp)) {
+                    if (source == Source.Mac && link == Link.Connected) SoundPill(vm, fs(maxOf(9f, 3.4f * u)))
                     Text(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()), style = label())
                     if (!linked) Text(linkText(link), style = t(fs(maxOf(9f, 3.4f * u)), color = C.accent))
                     val pulse by if (linked) remember { mutableFloatStateOf(1f) } else rememberInfiniteTransition(label = "pulse").animateFloat(

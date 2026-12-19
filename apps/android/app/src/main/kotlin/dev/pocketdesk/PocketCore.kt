@@ -37,6 +37,8 @@ class PocketCore(private val app: Application) : ClientListener {
     val host: StateFlow<PairedHostRecord?> = _host.asStateFlow()
     private val _source = MutableStateFlow(Source.Phone)
     val source: StateFlow<Source> = _source.asStateFlow()
+    private val _sound = MutableStateFlow(SoundState())
+    val sound: StateFlow<SoundState> = _sound.asStateFlow()
     private val _toast = MutableStateFlow<String?>(null)
     val toast: StateFlow<String?> = _toast.asStateFlow()
 
@@ -80,7 +82,7 @@ class PocketCore(private val app: Application) : ClientListener {
         try {
             client = startClient(
                 ClientSettings(id, android.os.Build.MODEL, dm.widthPixels.toUInt(), dm.heightPixels.toUInt(), dm.density.toDouble(),
-                    listOf("focus"), identity(), PORT.toUShort(), host, null),
+                    listOf("focus", "sound"), identity(), PORT.toUShort(), host, null),
                 this,
             )
             Log.i("Pocketdesk", "listening on ${client?.port()}")
@@ -102,7 +104,10 @@ class PocketCore(private val app: Application) : ClientListener {
                     }
                 }
             }
-            is ClientEvent.Snapshot -> if (event.module == "focus" && _source.value == Source.Mac) reload()
+            is ClientEvent.Snapshot -> when (event.module) {
+                "focus" -> if (_source.value == Source.Mac) reload()
+                "sound" -> _sound.value = client?.snapshot("sound")?.let { SoundState.parse(it.stateJson) } ?: SoundState()
+            }
             is ClientEvent.Ack -> when {
                 // Off this thread: it belongs to the client's tokio runtime, and `send` blocks on its
                 // own runtime there, which panics and kills the stream of events to the UI.
@@ -180,6 +185,12 @@ class PocketCore(private val app: Application) : ClientListener {
         val json = JSONObject(args).toString()
         if (_source.value == Source.Phone) local?.send("focus", action, json)?.let { _toast.value = ackText(it) }
         else client?.send("focus", action, json)
+    }
+
+    /** The host's player only; the phone has none of its own (ADR 0029). */
+    fun sendSound(action: String, args: Map<String, Any?> = emptyMap()) {
+        if (_link.value != Link.Connected) { _toast.value = app.getString(R.string.link_cannot_send); return }
+        client?.send("sound", action, JSONObject(args).toString())
     }
 
     /** Mac needs a paired host; otherwise the caller sends the person to pairing. */

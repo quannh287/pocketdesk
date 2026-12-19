@@ -136,3 +136,32 @@ fun clock(ms: Long, countingDown: Boolean): String {
     val s = if (countingDown) Math.ceil(ms / 1000.0).toLong() else ms / 1000
     return "%02d:%02d".format(s / 60, s % 60)
 }
+
+/** The `sound` module snapshot: a mirror of the host's player (ADR 0029). */
+data class SoundState(
+    val available: Boolean = false,
+    val playing: Boolean = false,
+    val preset: String? = null,
+    val presets: List<String> = emptyList(),
+    val master: Float = 0.7f,
+    val hushed: Boolean = false,
+    val tick: Boolean = false,
+    val hushOnBreak: Boolean = true,
+) {
+    companion object {
+        fun parse(json: String): SoundState {
+            val o = JSONObject(json)
+            val names = o.optJSONArray("presets")
+            return SoundState(
+                available = o.optBoolean("available"),
+                playing = o.optBoolean("playing"),
+                preset = if (o.isNull("preset")) null else o.optString("preset"),
+                presets = List(names?.length() ?: 0) { names!!.getString(it) },
+                master = o.optDouble("master", 0.7).toFloat(),
+                hushed = o.optBoolean("hushed"),
+                tick = o.optBoolean("tick"),
+                hushOnBreak = o.optBoolean("hushOnBreak", true),
+            )
+        }
+    }
+}

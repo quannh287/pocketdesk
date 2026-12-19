@@ -701,8 +701,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Bật tiếng đồng hồ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Bật tiếng đồng hồ"
           }
         }
       }
@@ -1295,8 +1295,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chỉ kêu khi đồng hồ chạy",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chỉ kêu khi đồng hồ chạy"
           }
         }
       }
@@ -1315,8 +1315,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chỉ pha focus",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chỉ pha focus"
           }
         }
       }
@@ -1525,8 +1525,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Cả giờ nghỉ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Cả giờ nghỉ"
           }
         }
       }
@@ -1725,8 +1725,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Dồn nhịp 1 phút cuối",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Dồn nhịp 1 phút cuối"
           }
         }
       }
@@ -1745,8 +1745,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Dừng khi kết thúc phiên",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Dừng khi kết thúc phiên"
           }
         }
       }
@@ -1755,8 +1755,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Dừng nghe",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Dừng nghe"
           }
         }
       }
@@ -2085,8 +2085,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Gỗ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Gỗ"
           }
         }
       }
@@ -2446,8 +2446,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Khi bắt đầu focus",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Khi bắt đầu focus"
           }
         }
       }
@@ -2971,8 +2971,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Kêu khi",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Kêu khi"
           }
         }
       }
@@ -3382,8 +3382,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Mix gần nhất",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Mix gần nhất"
           }
         }
       }
@@ -3392,8 +3392,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Mix riêng",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Mix riêng"
           }
         }
       }
@@ -3593,8 +3593,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Mở trang Âm thanh",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Mở trang Âm thanh"
           }
         }
       }
@@ -3623,8 +3623,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Nghe thử",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Nghe thử"
           }
         }
       }
@@ -3874,8 +3874,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Nhẹ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Nhẹ"
           }
         }
       }
@@ -4214,8 +4214,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Sprint hiện tại → %@",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Sprint hiện tại → %@"
           }
         }
       }
@@ -5115,8 +5115,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tích tắc",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tích tắc"
           }
         }
       }
@@ -5215,8 +5215,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tắt nhạc khi nghỉ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tắt nhạc khi nghỉ"
           }
         }
       }
@@ -5285,8 +5285,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tự bật",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tự bật"
           }
         }
       }
@@ -5806,8 +5806,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Âm lượng",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Âm lượng"
           }
         }
       }

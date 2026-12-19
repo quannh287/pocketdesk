@@ -95,6 +95,7 @@ struct PocketFocusView: View {
         }
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 1.6 * u) {
+                PocketSoundPill()
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in Text(verbatim: ctx.date.formatted(date: .omitted, time: .shortened)) }
                 Circle().fill(model.link == .connected ? Color.positive : Color.accent).frame(width: 1.3 * u, height: 1.3 * u)
             }
