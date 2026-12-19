@@ -1,4 +1,5 @@
 import XCTest
+import AVFoundation
 @testable import SoundKit
 
 final class GeometryTests: XCTestCase {
@@ -265,5 +266,17 @@ final class PresetHintTests: XCTestCase {
         XCTAssertEqual(hint(at: 14), "Coding & Logic")
         XCTAssertEqual(hint(at: 20), "Rainy Cabin")
         XCTAssertEqual(hint(at: 2), "Deep Insomnia")
+    }
+}
+
+final class TickerTests: XCTestCase {
+    func testClickIsAudibleThenDecaysToSilence() {
+        let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
+        for kind in TickKind.allCases {
+            let buf = Ticker.click(kind, high: true, format: format)
+            let s = UnsafeBufferPointer(start: buf.floatChannelData![0], count: Int(buf.frameLength))
+            XCTAssertGreaterThan(s.prefix(200).map(abs).max()!, 0.1, "\(kind) onset")
+            XCTAssertLessThan(s.suffix(200).map(abs).max()!, 0.01, "\(kind) tail")
+        }
     }
 }

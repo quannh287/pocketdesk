@@ -62,7 +62,7 @@ struct AdminView: View {
                 switch host.page {
                 case .tasks: TasksPage()
                 case .stats: StatsPage()
-                case .sounds: SoundsPage(mixer: host.mixer)
+                case .sounds: SoundsPage(mixer: host.mixer, ticker: host.ticker)
                 case .sources: SourcesPage()
                 case .devices: DevicesPage()
                 case .jira: JiraSyncPage()

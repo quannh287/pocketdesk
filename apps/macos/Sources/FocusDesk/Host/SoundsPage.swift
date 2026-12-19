@@ -5,10 +5,12 @@ import SoundKit
 /// Background Sounds mixer; preset names are proper names and double as `pocketdesk://sound/preset/<name>` keys.
 struct SoundsPage: View {
     @ObservedObject var mixer: Mixer
+    let ticker: Ticker
 
     var body: some View {
         Form {
             Section("Preset") { PresetPicker(mixer: mixer) }
+            FocusSoundSettings(mixer: mixer, ticker: ticker)
             Section("Âm thanh") {
                 ForEach(mixer.catalog) { sound in row(sound) }
                 if mixer.catalog.isEmpty { Text("Đang tải danh sách…").foregroundStyle(.secondary) }
@@ -91,7 +93,7 @@ private struct PresetPicker: View {
 }
 
 /// Lit when the mix is exactly this preset; outlined for the one that suits the hour.
-private struct PresetChip: View {
+struct PresetChip: View {
     let name: String
     let active: Bool
     let suggested: Bool
@@ -115,7 +117,7 @@ private struct PresetChip: View {
 }
 
 /// Left-to-right rows that wrap; keeps chips at their natural width so no row ends in a stretched orphan.
-private struct FlowLayout: Layout {
+struct FlowLayout: Layout {
     var spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

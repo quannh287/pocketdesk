@@ -33,6 +33,19 @@ final class HostModel {
     var pinOnFocus = UserDefaults.standard.bool(forKey: "pinOnFocus") {
         didSet { UserDefaults.standard.set(pinOnFocus, forKey: "pinOnFocus") }
     }
+    let ticker = Ticker()
+    /// What plays when a session starts: "" nothing, `lastMixTag` the last mix, else a preset name.
+    var soundOnFocus = UserDefaults.standard.string(forKey: "soundOnFocus") ?? "" {
+        didSet { UserDefaults.standard.set(soundOnFocus, forKey: "soundOnFocus") }
+    }
+    static let lastMixTag = "_last"
+    var soundHushOnBreak = UserDefaults.standard.object(forKey: "soundHushOnBreak") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(soundHushOnBreak, forKey: "soundHushOnBreak"); syncSound() }
+    }
+    var soundStopOnEnd = UserDefaults.standard.object(forKey: "soundStopOnEnd") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(soundStopOnEnd, forKey: "soundStopOnEnd") }
+    }
+    @ObservationIgnored private var soundWasFocusing = false
     private(set) var focusRev: UInt64 = 0
     private(set) var audit: [AuditRecord] = []
     private(set) var stats = FocusStats()
@@ -303,6 +316,23 @@ final class HostModel {
         focusRev = snap.rev
         focus = state
         syncPin()
+        syncSound()
+    }
+
+    /// Sound follows the same snapshot as the pin: start on a new session, hush on breaks, stop at the end.
+    private func syncSound() {
+        let f = focus
+        let started = f.isFocusing && !soundWasFocusing
+        let ended = !f.isFocusing && soundWasFocusing
+        soundWasFocusing = f.isFocusing
+        if started, mixer.mix.isEmpty {
+            if soundOnFocus == Self.lastMixTag { mixer.resumeLast() }
+            else if let preset = mixer.presets.first(where: { $0.name == soundOnFocus }) { mixer.apply(preset) }
+        }
+        if ended, soundStopOnEnd { mixer.stopAll() }
+        mixer.hush(f.isFocusing && soundHushOnBreak && f.phase != "focus")
+        let ends = f.isPomodoro ? f.endsAt.map { Date(timeIntervalSince1970: Double($0) / 1000) } : nil
+        ticker.follow(running: f.isFocusing && f.isRunning, focusPhase: f.phase == "focus", endsAt: ends)
     }
 
     /// The host's Pomodoro is the only clock; the pin just follows its phase.
