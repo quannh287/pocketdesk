@@ -1,0 +1,8 @@
+Clock tick recordings, cut into 8 beats of 0.25 s each and normalized.
+
+tick-wall.wav   "Clock ticking.ogg", Wikimedia Commons, public domain
+                https://commons.wikimedia.org/wiki/File:Clock_ticking.ogg
+tick-desk.wav   "Clock (tic tac).ogg", Wikimedia Commons, CC0
+                https://commons.wikimedia.org/wiki/File:Clock_(tic_tac).ogg
+tick-alarm.wav  "Alarm clock ticking.ogg", Wikimedia Commons, public domain
+                https://commons.wikimedia.org/wiki/File:Alarm_clock_ticking.ogg

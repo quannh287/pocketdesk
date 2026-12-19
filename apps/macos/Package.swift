@@ -15,7 +15,7 @@ let package = Package(
             linkerSettings: [.unsafeFlags(["-L../../core/target/release", "-lpocketdesk_host_ffi"])]
         ),
         // Sounds and window pinning ported from SoundBar; Swift 5 mode like the FFI target.
-        .target(name: "SoundKit", swiftSettings: [.swiftLanguageMode(.v5)]),
+        .target(name: "SoundKit", resources: [.copy("Resources")], swiftSettings: [.swiftLanguageMode(.v5)]),
         .executableTarget(
             name: "FocusDesk",
             dependencies: [

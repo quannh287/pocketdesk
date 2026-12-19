@@ -657,6 +657,16 @@
         }
       }
     },
+    "Báo thức" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Báo thức",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Bạn đã từ chối ghép thiết bị" : {
       "localizations" : {
         "vi" : {
@@ -2082,6 +2092,7 @@
       }
     },
     "Gỗ" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -3871,6 +3882,7 @@
       }
     },
     "Nhẹ" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -4917,6 +4929,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toàn màn hình khi focus"
+          }
+        }
+      }
+    },
+    "Treo tường" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Treo tường",
+            "state" : "translated"
           }
         }
       }
@@ -6228,6 +6250,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đếm lên, dừng khi bạn muốn"
+          }
+        }
+      }
+    },
+    "Để bàn" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Để bàn",
+            "state" : "translated"
           }
         }
       }

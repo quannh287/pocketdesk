@@ -123,9 +123,9 @@ struct FocusSoundSettings: View {
             LabeledContent("Kiểu") {
                 HStack {
                     Picker("Kiểu", selection: $ticker.kind) {
-                        Text("Tích tắc").tag(TickKind.classic)
-                        Text("Nhẹ").tag(TickKind.soft)
-                        Text("Gỗ").tag(TickKind.wood)
+                        Text("Treo tường").tag(TickKind.wall)
+                        Text("Để bàn").tag(TickKind.desk)
+                        Text("Báo thức").tag(TickKind.alarm)
                     }
                     .pickerStyle(.segmented).labelsHidden().fixedSize()
                     Button(ticker.previewing ? "Dừng nghe" : "Nghe thử", systemImage: ticker.previewing ? "stop.fill" : "play.fill") {
