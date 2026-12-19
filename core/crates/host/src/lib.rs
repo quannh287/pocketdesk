@@ -36,8 +36,9 @@ use tokio::time::sleep;
 pub use ado_http::UreqHttp;
 pub use ado_sync::{PushRow, Settings as AdoSettings};
 pub use jira_sync::{
-    Error as JiraError, Outcome as JiraOutcome, Rules as JiraRules, Run as JiraRun,
-    RunKind as JiraRunKind, Settings as JiraSettings, Ticket as JiraTicket,
+    Change as JiraChange, Error as JiraError, Note as JiraNote, Outcome as JiraOutcome,
+    Rules as JiraRules, Run as JiraRun, RunKind as JiraRunKind, Settings as JiraSettings,
+    Ticket as JiraTicket,
 };
 pub use pocketdesk_ado::{Call as JiraCall, Error as AdoError};
 pub use store::{Device, KeyStore};
@@ -140,6 +141,7 @@ struct Inner {
     ado_http: Option<Arc<dyn pocketdesk_ado::Http>>,
     /// Last sprint logged, so an unchanged one does not reprint the tree every round.
     ado_seen: Mutex<Option<u64>>,
+    jira: jira_sync::Progress,
     panel_added: Notify,
     panel_addr: Mutex<Option<SocketAddr>>,
     /// Panel id → last request, epoch ms. Memory only: it is a liveness hint for the UI.
@@ -358,6 +360,7 @@ impl HostEngine {
             panel_port: cfg.panel_port,
             ado_http: cfg.ado_http,
             ado_seen: Mutex::new(None),
+            jira: Default::default(),
             panel_added: Notify::new(),
             panel_addr: Mutex::new(None),
             panel_seen: Mutex::new(HashMap::new()),
@@ -535,8 +538,8 @@ impl HostEngine {
         jira_sync::clear(&self.inner.dir, self.inner.keys);
     }
 
-    /// The rows the "Nhập từ Jira" sheet should offer: every assigned issue not already fully
-    /// mirrored on ADO, each marked to create or update.
+    /// The rows the "Nhập từ Jira" sheet should offer: creates, updates with something to write,
+    /// and items finished on ADO that Jira changed (held, never written).
     pub async fn jira_preview(&self) -> Result<Vec<Value>, JiraError> {
         jira_sync::preview(&self.inner).await
     }
@@ -549,6 +552,21 @@ impl HostEngine {
         jira_sync::apply(&self.inner, &keys, dry_run).await
     }
 
+    /// Proves the Jira token, the PAT and every path an import writes; the Jira account's name.
+    pub async fn jira_check(&self) -> Result<String, JiraError> {
+        jira_sync::check(&self.inner).await
+    }
+
+    /// `(done, total, running)` of the apply in flight.
+    pub fn jira_progress(&self) -> (u32, u32, bool) {
+        jira_sync::progress(&self.inner)
+    }
+
+    /// Stops the running apply after the ticket in flight.
+    pub fn jira_cancel(&self) {
+        jira_sync::cancel(&self.inner);
+    }
+
     /// Re-applies only the tickets `run_id` marked failed, as its own new run.
     pub async fn jira_retry_failed(&self, run_id: u64) -> (u64, Vec<Value>) {
         jira_sync::retry_failed(&self.inner, run_id).await
@@ -559,9 +577,13 @@ impl HostEngine {
         jira_sync::runs(&self.inner.dir)
     }
 
-    /// The real Jira/ADO option lists for the Mappings screen.
-    pub async fn jira_catalog(&self) -> Result<Value, JiraError> {
-        jira_sync::catalog(&self.inner).await
+    /// The Jira/ADO option lists for the Mappings screen; cached on disk until `refresh`.
+    pub async fn jira_catalog(&self, refresh: bool) -> Result<Value, JiraError> {
+        jira_sync::catalog(&self.inner, refresh).await
+    }
+
+    pub fn jira_default_rules(&self) -> JiraRules {
+        jira_sync::default_rules()
     }
 
     pub fn jira_rules(&self) -> JiraRules {

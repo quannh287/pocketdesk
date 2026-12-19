@@ -3,8 +3,9 @@
 use boltffi::{data, error, export};
 use pocketdesk_host::{
     AdoError, ErrorKind, HostConfig, HostEngine, HostEvent as Event, JiraCall as HJiraCall,
-    JiraError, JiraOutcome as HJiraOutcome, JiraRules as HJiraRules, JiraRun as HJiraRun,
-    JiraRunKind as HJiraRunKind, JiraTicket as HJiraTicket, KeyStore,
+    JiraChange as HJiraChange, JiraError, JiraNote as HJiraNote, JiraOutcome as HJiraOutcome,
+    JiraRules as HJiraRules, JiraRun as HJiraRun, JiraRunKind as HJiraRunKind,
+    JiraTicket as HJiraTicket, KeyStore,
 };
 use pocketdesk_protocol::AckError;
 use pocketdesk_session::pair::hex;
@@ -125,12 +126,23 @@ pub enum JiraErrorKind {
     Unauthorized,
     Network,
     Http,
+    /// The same four on the ADO side of an import, so an expired PAT is never worded as Jira's.
+    AdoNotConfigured,
+    AdoUnauthorized,
+    AdoNetwork,
+    AdoHttp,
+    /// The configured area path is empty or not on ADO; the detail carries the path.
+    AreaMissing,
+    /// The backlog or this week's sprint path is not on ADO; the detail carries the path.
+    IterationMissing,
     /// Apply only: the row no longer matches a fresh preview.
     Missing,
     /// Apply only: ADO's `rev` moved since the preview was built.
     Changed,
     /// Apply only: the tier gate refused the write (never a human-reachable case today).
     Denied,
+    /// Apply only: another import is still running.
+    Busy,
 }
 
 impl JiraErrorKind {
@@ -145,9 +157,16 @@ impl JiraErrorKind {
             "notConfigured" => JiraErrorKind::NotConfigured,
             "unauthorized" => JiraErrorKind::Unauthorized,
             "http" => JiraErrorKind::Http,
+            "adoNotConfigured" => JiraErrorKind::AdoNotConfigured,
+            "adoUnauthorized" => JiraErrorKind::AdoUnauthorized,
+            "adoNetwork" => JiraErrorKind::AdoNetwork,
+            "adoHttp" => JiraErrorKind::AdoHttp,
+            "areaMissing" => JiraErrorKind::AreaMissing,
+            "iterationMissing" => JiraErrorKind::IterationMissing,
             "missing" => JiraErrorKind::Missing,
             "changed" => JiraErrorKind::Changed,
             "denied" => JiraErrorKind::Denied,
+            "busy" => JiraErrorKind::Busy,
             _ => JiraErrorKind::Network,
         }
     }
@@ -376,10 +395,13 @@ pub struct JiraConfig {
 pub enum JiraAction {
     Create,
     Update,
+    /// Finished on ADO: shown so the person knows Jira moved, never written.
+    Held,
 }
 
 #[data]
 pub struct JiraFieldDiff {
+    /// A stable id (`title`, `state`, `targetDate`, ...) the app words; never shown raw.
     pub name: String,
     /// Empty on a `Create` row: there is nothing on ADO yet to show as "from".
     pub from: String,
@@ -392,8 +414,29 @@ pub struct JiraPreviewRow {
     pub key: String,
     pub jira_key: String,
     pub title: String,
+    /// The ADO work item type it is (or will be).
+    pub kind: String,
+    pub ado_id: Option<u64>,
     pub action: JiraAction,
     pub fields: Vec<JiraFieldDiff>,
+    pub notes: Vec<JiraNote>,
+}
+
+/// A fact about a row that is not a field write; `code` is one of `jira_sync::Note`'s, worded
+/// by the app with `args`.
+#[data]
+pub struct JiraNote {
+    pub code: String,
+    pub args: Vec<String>,
+}
+
+/// The apply in flight, for the app's progress bar.
+#[data]
+#[derive(Debug, Clone, Copy)]
+pub struct JiraProgress {
+    pub done: u32,
+    pub total: u32,
+    pub running: bool,
 }
 
 #[data]
@@ -446,8 +489,12 @@ pub struct JiraTicket {
     pub outcome: JiraOutcome,
     pub work_item_type: String,
     pub ado_id: Option<u64>,
-    pub message: String,
-    pub error: Option<String>,
+    pub parent_key: Option<String>,
+    pub error: Option<JiraErrorKind>,
+    /// Technical detail behind `error`, for the call log.
+    pub detail: Option<String>,
+    pub changes: Vec<JiraFieldDiff>,
+    pub notes: Vec<JiraNote>,
     pub calls: Vec<JiraCall>,
 }
 
@@ -459,7 +506,11 @@ pub struct JiraRun {
     pub started_ms: i64,
     pub duration_ms: u64,
     pub kind: JiraRunKind,
-    pub error: Option<String>,
+    pub dry_run: bool,
+    pub cancelled: bool,
+    /// Set when the run stopped before its first ticket (pre-flight, a rejected token, ...).
+    pub error: Option<JiraErrorKind>,
+    pub detail: Option<String>,
     pub tickets: Vec<JiraTicket>,
 }
 
@@ -544,8 +595,11 @@ impl From<HJiraTicket> for JiraTicket {
             outcome: t.outcome.into(),
             work_item_type: t.work_item_type,
             ado_id: t.ado_id,
-            message: t.message,
-            error: t.error,
+            parent_key: t.parent_key,
+            error: t.code.as_deref().map(JiraErrorKind::from_code),
+            detail: t.error,
+            changes: t.changes.into_iter().map(JiraFieldDiff::from).collect(),
+            notes: t.notes.into_iter().map(JiraNote::from).collect(),
             calls: t.calls.into_iter().map(JiraCall::from).collect(),
         }
     }
@@ -558,8 +612,30 @@ impl From<HJiraRun> for JiraRun {
             started_ms: r.started_ms,
             duration_ms: r.duration_ms,
             kind: r.kind.into(),
-            error: r.error,
+            dry_run: r.dry_run,
+            cancelled: r.cancelled,
+            error: r.error_code.as_deref().map(JiraErrorKind::from_code),
+            detail: r.error,
             tickets: r.tickets.into_iter().map(JiraTicket::from).collect(),
+        }
+    }
+}
+
+impl From<HJiraChange> for JiraFieldDiff {
+    fn from(c: HJiraChange) -> Self {
+        JiraFieldDiff {
+            name: c.name,
+            from: c.from,
+            to: c.to,
+        }
+    }
+}
+
+impl From<HJiraNote> for JiraNote {
+    fn from(n: HJiraNote) -> Self {
+        JiraNote {
+            code: n.code,
+            args: n.args,
         }
     }
 }
@@ -677,10 +753,12 @@ impl PocketHost {
                         key: v["key"].as_str().unwrap_or_default().into(),
                         jira_key: v["jiraKey"].as_str().unwrap_or_default().into(),
                         title: v["title"].as_str().unwrap_or_default().into(),
-                        action: if v["action"] == "create" {
-                            JiraAction::Create
-                        } else {
-                            JiraAction::Update
+                        kind: v["kind"].as_str().unwrap_or_default().into(),
+                        ado_id: v["adoId"].as_u64(),
+                        action: match v["action"].as_str() {
+                            Some("create") => JiraAction::Create,
+                            Some("held") => JiraAction::Held,
+                            _ => JiraAction::Update,
                         },
                         fields: v["fields"]
                             .as_array()
@@ -692,13 +770,38 @@ impl PocketHost {
                                 to: f["to"].as_str().unwrap_or_default().into(),
                             })
                             .collect(),
+                        notes: v["notes"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .map(|n| JiraNote {
+                                code: n["code"].as_str().unwrap_or_default().into(),
+                                args: strings(&n["args"]),
+                            })
+                            .collect(),
                     })
                     .collect()
             })
-            .map_err(|e| HostFfiError::Jira {
-                kind: JiraErrorKind::of(&e),
-                detail: e.to_string(),
-            })
+            .map_err(jira_err)
+    }
+
+    /// Proves the Jira token, the PAT and every path an import writes; the Jira account's name.
+    pub async fn jira_check(&self) -> Result<String, HostFfiError> {
+        on_rt(self.engine.jira_check()).await.map_err(jira_err)
+    }
+
+    pub fn jira_progress(&self) -> JiraProgress {
+        let (done, total, running) = self.engine.jira_progress();
+        JiraProgress {
+            done,
+            total,
+            running,
+        }
+    }
+
+    /// Stops the running apply after the ticket in flight; it is saved as a cancelled run.
+    pub fn jira_cancel(&self) {
+        self.engine.jira_cancel();
     }
 
     /// Writes the confirmed rows, one at a time — or, with `dry_run`, builds the same report
@@ -730,8 +833,8 @@ impl PocketHost {
     }
 
     /// The real option lists for the Mappings screen's pickers.
-    pub async fn jira_catalog(&self) -> Result<JiraCatalog, HostFfiError> {
-        on_rt(self.engine.jira_catalog())
+    pub async fn jira_catalog(&self, refresh: bool) -> Result<JiraCatalog, HostFfiError> {
+        on_rt(self.engine.jira_catalog(refresh))
             .await
             .map(|v| JiraCatalog {
                 jira_issue_types: strings(&v["jiraIssueTypes"]),
@@ -745,10 +848,7 @@ impl PocketHost {
                     .map(|(k, v)| (k.clone(), strings(v)))
                     .collect(),
             })
-            .map_err(|e| HostFfiError::Jira {
-                kind: JiraErrorKind::of(&e),
-                detail: e.to_string(),
-            })
+            .map_err(jira_err)
     }
 
     /// Every revision of an ADO work item, tagged whether this host's own writes produced it.
@@ -765,10 +865,7 @@ impl PocketHost {
                     })
                     .collect()
             })
-            .map_err(|e| HostFfiError::Jira {
-                kind: JiraErrorKind::of(&e),
-                detail: e.to_string(),
-            })
+            .map_err(jira_err)
     }
 
     /// The Mappings screen's current issue-type/status/priority -> ADO mapping.
@@ -776,11 +873,23 @@ impl PocketHost {
         self.engine.jira_rules().into()
     }
 
+    /// The compiled-in mapping, for "back to defaults".
+    pub fn jira_default_rules(&self) -> JiraRules {
+        self.engine.jira_default_rules().into()
+    }
+
     /// Overwrites the mapping outright; the screen always saves the full merged set.
     pub fn set_jira_rules(&self, rules: JiraRules) -> Result<(), HostFfiError> {
         self.engine
             .set_jira_rules(&HJiraRules::from(rules))
             .map_err(io)
+    }
+}
+
+fn jira_err(e: JiraError) -> HostFfiError {
+    HostFfiError::Jira {
+        kind: JiraErrorKind::of(&e),
+        detail: e.detail(),
     }
 }
 

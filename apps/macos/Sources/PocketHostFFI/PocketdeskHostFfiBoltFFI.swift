@@ -502,6 +502,7 @@ public struct JiraConfig: Hashable, Equatable, Sendable {
 }
 
 public struct JiraFieldDiff: Hashable, Equatable, Sendable {
+    /// A stable id (`title`, `state`, `targetDate`, ...) the app words; never shown raw.
     public var name: String
     /// Empty on a `Create` row: there is nothing on ADO yet to show as "from".
     public var from: String
@@ -524,26 +525,57 @@ public struct JiraFieldDiff: Hashable, Equatable, Sendable {
     }
 }
 
+/// A fact about a row that is not a field write; `code` is one of `jira_sync::Note`'s, worded
+/// by the app with `args`.
+public struct JiraNote: Hashable, Equatable, Sendable {
+    public var code: String
+    public var args: [String]
+
+    public init(code: String, args: [String]) {
+        self.code = code
+        self.args = args
+    }
+
+    @inlinable static func decode(from reader: inout WireReader) -> JiraNote {
+        JiraNote(code: reader.readString(), args: reader.readArray { reader in reader.readString() })
+    }
+
+    @inlinable func encode(to writer: inout WireWriter) {
+        writer.writeString(self.code)
+        writer.writeArray(self.args) { writer, boltffiValue0 in writer.writeString(boltffiValue0) }
+    }
+}
+
 /// One line of the "Nhập từ Jira" sheet. `key` is what `jira_apply` is handed back to confirm it.
 public struct JiraPreviewRow: Hashable, Equatable, Sendable {
     public var key: String
     public var jiraKey: String
     public var title: String
+    /// The ADO work item type it is (or will be).
+    public var kind: String
+    public var adoId: UInt64?
     public var action: JiraAction
     public var fields: [JiraFieldDiff]
+    public var notes: [JiraNote]
 
     public init(
         key: String,
         jiraKey: String,
         title: String,
+        kind: String,
+        adoId: UInt64?,
         action: JiraAction,
-        fields: [JiraFieldDiff]
+        fields: [JiraFieldDiff],
+        notes: [JiraNote]
     ) {
         self.key = key
         self.jiraKey = jiraKey
         self.title = title
+        self.kind = kind
+        self.adoId = adoId
         self.action = action
         self.fields = fields
+        self.notes = notes
     }
 
     @inlinable static func decode(from reader: inout WireReader) -> JiraPreviewRow {
@@ -551,8 +583,11 @@ public struct JiraPreviewRow: Hashable, Equatable, Sendable {
             key: reader.readString(),
             jiraKey: reader.readString(),
             title: reader.readString(),
+            kind: reader.readString(),
+            adoId: reader.readOptional { reader in reader.readU64() },
             action: JiraAction(rawValue: reader.readI32())!,
-            fields: reader.readArray { reader in JiraFieldDiff.decode(from: &reader) }
+            fields: reader.readArray { reader in JiraFieldDiff.decode(from: &reader) },
+            notes: reader.readArray { reader in JiraNote.decode(from: &reader) }
         )
     }
 
@@ -560,8 +595,32 @@ public struct JiraPreviewRow: Hashable, Equatable, Sendable {
         writer.writeString(self.key)
         writer.writeString(self.jiraKey)
         writer.writeString(self.title)
+        writer.writeString(self.kind)
+        writer.writeOptional(self.adoId) { writer, boltffiValue0 in writer.writeU64(boltffiValue0) }
         writer.writeI32(self.action.rawValue)
         writer.writeArray(self.fields) { writer, boltffiValue0 in boltffiValue0.encode(to: &writer) }
+        writer.writeArray(self.notes) { writer, boltffiValue0 in boltffiValue0.encode(to: &writer) }
+    }
+}
+
+/// The apply in flight, for the app's progress bar.
+public struct JiraProgress: Hashable, Equatable, Sendable {
+    public var done: UInt32
+    public var total: UInt32
+    public var running: Bool
+
+    public init(done: UInt32, total: UInt32, running: Bool) {
+        self.done = done
+        self.total = total
+        self.running = running
+    }
+
+    @usableFromInline init(fromC c: ___JiraProgress) {
+        self.init(done: c.done, total: c.total, running: c.running)
+    }
+
+    @usableFromInline var cValue: ___JiraProgress {
+        ___JiraProgress(done: done, total: total, running: running)
     }
 }
 
@@ -681,7 +740,11 @@ public struct JiraRun: Hashable, Equatable, Sendable {
     public var startedMs: Int64
     public var durationMs: UInt64
     public var kind: JiraRunKind
-    public var error: String?
+    public var dryRun: Bool
+    public var cancelled: Bool
+    /// Set when the run stopped before its first ticket (pre-flight, a rejected token, ...).
+    public var error: JiraErrorKind?
+    public var detail: String?
     public var tickets: [JiraTicket]
 
     public init(
@@ -689,14 +752,20 @@ public struct JiraRun: Hashable, Equatable, Sendable {
         startedMs: Int64,
         durationMs: UInt64,
         kind: JiraRunKind,
-        error: String?,
+        dryRun: Bool,
+        cancelled: Bool,
+        error: JiraErrorKind?,
+        detail: String?,
         tickets: [JiraTicket]
     ) {
         self.id = id
         self.startedMs = startedMs
         self.durationMs = durationMs
         self.kind = kind
+        self.dryRun = dryRun
+        self.cancelled = cancelled
         self.error = error
+        self.detail = detail
         self.tickets = tickets
     }
 
@@ -706,7 +775,10 @@ public struct JiraRun: Hashable, Equatable, Sendable {
             startedMs: reader.readI64(),
             durationMs: reader.readU64(),
             kind: JiraRunKind(rawValue: reader.readI32())!,
-            error: reader.readOptional { reader in reader.readString() },
+            dryRun: reader.readBool(),
+            cancelled: reader.readBool(),
+            error: reader.readOptional { reader in JiraErrorKind(rawValue: reader.readI32())! },
+            detail: reader.readOptional { reader in reader.readString() },
             tickets: reader.readArray { reader in JiraTicket.decode(from: &reader) }
         )
     }
@@ -716,7 +788,10 @@ public struct JiraRun: Hashable, Equatable, Sendable {
         writer.writeI64(self.startedMs)
         writer.writeU64(self.durationMs)
         writer.writeI32(self.kind.rawValue)
-        writer.writeOptional(self.error) { writer, boltffiValue0 in writer.writeString(boltffiValue0) }
+        writer.writeBool(self.dryRun)
+        writer.writeBool(self.cancelled)
+        writer.writeOptional(self.error) { writer, boltffiValue0 in writer.writeI32(boltffiValue0.rawValue) }
+        writer.writeOptional(self.detail) { writer, boltffiValue0 in writer.writeString(boltffiValue0) }
         writer.writeArray(self.tickets) { writer, boltffiValue0 in boltffiValue0.encode(to: &writer) }
     }
 }
@@ -729,8 +804,12 @@ public struct JiraTicket: Hashable, Equatable, Sendable {
     public var outcome: JiraOutcome
     public var workItemType: String
     public var adoId: UInt64?
-    public var message: String
-    public var error: String?
+    public var parentKey: String?
+    public var error: JiraErrorKind?
+    /// Technical detail behind `error`, for the call log.
+    public var detail: String?
+    public var changes: [JiraFieldDiff]
+    public var notes: [JiraNote]
     public var calls: [JiraCall]
 
     public init(
@@ -740,8 +819,11 @@ public struct JiraTicket: Hashable, Equatable, Sendable {
         outcome: JiraOutcome,
         workItemType: String,
         adoId: UInt64?,
-        message: String,
-        error: String?,
+        parentKey: String?,
+        error: JiraErrorKind?,
+        detail: String?,
+        changes: [JiraFieldDiff],
+        notes: [JiraNote],
         calls: [JiraCall]
     ) {
         self.key = key
@@ -750,8 +832,11 @@ public struct JiraTicket: Hashable, Equatable, Sendable {
         self.outcome = outcome
         self.workItemType = workItemType
         self.adoId = adoId
-        self.message = message
+        self.parentKey = parentKey
         self.error = error
+        self.detail = detail
+        self.changes = changes
+        self.notes = notes
         self.calls = calls
     }
 
@@ -763,8 +848,11 @@ public struct JiraTicket: Hashable, Equatable, Sendable {
             outcome: JiraOutcome(rawValue: reader.readI32())!,
             workItemType: reader.readString(),
             adoId: reader.readOptional { reader in reader.readU64() },
-            message: reader.readString(),
-            error: reader.readOptional { reader in reader.readString() },
+            parentKey: reader.readOptional { reader in reader.readString() },
+            error: reader.readOptional { reader in JiraErrorKind(rawValue: reader.readI32())! },
+            detail: reader.readOptional { reader in reader.readString() },
+            changes: reader.readArray { reader in JiraFieldDiff.decode(from: &reader) },
+            notes: reader.readArray { reader in JiraNote.decode(from: &reader) },
             calls: reader.readArray { reader in JiraCall.decode(from: &reader) }
         )
     }
@@ -776,8 +864,11 @@ public struct JiraTicket: Hashable, Equatable, Sendable {
         writer.writeI32(self.outcome.rawValue)
         writer.writeString(self.workItemType)
         writer.writeOptional(self.adoId) { writer, boltffiValue0 in writer.writeU64(boltffiValue0) }
-        writer.writeString(self.message)
-        writer.writeOptional(self.error) { writer, boltffiValue0 in writer.writeString(boltffiValue0) }
+        writer.writeOptional(self.parentKey) { writer, boltffiValue0 in writer.writeString(boltffiValue0) }
+        writer.writeOptional(self.error) { writer, boltffiValue0 in writer.writeI32(boltffiValue0.rawValue) }
+        writer.writeOptional(self.detail) { writer, boltffiValue0 in writer.writeString(boltffiValue0) }
+        writer.writeArray(self.changes) { writer, boltffiValue0 in boltffiValue0.encode(to: &writer) }
+        writer.writeArray(self.notes) { writer, boltffiValue0 in boltffiValue0.encode(to: &writer) }
         writer.writeArray(self.calls) { writer, boltffiValue0 in boltffiValue0.encode(to: &writer) }
     }
 }
@@ -1019,6 +1110,8 @@ public enum HostFfiError: Hashable, Equatable, Sendable, Error {
 public enum JiraAction: Int32, Hashable, Sendable, CaseIterable {
     case create = 0
     case update = 1
+    /// Finished on ADO: shown so the person knows Jira moved, never written.
+    case held = 2
 
     @usableFromInline init(fromC c: Int32) {
         self = JiraAction(rawValue: c)!
@@ -1034,12 +1127,23 @@ public enum JiraErrorKind: Int32, Hashable, Sendable, CaseIterable {
     case unauthorized = 1
     case network = 2
     case http = 3
+    /// The same four on the ADO side of an import, so an expired PAT is never worded as Jira's.
+    case adoNotConfigured = 4
+    case adoUnauthorized = 5
+    case adoNetwork = 6
+    case adoHttp = 7
+    /// The configured area path is empty or not on ADO; the detail carries the path.
+    case areaMissing = 8
+    /// The backlog or this week's sprint path is not on ADO; the detail carries the path.
+    case iterationMissing = 9
     /// Apply only: the row no longer matches a fresh preview.
-    case missing = 4
+    case missing = 10
     /// Apply only: ADO's `rev` moved since the preview was built.
-    case changed = 5
+    case changed = 11
     /// Apply only: the tier gate refused the write (never a human-reachable case today).
-    case denied = 6
+    case denied = 12
+    /// Apply only: another import is still running.
+    case busy = 13
 
     @usableFromInline init(fromC c: Int32) {
         self = JiraErrorKind(rawValue: c)!
@@ -1188,6 +1292,39 @@ public final class PocketHost {
         }
     }
 
+    /// Proves the Jira token, the PAT and every path an import writes; the Jira account's name.
+    public func jiraCheck() async throws -> String {
+        let boltffiFuture = boltffi_method_class_19pocketdesk_host_ffi10PocketHost10jira_check(self.handle)
+        return try await boltffiAsyncCall(
+            futureHandle: boltffiFuture,
+            poll: boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10jira_check_poll,
+            cancel: boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10jira_check_cancel,
+            free: boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10jira_check_free
+        ) { boltffiFuture, boltffiStatus in
+            var boltffiResult: FfiBuf_u8 = FfiBuf_u8()
+            let boltffiError = boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10jira_check_complete(boltffiFuture, boltffiStatus, &boltffiResult)
+            if boltffiError.ptr != nil || Int(boltffiError.len) != 0 {
+                defer { boltffi_free_buf(boltffiError) }
+                throw boltffiDecodeOwnedBuf(boltffiError.ptr, Int(boltffiError.len)) { boltffiErrorReader in HostFfiError.decode(from: &boltffiErrorReader) }
+            }
+            let boltffiStatusCode = boltffiStatus!.pointee.code
+            guard boltffiStatusCode == 0 else {
+                throw FfiError(message: "FFI failed in async completion with code \(boltffiStatusCode)")
+            }
+            defer { boltffi_free_buf(boltffiResult) }
+            return boltffiDecodeOwnedBuf(boltffiResult.ptr, Int(boltffiResult.len)) { boltffiReader in boltffiReader.readString() }
+        }
+    }
+
+    public func jiraProgress() -> JiraProgress {
+        return JiraProgress(fromC: boltffi_method_class_19pocketdesk_host_ffi10PocketHost13jira_progress(self.handle))
+    }
+
+    /// Stops the running apply after the ticket in flight; it is saved as a cancelled run.
+    public func jiraCancel() {
+        boltffi_method_class_19pocketdesk_host_ffi10PocketHost11jira_cancel(self.handle)
+    }
+
     /// Writes the confirmed rows, one at a time — or, with `dry_run`, builds the same report
     /// without sending anything — and keeps the result as a new run (ADR 0027).
     public func jiraApply(keys: [String], dryRun: Bool) async throws -> JiraApplyResult {
@@ -1243,8 +1380,8 @@ public final class PocketHost {
     }
 
     /// The real option lists for the Mappings screen's pickers.
-    public func jiraCatalog() async throws -> JiraCatalog {
-        let boltffiFuture = boltffi_method_class_19pocketdesk_host_ffi10PocketHost12jira_catalog(self.handle)
+    public func jiraCatalog(refresh: Bool) async throws -> JiraCatalog {
+        let boltffiFuture = boltffi_method_class_19pocketdesk_host_ffi10PocketHost12jira_catalog(self.handle, refresh)
         return try await boltffiAsyncCall(
             futureHandle: boltffiFuture,
             poll: boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost12jira_catalog_poll,
@@ -1293,6 +1430,13 @@ public final class PocketHost {
     /// The Mappings screen's current issue-type/status/priority -> ADO mapping.
     public func jiraRules() -> JiraRules {
         let boltffiResult = boltffi_method_class_19pocketdesk_host_ffi10PocketHost10jira_rules(self.handle)
+        defer { boltffi_free_buf(boltffiResult) }
+        return boltffiDecodeOwnedBuf(boltffiResult.ptr, Int(boltffiResult.len)) { boltffiReader in JiraRules.decode(from: &boltffiReader) }
+    }
+
+    /// The compiled-in mapping, for "back to defaults".
+    public func jiraDefaultRules() -> JiraRules {
+        let boltffiResult = boltffi_method_class_19pocketdesk_host_ffi10PocketHost18jira_default_rules(self.handle)
         defer { boltffi_free_buf(boltffiResult) }
         return boltffiDecodeOwnedBuf(boltffiResult.ptr, Int(boltffiResult.len)) { boltffiReader in JiraRules.decode(from: &boltffiReader) }
     }

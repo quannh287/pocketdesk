@@ -48,12 +48,16 @@ final class HostModel {
     private(set) var adoSyncing = false
     /// Set by the last manual sync only; the automatic ones stay quiet about failing.
     private(set) var adoError: String?
+    private(set) var adoErrorDetail: String?
     /// The saved Jira connection; never carries the token.
     private(set) var jira = JiraConfig(
         site: "", email: "", hasToken: false, extraJql: "", keyField: "Custom.JiraID",
         areaPath: "", sprintRoot: "", anchorSprint: 1, anchorDate: "", syncComments: false
     )
     private(set) var jiraError: String?
+    private(set) var jiraErrorDetail: String?
+    /// Demo only: the sheet FOCUS_SHEET asked for, offered once the demo connection exists.
+    private(set) var demoSheet: String?
 
     // Navigation lives here because the menu bar extra opens pages of the main window.
     var page: Page = Page(rawValue: ProcessInfo.processInfo.environment["FOCUS_PAGE"] ?? "") ?? .tasks
@@ -145,12 +149,15 @@ final class HostModel {
             if adoConnected { syncAdo() }
         } catch {
             adoError = HostErrors.text(error)
+            adoErrorDetail = HostErrors.detail(error)
+            log.error("ado save failed: \(HostErrors.detail(error) ?? "-", privacy: .public)")
         }
     }
 
     func clearAdo() {
         host?.clearAdoConfig()
         adoError = nil
+        adoErrorDetail = nil
         reloadAdo()
     }
 
@@ -162,8 +169,11 @@ final class HostModel {
             do {
                 _ = try await host.adoSync()
                 adoError = nil
+                adoErrorDetail = nil
             } catch {
                 adoError = HostErrors.text(error)
+                adoErrorDetail = HostErrors.detail(error)
+                log.error("ado sync failed: \(HostErrors.detail(error) ?? "-", privacy: .public)")
             }
         }
     }
@@ -189,48 +199,77 @@ final class HostModel {
         do {
             try host?.setJiraConfig(config: config, token: token)
             jiraError = nil
+            jiraErrorDetail = nil
             reloadJira()
         } catch {
             jiraError = HostErrors.text(error)
+            jiraErrorDetail = HostErrors.detail(error)
+            log.error("jira save failed: \(HostErrors.detail(error) ?? "-", privacy: .public)")
         }
     }
 
     func clearJira() {
         host?.clearJiraConfig()
         jiraError = nil
+        jiraErrorDetail = nil
         reloadJira()
     }
 
-    func jiraPreview() async -> [JiraPreviewRow] {
-        (try? await host?.jiraPreview()) ?? []
+    /// Throws the core's error so the sheet can say what failed instead of "nothing to import".
+    func jiraPreview() async throws -> [JiraPreviewRow] {
+        guard let host else { return [] }
+        return try await host.jiraPreview()
     }
 
+    /// A refused or failed run still comes back as results, one failed row per key.
     func jiraApply(_ keys: [String], dryRun: Bool = false) async -> JiraApplyResult {
-        (try? await host?.jiraApply(keys: keys, dryRun: dryRun)) ?? JiraApplyResult(runId: 0, results: [])
+        guard let host else { return JiraApplyResult(runId: 0, results: []) }
+        return (try? await host.jiraApply(keys: keys, dryRun: dryRun)) ?? JiraApplyResult(runId: 0, results: [])
     }
 
     func jiraRetryFailed(_ runId: UInt64) async -> JiraApplyResult {
-        (try? await host?.jiraRetryFailed(runId: runId)) ?? JiraApplyResult(runId: 0, results: [])
+        guard let host else { return JiraApplyResult(runId: 0, results: []) }
+        return (try? await host.jiraRetryFailed(runId: runId)) ?? JiraApplyResult(runId: 0, results: [])
     }
 
     func jiraRuns() -> [JiraRun] {
         host?.jiraRuns() ?? []
     }
 
-    func jiraCatalog() async -> JiraCatalog? {
-        try? await host?.jiraCatalog()
+    func jiraProgress() -> JiraProgress {
+        host?.jiraProgress() ?? JiraProgress(done: 0, total: 0, running: false)
+    }
+
+    func jiraCancel() {
+        host?.jiraCancel()
+    }
+
+    /// The Jira account's name once both tokens and every path an import writes check out.
+    func jiraCheck() async throws -> String {
+        guard let host else { throw HostFfiError.jira(kind: .notConfigured, detail: "") }
+        return try await host.jiraCheck()
+    }
+
+    func jiraCatalog(refresh: Bool = false) async throws -> JiraCatalog {
+        guard let host else { throw HostFfiError.jira(kind: .notConfigured, detail: "") }
+        return try await host.jiraCatalog(refresh: refresh)
     }
 
     func jiraRules() -> JiraRules {
         host?.jiraRules() ?? JiraRules(types: [:], taskStates: [:], states: [:], priorities: [:])
     }
 
-    func setJiraRules(_ rules: JiraRules) {
-        try? host?.setJiraRules(rules: rules)
+    func jiraDefaultRules() -> JiraRules {
+        host?.jiraDefaultRules() ?? jiraRules()
     }
 
-    func jiraItemHistory(_ id: UInt64) async -> [JiraRevision] {
-        (try? await host?.jiraItemHistory(id: id)) ?? []
+    func setJiraRules(_ rules: JiraRules) throws {
+        try host?.setJiraRules(rules: rules)
+    }
+
+    func jiraItemHistory(_ id: UInt64) async throws -> [JiraRevision] {
+        guard let host else { return [] }
+        return try await host.jiraItemHistory(id: id)
     }
 
     func setAgentLease(minutes: UInt32) {
@@ -294,6 +333,65 @@ final class HostModel {
         ] + (ProcessInfo.processInfo.environment["FOCUS_DEMO"] == "focus" ? [("startFocus", "{}")] : [])
         for (action, args) in cmds { try? await host.localCommand(module: "focus", action: action, argsJson: args) }
         try? await host.localCommand(module: "focus", action: "importHistory", argsJson: demoHistory())
+        seedDemoJira(host)
+    }
+
+    /// FOCUS_FAKE=http://127.0.0.1:<port> points the demo's Jira and ADO at a local stand-in server.
+    private static let fake = ProcessInfo.processInfo.environment["FOCUS_FAKE"]
+
+    /// A Jira connection plus two kept runs, so the Jira page can be looked at without a real site.
+    private func seedDemoJira(_ host: PocketHost) {
+        try? host.setJiraConfig(
+            config: JiraConfig(
+                site: Self.fake ?? "https://demo.atlassian.net", email: "demo@example.com", hasToken: false, extraJql: "",
+                keyField: "Custom.JiraID", areaPath: "Demo\\Team", sprintRoot: "Demo\\Weekly",
+                anchorSprint: 63, anchorDate: "2026-06-01", syncComments: true
+            ),
+            token: "demo"
+        )
+        try? host.setAdoConfig(
+            config: AdoConfig(host: Self.fake ?? "https://dev.azure.com", org: "demo", project: "Demo", team: "", hasPat: false),
+            pat: "demo"
+        )
+        reloadJira()
+        reloadAdo()
+        guard let dir else { return }
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        func call(_ method: String, _ url: String, _ status: Int?, _ request: String? = nil) -> [String: Any?] {
+            ["method": method, "url": url, "status": status, "request": request, "response": status == nil ? nil : "{}",
+             "retries": 0, "duration_ms": 140, "error": nil]
+        }
+        func ticket(_ key: String, _ title: String, _ outcome: String, _ kind: String, _ id: Int?,
+                    changes: [[String: String]] = [], notes: [[String: Any]] = [], code: String? = nil,
+                    error: String? = nil) -> [String: Any?] {
+            ["key": "\(key) - 1", "jiraKey": key, "title": title, "outcome": outcome, "workItemType": kind,
+             "adoId": id, "code": code, "error": error, "changes": changes, "notes": notes,
+             "calls": [call("POST", "https://dev.azure.com/demo/_apis/wit/wiql", 200),
+                       call("PATCH", "https://dev.azure.com/demo/_apis/wit/workitems/\(id ?? 0)", error == nil ? 200 : 400,
+                            #"[{"op":"test","path":"/rev","value":3}]"#)]]
+        }
+        let change = { (n: String, f: String, t: String) in ["name": n, "from": f, "to": t] }
+        let runs: [[String: Any?]] = [
+            ["id": 2, "startedMs": now - 600_000, "durationMs": 4200, "kind": "dryRun", "dryRun": true, "cancelled": false,
+             "errorCode": nil, "error": nil,
+             "tickets": [ticket("DEMO-12", "Màn hình ghép cặp", "created", "Product Backlog Item", nil,
+                                changes: [change("type", "", "Product Backlog Item"), change("title", "", "DEMO-12 Màn hình ghép cặp"),
+                                          change("state", "", "New"), change("iteration", "", "Demo\\Weekly\\Sprint 80")]),
+                         ticket("DEMO-13", "Gắn cha cho sub-task", "updated", "Task", 4821,
+                                changes: [change("state", "In Progress", "Done"), change("completedWork", "", "1.5")],
+                                notes: [["code": "completedFromEstimate", "args": ["1.5"]]])]],
+            ["id": 1, "startedMs": now - 86_400_000, "durationMs": 9100, "kind": "sync", "dryRun": false, "cancelled": false,
+             "errorCode": nil, "error": nil,
+             "tickets": [ticket("DEMO-9", "Đồng bộ comment", "skipped", "Product Backlog Item", 4810,
+                                notes: [["code": "doneOnAdo", "args": ["Done"]]]),
+                         ticket("DEMO-10", "Sprint theo Jira", "failed", "Task", 4815, code: "adoHttp",
+                                error: "Azure DevOps answered 400: TF401320")]],
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: runs) {
+            try? data.write(to: dir.appending(path: "jira-runs.json"))
+        }
+        if Self.fake != nil { syncAdo() }
+        demoSheet = ProcessInfo.processInfo.environment["FOCUS_SHEET"]
     }
 
     /// Weekday `i` of the shown week as a `plannedOn` key, so demo cards land on the board.

@@ -73,7 +73,7 @@ fn search_sends_jql_with_basic_auth_and_parses_issues() {
         issue_json(1, "ABC-1")
     )]));
     let issues = client(http.clone())
-        .search("assignee = currentUser()")
+        .search("assignee = currentUser()", &[])
         .unwrap();
 
     assert_eq!(issues.len(), 1);
@@ -100,7 +100,7 @@ fn search_follows_next_page_token_until_the_last_page() {
         &format!(r#"{{"issues":[{}],"isLast":true}}"#, issue_json(2, "ABC-2")),
     ]));
     let issues = client(http.clone())
-        .search("assignee = currentUser()")
+        .search("assignee = currentUser()", &[])
         .unwrap();
 
     assert_eq!(issues.len(), 2);
@@ -129,25 +129,25 @@ fn an_unauthorized_token_is_not_retried() {
             token: Secret::new("tok"),
         },
     );
-    assert_eq!(c.search("x").unwrap_err(), Error::Unauthorized);
+    assert_eq!(c.search("x", &[]).unwrap_err(), Error::Unauthorized);
 }
 
 #[test]
 fn nothing_is_sent_until_the_connection_is_configured() {
     let http = Arc::new(FakeHttp::default());
     let c = Client::new(http.clone(), Config::default());
-    assert_eq!(c.search("x").unwrap_err(), Error::NotConfigured);
+    assert_eq!(c.search("x", &[]).unwrap_err(), Error::NotConfigured);
     assert!(http.seen.lock().unwrap().is_empty());
 }
 
 fn comment_json(id: &str, text: &str) -> String {
     format!(
-        r#"{{"id":"{id}","body":{{"type":"doc","content":[{{"type":"paragraph","content":[{{"type":"text","text":"{text}"}}]}}]}}}}"#
+        r#"{{"id":"{id}","author":{{"displayName":"An"}},"body":{{"type":"doc","content":[{{"type":"paragraph","content":[{{"type":"text","text":"{text}"}}]}}]}}}}"#
     )
 }
 
 #[test]
-fn comments_reads_a_single_page_and_flattens_adf_bodies() {
+fn comments_reads_a_single_page_and_renders_adf_bodies_as_html() {
     let http = Arc::new(FakeHttp::default().pages(&[&format!(
         r#"{{"comments":[{}],"total":1}}"#,
         comment_json("1", "hi")
@@ -156,7 +156,8 @@ fn comments_reads_a_single_page_and_flattens_adf_bodies() {
 
     assert_eq!(comments.len(), 1);
     assert_eq!(comments[0].id, "1");
-    assert_eq!(comments[0].body, "hi\n");
+    assert_eq!(comments[0].body, "<p>hi</p>");
+    assert_eq!(comments[0].author, "An");
     assert_eq!(
         http.seen.lock().unwrap()[0].url,
         "https://my-team.atlassian.net/rest/api/3/issue/ABC-1/comment?startAt=0&maxResults=100"
@@ -202,4 +203,44 @@ fn a_call_sink_sees_one_call_with_the_basic_auth_header_kept_out_of_it() {
     assert_eq!(calls.len(), 1);
     assert_eq!(calls[0].status, Some(200));
     assert!(calls[0].response.as_deref().unwrap().contains("High"));
+}
+
+#[test]
+fn search_asks_for_the_sprint_field_and_reads_dates_estimates_and_parent() {
+    let http =
+        Arc::new(
+            FakeHttp::default().pages(&[r#"{"issues":[{"id":"7","key":"ABC-7","fields":{
+        "summary":"s","description":null,"priority":{"name":"High"},"status":{"name":"Done"},
+        "issuetype":{"name":"Sub-task","subtask":true},"parent":{"id":"6","key":"ABC-6"},
+        "created":"2026-06-01T10:00:00.000+0700","duedate":"2026-06-05",
+        "timeoriginalestimate":7200,"timespent":3600,"timeestimate":0,
+        "customfield_10020":[{"state":"active"}]}}],"isLast":true}"#]),
+        );
+    let issues = client(http.clone())
+        .search("x", &["customfield_10020".to_string()])
+        .unwrap();
+    let i = &issues[0];
+    assert!(i.subtask);
+    assert_eq!(i.parent, Some(("ABC-6".to_string(), 6)));
+    assert_eq!(i.due_date.as_deref(), Some("2026-06-05"));
+    assert_eq!(
+        (i.original_estimate_s, i.time_spent_s, i.remaining_s),
+        (Some(7200), Some(3600), None)
+    );
+    assert_eq!(i.in_active_sprint, Some(true));
+    assert!(http.seen.lock().unwrap()[0]
+        .body
+        .contains("customfield_10020"));
+}
+
+#[test]
+fn sprint_fields_finds_every_gh_sprint_custom_field() {
+    let http = Arc::new(FakeHttp::default().pages(&[r#"[
+        {"id":"summary","schema":{"type":"string"}},
+        {"id":"customfield_10020","schema":{"custom":"com.pyxis.greenhopper.jira:gh-sprint"}},
+        {"id":"customfield_10700","schema":{"custom":"com.pyxis.greenhopper.jira:gh-sprint"}}]"#]));
+    assert_eq!(
+        client(http).sprint_fields().unwrap(),
+        ["customfield_10020", "customfield_10700"]
+    );
 }

@@ -265,6 +265,7 @@ struct TasksPage: View {
         .toolbar { toolbar }
         .sheet(isPresented: $closing) { AdoCloseSheet() }
         .sheet(isPresented: $jiraImporting) { JiraImportSheet() }
+        .task(id: host.demoSheet) { if host.demoSheet == "import" { jiraImporting = true } }
         .onChange(of: picked) { _, id in if id != nil { showsInspector = true } }
         .inspector(isPresented: $showsInspector) {
             Group {
@@ -660,6 +661,35 @@ struct SourcesPage: View {
     }
 }
 
+/// A connection failure: the sentence, then the technical detail the core sent (status, body, path)
+/// where it can be read and copied, since the sentence alone cannot say what to fix.
+private struct ConnectionError: View {
+    let message: String
+    let detail: String?
+    @State private var expanded = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(Color.accent)
+            if let detail {
+                DisclosureGroup("Chi tiết kỹ thuật", isExpanded: $expanded) {
+                    Text(detail).font(.caption.monospaced()).textSelection(.enabled)
+                    HStack {
+                        Button("Sao chép") {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(detail, forType: .string)
+                        }
+                        Spacer()
+                    }
+                    Text("Log đầy đủ: mở Console.app, lọc subsystem FocusDesk.")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+                .font(.callout)
+            }
+        }
+    }
+}
+
 /// The Azure DevOps connection: the form before there is one, the status after.
 private struct AdoSection: View {
     @Environment(HostModel.self) private var host
@@ -677,7 +707,7 @@ private struct AdoSection: View {
                 form
             }
             if let e = host.adoError {
-                Label(e, systemImage: "exclamationmark.triangle").foregroundStyle(Color.accent)
+                ConnectionError(message: e, detail: host.adoErrorDetail)
             }
         } header: {
             Label("Azure DevOps", systemImage: "cloud")
@@ -748,7 +778,11 @@ private struct JiraSection: View {
     @State private var anchorDate = ""
     @State private var syncComments = false
     @State private var token = ""
-    @State private var editing = false
+    @State private var editing = ProcessInfo.processInfo.environment["FOCUS_JIRA_EDIT"] != nil
+    @State private var checking = false
+    @State private var checkResult: (ok: Bool, text: String)?
+    @State private var checkDetail: String?
+    @State private var formError: String?
 
     var body: some View {
         Section {
@@ -757,8 +791,15 @@ private struct JiraSection: View {
             } else {
                 form
             }
-            if let e = host.jiraError {
-                Label(e, systemImage: "exclamationmark.triangle").foregroundStyle(Color.accent)
+            if let e = formError ?? host.jiraError {
+                ConnectionError(message: e, detail: formError == nil ? host.jiraErrorDetail : nil)
+            }
+            if let r = checkResult {
+                if r.ok {
+                    Label(r.text, systemImage: "checkmark.circle.fill").foregroundStyle(Color.positive)
+                } else {
+                    ConnectionError(message: r.text, detail: checkDetail)
+                }
             }
         } header: {
             Label("Jira", systemImage: "arrow.triangle.branch")
@@ -777,6 +818,10 @@ private struct JiraSection: View {
             get: { host.jira.syncComments },
             set: { save(syncComments: $0) }
         ))
+        Button(checking ? "Đang kiểm tra…" : "Kiểm tra kết nối", systemImage: "checkmark.shield") {
+            Task { await check() }
+        }
+        .disabled(checking)
         Button("Sửa kết nối") { reset(); editing = true }
         HStack {
             Spacer()
@@ -792,9 +837,15 @@ private struct JiraSection: View {
         TextField("JQL thêm (tuỳ chọn)", text: $extraJql, prompt: Text("status != Backlog"))
         TextField("Field khoá", text: $keyField, prompt: Text(verbatim: "Custom.JiraID"))
         TextField("Area Path", text: $areaPath, prompt: Text(verbatim: "KAI\\Team"))
-        TextField("Sprint Root", text: $sprintRoot, prompt: Text(verbatim: "KAI\\Team"))
+        TextField("Sprint Root", text: $sprintRoot, prompt: Text(verbatim: "Project\\Weekly Sprint"))
+        Text("Thư mục chứa các sprint, không phải tên một sprint. Đường dẫn đầy đủ sẽ là «gốc\\Sprint N».")
+            .font(.caption).foregroundStyle(.secondary)
         TextField("Sprint neo", text: $anchorSprint, prompt: Text(verbatim: "63"))
         TextField("Ngày neo (YYYY-MM-DD)", text: $anchorDate, prompt: Text(verbatim: "2026-06-01"))
+        if let n = Int(anchorSprint.trimmed), !sprintRoot.trimmed.isEmpty {
+            Text("Sprint hiện tại → \(currentSprintPath(root: sprintRoot.trimmed, anchorSprint: n, anchorDate: anchorDate.trimmed))")
+                .font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+        }
         Toggle("Đồng bộ comment", isOn: $syncComments)
         HStack {
             Button("Lưu") { save() }
@@ -819,19 +870,57 @@ private struct JiraSection: View {
         token = ""
     }
 
+    /// The first thing wrong with the form, in the words the person reads; nil when it can be saved.
+    private func problem() -> String? {
+        let url = URL(string: site.trimmed)
+        if url?.scheme != "https" || url?.host() == nil {
+            return String(localized: "Site phải là địa chỉ https, ví dụ https://my-team.atlassian.net")
+        }
+        if !email.contains("@") { return String(localized: "Email không hợp lệ") }
+        if UInt32(anchorSprint.trimmed) == nil { return String(localized: "Sprint neo phải là một số") }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        f.isLenient = false
+        if f.date(from: anchorDate.trimmed) == nil { return String(localized: "Ngày neo phải có dạng YYYY-MM-DD") }
+        if areaPath.trimmed.isEmpty { return String(localized: "Cần nhập Area Path") }
+        if sprintRoot.trimmed.isEmpty { return String(localized: "Cần nhập Sprint Root") }
+        return nil
+    }
+
     private func save() {
+        formError = problem()
+        guard formError == nil else { return }
         host.saveJira(
             JiraConfig(
                 site: site.trimmed, email: email.trimmed, hasToken: false,
                 extraJql: extraJql.trimmed, keyField: keyField.trimmed.isEmpty ? "Custom.JiraID" : keyField.trimmed,
                 areaPath: areaPath.trimmed, sprintRoot: sprintRoot.trimmed,
-                anchorSprint: UInt32(anchorSprint) ?? 1, anchorDate: anchorDate.trimmed,
+                anchorSprint: UInt32(anchorSprint.trimmed) ?? 1, anchorDate: anchorDate.trimmed,
                 syncComments: syncComments
             ),
             token: token
         )
         token = ""
         editing = false
+        checkResult = nil
+        Task { await check() }
+    }
+
+    /// Proves the Jira token, the PAT and every path an import writes, so a typo shows here rather
+    /// than as a failed run.
+    private func check() async {
+        checking = true
+        defer { checking = false }
+        do {
+            let name = try await host.jiraCheck()
+            checkResult = (true, String(localized: "Kết nối ổn: \(name)"))
+            checkDetail = nil
+        } catch {
+            checkResult = (false, HostErrors.text(error, jira: true))
+            checkDetail = HostErrors.detail(error)
+            log.error("jira check failed: \(HostErrors.detail(error) ?? "-", privacy: .public)")
+        }
     }
 
     /// The toggle on the connected row saves immediately — it has no form to submit.

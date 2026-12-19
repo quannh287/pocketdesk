@@ -1,7 +1,7 @@
-//! `/rest/api/3/search/jql`, paginated. The send+retry loop mirrors `pocketdesk_ado::Client`'s;
+//! Jira Cloud REST v3. The send+retry loop mirrors `pocketdesk_ado::Client`'s;
 //! ponytail: two call sites, copied rather than pulled into a shared transport crate for one reuse.
 
-use crate::Error;
+use crate::{adf, Error};
 use pocketdesk_ado::{Call, CallSink, Http, Request, Response, Transport};
 use serde_json::{json, Value};
 use std::sync::Arc;
@@ -50,25 +50,38 @@ impl Config {
     }
 }
 
-/// One issue, with only the fields ADR 0024 maps onward. Deliberately not `pocketdesk_ado::Item`:
-/// Jira and ADO have no shared shape, just a key both sides agree to write.
+/// One issue, with only the fields ADR 0024/0028 map onward. Deliberately not
+/// `pocketdesk_ado::Item`: Jira and ADO have no shared shape, just a key both sides agree to write.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Issue {
     pub id: u64,
     pub key: String,
     pub summary: String,
-    /// Plain text pulled out of the Atlassian Document Format body; formatting is dropped.
+    /// HTML rendered from the Atlassian Document Format body.
     pub description: String,
     pub priority: String,
     pub status: String,
     pub issue_type: String,
-    pub parent_key: Option<String>,
+    pub subtask: bool,
+    /// `(key, numeric id)` of the parent issue (sub-task parent, or the epic on newer projects).
+    pub parent: Option<(String, u64)>,
+    /// ISO-8601 as Jira sends it, e.g. `2026-06-01T10:00:00.000+0700`.
+    pub created: String,
+    /// `YYYY-MM-DD`.
+    pub due_date: Option<String>,
+    pub original_estimate_s: Option<u64>,
+    pub remaining_s: Option<u64>,
+    pub time_spent_s: Option<u64>,
+    /// `None` when no Sprint field came back at all: unknown, not "out of sprint" — an account
+    /// that cannot read the field would otherwise send every issue to the backlog.
+    pub in_active_sprint: Option<bool>,
 }
 
-/// One comment on an issue, plain text (ADF already flattened like `Issue.description`).
+/// One comment on an issue, its body rendered to HTML like `Issue.description`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Comment {
     pub id: String,
+    pub author: String,
     pub body: String,
 }
 
@@ -106,15 +119,30 @@ impl Client {
         &self.cfg
     }
 
-    /// Every issue matching `jql`, newest paging token followed until Jira reports the last page.
-    pub fn search(&self, jql: &str) -> Result<Vec<Issue>, Error> {
+    /// Every issue matching `jql`, paging token followed until Jira reports the last page.
+    /// `sprint_fields` come from [`Client::sprint_fields`]; empty leaves `in_active_sprint` unknown.
+    pub fn search(&self, jql: &str, sprint_fields: &[String]) -> Result<Vec<Issue>, Error> {
+        let mut fields: Vec<&str> = vec![
+            "summary",
+            "description",
+            "priority",
+            "status",
+            "issuetype",
+            "parent",
+            "created",
+            "duedate",
+            "timeoriginalestimate",
+            "timeestimate",
+            "timespent",
+        ];
+        fields.extend(sprint_fields.iter().map(String::as_str));
         let mut out = Vec::new();
         let mut token: Option<String> = None;
         loop {
             let mut body = json!({
                 "jql": jql,
                 "maxResults": PAGE,
-                "fields": ["summary", "description", "priority", "status", "issuetype", "parent"],
+                "fields": fields,
             });
             if let Some(t) = &token {
                 body["nextPageToken"] = json!(t);
@@ -125,7 +153,13 @@ impl Client {
                 body: Some(body.to_string().into_bytes()),
                 content_type: "application/json",
             })?;
-            out.extend(v["issues"].as_array().into_iter().flatten().map(issue));
+            out.extend(
+                v["issues"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|raw| issue(raw, sprint_fields)),
+            );
             match v["nextPageToken"].as_str() {
                 Some(t) if !v["isLast"].as_bool().unwrap_or(false) => token = Some(t.to_string()),
                 _ => break,
@@ -152,9 +186,15 @@ impl Client {
             })?;
             let page = v["comments"].as_array().cloned().unwrap_or_default();
             let got = page.len() as u32;
-            out.extend(page.iter().map(|c| Comment {
-                id: c["id"].as_str().unwrap_or_default().into(),
-                body: adf_text(&c["body"]),
+            out.extend(page.iter().map(|c| {
+                Comment {
+                    id: c["id"].as_str().unwrap_or_default().into(),
+                    author: c["author"]["displayName"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .into(),
+                    body: adf::to_html(&c["body"]),
+                }
             }));
             start += got;
             if got < PAGE || start >= v["total"].as_u64().unwrap_or(0) as u32 {
@@ -162,6 +202,38 @@ impl Client {
             }
         }
         Ok(out)
+    }
+
+    /// Ids of every Jira Software Sprint field (e.g. `customfield_10020`); a migrated site can
+    /// have more than one, and the id differs per site.
+    pub fn sprint_fields(&self) -> Result<Vec<String>, Error> {
+        let v = self.send(Request {
+            method: "GET",
+            url: format!("{}/rest/api/{API}/field", self.cfg.host),
+            body: None,
+            content_type: "",
+        })?;
+        Ok(v.as_array()
+            .into_iter()
+            .flatten()
+            .filter(|f| f["schema"]["custom"] == "com.pyxis.greenhopper.jira:gh-sprint")
+            .filter_map(|f| f["id"].as_str().map(str::to_string))
+            .collect())
+    }
+
+    /// The token owner's display name — the connection check's proof the token works.
+    pub fn myself(&self) -> Result<String, Error> {
+        let v = self.send(Request {
+            method: "GET",
+            url: format!("{}/rest/api/{API}/myself", self.cfg.host),
+            body: None,
+            content_type: "",
+        })?;
+        Ok(v["displayName"]
+            .as_str()
+            .or_else(|| v["emailAddress"].as_str())
+            .unwrap_or_default()
+            .to_string())
     }
 
     /// Every issue type name this site has — real options for a Mappings picker (ADR 0027)
@@ -266,39 +338,46 @@ fn clip(body: &[u8]) -> String {
     }
 }
 
-fn issue(raw: &Value) -> Issue {
+fn issue(raw: &Value, sprint_fields: &[String]) -> Issue {
     let f = &raw["fields"];
+    let id = |v: &Value| v.as_str().and_then(|s| s.parse().ok()).unwrap_or(0);
+    let secs = |k: &str| f[k].as_u64().filter(|s| *s > 0);
     Issue {
-        id: raw["id"].as_str().and_then(|s| s.parse().ok()).unwrap_or(0),
+        id: id(&raw["id"]),
         key: raw["key"].as_str().unwrap_or_default().into(),
         summary: f["summary"].as_str().unwrap_or_default().into(),
-        description: adf_text(&f["description"]),
+        description: adf::to_html(&f["description"]),
         priority: f["priority"]["name"].as_str().unwrap_or_default().into(),
         status: f["status"]["name"].as_str().unwrap_or_default().into(),
         issue_type: f["issuetype"]["name"].as_str().unwrap_or_default().into(),
-        parent_key: f["parent"]["key"].as_str().map(str::to_string),
+        subtask: f["issuetype"]["subtask"].as_bool().unwrap_or(false),
+        parent: f["parent"]["key"]
+            .as_str()
+            .map(|k| (k.to_string(), id(&f["parent"]["id"]))),
+        created: f["created"].as_str().unwrap_or_default().into(),
+        due_date: f["duedate"].as_str().map(str::to_string),
+        original_estimate_s: secs("timeoriginalestimate"),
+        remaining_s: secs("timeestimate"),
+        time_spent_s: secs("timespent"),
+        in_active_sprint: in_active_sprint(f, sprint_fields),
     }
 }
 
-/// Concatenates every `text` node in an Atlassian Document Format body, depth-first.
-fn adf_text(v: &Value) -> String {
-    let mut out = String::new();
-    collect_adf_text(v, &mut out);
-    out
-}
-
-fn collect_adf_text(v: &Value, out: &mut String) {
-    if let Some(t) = v["text"].as_str() {
-        out.push_str(t);
+/// Whether any Sprint field holds a sprint Jira has started and not closed.
+fn in_active_sprint(f: &Value, sprint_fields: &[String]) -> Option<bool> {
+    let present: Vec<&Value> = sprint_fields
+        .iter()
+        .filter_map(|k| f.as_object()?.get(k))
+        .collect();
+    if present.is_empty() {
+        return None;
     }
-    if let Some(content) = v["content"].as_array() {
-        for c in content {
-            collect_adf_text(c, out);
-            if !out.is_empty() && !out.ends_with('\n') {
-                out.push('\n');
-            }
-        }
-    }
+    Some(present.iter().any(|v| {
+        v.as_array()
+            .into_iter()
+            .flatten()
+            .any(|s| s["state"] == "active")
+    }))
 }
 
 fn base64(data: &[u8]) -> String {
@@ -331,14 +410,26 @@ mod tests {
     }
 
     #[test]
-    fn adf_text_concatenates_paragraphs_depth_first() {
-        let doc = json!({
-            "type": "doc",
-            "content": [
-                {"type": "paragraph", "content": [{"type": "text", "text": "line one"}]},
-                {"type": "paragraph", "content": [{"type": "text", "text": "line two"}]},
-            ]
-        });
-        assert_eq!(adf_text(&doc), "line one\nline two\n");
+    fn sprint_state_is_unknown_without_the_field_and_active_only_for_a_started_sprint() {
+        let fields = vec!["customfield_10020".to_string()];
+        assert_eq!(in_active_sprint(&json!({}), &fields), None);
+        assert_eq!(
+            in_active_sprint(&json!({"customfield_10020": null}), &fields),
+            Some(false)
+        );
+        assert_eq!(
+            in_active_sprint(
+                &json!({"customfield_10020": [{"state": "closed"}, {"state": "active"}]}),
+                &fields
+            ),
+            Some(true)
+        );
+        assert_eq!(
+            in_active_sprint(
+                &json!({"customfield_10020": [{"state": "future"}]}),
+                &fields
+            ),
+            Some(false)
+        );
     }
 }

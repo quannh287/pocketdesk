@@ -130,6 +130,11 @@ FfiBuf_u8 boltffi_buf_with_len(uintptr_t len);
 FfiBuf_u8 boltffi_callback_error(const uint8_t *message, uintptr_t length);
 FfiStatus boltffi_last_error_message(FfiString *out);
 void boltffi_clear_last_error(void);
+typedef struct {
+    uint32_t done;
+    uint32_t total;
+    bool running;
+} ___JiraProgress;
 typedef int32_t ___AckCode;
 #define ACK_CODE_DENIED ((___AckCode)0)
 #define ACK_CODE_EXPIRED ((___AckCode)1)
@@ -174,14 +179,22 @@ typedef uint32_t ___HostFfiError;
 typedef int32_t ___JiraAction;
 #define JIRA_ACTION_CREATE ((___JiraAction)0)
 #define JIRA_ACTION_UPDATE ((___JiraAction)1)
+#define JIRA_ACTION_HELD ((___JiraAction)2)
 typedef int32_t ___JiraErrorKind;
 #define JIRA_ERROR_KIND_NOT_CONFIGURED ((___JiraErrorKind)0)
 #define JIRA_ERROR_KIND_UNAUTHORIZED ((___JiraErrorKind)1)
 #define JIRA_ERROR_KIND_NETWORK ((___JiraErrorKind)2)
 #define JIRA_ERROR_KIND_HTTP ((___JiraErrorKind)3)
-#define JIRA_ERROR_KIND_MISSING ((___JiraErrorKind)4)
-#define JIRA_ERROR_KIND_CHANGED ((___JiraErrorKind)5)
-#define JIRA_ERROR_KIND_DENIED ((___JiraErrorKind)6)
+#define JIRA_ERROR_KIND_ADO_NOT_CONFIGURED ((___JiraErrorKind)4)
+#define JIRA_ERROR_KIND_ADO_UNAUTHORIZED ((___JiraErrorKind)5)
+#define JIRA_ERROR_KIND_ADO_NETWORK ((___JiraErrorKind)6)
+#define JIRA_ERROR_KIND_ADO_HTTP ((___JiraErrorKind)7)
+#define JIRA_ERROR_KIND_AREA_MISSING ((___JiraErrorKind)8)
+#define JIRA_ERROR_KIND_ITERATION_MISSING ((___JiraErrorKind)9)
+#define JIRA_ERROR_KIND_MISSING ((___JiraErrorKind)10)
+#define JIRA_ERROR_KIND_CHANGED ((___JiraErrorKind)11)
+#define JIRA_ERROR_KIND_DENIED ((___JiraErrorKind)12)
+#define JIRA_ERROR_KIND_BUSY ((___JiraErrorKind)13)
 typedef int32_t ___JiraOutcome;
 #define JIRA_OUTCOME_CREATED ((___JiraOutcome)0)
 #define JIRA_OUTCOME_UPDATED ((___JiraOutcome)1)
@@ -223,6 +236,14 @@ FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost12jira_pre
 FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost12jira_preview_panic_message(RustFutureHandle handle);
 void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost12jira_preview_cancel(RustFutureHandle handle);
 void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost12jira_preview_free(RustFutureHandle handle);
+RustFutureHandle boltffi_method_class_19pocketdesk_host_ffi10PocketHost10jira_check(uint64_t receiver);
+int8_t boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10jira_check_poll(RustFutureHandle handle, uint64_t callback_data, void (*callback)(uint64_t, int8_t));
+FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10jira_check_complete(RustFutureHandle handle, FfiStatus *out_status, FfiBuf_u8 *return_out);
+FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10jira_check_panic_message(RustFutureHandle handle);
+void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10jira_check_cancel(RustFutureHandle handle);
+void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10jira_check_free(RustFutureHandle handle);
+___JiraProgress boltffi_method_class_19pocketdesk_host_ffi10PocketHost13jira_progress(uint64_t receiver);
+FfiStatus boltffi_method_class_19pocketdesk_host_ffi10PocketHost11jira_cancel(uint64_t receiver);
 RustFutureHandle boltffi_method_class_19pocketdesk_host_ffi10PocketHost10jira_apply(uint64_t receiver, const uint8_t *keys_ptr, uintptr_t keys_len, bool dry_run);
 int8_t boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10jira_apply_poll(RustFutureHandle handle, uint64_t callback_data, void (*callback)(uint64_t, int8_t));
 FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10jira_apply_complete(RustFutureHandle handle, FfiStatus *out_status);
@@ -236,7 +257,7 @@ FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost17jira_ret
 void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost17jira_retry_failed_cancel(RustFutureHandle handle);
 void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost17jira_retry_failed_free(RustFutureHandle handle);
 FfiBuf_u8 boltffi_method_class_19pocketdesk_host_ffi10PocketHost9jira_runs(uint64_t receiver);
-RustFutureHandle boltffi_method_class_19pocketdesk_host_ffi10PocketHost12jira_catalog(uint64_t receiver);
+RustFutureHandle boltffi_method_class_19pocketdesk_host_ffi10PocketHost12jira_catalog(uint64_t receiver, bool refresh);
 int8_t boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost12jira_catalog_poll(RustFutureHandle handle, uint64_t callback_data, void (*callback)(uint64_t, int8_t));
 FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost12jira_catalog_complete(RustFutureHandle handle, FfiStatus *out_status, FfiBuf_u8 *return_out);
 FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost12jira_catalog_panic_message(RustFutureHandle handle);
@@ -249,6 +270,7 @@ FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost17jira_ite
 void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost17jira_item_history_cancel(RustFutureHandle handle);
 void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost17jira_item_history_free(RustFutureHandle handle);
 FfiBuf_u8 boltffi_method_class_19pocketdesk_host_ffi10PocketHost10jira_rules(uint64_t receiver);
+FfiBuf_u8 boltffi_method_class_19pocketdesk_host_ffi10PocketHost18jira_default_rules(uint64_t receiver);
 FfiBuf_u8 boltffi_method_class_19pocketdesk_host_ffi10PocketHost14set_jira_rules(uint64_t receiver, const uint8_t *rules_ptr, uintptr_t rules_len);
 FfiBuf_u8 boltffi_method_class_19pocketdesk_host_ffi10PocketHost7host_id(uint64_t receiver);
 FfiBuf_u8 boltffi_method_class_19pocketdesk_host_ffi10PocketHost13create_invite(uint64_t receiver);

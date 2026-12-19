@@ -3,8 +3,17 @@ import SwiftUI
 import SoundKit
 
 struct SettingsPage: View {
+    @Environment(HostModel.self) private var host
+
     var body: some View {
         Form {
+            Section {
+                Button("Mở Azure DevOps và Jira", systemImage: "externaldrive") { host.page = .sources }
+            } header: {
+                Text("Kết nối")
+            } footer: {
+                Text("Kết nối ADO và Jira nằm ở trang Nguồn (thanh bên, mục Hệ thống).")
+            }
             Section("Pomodoro") { PomodoroRules() }
             Section {
                 PinSettings()

@@ -15,6 +15,17 @@ enum HostErrors {
         }
     }
 
+    /// The technical half of an error (status, body, path) that the one-line text leaves out.
+    static func detail(_ error: Error) -> String? {
+        guard let e = error as? HostFfiError else { return String(describing: error) }
+        let d: String
+        switch e {
+        case .ado(_, let detail), .jira(_, let detail), .io(let detail), .badInput(let detail): d = detail
+        case .ack: return nil
+        }
+        return d.isEmpty ? nil : d
+    }
+
     static func text(_ code: AckCode) -> String {
         switch code {
         case .denied: String(localized: "Lệnh bị từ chối")
@@ -43,10 +54,26 @@ enum HostErrors {
         case .notConfigured: String(localized: "Chưa kết nối Jira")
         case .unauthorized: String(localized: "Jira token hết hạn hoặc bị thu hồi")
         case .network: String(localized: "Không nối được Jira")
-        case .http: String(localized: "Jira hoặc Azure DevOps trả lỗi")
+        case .http: String(localized: "Jira trả lỗi")
+        case .adoNotConfigured: String(localized: "Chưa kết nối Azure DevOps")
+        case .adoUnauthorized: String(localized: "ADO token hết hạn hoặc bị thu hồi")
+        case .adoNetwork: String(localized: "Không nối được Azure DevOps")
+        case .adoHttp: String(localized: "Azure DevOps trả lỗi")
+        case .areaMissing: String(localized: "Area Path chưa có hoặc không tồn tại trên ADO")
+        case .iterationMissing: String(localized: "Sprint Root hoặc sprint tuần này không tồn tại trên ADO")
         case .missing: String(localized: "Issue này không còn khớp với bản xem trước")
         case .changed: String(localized: "ADO đã đổi từ lúc xem trước; xem lại")
         case .denied: String(localized: "Lệnh nhập từ Jira bị từ chối")
+        case .busy: String(localized: "Đang có một lần nhập khác chạy")
+        }
+    }
+
+    /// The error plus the path when the core named one, e.g. "Area Path … không tồn tại — KAI\\Team".
+    static func text(_ error: Error, jira: Bool) -> String {
+        guard jira, case .jira(let kind, let detail) = error as? HostFfiError else { return text(error) }
+        switch kind {
+        case .areaMissing, .iterationMissing where !detail.isEmpty: return "\(text(kind)): \(detail)"
+        default: return text(kind)
         }
     }
 

@@ -38,9 +38,11 @@
 - [0021 — Đồng bộ Azure DevOps bằng PAT (thay 0008)](adr/0021-ado-sync-with-a-pat.md)
 - [0022 — Gộp SoundBar: Âm thanh và ghim cửa sổ thành module của app Mac](adr/0022-soundbar-merged.md)
 - [0023 — Ghi Priority lên ADO; chặn ghi đè bằng `rev` (sửa 0021)](adr/0023-ado-priority-pushback.md) (Proposed)
-- [0024 — Gộp Jira→ADO vào Focus (sửa 0021)](adr/0024-jira-to-ado-ingest.md) (Proposed)
+- [0024 — Gộp Jira→ADO vào Focus (sửa 0021)](adr/0024-jira-to-ado-ingest.md) (Accepted)
 - [0025 — Lỗi qua FFI là mã, câu chữ do UI native dịch (sửa 0014)](adr/0025-coded-errors-across-ffi.md) (Superseded bởi 0026)
 - [0026 — Generator FFI đổi từ UniFFI sang BoltFFI (thay 0025, sửa 0001)](adr/0026-boltffi-replaces-uniffi.md)
+- [0027 — Đào sâu Jira→ADO: lịch sử run, Dry Run, comment, Mappings, Item History](adr/0027-jira-sync-depth.md)
+- [0028 — Nhập Jira cho đủ: ngữ nghĩa ghi, bảo vệ item đã xong](adr/0028-jira-import-parity.md) (Proposed)
 
 ## Quy ước
 

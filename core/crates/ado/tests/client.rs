@@ -392,7 +392,7 @@ fn find_by_field_is_none_when_wiql_answers_no_rows() {
 }
 
 #[test]
-fn whoami_reads_connection_data_from_the_host_not_the_project() {
+fn whoami_reads_connection_data_from_the_org() {
     let http = Arc::new(FakeHttp::default().route(
         "connectionData",
         200,
@@ -403,7 +403,7 @@ fn whoami_reads_connection_data_from_the_host_not_the_project() {
     assert_eq!(v["authenticatedUser"]["id"], "u1");
     assert_eq!(
         http.urls()[0],
-        "https://ado.test/_apis/connectionData?api-version=7.1"
+        "https://ado.test/my%20org/_apis/connectionData?api-version=7.1-preview.1"
     );
 }
 
@@ -556,4 +556,65 @@ fn a_call_sink_sees_one_call_per_logical_request_with_retries_and_duration() {
     let sink = Arc::new(Sink::default());
     client(http).with_call_sink(sink.clone()).whoami().unwrap();
     assert_eq!(sink.0.lock().unwrap()[0].retries, 1);
+}
+
+#[test]
+fn read_detail_reads_every_field_and_treats_404_as_gone() {
+    let http = Arc::new(FakeHttp::default().route(
+        "workitems/9?",
+        200,
+        r#"{"id":9,"rev":4,"fields":{"System.Title":"t","System.WorkItemType":"Task","System.State":"Done",
+        "System.AreaPath":"KAI\\Team","System.Description":"<p>x</p>",
+        "Microsoft.VSTS.Scheduling.TargetDate":"2026-06-05T00:00:00Z",
+        "Microsoft.VSTS.Scheduling.CompletedWork":1.5,"System.Parent":8}}"#,
+    ));
+    let d = client(http.clone()).read_detail(9).unwrap().unwrap();
+    assert_eq!(
+        (d.item.id, d.item.ado_rev, d.item.parent_id),
+        (9, 4, Some(8))
+    );
+    assert_eq!(d.area, "KAI\\Team");
+    assert_eq!(d.completed_work, Some(1.5));
+    assert_eq!(d.original_estimate, None);
+    assert_eq!(
+        http.seen.lock().unwrap()[0].url,
+        "https://ado.test/my%20org/_apis/wit/workitems/9?api-version=7.1"
+    );
+
+    let http = Arc::new(FakeHttp::default().route("workitems/9?", 404, "gone"));
+    assert_eq!(client(http).read_detail(9).unwrap(), None);
+}
+
+#[test]
+fn node_exists_drops_the_project_segment_and_reads_404_as_missing() {
+    let http = Arc::new(FakeHttp::default().route("classificationnodes", 200, "{}"));
+    assert!(client(http.clone())
+        .node_exists(false, "kai\\Weekly Sprint\\Sprint 63")
+        .unwrap());
+    assert_eq!(
+        http.seen.lock().unwrap()[0].url,
+        "https://ado.test/my%20org/kai/_apis/wit/classificationnodes/Iterations/Weekly%20Sprint/Sprint%2063?api-version=7.1"
+    );
+
+    let http = Arc::new(FakeHttp::default().route("classificationnodes", 404, "nope"));
+    assert!(!client(http).node_exists(true, "kai\\Team").unwrap());
+}
+
+#[test]
+fn find_by_field_refuses_a_field_name_that_would_break_out_of_the_brackets() {
+    let http = Arc::new(FakeHttp::default());
+    assert!(client(http.clone())
+        .find_by_field("X] = 1 OR [Y", "v")
+        .is_err());
+    assert!(http.seen.lock().unwrap().is_empty());
+}
+
+#[test]
+fn add_parent_appends_a_hierarchy_reverse_relation() {
+    assert_eq!(
+        Op::add_parent("https://ado.test/o/_apis/wit/workItems/8".into()).json(),
+        serde_json::json!({"op": "add", "path": "/relations/-", "value": {
+            "rel": "System.LinkTypes.Hierarchy-Reverse",
+            "url": "https://ado.test/o/_apis/wit/workItems/8"}})
+    );
 }
