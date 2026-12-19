@@ -38,6 +38,11 @@ Lý do thiết kế của hai phần port từ SoundBar ([ADR 0022](adr/0022-sou
 - **Own playback.** The app plays the audio itself rather than driving Apple's
   ComfortSounds engine, so it is independent of the System Settings toggle. The two do
   not stay in sync.
+- **Sound follows the session.** `HostModel.syncSound` reads the same snapshot as the pin:
+  a new session starts the chosen mix only when nothing is playing, a break fades the
+  master to zero without touching the mix, and the end of the session stops it.
+- **The tick is synthesized** (`Ticker`), not a ComfortSounds asset: nothing to download,
+  and its own small engine runs only while ticking, so a paused clock costs nothing.
 
 ## Cost
 

@@ -18,8 +18,11 @@ public final class Mixer: NSObject, ObservableObject {
     /// Minutes between rotations; nil is off. Persisted, so it survives a relaunch.
     @Published public var autoEvery: Int? = UserDefaults.standard.object(forKey: "autoEvery") as? Int
     @Published public var autoNext: Date?
+    /// Faded out for a break while the mix stays as it is; any mix change lifts it.
+    @Published public private(set) var hushed = false
 
     public var presets: [Preset] { Preset.builtin + userPresets }
+    public var playingName: String? { presets.first { $0.mix == mix }?.name }
 
     private let engine = Engine()
     private var timer: Timer?
@@ -84,6 +87,7 @@ public final class Mixer: NSObject, ObservableObject {
     /// Every mix change ramps: a hard cut on an ambient bed is an audible seam, and
     /// AVAudioPlayerNode.stop() clicks on its own.
     private func transition(to target: [String: Float], master toMaster: Float? = nil, seconds: Double) {
+        hushed = false
         engine.master = master
         engine.crossfade(to: target, master: toMaster, seconds: seconds)
         if let toMaster { master = toMaster }
@@ -159,8 +163,20 @@ public final class Mixer: NSObject, ObservableObject {
 
     public func setMaster(_ v: Float) {
         master = v
-        engine.master = v
+        if !hushed { engine.master = v }
         persist()
+    }
+
+    public func hush(_ on: Bool) {
+        guard on != hushed, !mix.isEmpty else { return }
+        hushed = on
+        engine.crossfade(to: mix, master: on ? 0 : master, seconds: 1.5)
+    }
+
+    /// The last non-empty mix, which `stopAll` does not erase.
+    public func resumeLast() {
+        guard let d = UserDefaults.standard.dictionary(forKey: "lastMix") as? [String: Double], !d.isEmpty else { return }
+        apply(Preset(name: "", mix: d.mapValues { Float($0) }))
     }
 
     /// Restart whatever was playing when the app last quit.
@@ -184,6 +200,7 @@ public final class Mixer: NSObject, ObservableObject {
     private func persist() {
         onPlayingChange?()
         UserDefaults.standard.set(mix.mapValues { Double($0) }, forKey: "mix")
+        if !mix.isEmpty { UserDefaults.standard.set(mix.mapValues { Double($0) }, forKey: "lastMix") }
         UserDefaults.standard.set(master, forKey: "master")
     }
 

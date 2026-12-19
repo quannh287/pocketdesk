@@ -143,6 +143,7 @@ struct FocusView: View {
         }
         .overlay(alignment: .topTrailing) {
             HStack(spacing: 1.6 * u) {
+                FocusSoundPill()
                 TimelineView(.everyMinute) { ctx in Text(verbatim: ctx.date.formatted(date: .omitted, time: .shortened)) }
                 Circle().fill(host.isConnected ? Color.positive : Color.fg2).frame(width: 1.3 * u, height: 1.3 * u)
                     .accessibilityLabel(host.isConnected ? Text("Điện thoại đã kết nối") : Text("Chưa có điện thoại"))

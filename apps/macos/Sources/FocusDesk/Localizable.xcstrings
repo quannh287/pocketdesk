@@ -697,6 +697,16 @@
         }
       }
     },
+    "Bật tiếng đồng hồ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Bật tiếng đồng hồ",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Bắt đầu %lld task trên điện thoại" : {
       "localizations" : {
         "vi" : {
@@ -1281,12 +1291,32 @@
         }
       }
     },
+    "Chỉ kêu khi đồng hồ chạy" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chỉ kêu khi đồng hồ chạy",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Chỉ làm một lần. Điện thoại và Mac cần cùng Wi-Fi hoặc nối cáp USB." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chỉ làm một lần. Điện thoại và Mac cần cùng Wi-Fi hoặc nối cáp USB."
+          }
+        }
+      }
+    },
+    "Chỉ pha focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chỉ pha focus",
+            "state" : "translated"
           }
         }
       }
@@ -1491,6 +1521,16 @@
         }
       }
     },
+    "Cả giờ nghỉ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Cả giờ nghỉ",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Cả tuần" : {
       "localizations" : {
         "vi" : {
@@ -1681,12 +1721,42 @@
         }
       }
     },
+    "Dồn nhịp 1 phút cuối" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Dồn nhịp 1 phút cuối",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Dừng" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dừng"
+          }
+        }
+      }
+    },
+    "Dừng khi kết thúc phiên" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Dừng khi kết thúc phiên",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Dừng nghe" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Dừng nghe",
+            "state" : "translated"
           }
         }
       }
@@ -2007,6 +2077,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gọi ADO lấy sprint"
+          }
+        }
+      }
+    },
+    "Gỗ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Gỗ",
+            "state" : "translated"
           }
         }
       }
@@ -2358,6 +2438,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kanban"
+          }
+        }
+      }
+    },
+    "Khi bắt đầu focus" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Khi bắt đầu focus",
+            "state" : "translated"
           }
         }
       }
@@ -2877,6 +2967,16 @@
         }
       }
     },
+    "Kêu khi" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Kêu khi",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Kết nối" : {
       "localizations" : {
         "vi" : {
@@ -3278,6 +3378,26 @@
         }
       }
     },
+    "Mix gần nhất" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Mix gần nhất",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Mix riêng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Mix riêng",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Mã" : {
       "localizations" : {
         "vi" : {
@@ -3469,6 +3589,16 @@
         }
       }
     },
+    "Mở trang Âm thanh" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Mở trang Âm thanh",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Mở trong Finder" : {
       "localizations" : {
         "vi" : {
@@ -3485,6 +3615,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mục này cần bản cài trong /Applications (scripts/macos-app.sh)."
+          }
+        }
+      }
+    },
+    "Nghe thử" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Nghe thử",
+            "state" : "translated"
           }
         }
       }
@@ -3726,6 +3866,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nhắc khi lạc sau"
+          }
+        }
+      }
+    },
+    "Nhẹ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Nhẹ",
+            "state" : "translated"
           }
         }
       }
@@ -4056,6 +4206,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sprint Root hoặc sprint tuần này không tồn tại trên ADO"
+          }
+        }
+      }
+    },
+    "Sprint hiện tại → %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Sprint hiện tại → %@",
+            "state" : "translated"
           }
         }
       }
@@ -4565,8 +4725,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Thư mục chứa các sprint, không phải tên một sprint. Đường dẫn đầy đủ sẽ là «gốc\\Sprint N».",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Thư mục chứa các sprint, không phải tên một sprint. Đường dẫn đầy đủ sẽ là «gốc\\Sprint N»."
           }
         }
       }
@@ -4951,6 +5111,16 @@
         }
       }
     },
+    "Tích tắc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Tích tắc",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Tạm dừng" : {
       "localizations" : {
         "vi" : {
@@ -5041,6 +5211,16 @@
         }
       }
     },
+    "Tắt nhạc khi nghỉ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Tắt nhạc khi nghỉ",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Tối" : {
       "localizations" : {
         "vi" : {
@@ -5097,6 +5277,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Từ chối"
+          }
+        }
+      }
+    },
+    "Tự bật" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Tự bật",
+            "state" : "translated"
           }
         }
       }
@@ -5608,6 +5798,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "xoá một task"
+          }
+        }
+      }
+    },
+    "Âm lượng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Âm lượng",
+            "state" : "translated"
           }
         }
       }
