@@ -661,8 +661,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Báo thức",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Báo thức"
           }
         }
       }
@@ -708,11 +708,22 @@
       }
     },
     "Bật tiếng đồng hồ" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bật tiếng đồng hồ"
+          }
+        }
+      }
+    },
+    "Bật ở danh sách Âm thanh. Trong phiên focus, tiếng đồng hồ dừng khi tạm dừng." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Bật ở danh sách Âm thanh. Trong phiên focus, tiếng đồng hồ dừng khi tạm dừng.",
+            "state" : "translated"
           }
         }
       }
@@ -1302,6 +1313,7 @@
       }
     },
     "Chỉ kêu khi đồng hồ chạy" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -1762,6 +1774,7 @@
       }
     },
     "Dừng nghe" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -2979,6 +2992,7 @@
       }
     },
     "Kêu khi" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -3631,6 +3645,7 @@
       }
     },
     "Nghe thử" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -4937,7 +4952,17 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Treo tường",
+            "state" : "translated",
+            "value" : "Treo tường"
+          }
+        }
+      }
+    },
+    "Trong phiên focus, kêu khi" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Trong phiên focus, kêu khi",
             "state" : "translated"
           }
         }
@@ -5825,6 +5850,7 @@
       }
     },
     "Âm lượng" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -5840,6 +5866,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Âm lượng chung"
+          }
+        }
+      }
+    },
+    "Âm lượng tích tắc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Âm lượng tích tắc",
+            "state" : "translated"
           }
         }
       }
@@ -6258,8 +6294,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Để bàn",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Để bàn"
           }
         }
       }

@@ -87,19 +87,14 @@ private struct PocketSoundPanel: View {
                 .accessibilityLabel(Text("Âm lượng chung"))
                 .accessibilityIdentifier("sound.master")
             }
-            Toggle(isOn: Binding(get: { s.tick }, set: { model.sendSound("setTick", ["on": $0]) })) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Tích tắc")
-                    Text("Chỉ kêu khi đồng hồ chạy").font(.caption).foregroundStyle(.secondary)
-                }
-            }
+            Toggle("Tích tắc", isOn: Binding(get: { s.tick }, set: { model.sendSound("setTick", ["on": $0]) }))
             .accessibilityIdentifier("sound.tick")
             Toggle("Tắt nhạc khi nghỉ", isOn: Binding(get: { s.hushOnBreak }, set: { model.sendSound("setHush", ["on": $0]) }))
                 .accessibilityIdentifier("sound.hush")
             HStack {
                 Button("Trộn ngẫu nhiên", systemImage: "shuffle") { model.sendSound("shuffle") }.accessibilityIdentifier("sound.shuffle")
                 Spacer()
-                if s.playing { Button("Dừng", systemImage: "stop.fill", role: .destructive) { model.sendSound("stop") }.accessibilityIdentifier("sound.stop") }
+                if s.playing || s.tick { Button("Dừng", systemImage: "stop.fill", role: .destructive) { model.sendSound("stop") }.accessibilityIdentifier("sound.stop") }
             }
             .buttonStyle(.borderless)
         }

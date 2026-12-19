@@ -72,12 +72,12 @@ private struct FocusSoundPanel: View {
                     .accessibilityLabel(Text("Âm lượng chung"))
             }
             Divider()
-            SwitchRow("Tích tắc", detail: "Chỉ kêu khi đồng hồ chạy", isOn: $ticker.enabled)
+            SwitchRow("Tích tắc", isOn: $ticker.enabled)
             SwitchRow("Tắt nhạc khi nghỉ", isOn: $host.soundHushOnBreak)
             HStack {
                 Button("Trộn ngẫu nhiên", systemImage: "shuffle") { mixer.shuffle() }.disabled(!mixer.canAuto)
                 Spacer()
-                if !mixer.mix.isEmpty { Button("Dừng", systemImage: "stop.fill", role: .destructive) { mixer.stopAll() } }
+                if !mixer.mix.isEmpty || ticker.enabled { Button("Dừng", systemImage: "stop.fill", role: .destructive) { host.stopSounds() } }
             }
             .buttonStyle(.borderless)
         }
@@ -89,21 +89,16 @@ private struct FocusSoundPanel: View {
 
 private struct SwitchRow: View {
     let title: LocalizedStringKey
-    var detail: LocalizedStringKey?
     @Binding var isOn: Bool
 
-    init(_ title: LocalizedStringKey, detail: LocalizedStringKey? = nil, isOn: Binding<Bool>) {
+    init(_ title: LocalizedStringKey, isOn: Binding<Bool>) {
         self.title = title
-        self.detail = detail
         _isOn = isOn
     }
 
     var body: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
-            }
+            Text(title)
             Spacer()
             Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch).controlSize(.small)
         }
@@ -118,30 +113,23 @@ struct FocusSoundSettings: View {
 
     var body: some View {
         @Bindable var host = host
-        Section("Tích tắc") {
-            Toggle("Bật tiếng đồng hồ", isOn: $ticker.enabled)
-            LabeledContent("Kiểu") {
-                HStack {
-                    Picker("Kiểu", selection: $ticker.kind) {
-                        Text("Treo tường").tag(TickKind.wall)
-                        Text("Để bàn").tag(TickKind.desk)
-                        Text("Báo thức").tag(TickKind.alarm)
-                    }
-                    .pickerStyle(.segmented).labelsHidden().fixedSize()
-                    Button(ticker.previewing ? "Dừng nghe" : "Nghe thử", systemImage: ticker.previewing ? "stop.fill" : "play.fill") {
-                        ticker.preview(!ticker.previewing)
-                    }
-                    .buttonStyle(.borderless)
-                }
+        Section {
+            Picker("Kiểu", selection: $ticker.kind) {
+                Text("Treo tường").tag(TickKind.wall)
+                Text("Để bàn").tag(TickKind.desk)
+                Text("Báo thức").tag(TickKind.alarm)
             }
-            Slider(value: Binding(get: { Double(ticker.volume) }, set: { ticker.volume = Float($0) })) { Text("Âm lượng") }
-            Picker("Kêu khi", selection: $ticker.focusOnly) {
+            .pickerStyle(.segmented)
+            Picker("Trong phiên focus, kêu khi", selection: $ticker.focusOnly) {
                 Text("Chỉ pha focus").tag(true)
                 Text("Cả giờ nghỉ").tag(false)
             }
             Toggle("Dồn nhịp 1 phút cuối", isOn: $ticker.rush)
+        } header: {
+            Text("Tích tắc")
+        } footer: {
+            Text("Bật ở danh sách Âm thanh. Trong phiên focus, tiếng đồng hồ dừng khi tạm dừng.")
         }
-        .onDisappear { ticker.preview(false) }
         Section("Khi bắt đầu focus") {
             Picker("Tự bật", selection: $host.soundOnFocus) {
                 Text("Không").tag("")

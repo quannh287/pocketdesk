@@ -5,7 +5,8 @@ public enum TickKind: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
 }
 
-/// Clock tick for focus sessions, from bundled recordings; its engine runs only while ticking.
+/// Clock tick, a sound of its own beside the mixer: plays while on, and during a focus session
+/// follows the clock. From bundled recordings; its engine runs only while ticking.
 @MainActor
 public final class Ticker: ObservableObject {
     @Published public var enabled = UserDefaults.standard.bool(forKey: "tick") {
@@ -25,8 +26,7 @@ public final class Ticker: ObservableObject {
     @Published public var rush = UserDefaults.standard.bool(forKey: "tickRush") {
         didSet { UserDefaults.standard.set(rush, forKey: "tickRush") }
     }
-    @Published public private(set) var previewing = false
-
+    private var session = false
     private var running = false
     private var focusPhase = true
     private var endsAt: Date?
@@ -44,20 +44,16 @@ public final class Ticker: ObservableObject {
     }
 
     /// Mirrors the focus snapshot; `endsAt` is nil when the clock counts up.
-    public func follow(running: Bool, focusPhase: Bool, endsAt: Date?) {
+    public func follow(session: Bool, running: Bool, focusPhase: Bool, endsAt: Date?) {
+        self.session = session
         self.running = running
         self.focusPhase = focusPhase
         self.endsAt = endsAt
         refresh()
     }
 
-    public func preview(_ on: Bool) {
-        previewing = on
-        refresh()
-    }
-
     private func refresh() {
-        let on = previewing || (enabled && running && (focusPhase || !focusOnly))
+        let on = enabled && (!session || running && (focusPhase || !focusOnly))
         if on, timer == nil { start() } else if !on, timer != nil { stop() }
     }
 

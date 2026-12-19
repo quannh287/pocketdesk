@@ -124,7 +124,7 @@ final class PocketModel {
         guard canSend else { return }
         switch action {
         case "play": if let p = args["preset"] as? String { sound.preset = p; sound.playing = true; sound.hushed = false }
-        case "stop": sound.playing = false; sound.preset = nil
+        case "stop": sound.playing = false; sound.preset = nil; sound.tick = false
         case "shuffle": sound.preset = nil; sound.playing = true
         case "setMaster": if let l = args["level"] as? Double { sound.master = l }
         case "setTick": if let on = args["on"] as? Bool { sound.tick = on }

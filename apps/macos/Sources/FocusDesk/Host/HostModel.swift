@@ -334,13 +334,16 @@ final class HostModel {
         let ended = !f.isFocusing && soundWasFocusing
         soundWasFocusing = f.isFocusing
         if started, mixer.mix.isEmpty {
-            if soundOnFocus == Self.lastMixTag { mixer.resumeLast() }
+            if soundOnFocus == Self.lastMixTag {
+                mixer.resumeLast()
+                if UserDefaults.standard.bool(forKey: "lastTick") { ticker.enabled = true }
+            }
             else if let preset = mixer.presets.first(where: { $0.name == soundOnFocus }) { mixer.apply(preset) }
         }
-        if ended, soundStopOnEnd { mixer.stopAll() }
+        if ended, soundStopOnEnd { stopSounds() }
         mixer.hush(f.isFocusing && soundHushOnBreak && f.phase != "focus")
         let ends = f.isPomodoro ? f.endsAt.map { Date(timeIntervalSince1970: Double($0) / 1000) } : nil
-        ticker.follow(running: f.isFocusing && f.isRunning, focusPhase: f.phase == "focus", endsAt: ends)
+        ticker.follow(session: f.isFocusing, running: f.isRunning, focusPhase: f.phase == "focus", endsAt: ends)
     }
 
     /// The host's Pomodoro is the only clock; the pin just follows its phase.
@@ -572,13 +575,20 @@ final class HostModel {
         switch action {
         case "play":
             if let name = args["preset"] as? String, let p = mixer.presets.first(where: { $0.name == name }) { mixer.apply(p) }
-        case "stop": mixer.stopAll()
+        case "stop": stopSounds()
         case "shuffle": mixer.shuffle()
         case "setMaster": if let level = args["level"] as? Double { mixer.setMaster(Float(level)) }
         case "setTick": if let on = args["on"] as? Bool { ticker.enabled = on }
         case "setHush": if let on = args["on"] as? Bool { soundHushOnBreak = on }
         default: break
         }
+    }
+
+    /// "Stop" means every sound, the tick included; "last mix" brings the tick back with the mix.
+    func stopSounds() {
+        if ticker.enabled || !mixer.mix.isEmpty { UserDefaults.standard.set(ticker.enabled, forKey: "lastTick") }
+        mixer.stopAll()
+        ticker.enabled = false
     }
 
     /// Mirrors the player into the core's `sound` module; skipped when nothing a client shows changed.

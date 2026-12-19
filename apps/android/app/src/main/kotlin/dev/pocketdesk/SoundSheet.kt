@@ -66,7 +66,7 @@ private fun SoundPanel(s: SoundState, vm: PocketCore) {
             val label = stringResource(R.string.sound_master)
             Slider(level, { level = it }, Modifier.weight(1f).tid("sound.master", label), onValueChangeFinished = { vm.sendSound("setMaster", mapOf("level" to level.toDouble())) })
         }
-        SwitchRow(stringResource(R.string.sound_tick), stringResource(R.string.sound_tick_detail), s.tick, "sound.tick") { vm.sendSound("setTick", mapOf("on" to it)) }
+        SwitchRow(stringResource(R.string.sound_tick), null, s.tick, "sound.tick") { vm.sendSound("setTick", mapOf("on" to it)) }
         SwitchRow(stringResource(R.string.sound_hush_on_break), null, s.hushOnBreak, "sound.hush") { vm.sendSound("setHush", mapOf("on" to it)) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton({ vm.sendSound("shuffle") }, Modifier.tid("sound.shuffle")) {
@@ -75,7 +75,7 @@ private fun SoundPanel(s: SoundState, vm: PocketCore) {
                 Text(stringResource(R.string.sound_shuffle), style = t(13f, color = C.fg2))
             }
             Spacer(Modifier.weight(1f))
-            if (s.playing) TextButton({ vm.sendSound("stop") }, Modifier.tid("sound.stop")) {
+            if (s.playing || s.tick) TextButton({ vm.sendSound("stop") }, Modifier.tid("sound.stop")) {
                 Icon(painterResource(R.drawable.ic_stop), null, Modifier.size(16.dp), tint = C.accent)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.sound_stop), style = t(13f, color = C.accent))

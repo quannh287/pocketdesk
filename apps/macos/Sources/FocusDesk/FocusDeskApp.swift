@@ -23,7 +23,7 @@ struct FocusDeskApp: App {
         #if os(macOS)
         Window("PocketDesk", id: "main") {
             AdminView().environment(host)
-                .onOpenURL { SoundLinks.handle($0, mixer: host.mixer) }
+                .onOpenURL { SoundLinks.handle($0, host: host) }
         }
         .defaultSize(width: 1100, height: 700)
         .defaultLaunchBehavior(AppPresence.current == .menuBar ? .suppressed : .automatic)

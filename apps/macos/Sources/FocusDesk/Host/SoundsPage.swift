@@ -9,12 +9,13 @@ struct SoundsPage: View {
 
     var body: some View {
         Form {
-            Section("Preset") { PresetPicker(mixer: mixer) }
-            FocusSoundSettings(mixer: mixer, ticker: ticker)
+            Section("Preset") { PresetPicker(mixer: mixer, ticker: ticker) }
             Section("Âm thanh") {
+                TickRow(ticker: ticker)
                 ForEach(mixer.catalog) { sound in row(sound) }
                 if mixer.catalog.isEmpty { Text("Đang tải danh sách…").foregroundStyle(.secondary) }
             }
+            FocusSoundSettings(mixer: mixer, ticker: ticker)
             Section("Tự động") {
                 Slider(value: Binding(get: { Double(mixer.master) }, set: { mixer.setMaster(Float($0)) })) { Text("Âm lượng chung") }
                 Picker("Đổi mix sau", selection: Binding(get: { mixer.autoEvery }, set: { mixer.setAuto($0) })) {
@@ -49,8 +50,26 @@ struct SoundsPage: View {
     }
 }
 
+/// The tick as one more sound in the list; its options sit in the Tích tắc section.
+private struct TickRow: View {
+    @ObservedObject var ticker: Ticker
+
+    var body: some View {
+        HStack {
+            Toggle(isOn: $ticker.enabled) { Label("Tích tắc", systemImage: "metronome") }
+            if ticker.enabled {
+                Slider(value: Binding(get: { Double(ticker.volume) }, set: { ticker.volume = Float($0) }))
+                    .frame(width: 160)
+                    .accessibilityLabel(Text("Âm lượng tích tắc"))
+            }
+        }
+    }
+}
+
 private struct PresetPicker: View {
+    @Environment(HostModel.self) private var host
     @ObservedObject var mixer: Mixer
+    @ObservedObject var ticker: Ticker
     private let hint = Preset.suggested()
 
     private var groups: [(String, [Preset])] {
@@ -79,7 +98,7 @@ private struct PresetPicker: View {
                 Button("Trộn ngẫu nhiên", systemImage: "shuffle") { mixer.shuffle() }.disabled(!mixer.canAuto)
                 Button("Lưu mix hiện tại", systemImage: "plus") { mixer.savePreset(nextName) }.disabled(mixer.mix.isEmpty)
                 Spacer()
-                if !mixer.mix.isEmpty { Button("Dừng", systemImage: "stop.fill", role: .destructive) { mixer.stopAll() } }
+                if !mixer.mix.isEmpty || ticker.enabled { Button("Dừng", systemImage: "stop.fill", role: .destructive) { host.stopSounds() } }
             }
             .buttonStyle(.borderless)
         }
