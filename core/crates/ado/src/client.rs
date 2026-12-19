@@ -407,7 +407,10 @@ impl Client {
     pub fn whoami(&self) -> Result<Value, Error> {
         self.send(Request {
             method: "GET",
-            url: format!("{}/_apis/connectionData?api-version={API}", self.cfg.host),
+            url: format!(
+                "{}/_apis/connectionData?api-version=7.1-preview.1",
+                self.base()
+            ),
             body: None,
             content_type: "",
         })

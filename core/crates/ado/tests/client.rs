@@ -392,7 +392,7 @@ fn find_by_field_is_none_when_wiql_answers_no_rows() {
 }
 
 #[test]
-fn whoami_reads_connection_data_from_the_host_not_the_project() {
+fn whoami_reads_connection_data_from_the_org() {
     let http = Arc::new(FakeHttp::default().route(
         "connectionData",
         200,
@@ -403,7 +403,7 @@ fn whoami_reads_connection_data_from_the_host_not_the_project() {
     assert_eq!(v["authenticatedUser"]["id"], "u1");
     assert_eq!(
         http.urls()[0],
-        "https://ado.test/_apis/connectionData?api-version=7.1"
+        "https://ado.test/my%20org/_apis/connectionData?api-version=7.1-preview.1"
     );
 }
 
