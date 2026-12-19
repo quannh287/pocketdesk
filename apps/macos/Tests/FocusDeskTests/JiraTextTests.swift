@@ -60,5 +60,14 @@ struct JiraTextTests {
         let missing = HostFfiError.jira(kind: .areaMissing, detail: "KAI\\Gone")
         #expect(HostErrors.text(missing, jira: true).hasSuffix("KAI\\Gone"))
     }
+
+    @Test func weeksSinceAnchorAdvanceTheSprint() {
+        let day = { (s: String) -> Date in
+            let f = DateFormatter(); f.timeZone = TimeZone(identifier: "UTC"); f.dateFormat = "yyyy-MM-dd"
+            return f.date(from: s)!
+        }
+        #expect(currentSprintPath(root: "T\\W", anchorSprint: 91, anchorDate: "2026-12-18", now: day("2026-12-19")) == "T\\W\\Sprint 91")
+        #expect(currentSprintPath(root: "T\\W", anchorSprint: 91, anchorDate: "2026-12-18", now: day("2026-12-21")) == "T\\W\\Sprint 92")
+    }
 }
 #endif

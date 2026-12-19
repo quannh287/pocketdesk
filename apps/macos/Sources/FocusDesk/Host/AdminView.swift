@@ -842,6 +842,10 @@ private struct JiraSection: View {
             .font(.caption).foregroundStyle(.secondary)
         TextField("Sprint neo", text: $anchorSprint, prompt: Text(verbatim: "63"))
         TextField("Ngày neo (YYYY-MM-DD)", text: $anchorDate, prompt: Text(verbatim: "2026-06-01"))
+        if let n = Int(anchorSprint.trimmed), !sprintRoot.trimmed.isEmpty {
+            Text("Sprint hiện tại → \(currentSprintPath(root: sprintRoot.trimmed, anchorSprint: n, anchorDate: anchorDate.trimmed))")
+                .font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+        }
         Toggle("Đồng bộ comment", isOn: $syncComments)
         HStack {
             Button("Lưu") { save() }

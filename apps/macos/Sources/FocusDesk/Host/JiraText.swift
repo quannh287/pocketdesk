@@ -89,3 +89,18 @@ enum JiraText {
     }
 }
 #endif
+
+/// Mirrors the core's `sprint_number` + `iteration_path` so the form can preview the path an import targets.
+func currentSprintPath(root: String, anchorSprint: Int, anchorDate: String, now: Date = Date()) -> String {
+    var cal = Calendar(identifier: .iso8601)
+    cal.timeZone = TimeZone(identifier: "UTC")!
+    let f = DateFormatter()
+    f.calendar = cal; f.timeZone = cal.timeZone; f.dateFormat = "yyyy-MM-dd"
+    var n = anchorSprint
+    if let a = f.date(from: anchorDate),
+       let w = cal.dateComponents([.weekOfYear], from: cal.dateInterval(of: .weekOfYear, for: a)!.start,
+                                  to: cal.dateInterval(of: .weekOfYear, for: now)!.start).weekOfYear {
+        n = max(0, anchorSprint + w)
+    }
+    return "\(root)\\Sprint \(n)"
+}
