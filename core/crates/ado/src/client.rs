@@ -23,10 +23,13 @@ pub mod field {
     pub const PARENT: &str = "System.Parent";
     pub const PRIORITY: &str = "Microsoft.VSTS.Common.Priority";
     pub const COMPLETED_WORK: &str = "Microsoft.VSTS.Scheduling.CompletedWork";
-    /// Write-only: set when creating a work item from Jira (ADR 0024), never read back here.
     pub const AREA_PATH: &str = "System.AreaPath";
     pub const DESCRIPTION: &str = "System.Description";
     pub const ASSIGNED_TO: &str = "System.AssignedTo";
+    pub const START_DATE: &str = "Microsoft.VSTS.Scheduling.StartDate";
+    pub const TARGET_DATE: &str = "Microsoft.VSTS.Scheduling.TargetDate";
+    pub const ORIGINAL_ESTIMATE: &str = "Microsoft.VSTS.Scheduling.OriginalEstimate";
+    pub const REMAINING_WORK: &str = "Microsoft.VSTS.Scheduling.RemainingWork";
 
     /// The only types Focus mirrors. A sprint also carries Features, Epics and test artefacts;
     /// those are somebody else's planning layer, not a thing you sit down and work on.
@@ -114,6 +117,20 @@ pub struct Item {
     pub ado_rev: u64,
 }
 
+/// An [`Item`] plus the fields only the Jira import compares (ADR 0028); read one at a time,
+/// with every field, so it never widens what Focus's own batched `read` asks for.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Detail {
+    pub item: Item,
+    pub area: String,
+    pub description: String,
+    pub start_date: Option<String>,
+    pub target_date: Option<String>,
+    pub original_estimate: Option<f64>,
+    pub remaining_work: Option<f64>,
+    pub completed_work: Option<f64>,
+}
+
 impl Item {
     pub fn is_active(&self) -> bool {
         ["Active", "In Progress", "Doing", "Committed"].contains(&self.state.as_str())
@@ -151,6 +168,15 @@ impl Op {
             kind: OpKind::Test,
             path: "/rev".into(),
             value: json!(rev),
+        }
+    }
+
+    /// Links the item under `parent_url` (from [`Client::item_url`]) as its hierarchy parent.
+    pub fn add_parent(parent_url: String) -> Self {
+        Op {
+            kind: OpKind::Add,
+            path: "/relations/-".into(),
+            value: json!({"rel": "System.LinkTypes.Hierarchy-Reverse", "url": parent_url}),
         }
     }
 
@@ -290,6 +316,17 @@ impl Client {
 
     /// The id of the one item with `value` in `field`, if any — ADR 0024's create-vs-update check.
     pub fn find_by_field(&self, field: &str, value: &str) -> Result<Option<u64>, Error> {
+        // A reference name is all word chars and dots; anything else would break out of `[...]`.
+        if field.is_empty()
+            || !field
+                .chars()
+                .all(|c| c.is_alphanumeric() || c == '.' || c == '_')
+        {
+            return Err(Error::Http(
+                400,
+                format!("not a field reference name: {field}"),
+            ));
+        }
         let wiql = format!(
             "SELECT [System.Id] FROM WorkItems \
              WHERE [System.TeamProject] = '{}' AND [{field}] = '{}'",
@@ -306,6 +343,63 @@ impl Client {
             .as_array()
             .and_then(|a| a.first())
             .and_then(|w| w["id"].as_u64()))
+    }
+
+    /// One item with every field; `None` when ADO answers 404 (deleted, or never existed).
+    pub fn read_detail(&self, id: u64) -> Result<Option<Detail>, Error> {
+        let v = match self.send(Request {
+            method: "GET",
+            url: format!("{}/_apis/wit/workitems/{id}?api-version={API}", self.base()),
+            body: None,
+            content_type: "",
+        }) {
+            Ok(v) => v,
+            Err(Error::Http(404, _)) => return Ok(None),
+            Err(e) => return Err(e),
+        };
+        let f = &v["fields"];
+        let text = |k: &str| f[k].as_str().map(str::to_string);
+        Ok(Some(Detail {
+            item: item(&v),
+            area: text(field::AREA_PATH).unwrap_or_default(),
+            description: text(field::DESCRIPTION).unwrap_or_default(),
+            start_date: text(field::START_DATE),
+            target_date: text(field::TARGET_DATE),
+            original_estimate: f[field::ORIGINAL_ESTIMATE].as_f64(),
+            remaining_work: f[field::REMAINING_WORK].as_f64(),
+            completed_work: f[field::COMPLETED_WORK].as_f64(),
+        }))
+    }
+
+    /// The REST url a relation op points at.
+    pub fn item_url(&self, id: u64) -> String {
+        format!("{}/_apis/wit/workItems/{id}", self.base())
+    }
+
+    /// Whether an area (`areas == true`) or iteration path exists. `path` is the full
+    /// backslash path as a work item field holds it, project name first.
+    pub fn node_exists(&self, areas: bool, path: &str) -> Result<bool, Error> {
+        let mut url = format!(
+            "{}/{}/_apis/wit/classificationnodes/{}",
+            self.base(),
+            esc(&self.cfg.project),
+            if areas { "Areas" } else { "Iterations" },
+        );
+        for seg in path.split('\\').skip(1) {
+            url.push('/');
+            url.push_str(&esc(seg));
+        }
+        url.push_str(&format!("?api-version={API}"));
+        match self.send(Request {
+            method: "GET",
+            url,
+            body: None,
+            content_type: "",
+        }) {
+            Ok(_) => Ok(true),
+            Err(Error::Http(404, _)) => Ok(false),
+            Err(e) => Err(e),
+        }
     }
 
     /// Raw `connectionData`; a caller picks the field it needs for `AssignedTo` (ADR 0024,

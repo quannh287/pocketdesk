@@ -6,7 +6,7 @@
 mod client;
 mod http;
 
-pub use client::{field, Call, CallSink, Client, Config, Item, Op, Revision, Secret};
+pub use client::{field, Call, CallSink, Client, Config, Detail, Item, Op, Revision, Secret};
 pub use http::{Http, Request, Response, Transport};
 
 #[derive(Clone, Debug, PartialEq, Eq)]

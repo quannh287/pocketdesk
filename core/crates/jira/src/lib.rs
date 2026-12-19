@@ -1,8 +1,10 @@
-//! Jira Cloud client: JQL search only. No I/O of its own; transport is `pocketdesk_ado`'s
+//! Jira Cloud client: JQL search, comments, the Mappings catalog. No I/O of its own; transport is `pocketdesk_ado`'s
 //! `Http` seam (ADR 0024 — one more Basic-auth JSON connection, not a second trait to inject).
 
+mod adf;
 mod client;
 
+pub use adf::escape as escape_html;
 pub use client::{Client, Comment, Config, Issue, Secret};
 pub use pocketdesk_ado::{Call, CallSink, Http, Request, Response, Transport};
 
