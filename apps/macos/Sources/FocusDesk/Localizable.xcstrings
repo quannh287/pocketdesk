@@ -4561,6 +4561,16 @@
         }
       }
     },
+    "Thư mục chứa các sprint, không phải tên một sprint. Đường dẫn đầy đủ sẽ là «gốc\\Sprint N»." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Thư mục chứa các sprint, không phải tên một sprint. Đường dẫn đầy đủ sẽ là «gốc\\Sprint N».",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Thống kê" : {
       "localizations" : {
         "vi" : {
@@ -5125,8 +5135,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tự động: Sub-task thành Task, các loại khác thành Product Backlog Item.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tự động: Sub-task thành Task, các loại khác thành Product Backlog Item."
           }
         }
       }
