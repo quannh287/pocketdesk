@@ -142,9 +142,19 @@ func viDateTime(_ d: Date) -> String {
 
 // MARK: - Tasks
 
+// Plain keys, not @Entry: these closures capture the selection, so being replaced on every update is the point.
+private struct NewTaskKey: FocusedValueKey { typealias Value = () -> Void }
+private struct DeleteTaskKey: FocusedValueKey { typealias Value = () -> Void }
+
 extension FocusedValues {
-    @Entry var newTask: (() -> Void)?
-    @Entry var deleteTask: (() -> Void)?
+    var newTask: (() -> Void)? {
+        get { self[NewTaskKey.self] }
+        set { self[NewTaskKey.self] = newValue }
+    }
+    var deleteTask: (() -> Void)? {
+        get { self[DeleteTaskKey.self] }
+        set { self[DeleteTaskKey.self] = newValue }
+    }
 }
 
 /// File › Task mới (⌘N) and Edit › Xoá task (⌘⌫); disabled when the Tasks page is not showing.

@@ -159,7 +159,7 @@ struct TasksBoard: View {
         .background(.background.secondary)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Chưa xếp")
-        .dropDestination(for: String.self) { items, _ in plan(items, on: nil) }
+        .dropDestination(for: String.self) { items, _ in return plan(items, on: nil) }
     }
 
     /// Header and columns share this so their widths and dividers line up.
@@ -268,7 +268,7 @@ struct TasksBoard: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(isToday(date) ? String(localized: "\(day.title), hôm nay") : day.title)
         // Int is not Transferable, so a card carries its id as text.
-        .dropDestination(for: String.self) { items, _ in plan(items, on: date) }
+        .dropDestination(for: String.self) { items, _ in return plan(items, on: date) }
     }
 
     private func isToday(_ date: Date) -> Bool { Calendar.current.isDateInToday(date) }
