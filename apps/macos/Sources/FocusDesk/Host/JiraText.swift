@@ -1,5 +1,5 @@
-#if os(macOS)
 import Foundation
+#if os(macOS)
 import PocketHostFFI
 
 /// Words for the codes the core sends with a Jira preview or run (ADR 0025): field ids, notes,
