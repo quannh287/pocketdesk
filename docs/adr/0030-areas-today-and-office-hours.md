@@ -57,7 +57,7 @@
 
 - **Đợt 1:** dự án, sync đọc `AreaPath`, Hôm nay, lưới Tuần, khung giờ; chỉ macOS.
 - **Đợt 2:** thói quen ([ADR 0031](0031-habits.md)).
-- **Sau:** Android và iOS; trạng thái "chờ người khác" (chưa thiết kế); cảnh báo quá tải, khi task đã có ước lượng.
+- **Sau:** Android và iOS ([ADR 0032](0032-today-on-the-phone.md)); trạng thái "chờ người khác" (chưa thiết kế); cảnh báo quá tải, khi task đã có ước lượng.
 
 ## Phương án đã loại
 
@@ -73,7 +73,7 @@
 - `field::READ` đọc thêm `System.AreaPath`; không cần quyền PAT mới.
 - **Task rời sprint rồi quay lại** mất `area` tự chọn và `plannedOn`, vì sync xoá task vắng mặt khi không còn giờ chưa chốt (ADR 0021). Dự án tự động thì tính lại được.
 - Bản app cũ mở `focus.json` mới rồi lưu lại sẽ làm mất dự án và khung giờ.
-- Trong đợt 1, điện thoại vẫn thấy mọi task, kể cả task của dự án tạm dừng.
+- Điện thoại chỉ thấy task của dự án tạm dừng trong `Tất cả` và ô tìm ([ADR 0032](0032-today-on-the-phone.md)).
 
 ## Kiểm chứng
 

@@ -5,6 +5,10 @@ import org.json.JSONObject
 data class PTask(
     val id: Int, val title: String, val type: String, val state: String, val priority: Int, val parentId: Int?, val rev: Long = 0,
     val notes: String = "", val estimate: Double? = null, val completedWork: Double = 0.0, val iteration: String = "",
+    /** `yyyy-MM-dd`; a child without one follows its parent, see [TodayView.days]. */
+    val plannedOn: String? = null,
+    /** The person's choice: null is automatic, 0 is no area on purpose (ADR 0030). */
+    val area: Int? = null,
 ) {
     val isDone get() = state in DONE_STATES
 }
@@ -37,6 +41,69 @@ data class Sprint(val name: String, val done: Int, val total: Int, val hoursLeft
 /** "13,5": Vietnamese decimal comma, no trailing ",0". */
 fun hoursText(h: Double) = "%.1f".format(java.util.Locale.ROOT, h).removeSuffix(".0").replace('.', ',')
 
+/** What the person does at a [target] per session; `unit` is `time` (minutes) or `count` (ADR 0031). */
+data class Habit(val unit: String, val target: Int, val noun: String?) {
+    val isCount get() = unit == "count"
+}
+
+/** A project, or a habit when it has a rhythm (ADR 0030). */
+data class Area(val id: Int, val name: String, val paused: Boolean, val habit: Habit?)
+
+/** Tasks of one area; `area` 0 holds the tasks that are in none. */
+data class Lane(val area: Int, val tasks: List<Int>)
+
+data class HabitToday(val got: Int, val done: Boolean, val score: Int, val planned: Int, val owed: String?, val due: Boolean)
+
+/** Today and Week as the core works them out for this phone's clock (ADR 0032); ids point into [FocusState.tasks]. */
+data class TodayView(
+    val today: String = "",
+    val place: String? = null,
+    val nextSwitch: String? = null,
+    val doing: List<Int> = emptyList(),
+    val lanes: List<Lane> = emptyList(),
+    val undated: List<Int> = emptyList(),
+    val hidden: Int = 0,
+    val left: List<Int> = emptyList(),
+    val nextWorkday: String = "",
+    val habits: Map<Int, HabitToday> = emptyMap(),
+    val week: List<Lane> = emptyList(),
+    val days: Map<Int, String> = emptyMap(),
+    val deferTo: Map<Int, String> = emptyMap(),
+) {
+    /** The week's lanes cut down to one day; null is the tasks with no day. */
+    fun weekLanes(day: String?) = week.map { l -> l.copy(tasks = l.tasks.filter { days[it] == day }) }.filter { it.tasks.isNotEmpty() }
+
+    fun count(day: String?) = week.sumOf { l -> l.tasks.count { days[it] == day } }
+
+    companion object {
+        /** A nudge, never a limit the app enforces. */
+        const val DOING_LIMIT = 3
+
+        fun parse(json: String): TodayView {
+            val o = JSONObject(json)
+            fun lanes(k: String) = o.objects(k).map { Lane(it.getInt("area"), it.ints("tasks")) }
+            fun byTask(k: String) = o.getJSONObject(k).let { m -> m.keys().asSequence().associate { it.toInt() to m.getString(it) } }
+            return TodayView(
+                o.getString("today"), o.text("place"), o.text("nextSwitch"), o.ints("doing"), lanes("lanes"), o.ints("undated"),
+                o.getInt("hidden"), o.ints("left"), o.getString("nextWorkday"),
+                o.objects("habits").associate {
+                    it.getInt("area") to HabitToday(it.getInt("got"), it.getBoolean("done"), it.getInt("score"), it.getInt("planned"), it.text("owed"), it.getBoolean("due"))
+                },
+                lanes("week"), byTask("days"), byTask("deferTo"),
+            )
+        }
+    }
+}
+
+/** What a swipe changed on a task, so Undo can put it back. */
+data class Undo(val taskId: Int, val fields: Map<String, Any?>, val reselect: Boolean)
+
+private fun JSONObject.ints(k: String) = optJSONArray(k)?.let { a -> List(a.length()) { a.getInt(it) } }.orEmpty()
+private fun JSONObject.objects(k: String) = optJSONArray(k)?.let { a -> List(a.length()) { a.getJSONObject(it) } }.orEmpty()
+
+/** `optString` turns a JSON null into the text "null". */
+private fun JSONObject.text(k: String) = if (isNull(k)) null else optString(k)
+
 /** The `focus` module snapshot (docs/protocol.md). */
 data class FocusState(
     val tasks: List<PTask> = emptyList(),
@@ -56,7 +123,14 @@ data class FocusState(
     val overtime: Boolean = false,
     val pomodoros: Map<Int, Int> = emptyMap(),
     val sprintName: String = "",
+    val areas: List<Area> = emptyList(),
+    val taskAreas: Map<Int, Int> = emptyMap(),
+    /** Area id of the habit being focused; `currentId` is null meanwhile. */
+    val currentHabit: Int? = null,
+    val view: TodayView = TodayView(),
 ) {
+    val byId by lazy { tasks.associateBy { it.id } }
+    val habit get() = areas.firstOrNull { it.id == currentHabit && it.habit != null }
     val isPomodoro get() = mode == "pomodoro"
     // by lazy, not get(): these are read once per row per recomposition, and recomputing them made long lists drop frames.
     val openTasks by lazy { tasks.filter { !it.isDone } }
@@ -106,22 +180,25 @@ data class FocusState(
     companion object {
         fun parse(json: String): FocusState {
             val o = JSONObject(json)
-            fun ints(k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getInt(it) } }.orEmpty()
             fun long(k: String) = if (o.isNull(k)) null else o.optLong(k)
-            val ts = o.optJSONArray("tasks")?.let { a ->
-                (0 until a.length()).map {
-                    val t = a.getJSONObject(it)
-                    PTask(t.getInt("id"), t.getString("title"), t.optString("type"), t.optString("state"), t.optInt("priority", 2),
-                        if (t.isNull("parentId")) null else t.optInt("parentId"), t.optLong("rev"),
-                        t.optString("notes"), if (t.isNull("estimate")) null else t.optDouble("estimate"), t.optDouble("completedWork", 0.0), t.optString("iteration"))
-                }
-            }.orEmpty()
+            val ts = o.objects("tasks").map { t ->
+                PTask(t.getInt("id"), t.getString("title"), t.optString("type"), t.optString("state"), t.optInt("priority", 2),
+                    if (t.isNull("parentId")) null else t.optInt("parentId"), t.optLong("rev"),
+                    t.optString("notes"), if (t.isNull("estimate")) null else t.optDouble("estimate"), t.optDouble("completedWork", 0.0), t.optString("iteration"),
+                    t.text("plannedOn"), if (t.isNull("area")) null else t.optInt("area"))
+            }
+            val areas = o.objects("areas").map { a ->
+                Area(a.getInt("id"), a.getString("name"), a.optBoolean("paused"),
+                    a.optJSONObject("habit")?.let { h -> Habit(h.getString("unit"), h.getInt("target"), h.text("noun")) })
+            }
+            val taskAreas = o.optJSONObject("taskAreas")?.let { m -> m.keys().asSequence().associate { it.toInt() to m.getInt(it) } }.orEmpty()
             val pom = o.optJSONObject("pomodoros")?.let { p -> p.keys().asSequence().associate { it.toInt() to p.getInt(it) } }.orEmpty()
             return FocusState(
-                ts, ints("selected").toSet(), if (o.isNull("currentId")) null else o.optInt("currentId"), ints("done").toSet(),
+                ts, o.ints("selected").toSet(), if (o.isNull("currentId")) null else o.optInt("currentId"), o.ints("done").toSet(),
                 o.optString("mode", "pomodoro"), o.optString("phase", "focus"), o.optBoolean("isFocusing"), o.optBoolean("isRunning"),
                 long("endsAt"), long("startedAt"), o.optLong("remainingMs"), o.optLong("elapsedMs"), o.optLong("totalMs"),
                 o.optInt("round", 1), o.optBoolean("overtime"), pom, o.optString("sprintName"),
+                areas, taskAreas, if (o.isNull("currentHabit")) null else o.optInt("currentHabit"),
             )
         }
     }

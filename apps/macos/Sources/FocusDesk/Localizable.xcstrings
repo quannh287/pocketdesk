@@ -171,6 +171,16 @@
         }
       }
     },
+    "%@, %lld việc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$lld việc"
+          }
+        }
+      }
+    },
     "%@, hôm nay" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1174,8 +1184,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chưa có dự án",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chưa có dự án"
           }
         }
       }
@@ -1236,6 +1246,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chưa có task nào"
+          }
+        }
+      }
+    },
+    "Chưa có việc nào ở đây." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có việc nào ở đây."
           }
         }
       }
@@ -1401,6 +1421,16 @@
         }
       }
     },
+    "Chưa xếp %lld" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa xếp %lld"
+          }
+        }
+      }
+    },
     "Chưa đóng: chưa có giờ đã làm lẫn ước lượng — ghi giờ trong Jira" : {
       "localizations" : {
         "vi" : {
@@ -1431,12 +1461,32 @@
         }
       }
     },
+    "Chạm vòng tròn nét đứt ở một việc để đưa vào đây." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chạm vòng tròn nét đứt ở một việc để đưa vào đây."
+          }
+        }
+      }
+    },
     "Chạy Dry Run hoặc nhập từ Jira ở Tasks để xem lịch sử tại đây." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chạy Dry Run hoặc nhập từ Jira ở Tasks để xem lịch sử tại đây."
+          }
+        }
+      }
+    },
+    "Chạy Timer" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chạy Timer"
           }
         }
       }
@@ -1733,6 +1783,16 @@
         }
       }
     },
+    "Có ngày dự định" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có ngày dự định"
+          }
+        }
+      }
+    },
     "Cả giờ nghỉ" : {
       "localizations" : {
         "vi" : {
@@ -2000,8 +2060,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Dự án",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Dự án"
           }
         }
       }
@@ -2010,8 +2070,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Dự án & thói quen",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Dự án & thói quen"
           }
         }
       }
@@ -2020,8 +2080,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Dự án của task mới",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Dự án của task mới"
           }
         }
       }
@@ -2030,8 +2090,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Dự án khác đã nhận task có tên này.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Dự án khác đã nhận task có tên này."
           }
         }
       }
@@ -2457,6 +2517,16 @@
         }
       }
     },
+    "Hoàn tác" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn tác"
+          }
+        }
+      }
+    },
     "Hoạt động" : {
       "localizations" : {
         "vi" : {
@@ -2473,6 +2543,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Huỷ"
+          }
+        }
+      }
+    },
+    "Hàng chờ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hàng chờ"
+          }
+        }
+      }
+    },
+    "Hàng chờ hôm nay trống. Xếp việc vào ngày ở mục Tuần." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hàng chờ hôm nay trống. Xếp việc vào ngày ở mục Tuần."
           }
         }
       }
@@ -2533,6 +2623,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hôm qua %@"
+          }
+        }
+      }
+    },
+    "Hơi nhiều" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hơi nhiều"
           }
         }
       }
@@ -2900,6 +3000,16 @@
         }
       }
     },
+    "Không có dự án" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có dự án"
+          }
+        }
+      }
+    },
     "Không có gì để chạy." : {
       "localizations" : {
         "vi" : {
@@ -3064,8 +3174,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không thuộc dự án nào",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không thuộc dự án nào"
           }
         }
       }
@@ -3990,6 +4100,16 @@
         }
       }
     },
+    "Mục tiêu hôm nay %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mục tiêu hôm nay %@"
+          }
+        }
+      }
+    },
     "Nghe thử" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4081,6 +4201,16 @@
         }
       }
     },
+    "Ngày dự định" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngày dự định"
+          }
+        }
+      }
+    },
     "Ngày làm việc" : {
       "localizations" : {
         "vi" : {
@@ -4117,6 +4247,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ngày neo phải có dạng YYYY-MM-DD"
+          }
+        }
+      }
+    },
+    "Ngày này theo task cha." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngày này theo task cha."
           }
         }
       }
@@ -4279,6 +4419,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nhẹ"
+          }
+        }
+      }
+    },
+    "Nút 25:00: chạm chạy Pomodoro, giữ chạy Timer" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nút 25:00: chạm chạy Pomodoro, giữ chạy Timer"
           }
         }
       }
@@ -4798,8 +4948,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Sửa dự án",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Sửa dự án"
           }
         }
       }
@@ -4838,8 +4988,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Sửa thói quen",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Sửa thói quen"
           }
         }
       }
@@ -5120,8 +5270,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Thêm dự án",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Thêm dự án"
           }
         }
       }
@@ -5130,8 +5280,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Thêm dự án…",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Thêm dự án…"
           }
         }
       }
@@ -5180,8 +5330,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Thêm thói quen",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Thêm thói quen"
           }
         }
       }
@@ -5190,8 +5340,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Thêm thói quen…",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Thêm thói quen…"
           }
         }
       }
@@ -5212,6 +5362,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thêm, sửa, chọn task, điều khiển timer"
+          }
+        }
+      }
+    },
+    "Thói quen" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thói quen"
           }
         }
       }
@@ -5732,8 +5892,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tạo dự án %@",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tạo dự án %@"
           }
         }
       }
@@ -5822,8 +5982,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tắt để tạm dừng: ẩn mục này và task của nó khỏi Hôm nay và Tuần",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tắt để tạm dừng: ẩn mục này và task của nó khỏi Hôm nay và Tuần"
           }
         }
       }
@@ -5912,8 +6072,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tự nhận task từ ADO",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tự nhận task từ ADO"
           }
         }
       }
@@ -5932,8 +6092,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tự đổi theo giờ văn phòng (trang Dự án & thói quen); chọn tay có hiệu lực tới lần đổi kế tiếp",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tự đổi theo giờ văn phòng (trang Dự án & thói quen); chọn tay có hiệu lực tới lần đổi kế tiếp"
           }
         }
       }
@@ -6760,6 +6920,16 @@
         }
       }
     },
+    "Đang ẩn %lld việc ở nơi khác." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang ẩn %lld việc ở nơi khác."
+          }
+        }
+      }
+    },
     "Đang ẩn %lld việc ở văn phòng." : {
       "localizations" : {
         "vi" : {
@@ -6890,6 +7060,26 @@
         }
       }
     },
+    "Đã dời %lld việc sang %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã dời %1$lld việc sang %2$@"
+          }
+        }
+      }
+    },
+    "Đã dời sang %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã dời sang %@"
+          }
+        }
+      }
+    },
     "Đã dừng giữa chừng" : {
       "localizations" : {
         "vi" : {
@@ -6980,6 +7170,16 @@
         }
       }
     },
+    "Đã xong “%@”" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã xong “%@”"
+          }
+        }
+      }
+    },
     "Đã xử lý" : {
       "localizations" : {
         "vi" : {
@@ -7006,6 +7206,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đóng"
+          }
+        }
+      }
+    },
+    "Đóng ô tìm" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đóng ô tìm"
           }
         }
       }

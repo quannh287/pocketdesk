@@ -56,7 +56,7 @@ core/                        Cargo workspace (lõi Rust dùng chung)
     cli/                     binary `deskctl` (tên tạm): `mcp`, quản lý quyền (về sau)
     client/                  engine phía điện thoại: listener, ghép cặp, phiên, bản sao state, gửi lại lệnh
     host/                    engine phía Mac: định danh, thiết bị đã ghép, App + Focus, giám sát kết nối
-    ffi/                     BoltFFI cho Kotlin (`host-ffi` cho Swift); `LocalEngine` (App + Focus chạy trên điện thoại); lỗi qua FFI là mã, UI tự dịch (ADR 0025, 0026)
+    ffi/                     BoltFFI cho Kotlin (`host-ffi` cho Swift); `LocalEngine` (App + Focus chạy trên điện thoại); `today_view`/`plan_day` là hàm thuần dựng Hôm nay và Tuần (ADR 0032); lỗi qua FFI là mã, UI tự dịch (ADR 0025, 0026)
 apps/
   macos/  windows/  linux/   host
   ios/    android/           client
@@ -91,7 +91,7 @@ docs/
 ## UI trên điện thoại khi mirror
 
 - **Không phải video:** điện thoại nhận `state` và tự vẽ bằng UI native.
-- **Màn Focus:** nền AMOLED đen, đồng hồ lớn, phase, cây task đang focus; chạm để xong, chọn task, pause/resume. Mất kết nối thì giữ hiển thị cuối, làm mờ, timer vẫn đếm theo mốc cuối.
+- **Màn Focus:** nền AMOLED đen, đồng hồ lớn, phase, cây task (hoặc thói quen) đang focus; chạm để xong, chọn task, pause/resume. Mất kết nối thì giữ hiển thị cuối, làm mờ, timer vẫn đếm theo mốc cuối.
 - **Màn bí mật (module `vault`):** danh sách đã che; xem giá trị thật là lệnh `reveal` cần host xác nhận, hết hạn ngắn.
 - **Màn điều khiển (module `control`):** âm lượng, tắt tiếng, media, và các điều khiển cơ bản khác; lệnh nguy hiểm (khoá, ngủ) cần quyền riêng và xác nhận trên host ([ADR 0004](adr/0004-security-pairing-and-secrets.md)).
 - **Thích ứng kích thước** theo size class (tablet đặt danh sách cạnh đồng hồ), không cần protocol mới.

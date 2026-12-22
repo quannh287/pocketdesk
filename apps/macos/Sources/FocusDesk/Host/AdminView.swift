@@ -133,19 +133,6 @@ struct AdminView: View {
     }
 }
 
-/// "Hôm nay", "Ngày mai", else "7 thg 12": a planned day, never a time.
-func viDate(_ d: Date) -> String {
-    let cal = Calendar.current
-    if cal.isDateInToday(d) { return String(localized: "Hôm nay") }
-    if cal.isDateInTomorrow(d) { return String(localized: "Ngày mai") }
-    return d.formatted(Date.FormatStyle(date: .abbreviated).locale(Locale(identifier: "vi_VN")))
-}
-
-/// "Thứ Ba, 22 tháng 12".
-func viToday(_ d: Date) -> String {
-    d.formatted(Date.FormatStyle(locale: Locale(identifier: "vi_VN")).weekday(.wide).day().month(.wide))
-}
-
 /// "Hôm nay 23:24:47", "Hôm qua …", else "7 thg 12, 23:24:47": the UI is Vietnamese whatever the system locale.
 func viDateTime(_ d: Date) -> String {
     let vi = Locale(identifier: "vi_VN")

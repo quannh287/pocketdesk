@@ -848,6 +848,7 @@ private object Native {
     @JvmStatic external fun boltffi_method_class_14pocketdesk_ffi12PocketClient13begin_pairing(`receiver`: Long, invite_json: java.nio.ByteBuffer, __boltffi_invite_json_len: Int): Unit
     @JvmStatic external fun boltffi_method_class_14pocketdesk_ffi12PocketClient11forget_host(`receiver`: Long): Unit
     @JvmStatic external fun boltffi_function_14pocketdesk_ffi17generate_identity(): ByteArray?
+    @JvmStatic external fun boltffi_function_14pocketdesk_ffi8plan_day(state_json: java.nio.ByteBuffer, __boltffi_state_json_len: Int, id: Long, day: java.nio.ByteBuffer, __boltffi_day_len: Int): ByteArray?
     @JvmStatic external fun boltffi_function_14pocketdesk_ffi12start_client(settings: java.nio.ByteBuffer, __boltffi_settings_len: Int, listener: Long): Long
     @JvmStatic external fun boltffi_async_function_14pocketdesk_ffi12start_client_poll(handle: Long, callback_data: Long): Byte
     @JvmStatic external fun boltffi_async_function_14pocketdesk_ffi12start_client_complete(handle: Long): Long
@@ -855,6 +856,7 @@ private object Native {
     @JvmStatic external fun boltffi_async_function_14pocketdesk_ffi12start_client_free(handle: Long): Unit
     @JvmStatic external fun boltffi_async_function_14pocketdesk_ffi12start_client_panic_message(handle: Long): ByteArray?
     @JvmStatic external fun boltffi_function_14pocketdesk_ffi11start_local(dir: java.nio.ByteBuffer, __boltffi_dir_len: Int, listener: Long): Long
+    @JvmStatic external fun boltffi_function_14pocketdesk_ffi10today_view(state_json: java.nio.ByteBuffer, __boltffi_state_json_len: Int, now: java.nio.ByteBuffer, __boltffi_now_len: Int, filter: java.nio.ByteBuffer, __boltffi_filter_len: Int): ByteArray?
 
     @JvmStatic fun boltffiFutureContinuationCallback(handle: Long, pollResult: Byte) {
         BoltFfiAsync.resume(handle, pollResult)
@@ -1491,6 +1493,26 @@ fun generateIdentity(): IdentityBlob {
     return IdentityBlob.fromReader(__boltffi_reader)
 }
 
+/**
+ * The `batch` ops, as a JSON array, that put one task on `day`, or off the week without one.
+ */
+fun planDay(stateJson: String, id: ULong, day: String?): String {
+    val __boltffi_stateJson_wire = WireWriterPool.acquire(4 + Utf8Codec.maxBytes(stateJson))
+    val __boltffi_stateJson_writer = __boltffi_stateJson_wire.writer
+    __boltffi_stateJson_writer.writeString(stateJson)
+    val __boltffi_day_wire = WireWriterPool.acquire(1 + (day?.let { __boltffi_value_0 -> 4 + Utf8Codec.maxBytes(__boltffi_value_0) } ?: 0))
+    val __boltffi_day_writer = __boltffi_day_wire.writer
+    __boltffi_day_writer.writeOptionalValue(day, { __boltffi_day_writer, __boltffi_value_0 -> __boltffi_day_writer.writeString(__boltffi_value_0) })
+    try {
+        val __boltffi_result = try { Native.boltffi_function_14pocketdesk_ffi8plan_day(__boltffi_stateJson_wire.directBuffer(), __boltffi_stateJson_wire.size(), id.toLong(), __boltffi_day_wire.directBuffer(), __boltffi_day_wire.size()) } catch (__boltffi_error: BoltFfiErrorBufferException) { run { val __boltffi_error_reader = WireReader(__boltffi_error.bytes); throw FfiError.fromReader(__boltffi_error_reader) } } ?: throw IllegalStateException("null buffer returned")
+        val __boltffi_reader = WireReader(__boltffi_result)
+        return __boltffi_reader.readString()
+    } finally {
+        __boltffi_stateJson_wire.close()
+        __boltffi_day_wire.close()
+    }
+}
+
 suspend fun startClient(settings: ClientSettings, listener: ClientListener): PocketClient {
     return boltffiCallAsync(
         createFuture = {
@@ -1520,5 +1542,30 @@ fun startLocal(dir: String, listener: ClientListener): LocalEngine {
         return LocalEngine(java.util.concurrent.atomic.AtomicLong(try { Native.boltffi_function_14pocketdesk_ffi11start_local(__boltffi_dir_wire.directBuffer(), __boltffi_dir_wire.size(), ClientListenerBridge.create(listener)) } catch (__boltffi_error: BoltFfiErrorBufferException) { run { val __boltffi_error_reader = WireReader(__boltffi_error.bytes); throw FfiError.fromReader(__boltffi_error_reader) } }))
     } finally {
         __boltffi_dir_wire.close()
+    }
+}
+
+/**
+ * Today and Week for a `focus` snapshot, on this phone's clock (ADR 0032); works offline.
+ * `now` is local `yyyy-MM-ddTHH:mm`, `filter` is `auto`, `all`, `office` or `home`.
+ */
+fun todayView(stateJson: String, now: String, filter: String): String {
+    val __boltffi_stateJson_wire = WireWriterPool.acquire(4 + Utf8Codec.maxBytes(stateJson))
+    val __boltffi_stateJson_writer = __boltffi_stateJson_wire.writer
+    __boltffi_stateJson_writer.writeString(stateJson)
+    val __boltffi_now_wire = WireWriterPool.acquire(4 + Utf8Codec.maxBytes(now))
+    val __boltffi_now_writer = __boltffi_now_wire.writer
+    __boltffi_now_writer.writeString(now)
+    val __boltffi_filter_wire = WireWriterPool.acquire(4 + Utf8Codec.maxBytes(filter))
+    val __boltffi_filter_writer = __boltffi_filter_wire.writer
+    __boltffi_filter_writer.writeString(filter)
+    try {
+        val __boltffi_result = try { Native.boltffi_function_14pocketdesk_ffi10today_view(__boltffi_stateJson_wire.directBuffer(), __boltffi_stateJson_wire.size(), __boltffi_now_wire.directBuffer(), __boltffi_now_wire.size(), __boltffi_filter_wire.directBuffer(), __boltffi_filter_wire.size()) } catch (__boltffi_error: BoltFfiErrorBufferException) { run { val __boltffi_error_reader = WireReader(__boltffi_error.bytes); throw FfiError.fromReader(__boltffi_error_reader) } } ?: throw IllegalStateException("null buffer returned")
+        val __boltffi_reader = WireReader(__boltffi_result)
+        return __boltffi_reader.readString()
+    } finally {
+        __boltffi_stateJson_wire.close()
+        __boltffi_now_wire.close()
+        __boltffi_filter_wire.close()
     }
 }

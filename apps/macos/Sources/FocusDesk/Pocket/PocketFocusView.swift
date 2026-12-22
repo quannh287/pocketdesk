@@ -5,6 +5,9 @@ import SwiftUI
 struct PocketFocusView: View {
     @Environment(PocketModel.self) private var model
     @State private var shift = CGSize.zero
+    @State private var confirmsEnd = false
+
+    private var habit: PArea? { model.focus.allAreas.first { $0.id == model.focus.currentHabit } }
 
     var body: some View {
         GeometryReader { geo in
@@ -13,7 +16,7 @@ struct PocketFocusView: View {
             let u = pane.unit(ems: 115, lines: 104)
             pane.stack {
                 if !pane.compact {
-                    taskColumn(u).frame(width: pane.sideFrame.width, height: pane.sideFrame.height)
+                    Group { if let habit { habitColumn(habit, u) } else { taskColumn(u) } }.frame(width: pane.sideFrame.width, height: pane.sideFrame.height)
                     Rectangle().fill(Color.fg.opacity(0.07))
                         .frame(width: pane.landscape ? 1 : nil, height: pane.landscape ? nil : 1)
                 }
@@ -64,6 +67,21 @@ struct PocketFocusView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
+    /// A habit session has no tasks; the column says how far along it is instead.
+    private func habitColumn(_ area: PArea, _ u: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 3.5 * u) {
+            Text("Thói quen").tracking(1.4).textCase(.uppercase)
+            Text(verbatim: area.name).font(.app(max(11, 4.6 * u), .medium)).foregroundStyle(Color.fg)
+            if let habit = area.habit {
+                Text("Mục tiêu hôm nay \(habit.amount(habit.target))")
+                Text("Tuần này \(area.score(week: PlannedDay.weekStart(of: .now)))/\(habit.days.count) buổi")
+            }
+        }
+        .font(label(u)).foregroundStyle(Color.fg2)
+        .padding(.top, 8 * u).padding(.leading, 6 * u).padding(.trailing, 3 * u)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
     private var modeLabel: String {
         switch (model.focus.isPomodoro, model.focus.phase) {
         case (false, _): String(localized: "Timer · đếm lên")
@@ -76,7 +94,7 @@ struct PocketFocusView: View {
     private func clockColumn(_ u: CGFloat, compact: Bool = false) -> some View {
         let list = model.focusTasks
         return VStack(spacing: 3 * u) {
-            Text(verbatim: compact
+            Text(verbatim: compact && habit == nil
                 ? "\(modeLabel) · \(list.count(where: { !model.focus.done.contains($0.id) }))/\(list.count)"
                 : modeLabel)
                 .font(label(u)).tracking(1.6).textCase(.uppercase).foregroundStyle(Color.fg)
@@ -108,7 +126,9 @@ struct PocketFocusView: View {
 
     private func currentTask(_ u: CGFloat) -> some View {
         Group {
-            if let t = model.current {
+            if let habit {
+                Text(verbatim: habit.name).foregroundStyle(Color.fg2)
+            } else if let t = model.current {
                 HStack(spacing: 1.4 * u) {
                     Text(verbatim: "#\(t.id)").font(.app(max(10, 4 * u), .medium)).foregroundStyle(Color.fg3)
                     Text(verbatim: t.title).foregroundStyle(Color.fg2)
@@ -125,11 +145,20 @@ struct PocketFocusView: View {
             HStack(spacing: 1.4 * u) {
                 Button(model.focus.overtime ? "Nghỉ" : (model.focus.isRunning ? "Tạm dừng" : "Tiếp tục")) { model.send(model.focus.isRunning ? "pause" : "resume") }.accessibilityIdentifier("focus.pause")
                 if let t = model.current { Button("Xong") { model.send("taskDone", ["taskId": t.id]) }.accessibilityIdentifier("focus.done") }
-                Button("Kết thúc") { model.send("stopFocus") }.accessibilityIdentifier("focus.end")
+                Button("Kết thúc") {
+                    if model.current != nil || habit != nil { confirmsEnd = true } else { model.send("stopFocus") }
+                }
+                .accessibilityIdentifier("focus.end")
             }
             .font(.app(max(12, 3.2 * u), .medium))
             .glassButton()
             .controlSize(compact ? .regular : .large)
+        }
+        .confirmationDialog("Kết thúc phiên focus?", isPresented: $confirmsEnd) {
+            Button("Kết thúc", role: .destructive) { model.send("stopFocus") }
+            Button("Để sau", role: .cancel) {}
+        } message: {
+            Text("Vòng đang chạy sẽ tính là bỏ dở.")
         }
     }
 }
@@ -216,32 +245,6 @@ struct PocketRoundDots: View {
                 .scaleEffect(current ? 1.25 : 1)
             }
         }
-    }
-}
-
-struct PocketModeTabs: View {
-    @Environment(PocketModel.self) private var model
-    @Namespace private var thumb
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach([("pomodoro", "Pomodoro", "timer"), ("timer", "Timer", "stopwatch")], id: \.0) { id, title, icon in
-                let on = model.focus.mode == id
-                Button {
-                    withAnimation(.bouncy(duration: 0.4, extraBounce: 0.1)) { model.send("selectMode", ["mode": id]) }
-                } label: {
-                    Label(title, systemImage: icon)
-                        .font(.app(13, .semibold)).foregroundStyle(on ? Color.onAccent : Color.fg2)
-                        .padding(.vertical, 9).frame(maxWidth: .infinity)
-                        .background { if on { Capsule().fill(Color.accent).matchedGeometryEffect(id: "thumb", in: thumb) } }
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("tasks.mode.\(id)").accessibilityLabel(title).accessibilityValue(on ? "selected" : "not selected")
-            }
-        }
-        .padding(4)
-        .glassCapsule()
     }
 }
 

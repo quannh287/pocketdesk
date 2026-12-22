@@ -15,7 +15,7 @@
 - **Field trên task, không phải lớp phủ `plan.json`** như ADR 0012 đề xuất: `ado` còn là crate rỗng (ADR 0008) và `FocusModule::apply` chưa có caller thật, nên rủi ro "sync ADO thay danh sách rồi mất kế hoạch" chưa tồn tại. Có đồng bộ ADO thật thì xét lại overlay.
 - **Board là ngày thật:** cột T2–CN của tuần đang xem, thêm cột `Chưa xếp` cho task không có ngày; đổi tuần bằng ‹ ›. Kéo thẻ ghi `plannedOn`, kéo về `Chưa xếp` xoá nó.
 - **`plannedOn` đặt được cho cả task con:** thẻ của một task cha hiện ở mọi ngày có task con của nó, mỗi ngày chỉ kèm đúng số con của ngày đó; con chưa có ngày thì theo ngày của cha. Nếu không, cả cụm con nằm chung một ngày và sức chứa ngày đó vô nghĩa.
-- **Chỉ macOS trước.** Chip ngày trên Android vẫn lọc theo priority cho tới khi port; nó không vỡ, chỉ lệch nghĩa.
+- **Chỉ macOS trước.** Android và iOS theo sau ở [ADR 0032](0032-today-on-the-phone.md).
 
 ## Phương án đã loại
 
@@ -27,4 +27,4 @@
 
 - Snapshot và `addTask`/`editTask` có thêm `plannedOn`; client cũ bỏ qua field lạ nên không tăng phiên bản protocol.
 - Thứ tự thẻ trong một ngày vẫn là thứ tự danh sách — chưa có `order`, kéo lên xuống trong cùng cột không lưu được.
-- Android, iOS và Kindle chưa dùng `plannedOn`; mỗi nơi là một thay đổi riêng.
+- Kindle chưa dùng `plannedOn`.

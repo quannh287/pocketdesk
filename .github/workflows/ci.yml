@@ -32,6 +32,7 @@ jobs:
             macos:
               - 'apps/macos/**'
               - 'core/crates/host*/**'
+              - 'core/testvectors/**'
               - 'scripts/macos-core.sh'
               - 'scripts/macos-app.sh'
             android:

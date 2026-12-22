@@ -40,6 +40,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    sourceSets["test"].resources.srcDir("../../../core/testvectors")
 }
 
 dependencies {
@@ -52,4 +53,7 @@ dependencies {
     // camera preview of its own; the scanner module is downloaded on demand, not bundled.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation(project(":core-ffi"))
+    testImplementation("junit:junit:4.13.2")
+    // The SDK's own org.json is a stub that throws in JVM tests.
+    testImplementation("org.json:json:20250517")
 }

@@ -82,13 +82,17 @@ fun FocusScreen(vm: PocketCore) {
         fun label() = t(fs(maxOf(9f, 3.4f * u)), color = C.fg2)
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.tid("focus.tasks").weight(0.38f).fillMaxHeight().padding(top = (8 * u).dp, start = (6 * u).dp, end = (3 * u).dp)) {
-                Text(stringResource(R.string.focus_header, f.focusTasks.count { it.id !in f.done }, f.focusTasks.size).uppercase(), style = label())
-                Spacer(Modifier.height((3.5f * u).dp))
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    f.groups.forEachIndexed { gi, g ->
-                        g.parent?.let { Text(it.title, style = t(fs(maxOf(9f, 3.4f * u)), color = C.fg2), maxLines = 1,
-                            modifier = Modifier.padding(top = if (gi == 0) 0.dp else (3 * u).dp)) }
-                        g.items.forEachIndexed { i, item -> FocusRow(item, f, u, g.parent != null, i == g.items.lastIndex, vm) }
+                val habit = f.habit
+                if (habit != null) HabitColumn(habit, f.view.habits[habit.id], u, ::fs)
+                else {
+                    Text(stringResource(R.string.focus_header, f.focusTasks.count { it.id !in f.done }, f.focusTasks.size).uppercase(), style = label())
+                    Spacer(Modifier.height((3.5f * u).dp))
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        f.groups.forEachIndexed { gi, g ->
+                            g.parent?.let { Text(it.title, style = t(fs(maxOf(9f, 3.4f * u)), color = C.fg2), maxLines = 1,
+                                modifier = Modifier.padding(top = if (gi == 0) 0.dp else (3 * u).dp)) }
+                            g.items.forEachIndexed { i, item -> FocusRow(item, f, u, g.parent != null, i == g.items.lastIndex, vm) }
+                        }
                     }
                 }
             }
@@ -136,7 +140,9 @@ fun FocusScreen(vm: PocketCore) {
                     if (f.isPomodoro) RoundDots(f, u, nowHost)
                     val cur = f.current
                     Row(horizontalArrangement = Arrangement.spacedBy((1.4f * u).dp), modifier = Modifier.padding(horizontal = (6 * u).dp)) {
-                        if (cur != null) {
+                        val habit = f.habit
+                        if (habit != null) Text(habit.name, style = t(fs(maxOf(10f, 4 * u)), color = C.fg2), maxLines = 1, modifier = Modifier.tid("focus.habit"))
+                        else if (cur != null) {
                             Text("#${cur.id}", style = t(fs(maxOf(10f, 4 * u)), FontWeight.Medium, C.fg2))
                             Text(cur.title, style = t(fs(maxOf(10f, 4 * u)), color = C.fg2), maxLines = 1)
                         } else Text(stringResource(R.string.focus_no_tasks_left), style = t(fs(maxOf(10f, 4 * u)), color = C.fg2))
@@ -154,7 +160,7 @@ fun FocusScreen(vm: PocketCore) {
                         ) {
                             when {
                                 endIn > 0 -> endIn = 0
-                                cur != null -> confirmEnd = true
+                                cur != null || f.habit != null -> confirmEnd = true
                                 else -> endIn = 5
                             }
                         }
@@ -179,6 +185,18 @@ fun FocusScreen(vm: PocketCore) {
                 }
             },
         )
+    }
+}
+
+/** A habit session has no tasks; the left column says how far along it is instead. */
+@Composable
+private fun HabitColumn(area: Area, day: HabitToday?, u: Float, fs: (Float) -> TextUnit) {
+    val small = t(fs(maxOf(9f, 3.4f * u)), color = C.fg2)
+    Column(verticalArrangement = Arrangement.spacedBy((3.5f * u).dp)) {
+        Text(stringResource(R.string.focus_habit_header).uppercase(), style = small)
+        Text(area.name, style = t(fs(maxOf(11f, 4.6f * u)), FontWeight.Medium))
+        area.habit?.let { Text(stringResource(R.string.focus_habit_target, it.amount(it.target)), style = small) }
+        day?.let { Text(stringResource(R.string.habit_week, it.score, it.planned), style = small) }
     }
 }
 

@@ -31,5 +31,5 @@
 
 ## Hệ quả
 
-- Điện thoại và Kindle chưa biết `currentHabit`: khi Mac đang focus một thói quen, chúng hiện đồng hồ như phiên đã hết task.
+- Kindle chưa biết `currentHabit`: khi Mac đang focus một thói quen, nó hiện đồng hồ như phiên đã hết task.
 - Lịch sử điện thoại đẩy lên bị bỏ `area`, vì id dự án là của riêng từng nguồn.
