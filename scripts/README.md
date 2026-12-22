@@ -1,5 +1,6 @@
-Build XCFramework, AAR, DLL; sinh binding BoltFFI (cần `cargo install boltffi_cli@0.32.1 --locked`).
+Build the XCFramework, AAR and DLL; generate BoltFFI bindings (needs `cargo install boltffi_cli@0.32.1 --locked`).
 
-- `android-core.sh`: ghi `.so` và binding Kotlin vào `apps/android/core-ffi`.
-- `macos-core.sh`: ghi binding Swift vào `apps/macos/Sources`.
-- `android-apk.sh`: dựng APK debug (`--release`, `--core`) rồi cài lên mọi thiết bị adb đang cắm.
+- `android-core.sh`: writes the `.so` and the Kotlin binding into `apps/android/core-ffi`.
+- `macos-core.sh`: writes the Swift binding into `apps/macos/Sources`.
+- `android-apk.sh`: builds a debug APK (`--release`, `--core`) and installs it on every connected adb device.
+- `app-icons.sh`: renders `docs/brand/*.svg` into the macOS, iOS and Android app icons (needs `brew install librsvg`).

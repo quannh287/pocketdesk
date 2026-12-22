@@ -54,11 +54,9 @@
     <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
   </defs>
 
-  <g id="background">
-    <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
-  </g>
+  <rect id="bg-tile" width="1024" height="1024" rx="230" fill="url(#bg)"/>
 
-  <g id="phone">
+  <g id="phone" transform="translate(512 512) scale(1.24) translate(-512 -520)">
     <ellipse cx="540" cy="868" rx="210" ry="40" fill="#B26A1C" opacity=".35" filter="url(#blur)"/>
     <g transform="rotate(-8 512 520)">
       <rect x="332" y="210" width="360" height="620" rx="112" fill="url(#body)" filter="url(#drop)"/>

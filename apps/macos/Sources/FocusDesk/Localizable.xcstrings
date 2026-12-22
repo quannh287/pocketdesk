@@ -829,16 +829,6 @@
         }
       }
     },
-    "App icon" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App icon"
-          }
-        }
-      }
-    },
     "Area Path" : {
       "localizations" : {
         "vi" : {
@@ -884,6 +874,26 @@
         "vi" : {
           "stringUnit" : {
             "value" : "Azure DevOps và Jira",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Biểu tượng app" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Biểu tượng app",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Bàn" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Bàn",
             "state" : "translated"
           }
         }
@@ -3785,6 +3795,16 @@
         }
       }
     },
+    "Không đổi được biểu tượng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Không đổi được biểu tượng",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Không, nghỉ ngay" : {
       "localizations" : {
         "vi" : {
@@ -4455,6 +4475,16 @@
         }
       }
     },
+    "Mặt số" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Mặt số",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Mọi giờ đo được đã có trên ADO." : {
       "localizations" : {
         "vi" : {
@@ -5049,16 +5079,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Phạm vi"
-          }
-        }
-      }
-    },
-    "Phẳng" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phẳng"
           }
         }
       }
@@ -6498,6 +6518,16 @@
         }
       }
     },
+    "Túi" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Túi",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Tạm dừng" : {
       "localizations" : {
         "vi" : {
@@ -6785,6 +6815,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vân tay"
+          }
+        }
+      }
+    },
+    "Vòng giờ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Vòng giờ",
+            "state" : "translated"
           }
         }
       }

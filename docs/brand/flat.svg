@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect id="bg-tile" width="1024" height="1024" rx="230" fill="#0F1013"/>
+  <!-- the phone's frame is the progress ring -->
+  <rect x="312" y="172" width="400" height="680" rx="140" fill="none" stroke="#4A3718" stroke-width="80"/>
+  <path d="M512 172H572A140 140 0 0 1 712 312V712A140 140 0 0 1 572 852H452A140 140 0 0 1 312 712V470" fill="none" stroke="#FFB13B" stroke-width="80" stroke-linecap="round"/>
+  <path d="M512 392V536L588 592" fill="none" stroke="#ECE7DE" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

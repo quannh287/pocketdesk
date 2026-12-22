@@ -8,13 +8,15 @@
 
 /* Begin PBXBuildFile section */
 		0402155B3AF8A46E12D11F18 /* JiraImportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E39A86A2EB443CE6B157156 /* JiraImportSheet.swift */; };
+		11680884C1EFA32EEE6A244B /* JiraLiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6408D792395EE07E5566B1A /* JiraLiveView.swift */; };
 		17495A8106326972A465ECBD /* JiraSyncPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B66A741C18117CC74DB31C49 /* JiraSyncPage.swift */; };
 		1CCB1B5DAC6C85D893AD2D97 /* PairView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9604F5643A736F1705B05B1 /* PairView.swift */; };
 		28C8F04F773560EE66CC479B /* FocusSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F7BD0D7438255E32A56572D /* FocusSound.swift */; };
+		2C54F12348034E6D51423A31 /* AppIcon-desk.png in Resources */ = {isa = PBXBuildFile; fileRef = D48D3E8CBCBB2FA839689FBE /* AppIcon-desk.png */; };
 		34B1ACE7B86AC9738CECB18A /* PocketTodoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 138DFAD85B3F92CCA2DCCC0F /* PocketTodoView.swift */; };
-		465BB2613156DEFB742DC9EB /* AppIconStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AA0952FBD31936A13BA2954 /* AppIconStyle.swift */; };
-		4807BF6AAB46CE02969A6F19 /* JiraMappingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FC92B143CB230D627A65538 /* JiraMappingsView.swift */; };
+		42E227D18984AEA58C9C94D2 /* AreaState.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFB8679FBF1369BEC84F9074 /* AreaState.swift */; };
 		4A9CCD7DBA521FF8AEC7DFDB /* AuditDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 447FDFBBA868C8984A76D134 /* AuditDetail.swift */; };
+		4D26F4BB25E74124EF2F0D3D /* AppIconStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE9C57B0A13BC3E7508AC23 /* AppIconStyle.swift */; };
 		4F32BB2F522C177B7491FC76 /* JiraText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6570487DC4E549F464226377 /* JiraText.swift */; };
 		5EB3EFA1A5509AB32B7038EE /* HostModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66C8FF280B0FCCB8CDB9D7A5 /* HostModel.swift */; };
 		6EA5C43F6FAA544FEB59162E /* AppPresence.swift in Sources */ = {isa = PBXBuildFile; fileRef = B539735BFDB64A2781047CF8 /* AppPresence.swift */; };
@@ -27,70 +29,86 @@
 		8AC30CF7E22829A3E3E455E8 /* PocketFocusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B8CE167DF2E6239DC18BE1A /* PocketFocusView.swift */; };
 		90E22CF7A3CC62FD6B02A2D8 /* FocusWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD76C0ECD2837132DB568CE /* FocusWindow.swift */; };
 		9776B30CD0DB751EB8D21C31 /* SettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4337EA21A342B5EEBC7032BD /* SettingsPage.swift */; };
+		99293A2A7D08EEB67F1DF2A2 /* AppIcon-dial.png in Resources */ = {isa = PBXBuildFile; fileRef = 6D392B119F0E20C0D9898C7E /* AppIcon-dial.png */; };
 		9D1D5E8F0DE35A4ADC4A0055 /* PocketSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D34723CBC401D76E3B52A9 /* PocketSound.swift */; };
-		9EE43C767AD72896CA7DCDF7 /* AppIconFlat.png in Resources */ = {isa = PBXBuildFile; fileRef = D13EB769F248F052DAB53698 /* AppIconFlat.png */; };
 		A47ABF1A337B7319B3CEE3AC /* TimerAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8A3294360ACFD308B9FCC28 /* TimerAlarm.swift */; };
 		AB1A2EABE06FF2CCB9B2BAEF /* PocketModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B629E572E47A053AD0E8EB4E /* PocketModel.swift */; };
 		AD63159852579FE47AC94BF3 /* AdoCloseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00DC9C1CEFEB160AA763974F /* AdoCloseSheet.swift */; };
 		AD6B3ADFC583C2D2518B3906 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DE0F8A1E042720474DC72BD0 /* Assets.xcassets */; };
+		B06E9D5E594C9F5E6B267848 /* TodayList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38BAA10922EAD2E859D2AE79 /* TodayList.swift */; };
 		B28C8A7FC9A1CB44569D298F /* FocusState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1B87697E63E3872363EA19 /* FocusState.swift */; };
+		B39EB461A9E9B3ED5C9D5A8C /* AgentControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB95A9BBC59445B7BF3E815C /* AgentControl.swift */; };
+		BA67F5D12DAA4EF13DF2A2EA /* AppIcon-pocket.png in Resources */ = {isa = PBXBuildFile; fileRef = 1697BED54933F1E460E0B503 /* AppIcon-pocket.png */; };
 		C1C7814DE1B34A75710AEB26 /* JiraItemHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62A35F8B1E7737087992D53F /* JiraItemHistoryView.swift */; };
+		C4AA6A648FAC8EB97E17F45F /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F0BBFAFE616CAEACB47570F /* Motion.swift */; };
 		C76CAD46B6E47A0C91BA6348 /* AdminView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33BA4604A93267D80A7F87A6 /* AdminView.swift */; };
+		C8380F2185A58A3A456317D7 /* AppIcon-flat.png in Resources */ = {isa = PBXBuildFile; fileRef = 0AC0868F04D47603FD0859E3 /* AppIcon-flat.png */; };
 		CDB4909574E07F306A546419 /* LoginItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52A983707D4C50F184098209 /* LoginItem.swift */; };
 		D6EEDFD74366B4F6F5C28906 /* SoundsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E71A9282E00433FA23EA317 /* SoundsPage.swift */; };
+		DF76FA0E3CD4962410C31697 /* JiraMappingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BE2C1DF5CBBB633768C89BB /* JiraMappingsSection.swift */; };
+		E036801892127C9B638ACA3E /* AppIcon.png in Resources */ = {isa = PBXBuildFile; fileRef = D083703235E006CC140D157C /* AppIcon.png */; };
+		E5A1AB9442634D90D9AD25EA /* DayText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F47F3AEEC62BEF7217D7B93 /* DayText.swift */; };
 		E61F291444AFAF7801AA558A /* HostErrors.swift in Sources */ = {isa = PBXBuildFile; fileRef = F587F14413F9E521589DB175 /* HostErrors.swift */; };
+		EC1C72EAD0347BC98F0317DD /* AreasPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3136A3EEBE909ADC799ABABB /* AreasPage.swift */; };
 		ECD7F565604F41370E3F7425 /* SprintStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = F63B08D0D885A21139F52E9D /* SprintStrip.swift */; };
-		DD7E58D584DD5CE7F2F13FD3 /* DayText.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBC187A4E2A55620CF012B1F /* DayText.swift */; };
-		B70ED070184E956FFD3DAFA8 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC5E3B8FAEBCAD5D2F4F487C /* Motion.swift */; };
-		7611481A92913C16C9E22983 /* AreaState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9EBE3DDF06B840936909872 /* AreaState.swift */; };
 		ED400AB54CFD9C2C52B57497 /* JetBrainsMono.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 447D623E3DDA67C075CA7219 /* JetBrainsMono.ttf */; };
 		EEC0379BE2333AE465DAF160 /* TasksBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E4FD58F265279BFB1F8BAE0 /* TasksBoard.swift */; };
 		EFF619C7FD46B32C050F9FCA /* PocketRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0B875EDE6597512210B91C6 /* PocketRoot.swift */; };
 		F4211D0BC2AA6363554BD16E /* SoundLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A0E6ED5B890DBC403ED2F89 /* SoundLinks.swift */; };
 		F50C536C522C8AFA9AC0D410 /* FocusDeskApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 673C518598AF8099071E6088 /* FocusDeskApp.swift */; };
+		F931E1D8EF88F133BBEC31A4 /* AdminStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 555F8CF157C9781BC6A5B994 /* AdminStyle.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		00DC9C1CEFEB160AA763974F /* AdoCloseSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdoCloseSheet.swift; sourceTree = "<group>"; };
+		0AC0868F04D47603FD0859E3 /* AppIcon-flat.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "AppIcon-flat.png"; sourceTree = "<group>"; };
 		0E4FD58F265279BFB1F8BAE0 /* TasksBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksBoard.swift; sourceTree = "<group>"; };
 		138DFAD85B3F92CCA2DCCC0F /* PocketTodoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketTodoView.swift; sourceTree = "<group>"; };
+		1697BED54933F1E460E0B503 /* AppIcon-pocket.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "AppIcon-pocket.png"; sourceTree = "<group>"; };
 		1B8CE167DF2E6239DC18BE1A /* PocketFocusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketFocusView.swift; sourceTree = "<group>"; };
 		21D290FC2A4430591D7A140B /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		2906964B2F8EB005451646E2 /* PhoneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneView.swift; sourceTree = "<group>"; };
 		2E39A86A2EB443CE6B157156 /* JiraImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JiraImportSheet.swift; sourceTree = "<group>"; };
+		3136A3EEBE909ADC799ABABB /* AreasPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AreasPage.swift; sourceTree = "<group>"; };
 		33BA4604A93267D80A7F87A6 /* AdminView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminView.swift; sourceTree = "<group>"; };
-		3FC92B143CB230D627A65538 /* JiraMappingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JiraMappingsView.swift; sourceTree = "<group>"; };
+		38BAA10922EAD2E859D2AE79 /* TodayList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayList.swift; sourceTree = "<group>"; };
 		4337EA21A342B5EEBC7032BD /* SettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPage.swift; sourceTree = "<group>"; };
 		447D623E3DDA67C075CA7219 /* JetBrainsMono.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = JetBrainsMono.ttf; sourceTree = "<group>"; };
 		447FDFBBA868C8984A76D134 /* AuditDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuditDetail.swift; sourceTree = "<group>"; };
 		4A0E6ED5B890DBC403ED2F89 /* SoundLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundLinks.swift; sourceTree = "<group>"; };
-		4AA0952FBD31936A13BA2954 /* AppIconStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconStyle.swift; sourceTree = "<group>"; };
+		4BE2C1DF5CBBB633768C89BB /* JiraMappingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JiraMappingsSection.swift; sourceTree = "<group>"; };
 		4C1B87697E63E3872363EA19 /* FocusState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusState.swift; sourceTree = "<group>"; };
+		4F0BBFAFE616CAEACB47570F /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
 		52A983707D4C50F184098209 /* LoginItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItem.swift; sourceTree = "<group>"; };
+		555F8CF157C9781BC6A5B994 /* AdminStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminStyle.swift; sourceTree = "<group>"; };
 		5E71A9282E00433FA23EA317 /* SoundsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundsPage.swift; sourceTree = "<group>"; };
 		62A35F8B1E7737087992D53F /* JiraItemHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JiraItemHistoryView.swift; sourceTree = "<group>"; };
 		6570487DC4E549F464226377 /* JiraText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JiraText.swift; sourceTree = "<group>"; };
 		66C8FF280B0FCCB8CDB9D7A5 /* HostModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostModel.swift; sourceTree = "<group>"; };
 		673C518598AF8099071E6088 /* FocusDeskApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusDeskApp.swift; sourceTree = "<group>"; };
+		6D392B119F0E20C0D9898C7E /* AppIcon-dial.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "AppIcon-dial.png"; sourceTree = "<group>"; };
 		75FE9076C7CC259319C1E5DB /* AgentSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentSettings.swift; sourceTree = "<group>"; };
 		76D34723CBC401D76E3B52A9 /* PocketSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketSound.swift; sourceTree = "<group>"; };
 		7D726E4069F692E06774416C /* StatsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsPage.swift; sourceTree = "<group>"; };
 		891C07024289D80DE4D65A21 /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
+		8F47F3AEEC62BEF7217D7B93 /* DayText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayText.swift; sourceTree = "<group>"; };
 		8F7BD0D7438255E32A56572D /* FocusSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSound.swift; sourceTree = "<group>"; };
+		A6408D792395EE07E5566B1A /* JiraLiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JiraLiveView.swift; sourceTree = "<group>"; };
 		A8A3294360ACFD308B9FCC28 /* TimerAlarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerAlarm.swift; sourceTree = "<group>"; };
+		AB95A9BBC59445B7BF3E815C /* AgentControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentControl.swift; sourceTree = "<group>"; };
+		ADE9C57B0A13BC3E7508AC23 /* AppIconStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconStyle.swift; sourceTree = "<group>"; };
 		B539735BFDB64A2781047CF8 /* AppPresence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPresence.swift; sourceTree = "<group>"; };
 		B629E572E47A053AD0E8EB4E /* PocketModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketModel.swift; sourceTree = "<group>"; };
 		B66A741C18117CC74DB31C49 /* JiraSyncPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JiraSyncPage.swift; sourceTree = "<group>"; };
 		C94E567C421D639095C72E26 /* PocketHostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketHostView.swift; sourceTree = "<group>"; };
 		CAD76C0ECD2837132DB568CE /* FocusWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusWindow.swift; sourceTree = "<group>"; };
-		D13EB769F248F052DAB53698 /* AppIconFlat.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = AppIconFlat.png; sourceTree = "<group>"; };
+		D083703235E006CC140D157C /* AppIcon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = AppIcon.png; sourceTree = "<group>"; };
+		D48D3E8CBCBB2FA839689FBE /* AppIcon-desk.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "AppIcon-desk.png"; sourceTree = "<group>"; };
 		DE0F8A1E042720474DC72BD0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E0B875EDE6597512210B91C6 /* PocketRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketRoot.swift; sourceTree = "<group>"; };
+		EFB8679FBF1369BEC84F9074 /* AreaState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AreaState.swift; sourceTree = "<group>"; };
 		F587F14413F9E521589DB175 /* HostErrors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostErrors.swift; sourceTree = "<group>"; };
 		F63B08D0D885A21139F52E9D /* SprintStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SprintStrip.swift; sourceTree = "<group>"; };
-		CBC187A4E2A55620CF012B1F /* DayText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayText.swift; sourceTree = "<group>"; };
-		BC5E3B8FAEBCAD5D2F4F487C /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
-		B9EBE3DDF06B840936909872 /* AreaState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AreaState.swift; sourceTree = "<group>"; };
 		F802C2B126E891E8C9CB5EB6 /* PocketDesk.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PocketDesk.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F9604F5643A736F1705B05B1 /* PairView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -99,11 +117,13 @@
 		05F25A994C4148D80CA824F2 /* Host */ = {
 			isa = PBXGroup;
 			children = (
+				555F8CF157C9781BC6A5B994 /* AdminStyle.swift */,
 				33BA4604A93267D80A7F87A6 /* AdminView.swift */,
 				00DC9C1CEFEB160AA763974F /* AdoCloseSheet.swift */,
+				AB95A9BBC59445B7BF3E815C /* AgentControl.swift */,
 				75FE9076C7CC259319C1E5DB /* AgentSettings.swift */,
-				4AA0952FBD31936A13BA2954 /* AppIconStyle.swift */,
 				B539735BFDB64A2781047CF8 /* AppPresence.swift */,
+				3136A3EEBE909ADC799ABABB /* AreasPage.swift */,
 				447FDFBBA868C8984A76D134 /* AuditDetail.swift */,
 				8F7BD0D7438255E32A56572D /* FocusSound.swift */,
 				CAD76C0ECD2837132DB568CE /* FocusWindow.swift */,
@@ -111,7 +131,8 @@
 				66C8FF280B0FCCB8CDB9D7A5 /* HostModel.swift */,
 				2E39A86A2EB443CE6B157156 /* JiraImportSheet.swift */,
 				62A35F8B1E7737087992D53F /* JiraItemHistoryView.swift */,
-				3FC92B143CB230D627A65538 /* JiraMappingsView.swift */,
+				A6408D792395EE07E5566B1A /* JiraLiveView.swift */,
+				4BE2C1DF5CBBB633768C89BB /* JiraMappingsSection.swift */,
 				B66A741C18117CC74DB31C49 /* JiraSyncPage.swift */,
 				6570487DC4E549F464226377 /* JiraText.swift */,
 				52A983707D4C50F184098209 /* LoginItem.swift */,
@@ -121,6 +142,7 @@
 				5E71A9282E00433FA23EA317 /* SoundsPage.swift */,
 				7D726E4069F692E06774416C /* StatsPage.swift */,
 				0E4FD58F265279BFB1F8BAE0 /* TasksBoard.swift */,
+				38BAA10922EAD2E859D2AE79 /* TodayList.swift */,
 			);
 			path = Host;
 			sourceTree = "<group>";
@@ -137,7 +159,11 @@
 		A6D683C2DDC383AEFCE630F6 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				D13EB769F248F052DAB53698 /* AppIconFlat.png */,
+				D48D3E8CBCBB2FA839689FBE /* AppIcon-desk.png */,
+				6D392B119F0E20C0D9898C7E /* AppIcon-dial.png */,
+				0AC0868F04D47603FD0859E3 /* AppIcon-flat.png */,
+				1697BED54933F1E460E0B503 /* AppIcon-pocket.png */,
+				D083703235E006CC140D157C /* AppIcon.png */,
 				447D623E3DDA67C075CA7219 /* JetBrainsMono.ttf */,
 			);
 			path = Resources;
@@ -169,13 +195,14 @@
 		E04164E41201E4878A25FCC7 /* FocusDesk */ = {
 			isa = PBXGroup;
 			children = (
+				ADE9C57B0A13BC3E7508AC23 /* AppIconStyle.swift */,
+				EFB8679FBF1369BEC84F9074 /* AreaState.swift */,
+				8F47F3AEEC62BEF7217D7B93 /* DayText.swift */,
 				673C518598AF8099071E6088 /* FocusDeskApp.swift */,
 				4C1B87697E63E3872363EA19 /* FocusState.swift */,
 				21D290FC2A4430591D7A140B /* Localizable.xcstrings */,
+				4F0BBFAFE616CAEACB47570F /* Motion.swift */,
 				F63B08D0D885A21139F52E9D /* SprintStrip.swift */,
-				CBC187A4E2A55620CF012B1F /* DayText.swift */,
-				BC5E3B8FAEBCAD5D2F4F487C /* Motion.swift */,
-				B9EBE3DDF06B840936909872 /* AreaState.swift */,
 				891C07024289D80DE4D65A21 /* Views.swift */,
 				05F25A994C4148D80CA824F2 /* Host */,
 				CE82EC2B16725480B08C4EC8 /* Pocket */,
@@ -241,7 +268,11 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				9EE43C767AD72896CA7DCDF7 /* AppIconFlat.png in Resources */,
+				2C54F12348034E6D51423A31 /* AppIcon-desk.png in Resources */,
+				99293A2A7D08EEB67F1DF2A2 /* AppIcon-dial.png in Resources */,
+				C8380F2185A58A3A456317D7 /* AppIcon-flat.png in Resources */,
+				BA67F5D12DAA4EF13DF2A2EA /* AppIcon-pocket.png in Resources */,
+				E036801892127C9B638ACA3E /* AppIcon.png in Resources */,
 				AD6B3ADFC583C2D2518B3906 /* Assets.xcassets in Resources */,
 				ED400AB54CFD9C2C52B57497 /* JetBrainsMono.ttf in Resources */,
 				861DC9947E69A278A9F4FC42 /* Localizable.xcstrings in Resources */,
@@ -255,12 +286,17 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F931E1D8EF88F133BBEC31A4 /* AdminStyle.swift in Sources */,
 				C76CAD46B6E47A0C91BA6348 /* AdminView.swift in Sources */,
 				AD63159852579FE47AC94BF3 /* AdoCloseSheet.swift in Sources */,
+				B39EB461A9E9B3ED5C9D5A8C /* AgentControl.swift in Sources */,
 				7C64CC5762673C96D5B10A2C /* AgentSettings.swift in Sources */,
-				465BB2613156DEFB742DC9EB /* AppIconStyle.swift in Sources */,
+				4D26F4BB25E74124EF2F0D3D /* AppIconStyle.swift in Sources */,
 				6EA5C43F6FAA544FEB59162E /* AppPresence.swift in Sources */,
+				42E227D18984AEA58C9C94D2 /* AreaState.swift in Sources */,
+				EC1C72EAD0347BC98F0317DD /* AreasPage.swift in Sources */,
 				4A9CCD7DBA521FF8AEC7DFDB /* AuditDetail.swift in Sources */,
+				E5A1AB9442634D90D9AD25EA /* DayText.swift in Sources */,
 				F50C536C522C8AFA9AC0D410 /* FocusDeskApp.swift in Sources */,
 				28C8F04F773560EE66CC479B /* FocusSound.swift in Sources */,
 				B28C8A7FC9A1CB44569D298F /* FocusState.swift in Sources */,
@@ -269,10 +305,12 @@
 				5EB3EFA1A5509AB32B7038EE /* HostModel.swift in Sources */,
 				0402155B3AF8A46E12D11F18 /* JiraImportSheet.swift in Sources */,
 				C1C7814DE1B34A75710AEB26 /* JiraItemHistoryView.swift in Sources */,
-				4807BF6AAB46CE02969A6F19 /* JiraMappingsView.swift in Sources */,
+				11680884C1EFA32EEE6A244B /* JiraLiveView.swift in Sources */,
+				DF76FA0E3CD4962410C31697 /* JiraMappingsSection.swift in Sources */,
 				17495A8106326972A465ECBD /* JiraSyncPage.swift in Sources */,
 				4F32BB2F522C177B7491FC76 /* JiraText.swift in Sources */,
 				CDB4909574E07F306A546419 /* LoginItem.swift in Sources */,
+				C4AA6A648FAC8EB97E17F45F /* Motion.swift in Sources */,
 				1CCB1B5DAC6C85D893AD2D97 /* PairView.swift in Sources */,
 				740B8BE2FD9DB6666462E58B /* PhoneView.swift in Sources */,
 				8AC30CF7E22829A3E3E455E8 /* PocketFocusView.swift in Sources */,
@@ -285,12 +323,10 @@
 				F4211D0BC2AA6363554BD16E /* SoundLinks.swift in Sources */,
 				D6EEDFD74366B4F6F5C28906 /* SoundsPage.swift in Sources */,
 				ECD7F565604F41370E3F7425 /* SprintStrip.swift in Sources */,
-				DD7E58D584DD5CE7F2F13FD3 /* DayText.swift in Sources */,
-				B70ED070184E956FFD3DAFA8 /* Motion.swift in Sources */,
-				7611481A92913C16C9E22983 /* AreaState.swift in Sources */,
 				8274F4FB5EE8233A422DA0C9 /* StatsPage.swift in Sources */,
 				EEC0379BE2333AE465DAF160 /* TasksBoard.swift in Sources */,
 				A47ABF1A337B7319B3CEE3AC /* TimerAlarm.swift in Sources */,
+				B06E9D5E594C9F5E6B267848 /* TodayList.swift in Sources */,
 				70399E0FD14DFE21D2DEA9AC /* Views.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -420,6 +456,7 @@
 		B5C529EAC1E712EFB8FC6CBA /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-flat AppIcon-pocket AppIcon-dial AppIcon-desk";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -444,6 +481,7 @@
 		C12D15CBCECB93C5A334F86B /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIcon-flat AppIcon-pocket AppIcon-dial AppIcon-desk";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;

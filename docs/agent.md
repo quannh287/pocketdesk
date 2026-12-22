@@ -130,7 +130,7 @@ Khoá của `app.set` (giá trị hiện tại nằm trong `app.state` › `sett
 
 | Khoá | Giá trị |
 | --- | --- |
-| `theme` · `appIcon` · `appPresence` | `lumen`, `midnight`, `everforest`, `paper` · `clay`, `flat` · `dock`, `menuBar` |
+| `theme` · `appIcon` · `appPresence` | `lumen`, `midnight`, `everforest`, `paper` · `clay`, `flat`, `pocket`, `dial`, `desk` · `dock`, `menuBar` |
 | `openAtLogin` | bật/tắt; chỉ với bản trong `/Applications` |
 | `place` · `boardWeekend` | `auto`, `all`, `office`, `home` · hiện T7 và CN trên lưới tuần |
 | `pinOnFocus` · `pinWholeDisplay` · `pinFullScreen` | bật/tắt |

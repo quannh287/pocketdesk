@@ -1,2 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><color name="ic_launcher_background">#FCE9CC</color></resources>
+<resources>
+    <color name="ic_launcher_clay">#FCE9CC</color>
+    <color name="ic_launcher_flat">#0F1013</color>
+    <color name="ic_launcher_pocket">#A7C080</color>
+    <color name="ic_launcher_dial">#E9DFCB</color>
+    <color name="ic_launcher_desk">#16213D</color>
+</resources>

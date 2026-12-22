@@ -14,7 +14,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
@@ -29,9 +31,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -89,6 +93,8 @@ fun SettingsScreen(vm: PocketCore, close: (() -> Unit)?) {
                 Item("settings.pair", R.drawable.ic_qr_code_scanner, stringResource(R.string.settings_pair), stringResource(R.string.settings_pair_sub)) { page = "pair" }
                 Header(stringResource(R.string.settings_section_appearance))
                 Item("settings.theme", R.drawable.ic_palette, stringResource(R.string.settings_theme), C.theme.name) { picking = true }
+                Header(stringResource(R.string.settings_icon))
+                AppIconRow()
             } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (p == "host") HostPage(vm) else PairPage(vm) { page = "home"; close?.invoke() }
             }
@@ -132,6 +138,29 @@ private fun ThemeDialog(dismiss: () -> Unit) = AlertDialog(
     },
     confirmButton = { TextButton(dismiss, Modifier.tid("settings.theme.close", stringResource(R.string.close))) { Text(stringResource(R.string.close), style = t(14f, FontWeight.SemiBold, C.accent)) } },
 )
+
+@Composable
+private fun AppIconRow() {
+    val ctx = LocalContext.current
+    var current by remember { mutableStateOf(AppIcon.current(ctx)) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).selectableGroup()) {
+        AppIcon.entries.forEach { icon ->
+            val on = icon == current
+            val title = stringResource(icon.title)
+            Column(
+                Modifier.weight(1f).tid("settings.icon.${icon.name.lowercase()}", title)
+                    .selectable(on, role = Role.RadioButton) { icon.apply(ctx); current = icon }.padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(Modifier.size(60.dp).border(2.dp, if (on) C.accent else Color.Transparent, RoundedCornerShape(18.dp)).padding(5.dp).clip(RoundedCornerShape(13.dp)).background(colorResource(icon.background))) {
+                    // painterResource cannot load adaptive icons, so the layers are stacked here; 1.5 is 108 dp over the visible 72.
+                    Image(painterResource(icon.foreground), null, Modifier.fillMaxSize().scale(1.5f))
+                }
+                Text(title, style = t(11f, if (on) FontWeight.SemiBold else FontWeight.Normal, if (on) C.fg else C.fg2), maxLines = 1)
+            }
+        }
+    }
+}
 
 @Composable
 private fun HostPage(vm: PocketCore) {
