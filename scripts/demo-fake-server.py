@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stand-in Jira + ADO for looking at the Jira screens: `python3 scripts/demo-fake-server.py 20123 [ok|ado401|slow]` (slow: 40 issues, 0.3 s per ADO call),
 then `FOCUS_DEMO=1 FOCUS_FAKE=http://127.0.0.1:20123 FOCUS_PAGE=tasks FOCUS_SHEET=import swift run`
-(FOCUS_SHEET=import|mappings|history; add `-appPresence dock` if the saved presence is menu-bar only)."""
+(FOCUS_SHEET=import|history, or FOCUS_PAGE=sources FOCUS_SHEET=mappings for the mappings opened up; add `-appPresence dock` if the saved presence is menu-bar only)."""
 import json, sys, time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 MODE = sys.argv[2] if len(sys.argv) > 2 else "ok"

@@ -3,15 +3,16 @@ import SwiftUI
 import PocketHostFFI
 
 /// Lịch sử mọi lần "Nhập từ Jira" — Dry Run, Retry Failed, và log từng lời gọi HTTP mỗi ticket
-/// (ADR 0027). Việc ghi thật vẫn ở `JiraImportSheet`; trang này chỉ xem lại và các thao tác sâu.
+/// (ADR 0027). Việc ghi thật vẫn ở `JiraImportSheet`; nút Sync ở đây mở đúng bảng đó.
 struct JiraSyncPage: View {
     @Environment(HostModel.self) private var host
     @State private var runs: [JiraRun] = []
     @State private var selectedId: UInt64?
     /// Set from the click until the run ends, covering the moment before the first poll sees it.
     @State private var starting = false
-    @State private var showsMappings = false
     @State private var history: HistoryTarget?
+    @State private var syncing = false
+    @State private var confirmsApply = false
     @State private var live = JiraProgress.idle
     @State private var notice: String?
 
@@ -37,22 +38,23 @@ struct JiraSyncPage: View {
         .task(id: host.jiraConnected) { reload() }
         .task { await watch() }
         .task(id: host.demoSheet) {
-            showsMappings = host.demoSheet == "mappings"
             if host.demoSheet == "history" { history = HistoryTarget(item: nil) }
         }
         .alert("Không chạy được", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
             Button("Đóng", role: .cancel) {}
         } message: { Text(notice ?? "") }
-        .sheet(isPresented: $showsMappings) { JiraMappingsView() }
+        .sheet(isPresented: $syncing) { JiraImportSheet() }
         .sheet(item: $history) { JiraItemHistoryView(initial: $0.item) }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup {
-            Button("Dò trước (Dry Run)", systemImage: "eye") { Task { await start { await host.jiraDryRun() } } }
+            Button("Dry Run", systemImage: "eye") { Task { await start { await host.jiraDryRun() } } }
                 .disabled(busy)
-            Button("Mappings", systemImage: "arrow.left.arrow.right") { showsMappings = true }
-            Button("Lịch sử work item", systemImage: "clock.arrow.circlepath") { history = HistoryTarget(item: nil) }
+                .help("Dry Run: dò thử, không ghi gì lên ADO")
+            Button("Sync", systemImage: "arrow.triangle.2.circlepath") { syncing = true }
+                .disabled(busy)
+                .help("Sync: xem trước rồi ghi lên ADO")
         }
     }
 
@@ -77,6 +79,8 @@ struct JiraSyncPage: View {
             }
         }
         .listStyle(.sidebar)
+        // The finished run takes the live row's place and would keep its shorter height, clipped.
+        .id(live.running)
         .frame(width: 260)
         .onChange(of: runs) { _, rs in if selectedId == nil { selectedId = rs.first?.id } }
     }
@@ -132,13 +136,16 @@ struct JiraSyncPage: View {
             runDetail(run)
         } else {
             ContentUnavailableView("Chọn một lần chạy", systemImage: "list.bullet.rectangle",
-                                   description: Text("Chạy Dry Run hoặc nhập từ Jira ở Tasks để xem lịch sử tại đây."))
+                                   description: Text("Chạy Dry Run hoặc Sync để xem lịch sử tại đây."))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
     private func runDetail(_ run: JiraRun) -> some View {
         let failedKeys = run.tickets.filter { $0.outcome == .failed }.map(\.key)
+        // Only the newest run: an older plan may no longer be what the person means to write.
+        let plannedKeys = run.dryRun && run.id == runs.first?.id
+            ? run.tickets.filter { $0.outcome == .created || $0.outcome == .updated }.map(\.key) : []
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -154,6 +161,16 @@ struct JiraSyncPage: View {
                     .disabled(busy)
                 }
                 Button("Xuất JSON") { export(run) }
+                if !plannedKeys.isEmpty {
+                    Button("Ghi \(plannedKeys.count) mục lên ADO", systemImage: "square.and.arrow.up") { confirmsApply = true }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(busy)
+                        .confirmationDialog("Ghi \(plannedKeys.count) mục lên ADO?", isPresented: $confirmsApply) {
+                            Button("Ghi lên ADO") { Task { await start { await host.jiraApply(plannedKeys) } } }
+                        } message: {
+                            Text("Các issue này được so lại với ADO ngay trước khi ghi, nên giá trị ghi là bản mới nhất.")
+                        }
+                }
             }
             .padding(16)
             banners(run)

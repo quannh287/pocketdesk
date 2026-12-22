@@ -686,6 +686,7 @@ struct SourcesPage: View {
             }
             AdoSection()
             JiraSection()
+            if host.jiraConnected { JiraMappingsSection() }
             Section {
                 if host.devices.isEmpty {
                     Text("Chưa ghép điện thoại nào.").foregroundStyle(.secondary)
@@ -849,7 +850,7 @@ private struct JiraSection: View {
             Label("Jira", systemImage: "arrow.triangle.branch")
         } footer: {
             Text(host.jiraConnected
-                 ? "Nhập từ Jira ở nút trên thanh công cụ của Tasks: xem bản xem trước rồi mới tạo/cập nhật work item ADO. Lịch sử mọi lần chạy nằm ở trang “Jira”."
+                 ? "Dry Run, Sync và lịch sử mọi lần chạy nằm ở trang “Jira”. Sync luôn cho xem trước rồi mới tạo/cập nhật work item ADO."
                  : "Nhập site Jira, email và một API token. Token nằm trong Keychain, không ghi ra file.")
         }
         .task { reset() }

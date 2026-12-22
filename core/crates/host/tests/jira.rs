@@ -248,7 +248,7 @@ async fn preview_lists_a_new_issue_as_a_create_row() {
     );
     assert_eq!(
         rows[0]["fields"][1]["to"],
-        json!("XYZ-9 created issue"),
+        json!("XYZ-9 - 6002 - created issue"),
         "the preview shows the title ADO gets"
     );
     assert!(
