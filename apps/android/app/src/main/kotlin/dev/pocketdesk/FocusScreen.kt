@@ -140,8 +140,8 @@ fun FocusScreen(vm: PocketCore) {
                     if (f.isPomodoro) RoundDots(f, u, nowHost)
                     val cur = f.current
                     Row(horizontalArrangement = Arrangement.spacedBy((1.4f * u).dp), modifier = Modifier.padding(horizontal = (6 * u).dp)) {
-                        val habit = f.habit
-                        if (habit != null) Text(habit.name, style = t(fs(maxOf(10f, 4 * u)), color = C.fg2), maxLines = 1, modifier = Modifier.tid("focus.habit"))
+                        val area = f.clockArea
+                        if (area != null) Text(area.name, style = t(fs(maxOf(10f, 4 * u)), color = C.fg2), maxLines = 1, modifier = Modifier.tid("focus.habit"))
                         else if (cur != null) {
                             Text("#${cur.id}", style = t(fs(maxOf(10f, 4 * u)), FontWeight.Medium, C.fg2))
                             Text(cur.title, style = t(fs(maxOf(10f, 4 * u)), color = C.fg2), maxLines = 1)
@@ -160,7 +160,7 @@ fun FocusScreen(vm: PocketCore) {
                         ) {
                             when {
                                 endIn > 0 -> endIn = 0
-                                cur != null || f.habit != null -> confirmEnd = true
+                                cur != null || f.clockArea != null -> confirmEnd = true
                                 else -> endIn = 5
                             }
                         }

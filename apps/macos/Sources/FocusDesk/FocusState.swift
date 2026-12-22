@@ -87,6 +87,8 @@ struct FocusSnapshot: Codable, Sendable {
     var taskAreas: [String: Int]?
     /// Area id of the habit being focused; `currentId` is nil meanwhile (ADR 0031).
     var currentHabit: Int?
+    /// Area id of the project or habit the session is on, also while one of its tasks has the clock (ADR 0034).
+    var currentArea: Int?
 
     var isPomodoro: Bool { mode == "pomodoro" }
 
@@ -120,10 +122,12 @@ extension FocusSnapshot {
 
     func children(of id: Int) -> [PTask] { openTasks.filter { $0.parentId == id } }
 
-    var focusGroups: [FocusGroupView] {
+    var focusGroups: [FocusGroupView] { groups { selected.contains($0.id) } }
+
+    func groups(_ shown: (PTask) -> Bool) -> [FocusGroupView] {
         roots.compactMap { root in
             let kids = children(of: root.id)
-            let items = (kids.isEmpty ? [root] : kids).filter { selected.contains($0.id) }
+            let items = (kids.isEmpty ? [root] : kids).filter(shown)
             return items.isEmpty ? nil : FocusGroupView(id: root.id, parent: kids.isEmpty ? nil : root, items: items)
         }
     }

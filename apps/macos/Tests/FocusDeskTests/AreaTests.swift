@@ -70,6 +70,32 @@ struct AreaTests {
         #expect(f.areaSuggestions == [AreaSuggestion(name: "KAI", count: 2)])
     }
 
+    @Test func aProjectSessionListsItsOwnWorkForToday() {
+        var f = snapshot([task(1, day: "2026-12-22"), task(2, day: "2026-12-23"), task(3, day: "2026-12-22"), task(4)],
+                         areas: [PArea(id: 1, name: "KAI", place: .office)], of: ["1": 1, "2": 1, "4": 1])
+        f.selected = [3, 4]
+        #expect(f.sessionGroups(today: "2026-12-22").flatMap(\.items).map(\.id) == [3, 4])
+        f.currentArea = 1
+        #expect(f.sessionGroups(today: "2026-12-22").flatMap(\.items).map(\.id) == [1, 4])
+        #expect(f.lanes([], place: .office, today: tue).isEmpty)
+        #expect(f.lanes([], place: .office, today: tue, projects: true).map(\.id) == [1])
+    }
+
+    @Test func looseTimeGoesToOpenTasksAndThoseFinishedThisSprint() {
+        func done(_ id: Int, seen: Int64, day: String? = nil) -> PTask {
+            var t = task(id, day: day, state: "Done")
+            t.ado = AdoLink(pushedWork: 0, remoteWork: 0, remoteState: "Done", lastSeen: seen)
+            return t
+        }
+        let log = ["2026-12-22": HabitDay(ms: 90_000, looseMs: 90_000), "2026-12-21": HabitDay(ms: 90_000, looseMs: 30_000)]
+        let kai = PArea(id: 1, name: "KAI", place: .office, log: log)
+        var f = snapshot([task(1), task(2, parent: 1), done(3, seen: 5), done(4, seen: 9, day: "2026-12-22"), task(6)],
+                         areas: [kai], of: ["1": 1, "2": 1, "3": 1, "4": 1])
+        f.syncedAt = 9
+        #expect(f.looseTimes.map(\.day) == ["2026-12-22"])
+        #expect(f.carriers(of: kai, day: "2026-12-22").map(\.id) == [4, 2])
+    }
+
     @Test func officeHoursSwitchAtTheirEdges() {
         let h = OfficeHours()
         #expect(h.place(at: at("2026-12-22", "07:59")) == .home)

@@ -170,6 +170,13 @@ final class HostModel {
     private static let batchMax = 50
 
     /// Every op names its final day, so a plan longer than one batch still ends up right.
+    /// Puts the clock on a whole project; while one of its tasks has it, this takes it back.
+    func startArea(_ id: Int, task: Int? = nil, at now: Date) {
+        var args: [String: Any] = ["areaId": id, "day": PlannedDay.key(now)]
+        if let task { args["taskId"] = task }
+        send("startArea", args)
+    }
+
     func plan(_ wanted: [DayMove]) {
         let ops = focus.moves(wanted).map { m -> [String: Any] in
             ["action": "editTask", "args": ["taskId": m.id, "plannedOn": m.day ?? NSNull()] as [String: Any]]
@@ -425,11 +432,12 @@ final class HostModel {
         seedDemoJira(host)
     }
 
-    /// FOCUS_DEMO=focus starts a session on the selected tasks, FOCUS_DEMO=habit on a habit.
+    /// FOCUS_DEMO=focus starts a session on the selected tasks, FOCUS_DEMO=habit on a habit, FOCUS_DEMO=project on a project.
     private var demoSession: [(String, String)] {
         switch ProcessInfo.processInfo.environment["FOCUS_DEMO"] {
         case "focus": [("startFocus", "{}")]
         case "habit": [("startHabit", #"{"areaId":4,"day":"\#(PlannedDay.key(.now))"}"#)]
+        case "project": [("startArea", #"{"areaId":1,"day":"\#(PlannedDay.key(.now))"}"#)]
         default: []
         }
     }

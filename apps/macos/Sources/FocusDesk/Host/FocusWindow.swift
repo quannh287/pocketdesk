@@ -44,16 +44,28 @@ struct FocusView: View {
 
     private func taskColumn(_ u: CGFloat) -> some View {
         let f = host.focus
+        let groups = f.sessionGroups(today: PlannedDay.key(HostModel.now()))
+        let items = groups.flatMap(\.items)
+        let left = items.count { !f.done.contains($0.id) }
         return VStack(alignment: .leading, spacing: 3.5 * u) {
-            Text("Đang focus · \(f.focusTasks.count(where: { !f.done.contains($0.id) }))/\(f.focusTasks.count)")
+            Group {
+                if let area = f.sessionArea, f.isProjectSession {
+                    Text("\(area.name) · \(left) việc")
+                } else {
+                    Text("Đang focus · \(left)/\(items.count)")
+                }
+            }
                 .font(label(u)).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.fg2)
             ScrollView {
                 VStack(alignment: .leading, spacing: 1.2 * u) {
-                    ForEach(f.focusGroups) { group in
+                    if items.isEmpty, f.isProjectSession {
+                        Text("Không có việc nào xếp cho hôm nay.").font(label(u)).foregroundStyle(Color.fg2)
+                    }
+                    ForEach(groups) { group in
                         if let parent = group.parent {
                             Text(verbatim: parent.title).font(label(u)).lineLimit(1)
                                 .foregroundStyle(Color.fg2)
-                                .padding(.top, group.id == f.focusGroups.first?.id ? 0 : 3 * u)
+                                .padding(.top, group.id == groups.first?.id ? 0 : 3 * u)
                         }
                         VStack(alignment: .leading, spacing: 0) {
                             ForEach(group.items) { item in
@@ -72,7 +84,7 @@ struct FocusView: View {
     private func clockColumn(_ u: CGFloat, compact: Bool = false) -> some View {
         let f = host.focus
         return VStack(spacing: 3 * u) {
-            Text(verbatim: compact
+            Text(verbatim: compact && !f.isProjectSession
                 ? "\(f.phaseLabel) · \(f.focusTasks.count(where: { !f.done.contains($0.id) }))/\(f.focusTasks.count)"
                 : f.phaseLabel)
                 .font(label(u)).tracking(1.6).textCase(.uppercase).foregroundStyle(Color.fg)
@@ -97,8 +109,9 @@ struct FocusView: View {
             if f.isPomodoro { RoundDots(u: u) }
 
             Group {
-                if let area = f.allAreas.first(where: { $0.id == f.currentHabit }) {
-                    Text(verbatim: area.name).foregroundStyle(Color.fg2)
+                if let area = f.sessionArea, f.current == nil {
+                    Text(verbatim: area.name)
+                        .font(.app(max(12, 6 * u), .medium)).foregroundStyle(Color.fg)
                 } else if let task = f.current {
                     HStack(spacing: 1.4 * u) {
                         Text(verbatim: "#\(task.id)").font(.app(max(10, 4 * u), .medium)).foregroundStyle(Color.fg2)
@@ -119,11 +132,15 @@ struct FocusView: View {
                         // An inactive window loses the prominent fill, and `ink` on bare glass is unreadable.
                         .glassButton(prominent: true).tint(Color.fg)
                         .foregroundStyle(controlActive == .inactive ? Color.fg : Color.ink)
+                    if let area = f.sessionArea, f.isProjectSession, f.current != nil {
+                        Button("Cả dự án") { host.startArea(area.id, at: HostModel.now()) }
+                            .help("Đồng hồ chạy tiếp cho cả \(area.name)")
+                    }
                     if let cur = f.current {
                         Button("Xong") { host.send("taskDone", ["taskId": cur.id]) }
                     }
                     Button("Kết thúc", role: .destructive) {
-                        if f.current != nil || f.currentHabit != nil { confirmStop = true } else { host.send("stopFocus") }
+                        if f.current != nil || f.sessionArea != nil { confirmStop = true } else { host.send("stopFocus") }
                     }
                 }
                 .font(.app(max(12, 3.2 * u), .medium))

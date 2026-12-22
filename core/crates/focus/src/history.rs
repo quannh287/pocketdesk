@@ -22,7 +22,7 @@ const DAY_MS: i64 = 86_400_000;
 pub struct FocusRun {
     pub from: i64,
     pub to: i64,
-    /// 0 when the time went to a habit; then `area` says which.
+    /// 0 when the time went to a habit or a whole project; then `area` says which.
     pub task: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub area: Option<u64>,
@@ -144,6 +144,8 @@ pub fn stats(
     let mut per_hour = [0i64; 24];
     let mut by_day: BTreeMap<i64, i64> = BTreeMap::new();
     let mut per_task: BTreeMap<(u64, Option<u64>), i64> = BTreeMap::new();
+    let mut per_area: BTreeMap<u64, i64> = BTreeMap::new();
+    let area_of = crate::area::effective(tasks, areas);
     let mut pomodoro_ms = 0i64;
     let mut timer_ms = 0i64;
     let mut host_ms = 0i64;
@@ -156,6 +158,9 @@ pub fn stats(
         let len = r.to - r.from;
         total_ms += len;
         *per_task.entry((r.task, r.area)).or_default() += len;
+        if let Some(a) = r.area.or_else(|| area_of.get(&r.task).copied()) {
+            *per_area.entry(a).or_default() += len;
+        }
         match r.mode {
             Mode::Pomodoro => pomodoro_ms += len,
             Mode::Timer => timer_ms += len,
@@ -217,6 +222,10 @@ pub fn stats(
         "abandonedAvgMs": if gave_up.is_empty() { 0 } else { gave_up.iter().sum::<i64>() / gave_up.len() as i64 },
         "modeMs": {"pomodoro": pomodoro_ms, "timer": timer_ms},
         "bySource": {"host": host_ms, "device": device_ms},
+        "perArea": areas.iter().filter_map(|a| {
+            let ms = per_area.get(&a.id)?;
+            Some(json!({"areaId": a.id, "name": a.name, "ms": ms}))
+        }).collect::<Vec<_>>(),
         "perTask": per_task.iter().map(|((id, area), ms)| {
             let t = tasks.iter().find(|t| t.id == *id);
             let a = areas.iter().find(|a| Some(a.id) == *area);

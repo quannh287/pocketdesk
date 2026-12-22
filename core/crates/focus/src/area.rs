@@ -55,6 +55,13 @@ pub struct HabitDay {
     pub done: bool,
     /// A missed session the person chose not to make up.
     pub skip: bool,
+    /// The part of `ms` spent on a project as a whole and not yet given to a task (ADR 0034).
+    #[serde(skip_serializing_if = "is_zero")]
+    pub loose_ms: i64,
+}
+
+fn is_zero(n: &i64) -> bool {
+    *n == 0
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -87,14 +94,26 @@ impl Area {
         a
     }
 
-    /// Focus time spent on the habit; only a habit counted in minutes can be finished by it.
+    /// Focus time spent on the area itself; only a habit counted in minutes can be finished by it.
     pub(crate) fn add_ms(&mut self, day: &str, ms: i64) {
         let d = self.log.entry(day.to_string()).or_default();
         d.ms += ms;
         if let Some(h) = &self.habit {
             d.done |= h.unit == Unit::Time && d.ms >= i64::from(h.target) * 60_000;
+        } else {
+            d.loose_ms += ms;
         }
         drop_oldest(&mut self.log, LOG_MAX);
+    }
+
+    /// Takes up to `want` (all when `None`) of the day's loose time; returns what was there to take.
+    pub(crate) fn take_loose(&mut self, day: &str, want: Option<i64>) -> i64 {
+        let Some(d) = self.log.get_mut(day) else {
+            return 0;
+        };
+        let ms = want.unwrap_or(d.loose_ms).min(d.loose_ms);
+        d.loose_ms -= ms;
+        ms
     }
 
     /// `add` moves the count, `done` and `skip` set their flag. Returns whether the day changed.

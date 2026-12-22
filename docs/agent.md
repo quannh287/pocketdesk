@@ -53,7 +53,7 @@ Không tham số. Trả `{rev, state}` — `rev` của module (tăng mỗi lện
 | Nhóm | Trường |
 | --- | --- |
 | Task | `tasks[]`: `id`, `title`, `type`, `state`, `priority`, `plannedOn` (`yyyy-MM-dd`, ngày dự kiến làm), `parentId`, `notes`, `estimate` (giờ), `completedWork` (giờ), `iteration`, `area`, `rev` |
-| Dự án | `areas[]` (kèm `habit`, `log`), `officeHours`, `taskAreas` (id task → id dự án hiệu lực), `currentHabit` |
+| Dự án | `areas[]` (kèm `habit`, `log`), `officeHours`, `taskAreas` (id task → id dự án hiệu lực), `currentHabit`, `currentArea` |
 | Phiên | `selected[]` (task đã chọn cho phiên), `currentId`, `done[]`, `pomodoros` |
 | Đồng hồ | `mode`, `phase`, `isFocusing`, `isRunning`, `startedAt`, `endsAt`, `remainingMs`, `elapsedMs`, `totalMs`, `round`, `overtime` |
 | Khác | `syncedAt`, `error` |
@@ -75,6 +75,7 @@ Mọi `taskId` ở lệnh sau lấy từ `tasks[].id`. Task chỉ lồng tối �
 | `batch` | `{ops: [{action, args}]}` — tối đa 50 op `addTask`/`editTask`/`completeTask`/`deleteTask` |
 | `addArea` · `editArea` | `{name, place: "office"\|"home", match?, habit?}` · `{areaId, …, paused?}` |
 | `setOfficeHours` | `{days: [1-7], from: "HH:mm", to: "HH:mm"}` |
+| `startArea` · `assignTime` | `{areaId, day, taskId?}` focus cả dự án, không cần chọn task · `{areaId, day, taskId, ms?}` ghi giờ trong `log[day].looseMs` vào một task; `taskId: null` là không ghi ([ADR 0034](adr/0034-focus-by-project.md)) |
 | `startHabit` · `logHabit` | `{areaId, day}` · `{areaId, day, add?, done?, skip?}` — `add` chỉ tính cho thói quen đếm số; thói quen theo phút tính giờ bằng `startHabit`, hoặc đánh dấu bằng `done` |
 | `selectTask` · `toggleSelected` · `taskDone` | `{taskId}` |
 | `toggleGroup` | `{groupId}` |

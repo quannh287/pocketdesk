@@ -57,8 +57,9 @@ pub struct FocusModule {
     sprint_name: String,
     areas: Vec<Area>,
     office_hours: OfficeHours,
-    /// The habit being focused instead of a task, and the local day it counts for (ADR 0031).
-    habit: Option<(u64, String)>,
+    /// The habit or project the session is on, and the local day it counts for (ADR 0031, ADR 0034).
+    /// The clock runs on it while `current_id` is null, else on that task inside it.
+    session_area: Option<(u64, String)>,
     /// Ids the last command made; never saved.
     created: Vec<u64>,
 }
@@ -94,6 +95,9 @@ struct View<'a> {
     /// Area id of the habit being focused; `current_id` is null meanwhile.
     #[serde(skip_serializing_if = "Option::is_none")]
     current_habit: Option<u64>,
+    /// Area id of the project or habit the session is on, also while one of its tasks has the clock.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    current_area: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: &'a Option<String>,
 }
@@ -267,7 +271,7 @@ impl FocusModule {
             sprint_name: String::new(),
             areas: Vec::new(),
             office_hours: OfficeHours::default(),
-            habit: None,
+            session_area: None,
             created: Vec::new(),
         }
     }
@@ -283,15 +287,34 @@ impl FocusModule {
             .map(|t| t.id)
     }
 
+    /// The selection with `id` taken in, when `id` is a task the clock can move to inside `area`.
+    fn picked_in(&self, area: u64, id: u64) -> Option<BTreeSet<u64>> {
+        if area::effective(&self.tasks, &self.areas).get(&id) != Some(&area) {
+            return None;
+        }
+        let mut picked = self.selected.clone();
+        picked.insert(id);
+        let open = focus_tasks(&self.tasks, &picked).iter().any(|t| t.id == id);
+        open.then_some(picked)
+    }
+
+    /// What the clock moves to when its task is gone: back to the area the session is on, if any.
+    fn next_current(&self) -> Option<u64> {
+        if self.session_area.is_some() {
+            return None;
+        }
+        self.first_focus_task()
+    }
+
     /// Keeps the clock on a task that is still in the session: focus time goes to `current_id`,
     /// so a task taken out must stop being it, and a running clock with no task takes the next one.
     fn follow_selection(&mut self) {
         let gone = self
             .current_id
             .is_some_and(|id| !self.selected.contains(&id));
-        let idle = self.timer.focusing && self.current_id.is_none() && self.habit.is_none();
+        let idle = self.timer.focusing && self.current_id.is_none();
         if gone || idle {
-            self.current_id = self.first_focus_task();
+            self.current_id = self.next_current();
         }
     }
 
@@ -371,7 +394,7 @@ impl FocusModule {
         self.selected.retain(|id| open.contains(id));
         let ids: BTreeSet<u64> = self.tasks.iter().map(|t| t.id).collect();
         if self.current_id.is_some_and(|id| !ids.contains(&id)) {
-            self.current_id = self.first_focus_task();
+            self.current_id = self.next_current();
         }
         self.rev += 1;
     }
@@ -470,20 +493,23 @@ impl FocusModule {
         self.selected.remove(&id);
         self.done.remove(&id);
         if self.current_id == Some(id) {
-            self.current_id = self.first_focus_task();
+            self.current_id = self.next_current();
         }
     }
 
     /// Adds focus time since the last call to the current task, then re-arms if focus is still running.
     /// Host-owned and does not bump the task's `rev`, so a client editing that task is not refused.
     fn settle(&mut self, now: i64) {
-        let habit = self.habit.as_ref().map(|(id, _)| *id);
+        let area = match self.current_id {
+            None => self.session_area.clone(),
+            Some(_) => None,
+        };
         if let (Some(since), true) = (
             self.credited_at,
-            self.current_id.is_some() || habit.is_some(),
+            self.current_id.is_some() || area.is_some(),
         ) {
             let spent = (now - since).max(0);
-            if let Some((id, day)) = &self.habit {
+            if let Some((id, day)) = &area {
                 if let Some(a) = self.areas.iter_mut().find(|a| a.id == *id) {
                     if spent > 0 {
                         a.add_ms(day, spent);
@@ -503,7 +529,7 @@ impl FocusModule {
                     from: since,
                     to: now,
                     task: self.current_id.unwrap_or(0),
-                    area: habit,
+                    area: area.map(|(id, _)| id),
                     seq: self.run_seq,
                     mode: self.timer.mode,
                     done: false,
@@ -545,8 +571,8 @@ impl FocusModule {
                     return Err(AckError::Failed);
                 }
                 self.done.clear();
-                self.habit = None;
-                self.current_id = self.first_focus_task();
+                self.session_area = None;
+                self.current_id = self.next_current();
                 self.run_seq += 1;
                 self.timer.start(now);
                 Ok(true)
@@ -556,7 +582,7 @@ impl FocusModule {
                 if was {
                     self.timer.stop();
                 }
-                self.habit = None;
+                self.session_area = None;
                 // Done in a session is undoable until it ends (selectTask revives it); ending makes it the task's state.
                 let finished = std::mem::take(&mut self.done);
                 for &id in &finished {
@@ -580,17 +606,21 @@ impl FocusModule {
                 .ok_or(AckError::Failed),
             "selectTask" => {
                 let id = task_id(args, "taskId")?;
-                if !focus_tasks(&self.tasks, &self.selected)
-                    .iter()
-                    .any(|t| t.id == id)
-                {
+                let area = self.session_area.as_ref().map(|(a, _)| *a);
+                let picked = area.and_then(|a| self.picked_in(a, id));
+                let selected = || focus_tasks(&self.tasks, &self.selected);
+                if picked.is_none() && !selected().iter().any(|t| t.id == id) {
                     return Err(AckError::Unknown);
                 }
                 if self.current_id == Some(id) && !self.done.contains(&id) {
                     return Ok(false);
                 }
                 self.done.remove(&id);
-                self.habit = None;
+                // A task outside the area ends the area's session.
+                match picked {
+                    Some(p) => self.selected = p,
+                    None => self.session_area = None,
+                }
                 self.current_id = Some(id);
                 Ok(true)
             }
@@ -604,7 +634,7 @@ impl FocusModule {
                 }
                 self.done.insert(id);
                 if self.current_id == Some(id) {
-                    self.current_id = self.first_focus_task();
+                    self.current_id = self.next_current();
                 }
                 Ok(true)
             }
@@ -687,9 +717,10 @@ impl FocusModule {
                 a.hint = hint.unwrap_or_else(|| before.hint.clone());
                 a.habit = habit.unwrap_or_else(|| before.habit.clone());
                 a.paused = paused.unwrap_or(before.paused);
-                let (changed, closed) = (*a != before, a.paused || a.habit.is_none());
-                if closed && self.habit.as_ref().is_some_and(|h| h.0 == id) {
-                    self.habit = None;
+                let lost_habit = before.habit.is_some() && a.habit.is_none();
+                let (changed, closed) = (*a != before, a.paused || lost_habit);
+                if closed && self.session_area.as_ref().is_some_and(|s| s.0 == id) {
+                    self.session_area = None;
                 }
                 if paused == Some(true) {
                     let of = area::effective(&self.tasks, &self.areas);
@@ -726,25 +757,58 @@ impl FocusModule {
                 }
                 Ok(a.log_day(day, add, done, skip))
             }
-            "startHabit" => {
+            "startHabit" | "startArea" => {
                 let day = area::day_arg(args)?.to_string();
                 let a = self.area_mut(args)?;
-                if a.habit.is_none() || a.paused {
+                if a.paused || (action == "startHabit" && a.habit.is_none()) {
                     return Err(AckError::Failed);
                 }
                 let id = a.id;
+                // One command, so a client cannot have the project started and the task refused.
+                let task = match args.get("taskId") {
+                    None => None,
+                    Some(_) => Some(task_id(args, "taskId")?),
+                };
+                if let Some(t) = task {
+                    self.selected = self.picked_in(id, t).ok_or(AckError::Unknown)?;
+                    self.done.remove(&t);
+                }
+                let was = self.current_id;
+                self.current_id = task;
                 if self.timer.focusing {
                     // The running session keeps the day it started on, past midnight too.
-                    if self.habit.as_ref().is_some_and(|h| h.0 == id) {
-                        return Ok(false);
+                    if self.session_area.as_ref().is_some_and(|s| s.0 == id) {
+                        return Ok(was != task);
                     }
                 } else {
                     self.done.clear();
                     self.run_seq += 1;
                     self.timer.start(now);
                 }
-                self.current_id = None;
-                self.habit = Some((id, day));
+                self.session_area = Some((id, day));
+                Ok(true)
+            }
+            // Project time has no task until the person picks one; `null` keeps it off every task.
+            "assignTime" => {
+                let day = area::day_arg(args)?;
+                let to = match args.get("taskId") {
+                    Some(Value::Null) => None,
+                    _ => Some(task_id(args, "taskId")?),
+                };
+                if to.is_some_and(|id| !self.tasks.iter().any(|t| t.id == id)) {
+                    return Err(AckError::Unknown);
+                }
+                let want = match args.get("ms") {
+                    None => None,
+                    Some(v) => Some(v.as_i64().filter(|ms| *ms > 0).ok_or(AckError::BadArgs)?),
+                };
+                let ms = self.area_mut(args)?.take_loose(day, want);
+                if ms == 0 {
+                    return Err(AckError::Failed);
+                }
+                if let Some(t) = self.tasks.iter_mut().find(|t| Some(t.id) == to) {
+                    t.completed_work += ms as f64 / 3_600_000.0;
+                }
                 Ok(true)
             }
             "addTask" => {
@@ -1108,7 +1172,13 @@ impl Module for FocusModule {
             areas: self.areas.iter().map(Area::shown).collect(),
             office_hours: &self.office_hours,
             task_areas: area::effective(&self.tasks, &self.areas),
-            current_habit: self.habit.as_ref().map(|(id, _)| *id),
+            current_habit: self
+                .session_area
+                .as_ref()
+                .filter(|_| self.current_id.is_none())
+                .map(|(id, _)| *id)
+                .filter(|id| self.areas.iter().any(|a| a.id == *id && a.habit.is_some())),
+            current_area: self.session_area.as_ref().map(|(id, _)| *id),
         };
         (self.rev, serde_json::to_value(view).unwrap_or(json!({})))
     }
@@ -1124,7 +1194,7 @@ impl Module for FocusModule {
             | "taskDone" | "toggleSelected" | "toggleGroup" | "addTask" | "editTask"
             | "setSprint" | "setTimer" | "completeTask" | "importHistory" | "markExported"
             | "setCompletedWork" | "batch" | "addArea" | "editArea" | "setOfficeHours"
-            | "logHabit" | "startHabit" => Some(Tier::Low),
+            | "logHabit" | "startHabit" | "startArea" | "assignTime" => Some(Tier::Low),
             _ => None,
         }
     }
