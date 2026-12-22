@@ -48,11 +48,12 @@ struct StatsPage: View {
             }
             .padding(20)
         }
-        .opacity(s.totalMs == 0 ? 0 : 1)
+        .background(.background)
         .overlay {
             if s.totalMs == 0 {
                 ContentUnavailableView("Chưa có phiên focus nào", systemImage: "chart.bar",
                                        description: Text("Chạy một phiên focus rồi quay lại; số liệu chỉ nằm trên máy này."))
+                    .background(.background)
             }
         }
         .navigationTitle("Thống kê")
@@ -133,7 +134,7 @@ struct StatsPage: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+        .background(Color.raise, in: .rect(cornerRadius: 10))
     }
 
     private func card(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> some View) -> some View {
@@ -143,7 +144,7 @@ struct StatsPage: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+        .background(Color.raise, in: .rect(cornerRadius: 10))
     }
 
     private func hm(_ ms: Int) -> String {

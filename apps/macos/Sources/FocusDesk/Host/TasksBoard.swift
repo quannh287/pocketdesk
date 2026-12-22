@@ -38,7 +38,7 @@ struct TasksBoard: View {
                         if rows.isEmpty || byArea[0] != nil { areaRow(nil, byArea[0] ?? [], fits) }
                     } header: {
                         row(fits) { Color.clear } cell: { header($0, shown(tasks)) }
-                            .background(.bar)
+                            .background(.background)
                             .overlay(alignment: .bottom) { Divider() }
                     }
                 }
@@ -48,6 +48,7 @@ struct TasksBoard: View {
                 .moves(with: showsWeekend)
             }
         }
+        .background(.background)
         .safeAreaInset(edge: .top, spacing: 0) { weekTitle }
     }
 
@@ -120,7 +121,7 @@ struct TasksBoard: View {
             }
         }
         .padding(.horizontal, 18).padding(.vertical, 10)
-        .background(.bar)
+        .background(.background)
     }
 
     private func move(weeks: Int) {
