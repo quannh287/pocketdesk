@@ -131,6 +131,16 @@
         }
       }
     },
+    "%@ · tạm dừng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "%@ · tạm dừng",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "%@ · đang nối" : {
       "localizations" : {
         "vi" : {

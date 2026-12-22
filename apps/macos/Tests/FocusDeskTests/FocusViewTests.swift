@@ -52,3 +52,26 @@ struct OvertimeTests {
         #expect(f.phaseLabel == "Pomodoro · vòng 1/4")
     }
 }
+
+@Suite("Icon thanh menu")
+struct PhaseSymbolTests {
+    @Test func eachSessionStateHasItsOwnSymbol() {
+        var f = FocusSnapshot.empty
+        f.isFocusing = true
+        f.isRunning = true
+        #expect(f.phaseSymbol == "brain.head.profile.fill")
+        f.overtime = true
+        #expect(f.phaseSymbol == "flame.fill")
+        f.overtime = false
+        f.phase = "shortBreak"
+        #expect(f.phaseSymbol == "cup.and.heat.waves.fill")
+        f.phase = "longBreak"
+        #expect(f.phaseSymbol == "beach.umbrella.fill")
+        f.isRunning = false
+        #expect(f.phaseSymbol == "pause.circle.fill")
+        f.isRunning = true
+        f.phase = "focus"
+        f.mode = "timer"
+        #expect(f.phaseSymbol == "stopwatch.fill")
+    }
+}

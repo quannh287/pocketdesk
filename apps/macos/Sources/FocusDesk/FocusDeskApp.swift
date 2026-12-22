@@ -44,7 +44,7 @@ struct FocusDeskApp: App {
         MenuBarExtra {
             PhoneMenu().environment(host)
         } label: {
-            Image(systemName: host.focus.isFocusing ? "timer" : host.isConnected ? "iphone.radiowaves.left.and.right" : "iphone")
+            Image(systemName: host.menuBarStatus.symbol).accessibilityLabel(host.menuBarStatus.text)
         }
         #else
         // iPhone app: a thin client of the Mac (docs/adr/0002); it no longer talks to ADO itself
