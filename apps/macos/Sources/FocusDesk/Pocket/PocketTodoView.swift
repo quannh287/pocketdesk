@@ -15,6 +15,8 @@ struct PocketTodoView: View {
     @State private var span: Span? = Self.env("POCKET_PAGE") == "undated" ? .undated : Self.env("POCKET_PAGE") == "all" ? .all : nil
     @State private var weeks = 0
     @State private var collapsed: Set<Int> = []
+    /// Projects shown task by task on Today; the rest are one row each.
+    @State private var opened: Set<Int> = []
     @State private var searching = false
     @State private var query = ""
     @FocusState private var searchFocused: Bool
@@ -169,7 +171,11 @@ struct PocketTodoView: View {
         let place = model.place(at: now)
         let queue = f.queue(today: key)
         let shown = queue.filter { f.shows(f.area(of: $0), in: place) }
-        let lanes = f.lanes(shown, place: place, today: now)
+        let folds = f.shownAreas(in: place).contains { $0.habit == nil }
+        let all = f.lanes(shown, place: place, today: now, projects: true)
+        // Without projects there is nothing to fold: the list stays flat.
+        let projects = folds ? all.filter { $0.area?.habit == nil } : []
+        let lanes = folds ? all.filter { $0.area?.habit != nil } : all
         let hidden = queue.count { f.shows(f.area(of: $0), in: nil) } - shown.count
         let left = f.leftAtOffice(at: now)
         // A list that knows no areas has tasks that were never given a day; they must not vanish.
@@ -193,9 +199,15 @@ struct PocketTodoView: View {
             .font(.app(12)).padding(12).background(Color.raise, in: .rect(cornerRadius: 12)).plainRow()
         }
         laneHeader(Text("Đang làm \(f.doing.count)/\(FocusSnapshot.doingLimit)"), f.doing.count > FocusSnapshot.doingLimit ? Text("Hơi nhiều").foregroundStyle(Color.accent) : nil)
-        if f.doing.isEmpty { note("Chạm vòng tròn nét đứt ở một việc để đưa vào đây.") }
+        if f.doing.isEmpty { note(folds ? "Focus cả dự án, hoặc mở dự án rồi chạm vòng tròn nét đứt để chọn từng việc." : "Chạm vòng tròn nét đứt ở một việc để đưa vào đây.") }
         ForEach(f.doing) { row($0, now) }
         if !f.doing.isEmpty { note("Nút 25:00: chạm chạy Pomodoro, giữ chạy Timer") }
+        if folds { laneHeader(Text("Dự án"), nil) }
+        ForEach(projects) { lane in
+            let open = opened.contains(lane.id)
+            PocketProjectRow(lane: lane, open: open, now: now) { withAnimation(.snappy) { opened.formSymmetricDifference([lane.id]) } }.plainRow()
+            if open { ForEach(lane.tasks) { row($0, now) } }
+        }
         ForEach(lanes) { lane in
             if let area = lane.area, let habit = area.habit, area.isDue(now) {
                 laneHeader(Text(verbatim: area.name), Text("Tuần này \(area.score(week: PlannedDay.weekStart(of: now)))/\(habit.days.count) buổi"))
@@ -209,7 +221,7 @@ struct PocketTodoView: View {
             laneHeader(Text("Chưa xếp"), Text(verbatim: "\(undated.count)"))
             ForEach(undated) { row($0, now) }
         }
-        if lanes.isEmpty, undated.isEmpty { note("Hàng chờ hôm nay trống. Xếp việc vào ngày ở mục Tuần.") }
+        if lanes.isEmpty, undated.isEmpty, !folds { note("Hàng chờ hôm nay trống. Xếp việc vào ngày ở mục Tuần.") }
     }
 
     // MARK: Week
@@ -525,6 +537,53 @@ private extension View {
     func plainRow() -> some View {
         listRowBackground(Color.clear).listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 1, leading: 16, bottom: 1, trailing: 16))
+    }
+}
+
+/// One project on Today: how much waits, and a clock for all of it (ADR 0034).
+struct PocketProjectRow: View {
+    @Environment(PocketModel.self) private var model
+    let lane: TodayLane
+    let open: Bool
+    let now: Date
+    let toggle: () -> Void
+
+    var body: some View {
+        let f = model.focus
+        let key = PlannedDay.key(now)
+        let late = lane.tasks.count { (f.day(of: $0) ?? key) < key }
+        let loose = f.looseTimes.filter { $0.area.id == lane.area?.id }.reduce(0) { $0 + $1.ms }
+        HStack(spacing: 0) {
+            Button(action: toggle) {
+                HStack(spacing: 0) {
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.fg2)
+                        .rotationEffect(.degrees(open ? 90 : 0)).opacity(lane.tasks.isEmpty ? 0 : 1).frame(width: 44, height: 44)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: lane.area?.name ?? String(localized: "Chưa có dự án")).font(.app(14, .medium)).foregroundStyle(Color.fg)
+                        HStack(spacing: 8) {
+                            if lane.tasks.isEmpty { Text("Không có việc chờ hôm nay") } else { Text("\(lane.tasks.count) việc chờ") }
+                            if late > 0 { Text("\(late) trễ").foregroundStyle(Color.accent) }
+                            if loose > 0 { Text("\(Int(loose / 60_000)) phút chưa ghi vào việc") }
+                        }
+                        .font(.app(12)).foregroundStyle(Color.fg2)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain).allowsHitTesting(!lane.tasks.isEmpty)
+            .accessibilityValue(open ? Text("Đang mở") : Text("Đang thu gọn")).accessibilityIdentifier("project.\(lane.id)")
+            if let area = lane.area {
+                Button("Focus", systemImage: "play.fill") {
+                    // As for tasks: the mode of the last session must not decide this one (ADR 0015).
+                    model.send("selectMode", ["mode": "pomodoro"])
+                    model.send("startArea", ["areaId": area.id, "day": key])
+                }
+                .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Color.fg).font(.app(13, .medium))
+                .accessibilityLabel("Focus cả \(area.name)").accessibilityIdentifier("project.\(area.id).focus")
+            }
+        }
+        .padding(.vertical, 4)
     }
 }
 

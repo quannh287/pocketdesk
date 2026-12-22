@@ -377,8 +377,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%lld phút chưa ghi vào việc",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%lld phút chưa ghi vào việc"
           }
         }
       }
@@ -457,8 +457,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%lld trễ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%lld trễ"
           }
         }
       }
@@ -487,8 +487,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%lld việc chờ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%lld việc chờ"
           }
         }
       }
@@ -892,8 +892,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Bấm Focus ở một dự án, hoặc chọn ít nhất 1 task",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Bấm Focus ở một dự án, hoặc chọn ít nhất 1 task"
           }
         }
       }
@@ -1577,8 +1577,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chạy đồng hồ cho cả dự án, không cần chọn việc",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chạy đồng hồ cho cả dự án, không cần chọn việc"
           }
         }
       }
@@ -1618,8 +1618,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chỉ focus việc này",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chỉ focus việc này"
           }
         }
       }
@@ -1729,8 +1729,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chọn việc cho giờ focus cả dự án",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chọn việc cho giờ focus cả dự án"
           }
         }
       }
@@ -1900,8 +1900,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Cả dự án",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Cả dự án"
           }
         }
       }
@@ -2249,12 +2249,22 @@
         }
       }
     },
+    "Focus cả %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Focus cả %@",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Focus cả dự án" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Focus cả dự án",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Focus cả dự án"
           }
         }
       }
@@ -2263,7 +2273,17 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Focus cả dự án, hoặc mở dự án rồi bấm",
+            "state" : "translated",
+            "value" : "Focus cả dự án, hoặc mở dự án rồi bấm"
+          }
+        }
+      }
+    },
+    "Focus cả dự án, hoặc mở dự án rồi chạm vòng tròn nét đứt để chọn từng việc." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Focus cả dự án, hoặc mở dự án rồi chạm vòng tròn nét đứt để chọn từng việc.",
             "state" : "translated"
           }
         }
@@ -2283,8 +2303,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Focus việc này",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Focus việc này"
           }
         }
       }
@@ -2303,8 +2323,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Ghi giờ dự án vào việc",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Ghi giờ dự án vào việc"
           }
         }
       }
@@ -2323,8 +2343,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Ghi vào việc",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Ghi vào việc"
           }
         }
       }
@@ -2483,8 +2503,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Giờ focus cả dự án chưa thuộc việc nào. Chọn việc để ghi, hoặc để đó làm sau.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Giờ focus cả dự án chưa thuộc việc nào. Chọn việc để ghi, hoặc để đó làm sau."
           }
         }
       }
@@ -3267,8 +3287,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không có việc chờ hôm nay",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không có việc chờ hôm nay"
           }
         }
       }
@@ -3277,8 +3297,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không có việc nào xếp cho hôm nay.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không có việc nào xếp cho hôm nay."
           }
         }
       }
@@ -3297,8 +3317,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không ghi vào việc nào",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không ghi vào việc nào"
           }
         }
       }
@@ -5081,8 +5101,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Số giờ ghi vào việc",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Số giờ ghi vào việc"
           }
         }
       }
@@ -5351,8 +5371,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Theo dự án",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Theo dự án"
           }
         }
       }
@@ -6695,8 +6715,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "còn %lld phút",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "còn %lld phút"
           }
         }
       }
@@ -6745,8 +6765,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "giờ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "giờ"
           }
         }
       }
@@ -7177,8 +7197,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đang mở",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đang mở"
           }
         }
       }
@@ -7217,8 +7237,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đang thu gọn",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đang thu gọn"
           }
         }
       }
@@ -7708,8 +7728,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đồng hồ chạy tiếp cho cả %@",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đồng hồ chạy tiếp cho cả %@"
           }
         }
       }
@@ -7758,8 +7778,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "để chọn từng việc.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "để chọn từng việc."
           }
         }
       }

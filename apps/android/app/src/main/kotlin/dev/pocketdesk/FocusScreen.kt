@@ -85,9 +85,12 @@ fun FocusScreen(vm: PocketCore) {
                 val habit = f.habit
                 if (habit != null) HabitColumn(habit, f.view.habits[habit.id], u, ::fs)
                 else {
-                    Text(stringResource(R.string.focus_header, f.focusTasks.count { it.id !in f.done }, f.focusTasks.size).uppercase(), style = label())
+                    val left = f.focusTasks.count { it.id !in f.done }
+                    val project = f.project
+                    Text((if (project != null) stringResource(R.string.focus_project_header, project.name, left) else stringResource(R.string.focus_header, left, f.focusTasks.size)).uppercase(), style = label())
                     Spacer(Modifier.height((3.5f * u).dp))
                     Column(Modifier.verticalScroll(rememberScrollState())) {
+                        if (project != null && f.groups.isEmpty()) Text(stringResource(R.string.focus_project_empty), style = label())
                         f.groups.forEachIndexed { gi, g ->
                             g.parent?.let { Text(it.title, style = t(fs(maxOf(9f, 3.4f * u)), color = C.fg2), maxLines = 1,
                                 modifier = Modifier.padding(top = if (gi == 0) 0.dp else (3 * u).dp)) }
@@ -141,7 +144,7 @@ fun FocusScreen(vm: PocketCore) {
                     val cur = f.current
                     Row(horizontalArrangement = Arrangement.spacedBy((1.4f * u).dp), modifier = Modifier.padding(horizontal = (6 * u).dp)) {
                         val area = f.clockArea
-                        if (area != null) Text(area.name, style = t(fs(maxOf(10f, 4 * u)), color = C.fg2), maxLines = 1, modifier = Modifier.tid("focus.habit"))
+                        if (area != null) Text(area.name, style = t(fs(maxOf(12f, 6 * u)), FontWeight.Medium), maxLines = 1, modifier = Modifier.tid("focus.area", area.name))
                         else if (cur != null) {
                             Text("#${cur.id}", style = t(fs(maxOf(10f, 4 * u)), FontWeight.Medium, C.fg2))
                             Text(cur.title, style = t(fs(maxOf(10f, 4 * u)), color = C.fg2), maxLines = 1)
@@ -150,6 +153,9 @@ fun FocusScreen(vm: PocketCore) {
                     Row(horizontalArrangement = Arrangement.spacedBy((1.4f * u).dp), modifier = Modifier.padding(top = (1.5f * u).dp)) {
                         // While overtime runs, stopping work is what starts the break, so the button says that.
                         Pill(stringResource(if (f.overtime) R.string.focus_break_now else if (f.isRunning) R.string.focus_pause else R.string.focus_resume), "focus.pause", size = fs(13f)) { vm.send(if (f.isRunning) "pause" else "resume") }
+                        f.project?.takeIf { cur != null }?.let { p ->
+                            Pill(stringResource(R.string.focus_whole_project), "focus.wholeProject", size = fs(13f)) { vm.startArea(p.id) }
+                        }
                         if (cur != null) Pill(stringResource(R.string.focus_done), "focus.done", size = fs(13f)) { vm.send("taskDone", mapOf("taskId" to cur.id)) }
                         val sweep by animateFloatAsState(if (endIn > 0) 1f else 0f,
                             tween(if (endIn > 0) endIn * 1000 else 150, easing = LinearEasing), label = "end")
