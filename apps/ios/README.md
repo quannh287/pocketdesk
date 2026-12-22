@@ -1,1 +1,1 @@
-UI native: SwiftUI (client). Cần app target Xcode. Bước 5.
+Native UI: SwiftUI (client). Needs an Xcode app target. Step 5.

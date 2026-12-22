@@ -1,1 +1,1 @@
-UI native: GTK4 + libadwaita, gọi thẳng crate Rust, không qua FFI. Bước 9.
+Native UI: GTK4 + libadwaita, calling the Rust crates directly, no FFI. Step 9.

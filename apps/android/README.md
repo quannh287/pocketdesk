@@ -1,18 +1,17 @@
-UI native: Jetpack Compose (client), minSdk 31. Bước 6.
+Native UI: Jetpack Compose (client), minSdk 31. Step 6.
 
-- `app/`: UI Compose.
-- `core-ffi/`: `.so` của lõi Rust và binding BoltFFI (`dev.pocketdesk.ffi`, gọi qua JNI); chạy `scripts/android-core.sh` để dựng lại.
+- `app/`: Compose UI.
+- `core-ffi/`: the Rust core's `.so` and the BoltFFI binding (`dev.pocketdesk.ffi`, called through JNI); run `scripts/android-core.sh` to rebuild.
 
-## Chạy debug và dựng lại lõi Rust
+## Debug runs and rebuilding the Rust core
 
-- **Nguồn lõi:** `app` luôn dùng `:core-ffi` build từ nguồn, nên khớp code Rust trong cây; cần Rust + NDK.
-- **Cần cài một lần:**
-  - Rust toolchain (`rustup`), rồi `rustup target add aarch64-linux-android x86_64-linux-android`.
-  - NDK: Android Studio → SDK Manager → SDK Tools → NDK; script đọc `$ANDROID_HOME/ndk` (mặc định `~/Library/Android/sdk`).
-  - `cargo install boltffi_cli@0.32.1 --locked` (cùng version với crate `boltffi`).
-- **Khi nào phải dựng lại:** lần đầu clone (`jniLibs/` bị gitignore), và mỗi lần đổi code dưới `core/` mà `ffi` dùng (`ffi`, `app`, `focus`, `client`, `session`, `protocol`, ...). Chỉ đổi UI Kotlin thì không cần.
-- **Lệnh:** `scripts/android-core.sh` (build `.so` bản release cho `arm64-v8a`, `x86_64` vào `core-ffi/src/main/jniLibs`, sinh lại binding `dev/pocketdesk/ffi/PocketdeskFfi.kt`), rồi `cd apps/android && ./gradlew installDebug`.
-- **Binding là file commit:** đổi API công khai của `ffi` thì commit cả file `.kt` sinh ra; CI báo lỗi nếu nó lệch.
-- **Không copy `.so` vào `app/src/main/jniLibs`:** AGP đã merge `jniLibs` của `core-ffi`, bản copy cũ ở đó sẽ được đóng gói thay và gây `UnsatisfiedLinkError` ngay khi mở app.
-- **Máy ảo x86 hay thiết bị arm64:** chỉ hai ABI trên được dựng; máy 32-bit không chạy được.
-
+- **Core source:** `app` always uses `:core-ffi` built from source, so it matches the Rust code in the tree; needs Rust + NDK.
+- **One-time setup:**
+  - Rust toolchain (`rustup`), then `rustup target add aarch64-linux-android x86_64-linux-android`.
+  - NDK: Android Studio → SDK Manager → SDK Tools → NDK; the script reads `$ANDROID_HOME/ndk` (default `~/Library/Android/sdk`).
+  - `cargo install boltffi_cli@0.32.1 --locked` (same version as the `boltffi` crate).
+- **When to rebuild:** on first clone (`jniLibs/` is gitignored), and whenever you change code under `core/` that `ffi` uses (`ffi`, `app`, `focus`, `client`, `session`, `protocol`, ...). Kotlin-only UI changes don't need it.
+- **Command:** `scripts/android-core.sh` (builds release `.so` for `arm64-v8a` and `x86_64` into `core-ffi/src/main/jniLibs` and regenerates the binding `dev/pocketdesk/ffi/PocketdeskFfi.kt`), then `cd apps/android && ./gradlew installDebug`.
+- **The binding is a committed file:** when you change the public API of `ffi`, commit the regenerated `.kt` too; CI fails if it drifts.
+- **Don't copy `.so` into `app/src/main/jniLibs`:** AGP already merges `core-ffi`'s `jniLibs`, so a stale copy there gets packaged instead and causes `UnsatisfiedLinkError` as soon as the app opens.
+- **x86 emulator or arm64 device:** only those two ABIs are built; 32-bit devices won't run it.

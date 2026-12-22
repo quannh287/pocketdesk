@@ -1,14 +1,14 @@
-# PocketDesk cho Kindle
+# PocketDesk for Kindle
 
-Plugin KOReader biến Kindle Paperwhite đã jailbreak thành màn phụ Focus ([ADR 0017](../../docs/adr/0017-kindle-panel.md)).
+A KOReader plugin that turns a jailbroken Kindle Paperwhite into a Focus second screen ([ADR 0017](../../docs/adr/0017-kindle-panel.md)).
 
-1. **Jailbreak:** làm theo [kindlemodding.org](https://kindlemodding.org) (chặn OTA trước, rồi cài KUAL + KOReader).
-2. **Cài plugin:** chép `pocketdesk.koplugin/` vào `/mnt/us/koreader/plugins/`.
-3. **Font:** chép `JetBrainsMono-Regular.ttf`, `-Medium.ttf`, `-Light.ttf` ([JetBrains Mono](https://github.com/JetBrains/JetBrainsMono/releases), bản tĩnh) vào `/mnt/us/koreader/fonts/`; thiếu thì dùng font mặc định của KOReader.
-4. **Ghép:** cắm Kindle vào Mac qua USB, rồi Thiết bị → Thêm Kindle; app tự ghi `pocketdesk.json` vào thư mục gốc Kindle (`/mnt/us/`). Không thấy Kindle thì app hỏi chỗ lưu để chép tay.
-5. **Lối tắt (tuỳ chọn):** chép `kual/pocketdesk/` vào `extensions/` của Kindle; KUAL sẽ có mục **PocketDesk** mở thẳng panel.
-6. **Dùng:** KUAL → PocketDesk, hoặc KOReader → menu Tools → PocketDesk. Cắm sạc khi để làm panel.
+1. **Jailbreak:** follow [kindlemodding.org](https://kindlemodding.org) (block OTA updates first, then install KUAL + KOReader).
+2. **Install the plugin:** copy `pocketdesk.koplugin/` into `/mnt/us/koreader/plugins/`.
+3. **Fonts:** copy `JetBrainsMono-Regular.ttf`, `-Medium.ttf`, `-Light.ttf` ([JetBrains Mono](https://github.com/JetBrains/JetBrainsMono/releases), static build) into `/mnt/us/koreader/fonts/`; without them KOReader's default font is used.
+4. **Pair:** plug the Kindle into the Mac over USB, then Devices → Add Kindle; the app writes `pocketdesk.json` to the Kindle's root (`/mnt/us/`). If no Kindle is found, the app asks where to save the file so you can copy it by hand.
+5. **Shortcut (optional):** copy `kual/pocketdesk/` into the Kindle's `extensions/`; KUAL then has a **PocketDesk** entry that opens the panel directly.
+6. **Use:** KUAL → PocketDesk, or KOReader → Tools menu → PocketDesk. Keep it plugged in when used as a panel.
 
-Font JetBrains Mono và `"seconds": false` (tắt giây) là tuỳ chọn.
+The JetBrains Mono font and `"seconds": false` (hide seconds) are optional.
 
-Test logic: `luajit apps/kindle/test_logic.lua`.
+Test the logic: `luajit apps/kindle/test_logic.lua`.
