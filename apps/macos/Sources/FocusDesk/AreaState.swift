@@ -30,6 +30,8 @@ struct HabitDay: Codable, Hashable, Sendable {
     var count = 0
     var done = false
     var skip = false
+    /// The part of `ms` spent on a whole project that no task has been given yet (ADR 0034).
+    var looseMs: Int64?
 }
 
 /// A project or a habit, and where it happens (ADR 0030).
@@ -154,6 +156,14 @@ struct TodayLane: Identifiable {
     var id: Int { area?.id ?? 0 }
 }
 
+/// Focus time on a whole project, one day, still waiting for a task to carry it to ADO.
+struct LooseTime: Identifiable, Equatable {
+    let area: PArea
+    let day: String
+    let ms: Int64
+    var id: String { "\(area.id)/\(day)" }
+}
+
 /// Tasks ADO filed under a project that no area claims yet.
 struct AreaSuggestion: Identifiable, Equatable {
     let name: String
@@ -223,11 +233,44 @@ extension FocusSnapshot {
         return Calendar.current.date(byAdding: .day, value: 1, to: from) ?? from
     }
 
-    /// Areas with nothing queued are left out, except one whose habit is due.
-    func lanes(_ tasks: [PTask], place: Place?, today: Date) -> [TodayLane] {
+    /// The project or habit the session is on, also while one of its tasks has the clock.
+    var sessionArea: PArea? { (currentArea ?? currentHabit).flatMap { id in allAreas.first { $0.id == id } } }
+
+    /// The session is on a whole project, so its tasks are a choice, not a list to work through.
+    var isProjectSession: Bool { sessionArea.map { $0.habit == nil } ?? false }
+
+    /// What the Focus window lists: the picked tasks, or the project's own for today.
+    func sessionGroups(today: String) -> [FocusGroupView] {
+        guard let area = sessionArea, isProjectSession else { return focusGroups }
+        return groups { t in self.area(of: t)?.id == area.id && (selected.contains(t.id) || (day(of: t) ?? "9999") <= today) }
+    }
+
+    /// Under a minute is a start by mistake, not work to account for.
+    var looseTimes: [LooseTime] {
+        allAreas.flatMap { a in
+            (a.log ?? [:]).compactMap { day, log in
+                (log.looseMs ?? 0) >= 60_000 ? LooseTime(area: a, day: day, ms: log.looseMs ?? 0) : nil
+            }
+        }
+        .sorted { ($0.day, $0.area.id) < ($1.day, $1.area.id) }
+    }
+
+    /// Tasks that can carry a project's time: its open ones, and those finished in the sprint ADO still returns.
+    func carriers(of area: PArea, day: String) -> [PTask] {
+        let parents = Set(tasks.compactMap(\.parentId))
+        return tasks
+            .filter { t in
+                guard !parents.contains(t.id), self.area(of: t)?.id == area.id else { return false }
+                return !t.isDone || t.plannedOn == day || t.ado.map { $0.lastSeen >= syncedAt ?? .max } == true
+            }
+            .sorted { ($0.plannedOn == day ? 0 : 1, $0.priority, $0.id) < ($1.plannedOn == day ? 0 : 1, $1.priority, $1.id) }
+    }
+
+    /// Areas with nothing queued are left out, except one whose habit is due and, with `projects`, every project.
+    func lanes(_ tasks: [PTask], place: Place?, today: Date, projects: Bool = false) -> [TodayLane] {
         let by = Dictionary(grouping: tasks) { area(of: $0)?.id ?? 0 }
         let named = shownAreas(in: place)
-            .filter { by[$0.id] != nil || $0.isDue(today) }
+            .filter { by[$0.id] != nil || $0.isDue(today) || (projects && $0.habit == nil) }
             .map { TodayLane(area: $0, tasks: by[$0.id] ?? []) }
         return named + (by[0].map { [TodayLane(area: nil, tasks: $0)] } ?? [])
     }

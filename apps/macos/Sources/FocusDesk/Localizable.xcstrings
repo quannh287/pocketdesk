@@ -121,6 +121,16 @@
         }
       }
     },
+    "%@ · %lld việc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld việc"
+          }
+        }
+      }
+    },
     "%@ · cha không có trong lần chạy này" : {
       "localizations" : {
         "vi" : {
@@ -363,6 +373,16 @@
         }
       }
     },
+    "%lld phút chưa ghi vào việc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "%lld phút chưa ghi vào việc",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "%lld pomodoro" : {
       "localizations" : {
         "vi" : {
@@ -433,6 +453,16 @@
         }
       }
     },
+    "%lld trễ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "%lld trễ",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "%lld tạo" : {
       "localizations" : {
         "vi" : {
@@ -449,6 +479,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld việc"
+          }
+        }
+      }
+    },
+    "%lld việc chờ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "%lld việc chờ",
+            "state" : "translated"
           }
         }
       }
@@ -844,6 +884,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bấm + để thêm, hoặc lấy task từ Mac."
+          }
+        }
+      }
+    },
+    "Bấm Focus ở một dự án, hoặc chọn ít nhất 1 task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Bấm Focus ở một dự án, hoặc chọn ít nhất 1 task",
+            "state" : "translated"
           }
         }
       }
@@ -1523,6 +1573,16 @@
         }
       }
     },
+    "Chạy đồng hồ cho cả dự án, không cần chọn việc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chạy đồng hồ cho cả dự án, không cần chọn việc",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Chế độ" : {
       "localizations" : {
         "vi" : {
@@ -1550,6 +1610,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chỉ có khi chạy bản cài trong /Applications (scripts/macos-app.sh)."
+          }
+        }
+      }
+    },
+    "Chỉ focus việc này" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chỉ focus việc này",
+            "state" : "translated"
           }
         }
       }
@@ -1655,6 +1725,16 @@
         }
       }
     },
+    "Chọn việc cho giờ focus cả dự án" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chọn việc cho giờ focus cả dự án",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Chọn vào phiên focus" : {
       "localizations" : {
         "vi" : {
@@ -1666,6 +1746,7 @@
       }
     },
     "Chọn ít nhất 1 task" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -1811,6 +1892,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Có ngày dự định"
+          }
+        }
+      }
+    },
+    "Cả dự án" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Cả dự án",
+            "state" : "translated"
           }
         }
       }
@@ -2158,12 +2249,42 @@
         }
       }
     },
+    "Focus cả dự án" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Focus cả dự án",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Focus cả dự án, hoặc mở dự án rồi bấm" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Focus cả dự án, hoặc mở dự án rồi bấm",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Focus trên điện thoại" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Focus trên điện thoại"
+          }
+        }
+      }
+    },
+    "Focus việc này" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Focus việc này",
+            "state" : "translated"
           }
         }
       }
@@ -2178,12 +2299,32 @@
         }
       }
     },
+    "Ghi giờ dự án vào việc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Ghi giờ dự án vào việc",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Ghi lên ADO" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ghi lên ADO"
+          }
+        }
+      }
+    },
+    "Ghi vào việc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Ghi vào việc",
+            "state" : "translated"
           }
         }
       }
@@ -2334,6 +2475,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Giờ"
+          }
+        }
+      }
+    },
+    "Giờ focus cả dự án chưa thuộc việc nào. Chọn việc để ghi, hoặc để đó làm sau." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Giờ focus cả dự án chưa thuộc việc nào. Chọn việc để ghi, hoặc để đó làm sau.",
+            "state" : "translated"
           }
         }
       }
@@ -3112,12 +3263,42 @@
         }
       }
     },
+    "Không có việc chờ hôm nay" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Không có việc chờ hôm nay",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Không có việc nào xếp cho hôm nay." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Không có việc nào xếp cho hôm nay.",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Không ghi gì lên ADO." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không ghi gì lên ADO."
+          }
+        }
+      }
+    },
+    "Không ghi vào việc nào" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Không ghi vào việc nào",
+            "state" : "translated"
           }
         }
       }
@@ -4896,6 +5077,16 @@
         }
       }
     },
+    "Số giờ ghi vào việc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Số giờ ghi vào việc",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Số lượng" : {
       "localizations" : {
         "vi" : {
@@ -5152,6 +5343,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Team mặc định của project"
+          }
+        }
+      }
+    },
+    "Theo dự án" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Theo dự án",
+            "state" : "translated"
           }
         }
       }
@@ -6490,6 +6691,16 @@
         }
       }
     },
+    "còn %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "còn %lld phút",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "deskctl %@ %@ thất bại: %@" : {
       "localizations" : {
         "vi" : {
@@ -6526,6 +6737,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ghi lên Azure DevOps"
+          }
+        }
+      }
+    },
+    "giờ" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "giờ",
+            "state" : "translated"
           }
         }
       }
@@ -6952,6 +7173,16 @@
         }
       }
     },
+    "Đang mở" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đang mở",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Đang nhận cập nhật" : {
       "localizations" : {
         "vi" : {
@@ -6978,6 +7209,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đang theo dõi"
+          }
+        }
+      }
+    },
+    "Đang thu gọn" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đang thu gọn",
+            "state" : "translated"
           }
         }
       }
@@ -7463,6 +7704,16 @@
         }
       }
     },
+    "Đồng hồ chạy tiếp cho cả %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đồng hồ chạy tiếp cho cả %@",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Đổi chế độ" : {
       "localizations" : {
         "vi" : {
@@ -7499,6 +7750,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Độ đậm"
+          }
+        }
+      }
+    },
+    "để chọn từng việc." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "để chọn từng việc.",
+            "state" : "translated"
           }
         }
       }
@@ -7604,6 +7865,7 @@
       }
     },
     "ở một việc bên dưới để đưa vào đây." : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {

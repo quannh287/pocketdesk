@@ -9,22 +9,32 @@ struct TodayList: View {
     let now: Date
     @Binding var picked: Int?
     let menu: (PTask) -> AnyView
+    /// Ids of the projects shown task by task; the rest are one row each.
+    @AppStorage("todayOpenAreas") private var opened = ""
 
     var body: some View {
         let f = host.focus
         let today = PlannedDay.key(now)
         let queue = f.queue(today: today).filter { t in t.matches(query) || f.parent(of: t)?.matches(query) == true }
         let shown = queue.filter { f.shows(f.area(of: $0), in: place) }
-        let lanes = f.lanes(shown, place: place, today: now)
+        let lanes = f.lanes(shown, place: place, today: now, projects: query.isEmpty)
         List(selection: $picked) {
             doing(today)
-            ForEach(lanes) { lane in
+            Section {
+                ForEach(lanes.filter { $0.area?.habit == nil }) { lane in
+                    // A search is for tasks, so a hit is never left folded away.
+                    let open = !query.isEmpty || isOpen(lane.id)
+                    ProjectRow(lane: lane, open: open, now: now) { toggle(lane.id) }.selectionDisabled()
+                    if open { ForEach(lane.tasks) { queued($0, today) } }
+                }
+            } header: { Text("Dự án") }
+            ForEach(lanes.filter { $0.area?.habit != nil }) { lane in
                 Section {
                     if let area = lane.area, area.isDue(now) { HabitRow(area: area, now: now).selectionDisabled() }
                     ForEach(lane.tasks) { row($0, today) }
                 } header: {
                     HStack {
-                        Text(lane.area?.name ?? String(localized: "Chưa có dự án"))
+                        Text(verbatim: lane.area?.name ?? "")
                         if place == nil, let area = lane.area { Text(area.place.title).foregroundStyle(.secondary) }
                     }
                 }
@@ -35,6 +45,30 @@ struct TodayList: View {
         .safeAreaInset(edge: .top, spacing: 0) { notices(shown, today) }
         // Rows slide between the session and the queue; -1 keeps the two lists apart.
         .moves(with: f.doing.map(\.id) + [-1] + lanes.flatMap { [$0.id] + $0.tasks.map(\.id) })
+        .moves(with: opened)
+    }
+
+    private func isOpen(_ id: Int) -> Bool { opened.split(separator: ",").contains("\(id)") }
+
+    private func toggle(_ id: Int) {
+        let rest = opened.split(separator: ",").map(String.init).filter { $0 != "\(id)" }
+        opened = (isOpen(id) ? rest : rest + ["\(id)"]).joined(separator: ",")
+    }
+
+    private func queued(_ task: PTask, _ today: String) -> some View {
+        HStack {
+            row(task, today)
+            Spacer(minLength: 0)
+            if let area = host.focus.area(of: task) {
+                Button("Focus việc này", systemImage: "play.fill") {
+                    host.startArea(area.id, task: task.id, at: now)
+                }
+                .labelStyle(.iconOnly).buttonStyle(.borderless)
+                .help("Chỉ focus việc này")
+            }
+        }
+        .padding(.leading, 20)
+        .tag(task.id)
     }
 
     private func row(_ task: PTask, _ today: String) -> some View {
@@ -53,11 +87,11 @@ struct TodayList: View {
         let f = host.focus
         let doing = f.doing
         Section {
-            if doing.isEmpty, f.currentHabit == nil {
+            if doing.isEmpty, f.sessionArea == nil {
                 HStack(spacing: 4) {
-                    Text("Bấm")
+                    Text("Focus cả dự án, hoặc mở dự án rồi bấm")
                     Image(systemName: "circle.dashed")
-                    Text("ở một việc bên dưới để đưa vào đây.")
+                    Text("để chọn từng việc.")
                 }
                 .foregroundStyle(.secondary).selectionDisabled()
             }
@@ -160,6 +194,57 @@ struct TodayList: View {
                 .foregroundStyle(.secondary).selectionDisabled()
             }
         }
+    }
+}
+
+/// One project on Today: how much waits, and a clock for all of it (ADR 0034).
+struct ProjectRow: View {
+    @Environment(HostModel.self) private var host
+    let lane: TodayLane
+    let open: Bool
+    let now: Date
+    let toggle: () -> Void
+
+    var body: some View {
+        let f = host.focus
+        let today = PlannedDay.key(now)
+        let late = lane.tasks.count { (f.day(of: $0) ?? today) < today }
+        let loose = f.looseTimes.filter { $0.area.id == lane.area?.id }.reduce(0) { $0 + $1.ms }
+        let live = f.isFocusing && lane.area != nil && f.sessionArea?.id == lane.area?.id
+        HStack(spacing: 10) {
+            Button(action: toggle) {
+                HStack(spacing: 10) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(open ? 90 : 0))
+                        .opacity(lane.tasks.isEmpty ? 0 : 1)
+                        .frame(width: 12)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(lane.area?.name ?? String(localized: "Chưa có dự án")).fontWeight(.medium)
+                        HStack(spacing: 6) {
+                            if lane.tasks.isEmpty { Text("Không có việc chờ hôm nay") } else { Text("\(lane.tasks.count) việc chờ") }
+                            if late > 0 { Text("\(late) trễ").foregroundStyle(Color.accent) }
+                            if loose > 0 { Text("\(Int(loose / 60_000)) phút chưa ghi vào việc") }
+                            if live { Label("Đang focus", systemImage: "timer").foregroundStyle(Color.accent) }
+                        }
+                        .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            // Not `disabled`: that dims the name of a project that can still be focused.
+            .allowsHitTesting(!lane.tasks.isEmpty)
+            .accessibilityValue(open ? Text("Đang mở") : Text("Đang thu gọn"))
+            if let area = lane.area, !live || f.currentId != nil {
+                Button(live ? "Cả dự án" : "Focus", systemImage: "play.fill") { host.startArea(area.id, at: now) }
+                    .help("Chạy đồng hồ cho cả dự án, không cần chọn việc")
+            }
+        }
+        .padding(.vertical, 2)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+        .moves(with: live)
     }
 }
 

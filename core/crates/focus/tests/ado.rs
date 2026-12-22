@@ -418,3 +418,27 @@ async fn focus_time_lands_on_the_task_and_shows_up_as_owed() {
     );
     assert_eq!(m.ado_pending()[0]["targetWork"], json!(1.5));
 }
+
+#[tokio::test]
+async fn project_time_reaches_ado_only_through_the_task_it_is_given_to() {
+    let t = Arc::new(AtomicI64::new(NOW));
+    let clock = t.clone();
+    let mut m = FocusModule::new(Arc::new(move || clock.load(Ordering::SeqCst)));
+    let mut sync = ado(100, "Done", 1.0);
+    sync.area_hint = Some("KAI".into());
+    let area = json!({"name": "KAI", "place": "office", "match": "KAI"});
+    run(&mut m, "addArea", area).await.unwrap();
+    run(&mut m, "applySync", json!({"tasks": [sync]}))
+        .await
+        .unwrap();
+    let mut args = json!({"areaId": 1, "day": "2026-12-22"});
+    run(&mut m, "startArea", args.clone()).await.unwrap();
+    t.store(NOW + 1_800_000, Ordering::SeqCst);
+    run(&mut m, "stopFocus", Value::Null).await.unwrap();
+    assert_eq!(m.ado_pending(), Vec::<Value>::new());
+
+    // A task already finished may still take the time.
+    args["taskId"] = json!(100);
+    run(&mut m, "assignTime", args).await.unwrap();
+    assert_eq!(m.ado_pending()[0]["targetWork"], json!(1.5));
+}

@@ -300,7 +300,7 @@ struct TasksPage: View {
         .toolbar { toolbar }
         .sheet(isPresented: $closing) { AdoCloseSheet() }
         .sheet(isPresented: $jiraImporting) { JiraImportSheet() }
-        .task(id: host.demoSheet) { if host.demoSheet == "import" { jiraImporting = true } }
+        .task(id: host.demoSheet) { if host.demoSheet == "import" { jiraImporting = true }; if host.demoSheet == "close" { closing = true } }
         .onChange(of: picked) { _, id in if id != nil { showsInspector = true } }
         .inspector(isPresented: $showsInspector) {
             Group {
@@ -362,10 +362,11 @@ struct TasksPage: View {
             }
         }
         // Only when there is something to close: no scheduler nags you, so the button is the nag.
-        if host.adoConnected, host.focus.unsettledHours > 0.01 {
+        let owed = host.adoConnected ? f.unsettledHours : 0
+        if owed > 0.01 || !f.looseTimes.isEmpty {
             ToolbarItem {
                 Button("Chốt giờ", systemImage: "square.and.arrow.up.badge.clock") { closing = true }
-                    .help("Xem lại và ghi \(SprintStrip.hours(host.focus.unsettledHours))h lên Azure DevOps")
+                    .help(owed > 0.01 ? "Xem lại và ghi \(SprintStrip.hours(owed))h lên Azure DevOps" : "Chọn việc cho giờ focus cả dự án")
             }
         }
         if page == .tasks, host.jiraConnected {
@@ -404,7 +405,7 @@ struct TasksPage: View {
                 }
                 .labelStyle(.titleAndIcon)
                 .disabled(f.selected.isEmpty)
-                .help(f.selected.isEmpty ? "Chọn ít nhất 1 task"
+                .help(f.selected.isEmpty ? "Bấm Focus ở một dự án, hoặc chọn ít nhất 1 task"
                       : onPhone ? "Bắt đầu \(f.selected.count) task trên điện thoại"
                       : "Chưa nối điện thoại · focus ngay trên Mac với \(f.selected.count) task")
             }
@@ -1023,7 +1024,7 @@ struct ActivityPage: View {
         "focus.addTask", "focus.editTask", "focus.deleteTask", "focus.completeTask",
         "focus.toggleSelected", "focus.toggleGroup", "focus.selectMode", "focus.startFocus",
         "focus.stopFocus", "focus.pause", "focus.resume", "focus.selectTask", "focus.taskDone",
-        "focus.importHistory", "focus.markExported", "focus.setCompletedWork",
+        "focus.importHistory", "focus.markExported", "focus.setCompletedWork", "focus.startArea", "focus.assignTime",
         "focus.applySync", "focus.applyPush", "ado.sync", "ado.push",
     ]
 
@@ -1120,6 +1121,8 @@ struct ActivityPage: View {
         case "toggleGroup": String(localized: "Chọn/bỏ chọn nhóm")
         case "selectMode": String(localized: "Đổi chế độ")
         case "startFocus": String(localized: "Bắt đầu focus")
+        case "startArea": String(localized: "Focus cả dự án")
+        case "assignTime": String(localized: "Ghi giờ dự án vào việc")
         case "stopFocus": String(localized: "Kết thúc focus")
         case "pause": String(localized: "Tạm dừng")
         case "resume": String(localized: "Tiếp tục")

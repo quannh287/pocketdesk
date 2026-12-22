@@ -349,3 +349,123 @@ async fn a_habit_needs_to_be_there_and_running_to_focus() {
         Err(AckError::Unknown)
     );
 }
+
+/// Area 1 is a project holding tasks 1 and 2; task 3 is in no area.
+async fn project(m: &mut FocusModule) {
+    ok(m, "addArea", json!({"name": "KAI", "place": "office"})).await;
+    for (title, area) in [("a", json!(1)), ("b", json!(1)), ("other", json!(0))] {
+        ok(m, "addTask", json!({"title": title, "area": area})).await;
+    }
+}
+
+#[tokio::test]
+async fn a_project_session_narrows_to_a_task_and_comes_back() {
+    let (t, mut m) = module();
+    project(&mut m).await;
+    // Picked before, in no area: the project session must never hand it the clock.
+    ok(&mut m, "toggleSelected", json!({"taskId": 3})).await;
+    ok(&mut m, "startArea", json!({"areaId": 1, "day": DAY})).await;
+    let s = state(&m);
+    assert_eq!(
+        (&s["currentArea"], &s["currentId"], s.get("currentHabit")),
+        (&json!(1), &json!(null), None)
+    );
+    t.fetch_add(4 * MIN, Ordering::SeqCst);
+    ok(&mut m, "selectTask", json!({"taskId": 2})).await;
+    assert_eq!(state(&m)["currentArea"], 1);
+    t.fetch_add(6 * MIN, Ordering::SeqCst);
+    ok(&mut m, "taskDone", json!({"taskId": 2})).await;
+    assert_eq!(m.current_id(), None, "back to the project, not to task 3");
+    t.fetch_add(2 * MIN, Ordering::SeqCst);
+    ok(&mut m, "selectTask", json!({"taskId": 1})).await;
+    t.fetch_add(MIN, Ordering::SeqCst);
+    ok(&mut m, "startArea", json!({"areaId": 1, "day": DAY})).await;
+    assert_eq!(m.current_id(), None);
+    t.fetch_add(MIN, Ordering::SeqCst);
+    ok(&mut m, "pause", json!({})).await;
+
+    let work: Vec<i64> = m
+        .tasks()
+        .iter()
+        .map(|t| (t.completed_work * 60.0).round() as i64)
+        .collect();
+    assert_eq!(work, [1, 6, 0]);
+    assert_eq!(state(&m)["areas"][0]["log"][DAY]["looseMs"], 7 * MIN);
+    let stats = m.stats(0);
+    assert_eq!(
+        stats["perArea"],
+        json!([{"areaId": 1, "name": "KAI", "ms": 14 * MIN}])
+    );
+    assert_eq!(stats["roundsStarted"], 1, "narrowing stays in the round");
+
+    // A task outside the project ends the project session.
+    ok(&mut m, "selectTask", json!({"taskId": 3})).await;
+    assert_eq!(state(&m).get("currentArea"), None);
+}
+
+#[tokio::test]
+async fn only_an_open_task_of_the_project_can_take_its_clock() {
+    let (_t, mut m) = module();
+    project(&mut m).await;
+    ok(&mut m, "startArea", json!({"areaId": 1, "day": DAY})).await;
+    let pick = json!({"taskId": 3});
+    assert_eq!(
+        run(&mut m, "selectTask", pick).await,
+        Err(AckError::Unknown)
+    );
+    ok(&mut m, "completeTask", json!({"taskId": 1, "on": true})).await;
+    let pick = json!({"taskId": 1});
+    assert_eq!(
+        run(&mut m, "selectTask", pick).await,
+        Err(AckError::Unknown)
+    );
+    let start = |task: u64| json!({"areaId": 1, "day": DAY, "taskId": task});
+    assert_eq!(
+        run(&mut m, "startArea", start(3)).await,
+        Err(AckError::Unknown)
+    );
+    ok(&mut m, "startArea", start(2)).await;
+    assert_eq!(m.current_id(), Some(2));
+    // Renaming the project mid-session must not stop it; pausing it does.
+    ok(&mut m, "editArea", json!({"areaId": 1, "name": "K"})).await;
+    assert_eq!(state(&m)["currentArea"], 1);
+    ok(&mut m, "editArea", json!({"areaId": 1, "paused": true})).await;
+    assert_eq!(state(&m).get("currentArea"), None);
+}
+
+#[tokio::test]
+async fn project_time_waits_until_it_is_given_to_tasks() {
+    let (t, mut m) = module();
+    project(&mut m).await;
+    ok(&mut m, "selectMode", json!({"mode": "timer"})).await;
+    ok(&mut m, "startArea", json!({"areaId": 1, "day": DAY})).await;
+    t.fetch_add(60 * MIN, Ordering::SeqCst);
+    ok(&mut m, "stopFocus", json!({})).await;
+
+    let give = |task: Value, ms: i64| json!({"areaId": 1, "day": DAY, "taskId": task, "ms": ms});
+    let bad = give(json!(1), 0);
+    assert_eq!(run(&mut m, "assignTime", bad).await, Err(AckError::BadArgs));
+    let gone = give(json!(99), MIN);
+    assert_eq!(
+        run(&mut m, "assignTime", gone).await,
+        Err(AckError::Unknown)
+    );
+    ok(&mut m, "assignTime", give(json!(1), 15 * MIN)).await;
+    // Survives a restart, and asking for more than is left takes what is left.
+    let saved = m.persisted();
+    assert!(m.restore(&saved));
+    assert_eq!(state(&m)["areas"][0]["log"][DAY]["looseMs"], 45 * MIN);
+    ok(&mut m, "assignTime", give(json!(null), 15 * MIN)).await;
+    ok(&mut m, "assignTime", give(json!(2), 90 * MIN)).await;
+    assert_eq!(
+        (m.tasks()[0].completed_work, m.tasks()[1].completed_work),
+        (0.25, 0.5)
+    );
+    let day = state(&m)["areas"][0]["log"][DAY].clone();
+    assert_eq!((day.get("looseMs"), &day["ms"]), (None, &json!(60 * MIN)));
+    let again = json!({"areaId": 1, "day": DAY, "taskId": 1});
+    assert_eq!(
+        run(&mut m, "assignTime", again).await,
+        Err(AckError::Failed)
+    );
+}

@@ -17,6 +17,8 @@ struct AdoCloseSheet: View {
     @State private var results: [UInt64: AdoResult] = [:]
     @State private var loading = true
     @State private var pushing = false
+    /// Hours typed for a project row; absent means all of it.
+    @State private var share: [String: Double] = [:]
 
     private struct Draft {
         var include = true
@@ -35,6 +37,8 @@ struct AdoCloseSheet: View {
         }
         .frame(width: 640, height: 460)
         .task { await load() }
+        // Giving project time to a task makes that task owe ADO more.
+        .onChange(of: host.focus.looseTimes) { Task { await refresh() } }
     }
 
     private var header: some View {
@@ -49,14 +53,69 @@ struct AdoCloseSheet: View {
     @ViewBuilder private var content: some View {
         if loading {
             center { ProgressView() }
-        } else if rows.isEmpty {
+        } else if rows.isEmpty, loose.isEmpty {
             center {
                 ContentUnavailableView("Không còn gì để chốt", systemImage: "checkmark.circle",
                                        description: Text("Mọi giờ đo được đã có trên ADO."))
             }
         } else {
-            ScrollView { LazyVStack(spacing: 0) { ForEach(rows, id: \.id) { row($0) } } }
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    if !loose.isEmpty { looseHeader }
+                    ForEach(loose) { looseRow($0) }
+                    ForEach(rows, id: \.id) { row($0) }
+                }
+            }
         }
+    }
+
+    private var loose: [LooseTime] { host.focus.looseTimes }
+
+    private var looseHeader: some View {
+        Text("Giờ focus cả dự án chưa thuộc việc nào. Chọn việc để ghi, hoặc để đó làm sau.")
+            .font(.callout).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 18).padding(.top, 12)
+    }
+
+    @ViewBuilder private func looseRow(_ l: LooseTime) -> some View {
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: l.area.name).fontWeight(.medium)
+                HStack(spacing: 6) {
+                    if let day = PlannedDay.date(l.day) { Text(verbatim: viDate(day)) }
+                    Text("còn \(Int(l.ms / 60_000)) phút")
+                }
+                .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            TextField("Giờ", value: Binding(get: { share[l.id] ?? hours(l.ms) }, set: { share[l.id] = $0 }), format: .number)
+                .monospacedDigit().frame(width: 64).multilineTextAlignment(.trailing)
+                .accessibilityLabel("Số giờ ghi vào việc")
+            Text("giờ").foregroundStyle(.secondary)
+            Menu("Ghi vào việc") {
+                ForEach(host.focus.carriers(of: l.area, day: l.day)) { t in
+                    Button { give(l, to: t.id) } label: { Text(verbatim: "#\(t.id) \(t.title)") }
+                }
+                Divider()
+                Button("Không ghi vào việc nào") { give(l, to: nil) }
+            }
+            .fixedSize()
+            .disabled((share[l.id] ?? 1) <= 0)
+        }
+        .disabled(pushing)
+        .padding(.horizontal, 18).padding(.vertical, 10)
+        Divider()
+    }
+
+    private func hours(_ ms: Int64) -> Double { (Double(ms) / 36_000).rounded() / 100 }
+
+    /// An untouched field means all of it, without the rounding the field shows.
+    private func give(_ l: LooseTime, to task: Int?) {
+        var args: [String: Any] = ["areaId": l.area.id, "day": l.day, "taskId": task ?? NSNull()]
+        if let h = share[l.id], h != hours(l.ms) { args["ms"] = max(1, Int64(min(h, 24) * 3_600_000)) }
+        share[l.id] = nil
+        host.send("assignTime", args)
     }
 
     private func center<C: View>(@ViewBuilder _ c: () -> C) -> some View {
@@ -161,6 +220,14 @@ struct AdoCloseSheet: View {
         loading = false
     }
 
+    /// Keeps the edits made so far, except on a row whose measured hours just moved under them.
+    private func refresh() async {
+        guard !loading, !pushing else { return }
+        let new = await host.adoPending()
+        for r in new where rows.first(where: { $0.id == r.id })?.measured != r.measured { draft[r.id] = nil }
+        rows = new
+    }
+
     private func push() async {
         pushing = true
         defer { pushing = false }
@@ -180,7 +247,7 @@ struct AdoCloseSheet: View {
         for r in await host.adoPush(send) { results[r.id] = r }
         let stillOwed = await host.adoPending()
         rows = rows.filter { r in stillOwed.contains { $0.id == r.id } }
-        if rows.isEmpty { dismiss() }
+        if rows.isEmpty, loose.isEmpty { dismiss() }
     }
 }
 #endif

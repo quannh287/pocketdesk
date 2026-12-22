@@ -127,10 +127,14 @@ data class FocusState(
     val taskAreas: Map<Int, Int> = emptyMap(),
     /** Area id of the habit being focused; `currentId` is null meanwhile. */
     val currentHabit: Int? = null,
+    /** Area id the session is on, also while one of its tasks has the clock (ADR 0034). */
+    val currentArea: Int? = null,
     val view: TodayView = TodayView(),
 ) {
     val byId by lazy { tasks.associateBy { it.id } }
     val habit get() = areas.firstOrNull { it.id == currentHabit && it.habit != null }
+    /** The project or habit that has the clock itself, rather than one of its tasks. */
+    val clockArea get() = habit ?: areas.firstOrNull { it.id == currentArea && currentId == null }
     val isPomodoro get() = mode == "pomodoro"
     // by lazy, not get(): these are read once per row per recomposition, and recomputing them made long lists drop frames.
     val openTasks by lazy { tasks.filter { !it.isDone } }
@@ -199,6 +203,7 @@ data class FocusState(
                 long("endsAt"), long("startedAt"), o.optLong("remainingMs"), o.optLong("elapsedMs"), o.optLong("totalMs"),
                 o.optInt("round", 1), o.optBoolean("overtime"), pom, o.optString("sprintName"),
                 areas, taskAreas, if (o.isNull("currentHabit")) null else o.optInt("currentHabit"),
+                if (o.isNull("currentArea")) null else o.optInt("currentArea"),
             )
         }
     }

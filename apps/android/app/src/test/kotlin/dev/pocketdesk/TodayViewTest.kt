@@ -45,6 +45,11 @@ class TodayViewTest {
         assertNull(f.byId.getValue(2).plannedOn)
         assertTrue(f.areas.first { it.id == 3 }.paused)
         assertEquals(1, f.taskAreas[2])
+        state.remove("currentHabit")
+        val project = FocusState.parse(state.put("currentArea", 1).put("currentId", JSONObject.NULL).toString())
+        assertNull(project.habit)
+        assertEquals(1, project.clockArea?.id)
+        assertNull(FocusState.parse(state.put("currentId", 2).toString()).clockArea)
     }
 
     @Test fun readsASnapshotFromBeforeAreas() {

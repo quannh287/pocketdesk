@@ -8,8 +8,13 @@ struct FocusStats: Codable {
     struct Source: Codable { var host = 0, device = 0 }
     struct Task: Codable, Identifiable {
         var taskId: Int, areaId: Int?, ms: Int, title: String, estimate: Double?
-        /// A habit has no task: its `taskId` is 0 and `areaId` names it.
+        /// A habit or a whole project has no task: its `taskId` is 0 and `areaId` names it.
         var id: String { "\(taskId)/\(areaId ?? 0)" }
+    }
+
+    struct Area: Codable, Identifiable {
+        var areaId: Int, name: String, ms: Int
+        var id: Int { areaId }
     }
 
     var todayMs = 0, weekMs = 0, totalMs = 0, streakDays = 0
@@ -18,6 +23,7 @@ struct FocusStats: Codable {
     var modeMs = Split()
     var bySource = Source()
     var perTask: [Task] = []
+    var perArea: [Area] = []
 
     var completion: Double { roundsStarted == 0 ? 0 : Double(roundsDone) / Double(roundsStarted) }
 }
@@ -37,6 +43,7 @@ struct StatsPage: View {
                 }
                 chart("14 ngày gần nhất", days(s.perDay))
                 chart("Theo giờ trong ngày · toàn bộ lịch sử", hours(s.perHour))
+                if !s.perArea.isEmpty { areas(s) }
                 detail(s)
             }
             .padding(20)
@@ -80,6 +87,15 @@ struct StatsPage: View {
             }
             .chartYAxisLabel("phút")
             .frame(height: 150)
+        }
+    }
+
+    /// A project's own time plus that of the tasks in it.
+    private func areas(_ s: FocusStats) -> some View {
+        card("Theo dự án") {
+            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 10) {
+                ForEach(s.perArea.sorted { $0.ms > $1.ms }) { line($0.name, hm($0.ms)) }
+            }
         }
     }
 

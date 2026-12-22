@@ -7,7 +7,8 @@ struct PocketFocusView: View {
     @State private var shift = CGSize.zero
     @State private var confirmsEnd = false
 
-    private var habit: PArea? { model.focus.allAreas.first { $0.id == model.focus.currentHabit } }
+    /// The project or habit that has the clock itself, rather than one of its tasks.
+    private var area: PArea? { model.current == nil ? model.focus.sessionArea : nil }
 
     var body: some View {
         GeometryReader { geo in
@@ -16,7 +17,7 @@ struct PocketFocusView: View {
             let u = pane.unit(ems: 115, lines: 104)
             pane.stack {
                 if !pane.compact {
-                    Group { if let habit { habitColumn(habit, u) } else { taskColumn(u) } }.frame(width: pane.sideFrame.width, height: pane.sideFrame.height)
+                    Group { if let area, area.habit != nil { habitColumn(area, u) } else { taskColumn(u) } }.frame(width: pane.sideFrame.width, height: pane.sideFrame.height)
                     Rectangle().fill(Color.fg.opacity(0.07))
                         .frame(width: pane.landscape ? 1 : nil, height: pane.landscape ? nil : 1)
                 }
@@ -42,16 +43,17 @@ struct PocketFocusView: View {
     private func label(_ u: CGFloat) -> Font { .app(max(9, 3.4 * u)) }
 
     private func taskColumn(_ u: CGFloat) -> some View {
-        let list = model.focusTasks
+        let groups = model.focus.sessionGroups(today: PlannedDay.key(.now))
+        let list = groups.flatMap(\.items)
         return VStack(alignment: .leading, spacing: 3.5 * u) {
             Text("Đang focus · \(list.count(where: { !model.focus.done.contains($0.id) }))/\(list.count)")
                 .font(label(u)).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.fg3)
             ScrollView {
                 VStack(alignment: .leading, spacing: 1.2 * u) {
-                    ForEach(model.focusGroups) { group in
+                    ForEach(groups) { group in
                         if let parent = group.parent {
                             Text(verbatim: parent.title).font(label(u)).lineLimit(1).foregroundStyle(Color.fg2)
-                                .padding(.top, group.id == model.focusGroups.first?.id ? 0 : 3 * u)
+                                .padding(.top, group.id == groups.first?.id ? 0 : 3 * u)
                         }
                         VStack(alignment: .leading, spacing: 0) {
                             ForEach(group.items) { item in
@@ -94,7 +96,7 @@ struct PocketFocusView: View {
     private func clockColumn(_ u: CGFloat, compact: Bool = false) -> some View {
         let list = model.focusTasks
         return VStack(spacing: 3 * u) {
-            Text(verbatim: compact && habit == nil
+            Text(verbatim: compact && area == nil
                 ? "\(modeLabel) · \(list.count(where: { !model.focus.done.contains($0.id) }))/\(list.count)"
                 : modeLabel)
                 .font(label(u)).tracking(1.6).textCase(.uppercase).foregroundStyle(Color.fg)
@@ -126,8 +128,8 @@ struct PocketFocusView: View {
 
     private func currentTask(_ u: CGFloat) -> some View {
         Group {
-            if let habit {
-                Text(verbatim: habit.name).foregroundStyle(Color.fg2)
+            if let area {
+                Text(verbatim: area.name).foregroundStyle(Color.fg2)
             } else if let t = model.current {
                 HStack(spacing: 1.4 * u) {
                     Text(verbatim: "#\(t.id)").font(.app(max(10, 4 * u), .medium)).foregroundStyle(Color.fg3)
@@ -144,9 +146,12 @@ struct PocketFocusView: View {
         GlassGroup {
             HStack(spacing: 1.4 * u) {
                 Button(model.focus.overtime ? "Nghỉ" : (model.focus.isRunning ? "Tạm dừng" : "Tiếp tục")) { model.send(model.focus.isRunning ? "pause" : "resume") }.accessibilityIdentifier("focus.pause")
+                if let whole = model.focus.sessionArea, model.focus.isProjectSession, model.current != nil {
+                    Button("Cả dự án") { model.send("startArea", ["areaId": whole.id, "day": PlannedDay.key(.now)]) }.accessibilityIdentifier("focus.wholeProject")
+                }
                 if let t = model.current { Button("Xong") { model.send("taskDone", ["taskId": t.id]) }.accessibilityIdentifier("focus.done") }
                 Button("Kết thúc") {
-                    if model.current != nil || habit != nil { confirmsEnd = true } else { model.send("stopFocus") }
+                    if model.current != nil || area != nil { confirmsEnd = true } else { model.send("stopFocus") }
                 }
                 .accessibilityIdentifier("focus.end")
             }
