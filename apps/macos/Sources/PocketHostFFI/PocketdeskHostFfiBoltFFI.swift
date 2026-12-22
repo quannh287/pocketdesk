@@ -990,7 +990,7 @@ public enum HostErrorKind: Int32, Hashable, Sendable, CaseIterable {
 public enum HostEvent: Hashable, Equatable, Sendable {
     case paired(device: DeviceRecord)
     case pairRequested(id: UInt64, device: String, fp: String)
-    case approvalRequested(id: UInt64, device: String, module: String, action: String)
+    case approvalRequested(id: UInt64, device: String, module: String, action: String, detail: String?)
     case connected(fp: String)
     case disconnected(fp: String)
     /// `detail` is technical English for logs; show text chosen from `kind`.
@@ -1000,6 +1000,8 @@ public enum HostEvent: Hashable, Equatable, Sendable {
     case newKey
     /// A client asked the sound player to act; `args` is JSON (ADR 0029).
     case soundCommand(action: String, args: String)
+    /// An agent asked the app itself for something; answer with `answer_app` (ADR 0033).
+    case appRequested(id: UInt64, action: String, args: String)
 
     @inlinable static func decode(from reader: inout WireReader) -> HostEvent {
         let tag = reader.readU32()
@@ -1009,7 +1011,7 @@ public enum HostEvent: Hashable, Equatable, Sendable {
         case 1:
             return .pairRequested(id: reader.readU64(), device: reader.readString(), fp: reader.readString())
         case 2:
-            return .approvalRequested(id: reader.readU64(), device: reader.readString(), module: reader.readString(), action: reader.readString())
+            return .approvalRequested(id: reader.readU64(), device: reader.readString(), module: reader.readString(), action: reader.readString(), detail: reader.readOptional { reader in reader.readString() })
         case 3:
             return .connected(fp: reader.readString())
         case 4:
@@ -1022,6 +1024,8 @@ public enum HostEvent: Hashable, Equatable, Sendable {
             return .newKey
         case 8:
             return .soundCommand(action: reader.readString(), args: reader.readString())
+        case 9:
+            return .appRequested(id: reader.readU64(), action: reader.readString(), args: reader.readString())
         default:
             fatalError("Invalid HostEvent tag: \(tag)")
         }
@@ -1037,12 +1041,13 @@ public enum HostEvent: Hashable, Equatable, Sendable {
             writer.writeU64(id)
             writer.writeString(device)
             writer.writeString(fp)
-        case let .approvalRequested(id, device, module, action):
+        case let .approvalRequested(id, device, module, action, detail):
             writer.writeU32(2)
             writer.writeU64(id)
             writer.writeString(device)
             writer.writeString(module)
             writer.writeString(action)
+            writer.writeOptional(detail) { writer, boltffiValue0 in writer.writeString(boltffiValue0) }
         case let .connected(fp):
             writer.writeU32(3)
             writer.writeString(fp)
@@ -1060,6 +1065,11 @@ public enum HostEvent: Hashable, Equatable, Sendable {
             writer.writeU32(7)
         case let .soundCommand(action, args):
             writer.writeU32(8)
+            writer.writeString(action)
+            writer.writeString(args)
+        case let .appRequested(id, action, args):
+            writer.writeU32(9)
+            writer.writeU64(id)
             writer.writeString(action)
             writer.writeString(args)
         }
@@ -1529,6 +1539,19 @@ public final class PocketHost {
         boltffi_method_class_19pocketdesk_host_ffi10PocketHost7resolve(self.handle, id, answer)
     }
 
+    /// Answers an `AppRequested` event with JSON: `{"ok": …}` or `{"error": "…"}`.
+    public func answerApp(id: UInt64, replyJson: String) {
+        let boltffiReplyJsonBytes = boltffiEncode { boltffiReplyJsonWriter in boltffiReplyJsonWriter.writeString(replyJson) }
+        boltffiReplyJsonBytes.withUnsafeBufferPointer { boltffiReplyJsonBuffer -> Void in
+            boltffi_method_class_19pocketdesk_host_ffi10PocketHost10answer_app(
+                self.handle,
+                id,
+                boltffiReplyJsonBuffer.baseAddress!,
+                UInt(boltffiReplyJsonBuffer.count)
+            )
+        }
+    }
+
     public func snapshot(module: String) async throws -> SnapshotRecord? {
         let boltffiModuleBytes = boltffiEncode { boltffiModuleWriter in boltffiModuleWriter.writeString(module) }
         let boltffiFuture = boltffiModuleBytes.withUnsafeBufferPointer { boltffiModuleBuffer in
@@ -1720,16 +1743,6 @@ public final class PocketHost {
     /// Epoch ms the agent lease runs to; 0 or in the past means read-only.
     public func agentLeaseUntil() -> Int64 {
         return boltffi_method_class_19pocketdesk_host_ffi10PocketHost17agent_lease_until(self.handle)
-    }
-
-    /// Lets the lease cover deleting too, so delete stops asking on every command.
-    public func setAgentDelete(on: Bool) {
-        boltffi_method_class_19pocketdesk_host_ffi10PocketHost16set_agent_delete(self.handle, on)
-    }
-
-    /// Whether deleting runs without asking; false whenever the lease is off.
-    public func agentDeleteAllowed() -> Bool {
-        return boltffi_method_class_19pocketdesk_host_ffi10PocketHost20agent_delete_allowed(self.handle)
     }
 
     public func localCommand(module: String, action: String, argsJson: String) async throws {

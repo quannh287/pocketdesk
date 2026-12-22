@@ -6,6 +6,8 @@
 mod ado_http;
 mod ado_sync;
 mod agent;
+#[cfg(unix)]
+mod agent_ops;
 mod ask;
 mod audit;
 mod jira_sync;
@@ -14,7 +16,9 @@ mod sound;
 pub mod store;
 
 use ask::{AskApprover, Asker};
-use pocketdesk_app::{App, AuditEntry, AuditSink, FileAudit, Grant, Outcome, Principal, Tier};
+use pocketdesk_app::{
+    dispatch_shared, App, AuditEntry, AuditSink, FileAudit, Grant, Outcome, Principal, Tier,
+};
 use pocketdesk_focus::FocusModule;
 use pocketdesk_protocol::AckError;
 use pocketdesk_session::pair::{hex, host_pair, Invite, PendingInvite, DECLINED};
@@ -91,6 +95,8 @@ pub enum HostEvent {
         device: String,
         module: String,
         action: String,
+        /// What it touches (task titles, ADO rows), one per line; shown as data.
+        detail: Option<String>,
     },
     Connected(String),
     Disconnected(String),
@@ -105,6 +111,13 @@ pub enum HostEvent {
     NewKey,
     /// A client asked the host's sound player to act; `args` is JSON (ADR 0029).
     SoundCommand {
+        action: String,
+        args: String,
+    },
+    /// An agent asked for something only the host app can do (settings, windows, sound mix);
+    /// answer with `answer_app(id, ...)` (ADR 0033).
+    AppRequested {
+        id: u64,
         action: String,
         args: String,
     },
@@ -123,9 +136,6 @@ struct Inner {
     agent_token: String,
     /// Epoch ms until which an agent may run commands, set by the person at the Mac.
     lease: Mutex<i64>,
-    /// Whether the lease also covers deleting, so High actions stop asking each time.
-    /// ponytail: in memory like the lease; both are meant to be re-armed per working session.
-    delete_ok: Mutex<bool>,
     host_id: String,
     keys: KeyStore,
     identity: Mutex<Identity>,
@@ -153,6 +163,8 @@ struct Inner {
     /// Panel id → last request, epoch ms. Memory only: it is a liveness hint for the UI.
     panel_seen: Mutex<HashMap<String, i64>>,
     panel_cmds: Mutex<panel::SeenCmds>,
+    #[cfg(unix)]
+    ops: agent_ops::Ops,
 }
 
 pub struct HostEngine {
@@ -174,8 +186,8 @@ fn now_ms() -> i64 {
         .map_or(0, |d| d.as_millis() as i64)
 }
 
-/// `HostApp` over the shared `App`. A snapshot is skipped while a command holds the lock
-/// (for example waiting on a human); the next one follows when it finishes.
+/// `HostApp` over the shared `App`. A snapshot is skipped while a command holds the lock;
+/// the next one follows when it finishes.
 #[derive(Clone)]
 struct SharedApp {
     app: Arc<AsyncMutex<App>>,
@@ -198,11 +210,11 @@ impl HostApp for SharedApp {
         action: &str,
         args: &Value,
     ) -> Result<(), AckError> {
-        self.app
-            .lock()
+        let who = Principal::Device(peer.into());
+        let grant = |a: &App| a.grants.of(&who);
+        dispatch_shared(&self.app, &who, module, action, args, &grant)
             .await
-            .dispatch(&Principal::Device(peer.into()), module, action, args)
-            .await
+            .map(|_| ())
     }
 }
 
@@ -310,6 +322,86 @@ impl Inner {
     }
 }
 
+impl Inner {
+    /// Revokes a device: grants are dropped and a live session from it ends.
+    async fn forget_device(&self, fp: &Fp) {
+        self.devices.lock().unwrap().retain(|d| d.fp != *fp);
+        self.save_devices();
+        self.app
+            .lock()
+            .await
+            .grants
+            .revoke(&Principal::Device(hex(fp)));
+        self.revoke.send_modify(|g| *g += 1);
+    }
+
+    /// New key: a fresh TLS identity, no paired devices and no Kindle panels. Every phone must scan a new QR,
+    /// which is the blunt revocation — use `forget_device` to drop one phone.
+    async fn new_key(&self) -> io::Result<()> {
+        let identity = Identity::generate().map_err(|e| io::Error::other(format!("{e:?}")))?;
+        store::save_identity(&self.dir, &self.host_id, &identity, self.keys)?;
+        *self.identity.lock().unwrap() = identity;
+        let dropped: Vec<Device> = std::mem::take(&mut *self.devices.lock().unwrap());
+        self.save_devices();
+        *self.invite.lock().unwrap() = None;
+        // Panels pinned the old certificate, so their setup files are dead too; drop their tokens.
+        let panels: Vec<panel::Panel> = std::mem::take(&mut *self.panels.lock().unwrap());
+        panel::save(&self.dir, &[])?;
+        {
+            let mut app = self.app.lock().await;
+            for d in &dropped {
+                app.grants.revoke(&Principal::Device(hex(&d.fp)));
+            }
+            for p in &panels {
+                app.grants.revoke(&p.principal());
+            }
+        }
+        // Wakes `try_session`, which now finds no paired device and ends the live session.
+        self.revoke.send_modify(|g| *g += 1);
+        self.emit(HostEvent::NewKey);
+        Ok(())
+    }
+
+    /// `(id, name, created_at, last_seen)`; tokens never leave the engine after `add_panel`.
+    fn panels(&self) -> Vec<PanelRow> {
+        let seen = self.panel_seen.lock().unwrap();
+        self.panels
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|p| {
+                (
+                    p.id.clone(),
+                    p.name.clone(),
+                    p.created_at,
+                    seen.get(&p.id).copied(),
+                )
+            })
+            .collect()
+    }
+
+    /// Revokes a panel: its token stops working on the next request.
+    async fn forget_panel(&self, id: &str) -> io::Result<()> {
+        let gone = {
+            let mut list = self.panels.lock().unwrap();
+            let gone: Vec<_> = list.iter().filter(|p| p.id == id).cloned().collect();
+            list.retain(|p| p.id != id);
+            panel::save(&self.dir, &list)?;
+            gone
+        };
+        let mut app = self.app.lock().await;
+        for p in &gone {
+            app.grants.revoke(&p.principal());
+        }
+        drop(app);
+        self.audit_local("forgetPanel");
+        Ok(())
+    }
+}
+
+/// `(id, name, created_at, last_seen)`; tokens never leave the engine after `add_panel`.
+pub type PanelRow = (String, String, i64, Option<i64>);
+
 impl HostEngine {
     pub async fn start(
         cfg: HostConfig,
@@ -356,7 +448,6 @@ impl HostEngine {
             audit,
             agent_token,
             lease: Mutex::new(0),
-            delete_ok: Mutex::new(false),
             host_id,
             keys: cfg.keys,
             identity: Mutex::new(identity),
@@ -380,6 +471,8 @@ impl HostEngine {
             panel_addr: Mutex::new(None),
             panel_seen: Mutex::new(HashMap::new()),
             panel_cmds: Mutex::new(Default::default()),
+            #[cfg(unix)]
+            ops: Default::default(),
         });
         let host = Host::new(
             SharedApp {
@@ -442,47 +535,18 @@ impl HostEngine {
 
     /// Revokes a device: grants are dropped and a live session from it ends.
     pub async fn forget_device(&self, fp: &Fp) {
-        self.inner.devices.lock().unwrap().retain(|d| d.fp != *fp);
-        self.inner.save_devices();
-        self.inner
-            .app
-            .lock()
-            .await
-            .grants
-            .revoke(&Principal::Device(hex(fp)));
-        self.inner.revoke.send_modify(|g| *g += 1);
+        self.inner.forget_device(fp).await
     }
 
-    /// New key: a fresh TLS identity, no paired devices and no Kindle panels. Every phone must scan a new QR,
-    /// which is the blunt revocation — use `forget_device` to drop one phone.
+    /// See `Inner::new_key`.
     pub async fn new_key(&self) -> io::Result<()> {
-        let identity = Identity::generate().map_err(|e| io::Error::other(format!("{e:?}")))?;
-        store::save_identity(
-            &self.inner.dir,
-            &self.inner.host_id,
-            &identity,
-            self.inner.keys,
-        )?;
-        *self.inner.identity.lock().unwrap() = identity;
-        let dropped: Vec<Device> = std::mem::take(&mut *self.inner.devices.lock().unwrap());
-        self.inner.save_devices();
-        *self.inner.invite.lock().unwrap() = None;
-        // Panels pinned the old certificate, so their setup files are dead too; drop their tokens.
-        let panels: Vec<panel::Panel> = std::mem::take(&mut *self.inner.panels.lock().unwrap());
-        panel::save(&self.inner.dir, &[])?;
-        {
-            let mut app = self.inner.app.lock().await;
-            for d in &dropped {
-                app.grants.revoke(&Principal::Device(hex(&d.fp)));
-            }
-            for p in &panels {
-                app.grants.revoke(&p.principal());
-            }
-        }
-        // Wakes `try_session`, which now finds no paired device and ends the live session.
-        self.inner.revoke.send_modify(|g| *g += 1);
-        self.inner.emit(HostEvent::NewKey);
-        Ok(())
+        self.inner.new_key().await
+    }
+
+    /// Answers an `AppRequested` event: `{"ok": …}` or `{"error": …}`.
+    #[cfg(unix)]
+    pub fn answer_app(&self, id: u64, reply: Value) {
+        self.inner.ops.answer(id, reply);
     }
 
     /// Answers a `PairRequested` or `ApprovalRequested` event.
@@ -630,7 +694,8 @@ impl HostEngine {
         &self.inner.agent_token
     }
 
-    /// Lets agents run commands for `minutes`; 0 ends the lease now. High-risk ones still ask.
+    /// Lets agents run commands for `minutes`; 0 ends the lease now. It covers deleting
+    /// tasks here; what leaves the Mac still asks every time.
     pub fn set_agent_lease(&self, minutes: u32) {
         let until = if minutes == 0 {
             0
@@ -638,9 +703,6 @@ impl HostEngine {
             now_ms() + minutes as i64 * 60_000
         };
         *self.inner.lease.lock().unwrap() = until;
-        if until == 0 {
-            *self.inner.delete_ok.lock().unwrap() = false;
-        }
         self.inner.audit.record(AuditEntry {
             ts: now_ms(),
             principal: Principal::LocalUser,
@@ -659,24 +721,6 @@ impl HostEngine {
     /// Epoch ms the agent lease runs to; 0 or past means agents may only read.
     pub fn agent_lease_until(&self) -> i64 {
         self.inner.lease_until()
-    }
-
-    /// Lets the lease cover deleting too, so delete runs without asking each time.
-    pub fn set_agent_delete(&self, on: bool) {
-        *self.inner.delete_ok.lock().unwrap() = on;
-        self.inner.audit.record(AuditEntry {
-            ts: now_ms(),
-            principal: Principal::LocalUser,
-            module: "agent".into(),
-            action: if on { "allowDelete" } else { "askDelete" }.into(),
-            outcome: Outcome::Ok,
-            detail: None,
-        });
-    }
-
-    /// Whether deleting currently runs without asking; always false once the lease is off.
-    pub fn agent_delete_allowed(&self) -> bool {
-        self.inner.delete_allowed()
     }
 
     /// Creates a Kindle panel and returns the setup file to copy onto it (url, pinned cert, token).
@@ -712,41 +756,13 @@ impl HostEngine {
         Ok(panel::setup_json(&p, addr, &cert))
     }
 
-    /// `(id, name, created_at, last_seen)`; tokens never leave the engine after `add_panel`.
-    pub fn panels(&self) -> Vec<(String, String, i64, Option<i64>)> {
-        let seen = self.inner.panel_seen.lock().unwrap();
-        self.inner
-            .panels
-            .lock()
-            .unwrap()
-            .iter()
-            .map(|p| {
-                (
-                    p.id.clone(),
-                    p.name.clone(),
-                    p.created_at,
-                    seen.get(&p.id).copied(),
-                )
-            })
-            .collect()
+    pub fn panels(&self) -> Vec<PanelRow> {
+        self.inner.panels()
     }
 
     /// Revokes a panel: its token stops working on the next request.
     pub async fn forget_panel(&self, id: &str) -> io::Result<()> {
-        let gone = {
-            let mut list = self.inner.panels.lock().unwrap();
-            let gone: Vec<_> = list.iter().filter(|p| p.id == id).cloned().collect();
-            list.retain(|p| p.id != id);
-            panel::save(&self.inner.dir, &list)?;
-            gone
-        };
-        let mut app = self.inner.app.lock().await;
-        for p in &gone {
-            app.grants.revoke(&p.principal());
-        }
-        drop(app);
-        self.inner.audit_local("forgetPanel");
-        Ok(())
+        self.inner.forget_panel(id).await
     }
 
     /// Where the panel surface listens, once it has bound (tests use port 0).
@@ -783,7 +799,6 @@ async fn timekeeper(inner: Arc<Inner>) {
     let mut round: Option<u64> = None;
     loop {
         let (state, wait, now_round) = {
-            // Waits behind a command pending approval; phase changes use absolute times, so they only run late.
             let mut app = inner.app.lock().await;
             app.tick(now_ms());
             let r = app.snapshot("focus").and_then(|(_, v)| v["round"].as_u64());

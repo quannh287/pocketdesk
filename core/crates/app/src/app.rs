@@ -1,10 +1,10 @@
-use crate::{AuditEntry, AuditSink, BoxFuture, Grants, Module, Outcome, Principal, Tier};
+use crate::{AuditEntry, AuditSink, BoxFuture, Grant, Grants, Module, Outcome, Principal, Tier};
 use pocketdesk_protocol::AckError;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, Mutex};
 use tokio::time::timeout;
 
 pub const APPROVAL_TIMEOUT: Duration = Duration::from_secs(30);
@@ -16,6 +16,87 @@ pub struct ApprovalRequest {
     pub module: String,
     pub action: String,
     pub tier: Tier,
+    /// What the action touches, when the module can say; data for the dialog, never a prompt.
+    pub detail: Option<String>,
+}
+
+type Refusal = (Outcome, AckError);
+
+/// Whether `grant` covers the action: `Ok(true)` means a person must still agree.
+fn check(
+    grant: &Grant,
+    who: &Principal,
+    module: &str,
+    action: &str,
+    tier: Tier,
+) -> Result<bool, Refusal> {
+    // The local user is already at the host; remote principals need a human for High and Top.
+    if *who == Principal::LocalUser {
+        return Ok(false);
+    }
+    if !grant.allows(module, action, tier) {
+        return Err((Outcome::Denied("no grant"), AckError::Denied));
+    }
+    // An unattended grant covers High only, so Top still reaches a person.
+    Ok(tier == Tier::Top || (tier == Tier::High && !grant.unattended))
+}
+
+async fn ask(approver: &dyn Approver, req: &ApprovalRequest) -> Result<(), Refusal> {
+    match timeout(APPROVAL_TIMEOUT, approver.approve(req)).await {
+        Err(_) => Err((Outcome::Expired, AckError::Expired)),
+        Ok(false) => Err((Outcome::Rejected, AckError::Denied)),
+        Ok(true) => Ok(()),
+    }
+}
+
+/// `App::dispatch` for an `App` with several callers: the lock is free while a person decides,
+/// so an open dialog never stalls the timers or the other principals. `grant` is read again
+/// after the answer, because it may have been revoked meanwhile. Returns the ids it created.
+pub async fn dispatch_shared(
+    app: &Mutex<App>,
+    who: &Principal,
+    module: &str,
+    action: &str,
+    args: &Value,
+    grant: &(dyn Fn(&App) -> Grant + Sync),
+) -> Result<Vec<u64>, AckError> {
+    let mut asked = false;
+    loop {
+        let (req, approver) = {
+            let mut a = app.lock().await;
+            let g = grant(&a);
+            match a.review(&g, who, module, action, args) {
+                Ok(Some(req)) if !asked => (req, a.approver.clone()),
+                Ok(_) => {
+                    let res = a.execute(module, action, args).await;
+                    let made = a.modules[module].created().to_vec();
+                    return a.finish(who, module, action, res).map(|()| made);
+                }
+                Err(e) => return a.finish(who, module, action, Err(e)).map(|()| vec![]),
+            }
+        };
+        if let Err(e) = ask(&*approver, &req).await {
+            let a = app.lock().await;
+            return a.finish(who, module, action, Err(e)).map(|()| vec![]);
+        }
+        asked = true;
+    }
+}
+
+/// The same gate for work that lives outside a module (ADO, Jira, devices, the app itself).
+/// The caller runs the work and audits it.
+pub async fn permit(
+    app: &Mutex<App>,
+    req: &ApprovalRequest,
+    grant: &(dyn Fn() -> Grant + Sync),
+) -> Result<(), (Outcome, AckError)> {
+    let covered = || check(&grant(), &req.principal, &req.module, &req.action, req.tier);
+    if covered()? {
+        let approver = app.lock().await.approver.clone();
+        ask(&*approver, req).await?;
+        covered()?;
+    }
+    Ok(())
 }
 
 /// Asks a human on the host (native dialog). `true` = approved.
@@ -26,7 +107,7 @@ pub trait Approver: Send + Sync {
 pub struct App {
     modules: HashMap<String, Box<dyn Module>>,
     pub grants: Grants,
-    approver: Box<dyn Approver>,
+    approver: Arc<dyn Approver>,
     audit: Arc<dyn AuditSink>,
     changed: mpsc::UnboundedSender<String>,
 }
@@ -42,7 +123,7 @@ impl App {
             App {
                 modules: HashMap::new(),
                 grants: Grants::default(),
-                approver,
+                approver: approver.into(),
                 audit,
                 changed,
             },
@@ -99,7 +180,60 @@ impl App {
         action: &str,
         args: &Value,
     ) -> Result<(), AckError> {
-        let (outcome, res) = self.run(who, module, action, args).await;
+        let grant = self.grants.of(who);
+        let res = match self.review(&grant, who, module, action, args) {
+            Ok(None) => self.execute(module, action, args).await,
+            Ok(Some(req)) => match ask(&*self.approver, &req).await {
+                Ok(()) => self.execute(module, action, args).await,
+                Err(e) => Err(e),
+            },
+            Err(e) => Err(e),
+        };
+        self.finish(who, module, action, res)
+    }
+
+    /// Lookup and authorize; `Some` is the question a person has to answer first.
+    fn review(
+        &self,
+        grant: &Grant,
+        who: &Principal,
+        module: &str,
+        action: &str,
+        args: &Value,
+    ) -> Result<Option<ApprovalRequest>, Refusal> {
+        let unknown = (Outcome::Unknown, AckError::Unknown);
+        let m = self.modules.get(module).ok_or(unknown.clone())?;
+        let tier = m.tier(action, args).ok_or(unknown)?;
+        let asks = check(grant, who, module, action, tier)?;
+        Ok(asks.then(|| ApprovalRequest {
+            principal: who.clone(),
+            module: module.into(),
+            action: action.into(),
+            tier,
+            detail: m.describe(action, args),
+        }))
+    }
+
+    async fn execute(&mut self, module: &str, action: &str, args: &Value) -> Result<(), Refusal> {
+        let Some(m) = self.modules.get_mut(module) else {
+            return Err((Outcome::Unknown, AckError::Unknown));
+        };
+        m.command(action, args)
+            .await
+            .map_err(|e| (Outcome::Failed, e))
+    }
+
+    fn finish(
+        &self,
+        who: &Principal,
+        module: &str,
+        action: &str,
+        res: Result<(), Refusal>,
+    ) -> Result<(), AckError> {
+        let (outcome, res) = match res {
+            Ok(()) => (Outcome::Ok, Ok(())),
+            Err((o, e)) => (o, Err(e)),
+        };
         self.audit.record(AuditEntry {
             ts: crate::now_ms(),
             principal: who.clone(),
@@ -112,43 +246,5 @@ impl App {
             self.notify(module);
         }
         res
-    }
-
-    async fn run(
-        &mut self,
-        who: &Principal,
-        module: &str,
-        action: &str,
-        args: &Value,
-    ) -> (Outcome, Result<(), AckError>) {
-        let Some(m) = self.modules.get_mut(module) else {
-            return (Outcome::Unknown, Err(AckError::Unknown));
-        };
-        let Some(tier) = m.tier(action, args) else {
-            return (Outcome::Unknown, Err(AckError::Unknown));
-        };
-        if !self.grants.allows(who, module, action, tier) {
-            return (Outcome::Denied("no grant"), Err(AckError::Denied));
-        }
-        // The local user is already at the host; remote principals need a human for High and Top.
-        // An unattended grant covers High only, so Top still reaches a person.
-        let asks = tier == Tier::Top || (tier == Tier::High && !self.grants.unattended(who));
-        if asks && *who != Principal::LocalUser {
-            let req = ApprovalRequest {
-                principal: who.clone(),
-                module: module.into(),
-                action: action.into(),
-                tier,
-            };
-            match timeout(APPROVAL_TIMEOUT, self.approver.approve(&req)).await {
-                Err(_) => return (Outcome::Expired, Err(AckError::Expired)),
-                Ok(false) => return (Outcome::Rejected, Err(AckError::Denied)),
-                Ok(true) => {}
-            }
-        }
-        match m.command(action, args).await {
-            Ok(()) => (Outcome::Ok, Ok(())),
-            Err(e) => (Outcome::Failed, Err(e)),
-        }
     }
 }

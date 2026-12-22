@@ -58,7 +58,7 @@
 - **Module `sound`** ([ADR 0029](adr/0029-sound-module-in-core.md)): `state` là gương do app host báo — `available` (false tới khi host có trình phát), `playing`, `preset`? (tên preset đang phát, `null` khi là mix riêng), `presets`[] (tên để client hiện chip), `master` (0..1), `hushed` (đang lặng vì giờ nghỉ), `tick`, `hushOnBreak`.
 - **Lệnh `sound`** (Low): `play` {`preset`}, `stop`, `shuffle`, `setMaster` {`level` 0..1}, `setTick` {`on`}, `setHush` {`on`}. Host chuyển cho trình phát rồi gửi snapshot mới khi nó báo lại; ack `ok` chỉ nghĩa là lệnh hợp lệ. `report` {state} là Top, chỉ app trên máy host dùng.
 - **Lệnh agent (về sau):** liệt kê phiên agent, xem và trả lời yêu cầu phê duyệt; phạm vi xem [ADR 0006](adr/0006-agent-control-surface.md).
-- **Module `jira`:** không `snapshot`, không state nào lên dây — tồn tại chỉ để `apply` là `Tier::Top` ([ADR 0024](adr/0024-jira-to-ado-ingest.md)). Luồng "Nhập từ Jira" (xem trước, áp dụng) chỉ gọi được qua `host-ffi` trên Mac, không phải lệnh client/agent của protocol này; item tạo ra quay về Focus qua lệnh `applySync` có sẵn ở trên.
+- **Module `jira`:** không `snapshot`, không state nào lên dây — tồn tại chỉ để `apply` là `Tier::Top` ([ADR 0024](adr/0024-jira-to-ado-ingest.md)). Luồng "Nhập từ Jira" (xem trước, áp dụng) chỉ gọi được qua `host-ffi` trên Mac và socket của agent ([agent.md](agent.md)), không phải lệnh của protocol này; item tạo ra quay về Focus qua lệnh `applySync` có sẵn ở trên.
 
 ## Lệnh
 

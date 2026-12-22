@@ -28,7 +28,7 @@
 - **Báo hết pha:** thông báo của hệ điều hành, kể cả khi app ở nền; lõi chỉ thức theo deadline nên đứng yên gần như không tốn pin. Chưa kiểm trên máy thật.
 - **Mac:** một cửa sổ quản trị có sidebar ([ADR 0011](docs/adr/0011-macos-admin-window.md)): Hôm nay (việc đang làm và hàng chờ theo dự án), Tuần (lưới dự án × ngày, kéo thả), Danh sách (ô tìm khớp chuỗi con, bỏ dấu, inspector, ⌘N, ⌘⌫ rồi ⌘Z), Dự án & thói quen (theo phút hoặc số lượng, giờ văn phòng — [ADR 0030](docs/adr/0030-areas-today-and-office-hours.md), [ADR 0031](docs/adr/0031-habits.md)), Thống kê, Âm thanh (mixer Background Sounds, preset, tiếng tích tắc, tự bật/tắt nhạc theo phiên focus, `pocketdesk://sound/...`), Nguồn, Thiết bị, Hoạt động, Cài đặt (⌘,; có mục Ghim cửa sổ: làm tối mọi thứ trừ cửa sổ đã chọn khi focus, theo pha Pomodoro) — gộp từ SoundBar ([ADR 0022](docs/adr/0022-soundbar-merged.md)). Focus là cửa sổ rời, có pill Âm thanh cạnh đồng hồ để đổi preset, âm lượng, tích tắc; menu bar báo kết nối và đồng hồ; chọn hiện ở Dock hoặc chỉ thanh menu; tự mở khi đăng nhập.
 - **Thống kê:** focus hôm nay và 14 ngày, khung giờ hiệu quả, tỷ lệ hoàn thành vòng, thời gian thật so với ước lượng. Số liệu không rời khỏi máy ([ADR 0013](docs/adr/0013-local-analytics.md)).
-- **Agent chạy cùng máy:** MCP server qua `deskctl` cho Claude Code, Codex, Antigravity, Gemini CLI, OpenCode — cài/gỡ ngay trong Cài đặt › Agent; agent đọc task và nhật ký tự do, ra lệnh cần bạn bật lease có hạn ([agent.md](docs/agent.md)).
+- **Agent chạy cùng máy:** MCP server qua `deskctl` cho Claude Code, Codex, Antigravity, Gemini CLI, OpenCode — cài/gỡ ngay trong Cài đặt › Agent; agent đọc dữ liệu trong app tự do; khi bạn bật lease có hạn, nó điều khiển được mọi trang và xoá task cục bộ, còn ghi lên ADO, nhập Jira, đổi kết nối hay gỡ thiết bị vẫn hỏi bạn từng lần ([agent.md](docs/agent.md), [ADR 0033](docs/adr/0033-agent-controls-the-whole-app.md)).
 - **Design:** bảng màu Lumen, font JetBrains Mono, Liquid Glass của macOS ([DESIGN.md](DESIGN.md)); chữ hiển thị đi qua i18n, hiện có tiếng Việt ([ADR 0014](docs/adr/0014-localization.md)).
 
 ## Roadmap
@@ -37,7 +37,7 @@
 |---|---|---|
 | 1–6 | Lõi Rust (`protocol`, `app`, `focus`, `session`, LAN), FFI, app Mac, app Android | Xong |
 | 7 | USB | Android (`adb forward`) xong; iOS chưa |
-| 10 | Agent: MCP, `deskctl`, socket, lease | Bản đầu xong; còn job cho việc dài, quyền theo agent, Windows |
+| 10 | Agent: MCP, `deskctl`, socket, lease | Điều khiển toàn app xong; còn quyền theo agent, Windows |
 | 10b | Tiết kiệm pin | Code xong; chưa đo trên máy thật |
 | 11 | Cứng hoá bảo mật | **Đang làm**, là cổng phát hành |
 | 12 | Phát hành: tag `v*` dựng APK + `PocketDesk.app` | Một phần; chưa có script cài kiểm SHA-256, chế độ chờ điện thoại |

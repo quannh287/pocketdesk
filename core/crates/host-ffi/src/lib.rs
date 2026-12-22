@@ -227,6 +227,8 @@ pub enum HostEvent {
         device: String,
         module: String,
         action: String,
+        /// What it touches, one per line: other people's text, shown as data.
+        detail: Option<String>,
     },
     Connected {
         fp: String,
@@ -246,6 +248,12 @@ pub enum HostEvent {
     NewKey,
     /// A client asked the sound player to act; `args` is JSON (ADR 0029).
     SoundCommand {
+        action: String,
+        args: String,
+    },
+    /// An agent asked the app itself for something; answer with `answer_app` (ADR 0033).
+    AppRequested {
+        id: u64,
         action: String,
         args: String,
     },
@@ -279,11 +287,13 @@ fn to_ffi(e: Event) -> HostEvent {
             device,
             module,
             action,
+            detail,
         } => HostEvent::ApprovalRequested {
             id,
             device,
             module,
             action,
+            detail,
         },
         Event::Connected(fp) => HostEvent::Connected { fp },
         Event::Disconnected(fp) => HostEvent::Disconnected { fp },
@@ -294,6 +304,7 @@ fn to_ffi(e: Event) -> HostEvent {
         Event::StateChanged(module) => HostEvent::StateChanged { module },
         Event::NewKey => HostEvent::NewKey,
         Event::SoundCommand { action, args } => HostEvent::SoundCommand { action, args },
+        Event::AppRequested { id, action, args } => HostEvent::AppRequested { id, action, args },
     }
 }
 
@@ -981,6 +992,15 @@ impl PocketHost {
         self.engine.resolve(id, answer);
     }
 
+    /// Answers an `AppRequested` event with JSON: `{"ok": …}` or `{"error": "…"}`.
+    pub fn answer_app(&self, id: u64, reply_json: String) {
+        let bad = || serde_json::json!({ "error": "badReply" });
+        self.engine.answer_app(
+            id,
+            serde_json::from_str(&reply_json).unwrap_or_else(|_| bad()),
+        );
+    }
+
     pub async fn snapshot(&self, module: String) -> Option<SnapshotRecord> {
         on_rt(self.engine.snapshot(&module))
             .await
@@ -1133,16 +1153,6 @@ impl PocketHost {
     /// Epoch ms the agent lease runs to; 0 or in the past means read-only.
     pub fn agent_lease_until(&self) -> i64 {
         self.engine.agent_lease_until()
-    }
-
-    /// Lets the lease cover deleting too, so delete stops asking on every command.
-    pub fn set_agent_delete(&self, on: bool) {
-        self.engine.set_agent_delete(on);
-    }
-
-    /// Whether deleting runs without asking; false whenever the lease is off.
-    pub fn agent_delete_allowed(&self) -> bool {
-        self.engine.agent_delete_allowed()
     }
 
     pub async fn local_command(

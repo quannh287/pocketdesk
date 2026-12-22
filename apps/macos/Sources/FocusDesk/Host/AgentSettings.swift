@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// Agents on this Mac (Claude Code, Codex) reach the host through a local socket. Reading is
-/// always theirs; running commands needs a lease granted here, and high-risk ones still ask.
+/// always theirs; running commands needs a lease granted here, and what leaves the Mac still asks.
 struct AgentSection: View {
     @Environment(HostModel.self) private var host
     @State private var agents: [Agent.Entry] = []
@@ -26,11 +26,6 @@ struct AgentSection: View {
                 Button("Khoá lại") { host.setAgentLease(minutes: 0) }
                     .disabled(minutesLeft <= 0)
             }
-            Toggle("Cho xoá task không hỏi lại", isOn: Binding(
-                get: { host.agentDeleteAllowed },
-                set: { host.setAgentDelete($0) }
-            ))
-            .disabled(minutesLeft <= 0)
             ForEach(agents) { a in
                 LabeledContent {
                     HStack(spacing: 10) {
@@ -55,7 +50,7 @@ struct AgentSection: View {
         } header: {
             Text("Agent")
         } footer: {
-            Text("Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task hỏi lại từng lần trừ khi bật công tắc trên, và công tắc tự tắt khi hết quyền. Cài xong phải khởi động lại agent thì nó mới thấy PocketDesk.")
+            Text("Agent đọc dữ liệu trong app bất cứ lúc nào. Khi được phép, nó điều khiển được mọi trang, kể cả xoá task; xoá chỉ trong PocketDesk, không đụng tới Azure DevOps hay Jira. Ghi lên ADO, nhập Jira, đổi kết nối và gỡ thiết bị vẫn hỏi bạn từng lần. Cài xong phải khởi động lại agent thì nó mới thấy PocketDesk.")
         }
         .task { agents = Agent.list() }
     }

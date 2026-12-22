@@ -223,8 +223,12 @@ struct PhoneMenu: View {
         Button("Thoát PocketDesk") { NSApp.terminate(nil) }
     }
 
-    private func open(_ id: String) {
-        openWindow(id: id)
+    private func open(_ id: String) { openWindow.toFront(id) }
+}
+
+extension OpenWindowAction {
+    @MainActor func toFront(_ id: String) {
+        self(id: id)
         NSApp.activate()
         // activate() is cooperative and a menu bar click does not count, so an open window stayed behind other apps.
         DispatchQueue.main.async {

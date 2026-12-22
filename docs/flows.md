@@ -86,19 +86,21 @@ Host                                      Điện thoại
 - **USB Android:** host theo dõi `adb track-devices`; có thiết bị thì chạy `adb -s <serial> forward tcp:<local> tcp:<port>`, rồi dial `127.0.0.1:<local>`. AOA là phương án thay thế ([ADR 0003](adr/0003-connection-roles-and-transports.md)).
 - **Ưu tiên:** USB trước LAN; rút cáp thì tự quay về LAN nếu đã ghép.
 
-## 7. Agent gọi lệnh (về sau, [ADR 0006](adr/0006-agent-control-surface.md))
+## 7. Agent gọi lệnh ([ADR 0006](adr/0006-agent-control-surface.md), [ADR 0033](adr/0033-agent-controls-the-whole-app.md))
 
 ```
 Client agent --stdio MCP--> deskctl mcp --IPC cục bộ--> Host: app
-                                                         | principal = agent:<khoá client>
-                                                         | kiểm quyền theo module/action
-                                                         | hành động không hoàn tác: hiện phê duyệt, agent chờ
+                                                         | principal = agent:<nhãn>
+                                                         | có lease chưa
+                                                         | rời khỏi Mac hoặc không hoàn tác: hiện phê duyệt, agent chờ
                                                          | chạy module, ghi kiểm toán
                                   <---- kết quả văn bản (id cần cho lệnh sau) hoặc job
 ```
 
-- **Lệnh dài** trả `job` (id, trạng thái, tiến độ); tool `job_status`/`job_output`/`job_cancel` theo dõi; không giữ cuộc gọi quá ~30 giây.
-- **Lease:** một agent lái mỗi lần, hết hạn, gia hạn theo từng lệnh; người dùng chạm vào app thì agent tạm dừng.
+- **Lệnh dài** quá 20 giây trả `job`; đọc tiếp bằng `agent.job`, dừng lần nhập Jira bằng `jira.cancel`.
+- **Lease:** người ở Mac bật 1 giờ, dùng chung cho mọi agent, hết giờ tự khoá. Khoá trong lúc hộp thoại mở thì lệnh đang chờ cũng bị từ chối.
+- **Xoá task** chạy ngay và chỉ xoá bản trong PocketDesk; ADO và Jira không đổi.
+- **Chờ duyệt không chặn ai:** đồng hồ, điện thoại và UI Mac vẫn chạy khi hộp thoại đang mở.
 - **Bí mật:** `list` trả bản che; `reveal` cho agent là quyền riêng, phê duyệt từng lần.
 - **Cấp và thu hồi quyền** trong app host.
 
