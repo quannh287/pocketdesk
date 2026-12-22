@@ -64,6 +64,18 @@ struct PArea: Codable, Identifiable, Hashable, Sendable {
         return missed.dropFirst(madeUp).first
     }
 
+    /// One line on how today's session stands.
+    func status(_ today: Date) -> String {
+        guard let habit else { return "" }
+        let key = PlannedDay.key(today)
+        if day(key).done { return String(localized: "Đã xong hôm nay") }
+        if got(key) > 0 { return String(localized: "\(got(key)) trên \(habit.amount(habit.target))") }
+        if let missed = PlannedDay.date(owed(today: today)), let name = TaskDay(rawValue: WeekDay.iso(missed) - 1)?.title {
+            return String(localized: "Lỡ buổi \(name), bù hôm nay: \(habit.amount(habit.target))")
+        }
+        return String(localized: "\(habit.amount(habit.target)) hôm nay")
+    }
+
     /// Whether Today has a row for the habit: a session is planned, done or owed.
     func isDue(_ today: Date) -> Bool {
         guard let habit else { return false }
@@ -195,6 +207,20 @@ extension FocusSnapshot {
         return leaves
             .filter { !busy.contains($0.id) && !done.contains($0.id) && (day(of: $0) ?? "9999") <= today }
             .sorted { ($0.priority, day(of: $0) ?? "", $0.id) < ($1.priority, day(of: $1) ?? "", $1.id) }
+    }
+
+    /// Office work due by today and still open once the day's office hours are over.
+    func leftAtOffice(at now: Date) -> [PTask] {
+        guard hours.isOver(at: now) else { return [] }
+        let today = PlannedDay.key(now)
+        return leaves.filter { t in !done.contains(t.id) && (day(of: t) ?? "9999") <= today && area(of: t).map { $0.place == .office && !$0.paused } == true }
+    }
+
+    /// Where a swipe puts a task off to: past today and past its own day, on a workday for office work (ADR 0032).
+    func deferDay(of task: PTask, now: Date) -> Date {
+        let from = max(PlannedDay.date(day(of: task)) ?? now, Calendar.current.startOfDay(for: now))
+        if area(of: task)?.place == .office { return hours.nextWorkday(after: from) }
+        return Calendar.current.date(byAdding: .day, value: 1, to: from) ?? from
     }
 
     /// Areas with nothing queued are left out, except one whose habit is due.

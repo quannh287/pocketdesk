@@ -46,6 +46,7 @@
 - [0029 — Module `sound` trong lõi Rust: host phát, client điều khiển](adr/0029-sound-module-in-core.md) (Accepted)
 - [0030 — Dự án, màn "Hôm nay" và khung giờ Văn phòng/Ở nhà (thay 0012)](adr/0030-areas-today-and-office-hours.md)
 - [0031 — Thói quen có nhịp riêng, không phải task lặp](adr/0031-habits.md)
+- [0032 — Hôm nay, Tuần và thói quen trên điện thoại (sửa 0010)](adr/0032-today-on-the-phone.md) (Accepted)
 
 ## Quy ước
 

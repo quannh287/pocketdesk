@@ -40,6 +40,9 @@
 		D6EEDFD74366B4F6F5C28906 /* SoundsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E71A9282E00433FA23EA317 /* SoundsPage.swift */; };
 		E61F291444AFAF7801AA558A /* HostErrors.swift in Sources */ = {isa = PBXBuildFile; fileRef = F587F14413F9E521589DB175 /* HostErrors.swift */; };
 		ECD7F565604F41370E3F7425 /* SprintStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = F63B08D0D885A21139F52E9D /* SprintStrip.swift */; };
+		DD7E58D584DD5CE7F2F13FD3 /* DayText.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBC187A4E2A55620CF012B1F /* DayText.swift */; };
+		B70ED070184E956FFD3DAFA8 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC5E3B8FAEBCAD5D2F4F487C /* Motion.swift */; };
+		7611481A92913C16C9E22983 /* AreaState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9EBE3DDF06B840936909872 /* AreaState.swift */; };
 		ED400AB54CFD9C2C52B57497 /* JetBrainsMono.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 447D623E3DDA67C075CA7219 /* JetBrainsMono.ttf */; };
 		EEC0379BE2333AE465DAF160 /* TasksBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E4FD58F265279BFB1F8BAE0 /* TasksBoard.swift */; };
 		EFF619C7FD46B32C050F9FCA /* PocketRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0B875EDE6597512210B91C6 /* PocketRoot.swift */; };
@@ -85,6 +88,9 @@
 		E0B875EDE6597512210B91C6 /* PocketRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketRoot.swift; sourceTree = "<group>"; };
 		F587F14413F9E521589DB175 /* HostErrors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostErrors.swift; sourceTree = "<group>"; };
 		F63B08D0D885A21139F52E9D /* SprintStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SprintStrip.swift; sourceTree = "<group>"; };
+		CBC187A4E2A55620CF012B1F /* DayText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayText.swift; sourceTree = "<group>"; };
+		BC5E3B8FAEBCAD5D2F4F487C /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
+		B9EBE3DDF06B840936909872 /* AreaState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AreaState.swift; sourceTree = "<group>"; };
 		F802C2B126E891E8C9CB5EB6 /* PocketDesk.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PocketDesk.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F9604F5643A736F1705B05B1 /* PairView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -167,6 +173,9 @@
 				4C1B87697E63E3872363EA19 /* FocusState.swift */,
 				21D290FC2A4430591D7A140B /* Localizable.xcstrings */,
 				F63B08D0D885A21139F52E9D /* SprintStrip.swift */,
+				CBC187A4E2A55620CF012B1F /* DayText.swift */,
+				BC5E3B8FAEBCAD5D2F4F487C /* Motion.swift */,
+				B9EBE3DDF06B840936909872 /* AreaState.swift */,
 				891C07024289D80DE4D65A21 /* Views.swift */,
 				05F25A994C4148D80CA824F2 /* Host */,
 				CE82EC2B16725480B08C4EC8 /* Pocket */,
@@ -276,6 +285,9 @@
 				F4211D0BC2AA6363554BD16E /* SoundLinks.swift in Sources */,
 				D6EEDFD74366B4F6F5C28906 /* SoundsPage.swift in Sources */,
 				ECD7F565604F41370E3F7425 /* SprintStrip.swift in Sources */,
+				DD7E58D584DD5CE7F2F13FD3 /* DayText.swift in Sources */,
+				B70ED070184E956FFD3DAFA8 /* Motion.swift in Sources */,
+				7611481A92913C16C9E22983 /* AreaState.swift in Sources */,
 				8274F4FB5EE8233A422DA0C9 /* StatsPage.swift in Sources */,
 				EEC0379BE2333AE465DAF160 /* TasksBoard.swift in Sources */,
 				A47ABF1A337B7319B3CEE3AC /* TimerAlarm.swift in Sources */,

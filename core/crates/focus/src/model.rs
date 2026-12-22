@@ -63,13 +63,17 @@ pub struct AdoLink {
     pub last_seen: i64,
 }
 
+pub(crate) fn is_done_state(state: &str) -> bool {
+    ["Done", "Closed", "Removed"].contains(&state)
+}
+
 impl WorkItem {
     pub fn is_active(&self) -> bool {
         ["Active", "In Progress", "Doing", "Committed"].contains(&self.state.as_str())
     }
 
     pub fn is_done(&self) -> bool {
-        ["Done", "Closed", "Removed"].contains(&self.state.as_str())
+        is_done_state(&self.state)
     }
 
     /// Last segment of the iteration path, e.g. `KAI\Sprint 42` -> `Sprint 42`.

@@ -87,9 +87,7 @@ struct TodayList: View {
 
     @ViewBuilder private func notices(_ shown: [PTask], _ today: String) -> some View {
         let f = host.focus
-        let left = f.hours.isOver(at: now)
-            ? f.leaves.filter { !f.done.contains($0.id) && f.area(of: $0).map { $0.place == .office && !$0.paused } == true && (f.day(of: $0) ?? "9999") <= today }
-            : []
+        let left = f.leftAtOffice(at: now)
         let late = shown.filter { (f.day(of: $0) ?? today) < today }
         let hints = f.areaSuggestions
         if !left.isEmpty || !late.isEmpty || !hints.isEmpty {
@@ -188,7 +186,7 @@ struct HabitRow: View {
                 .help(day.done ? "Bỏ đánh dấu" : "Xong hôm nay")
                 .accessibilityLabel(day.done ? "Bỏ đánh dấu xong" : "Đánh dấu xong hôm nay")
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: status(habit, day, owed)).contentTransition(.numericText(value: Double(area.got(key))))
+                    Text(verbatim: area.status(now)).contentTransition(.numericText(value: Double(area.got(key))))
                     HStack(spacing: 6) {
                         Text("Tuần này \(area.score(week: PlannedDay.weekStart(of: now)))/\(habit.days.count) buổi").contentTransition(.numericText())
                         if habit.unit == .count, day.ms >= 60_000 { Text("Đã focus \(Int(day.ms / 60_000)) phút") }
@@ -217,16 +215,6 @@ struct HabitRow: View {
 
     private func log(_ day: String, _ fields: [String: Any]) {
         host.send("logHabit", fields.merging(["areaId": area.id, "day": day]) { a, _ in a })
-    }
-
-    private func status(_ habit: Habit, _ day: HabitDay, _ owed: String?) -> String {
-        let key = PlannedDay.key(now)
-        if day.done { return String(localized: "Đã xong hôm nay") }
-        if area.got(key) > 0 { return String(localized: "\(area.got(key)) trên \(habit.amount(habit.target))") }
-        if let owed = PlannedDay.date(owed), let name = TaskDay(rawValue: WeekDay.iso(owed) - 1)?.title {
-            return String(localized: "Lỡ buổi \(name), bù hôm nay: \(habit.amount(habit.target))")
-        }
-        return String(localized: "\(habit.amount(habit.target)) hôm nay")
     }
 }
 #endif

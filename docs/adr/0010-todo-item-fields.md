@@ -1,6 +1,6 @@
 # ADR 0010 — Thuộc tính của todo item và thao tác trên dòng task
 
-**Trạng thái:** Accepted. **Ngày:** 2026-12-07. Mở rộng [ADR 0008](0008-local-todo-instead-of-ado-sync.md) và [ADR 0009](0009-phone-standalone-sources.md).
+**Trạng thái:** Accepted; nút nổi, vuốt trái và cách chọn task trên điện thoại được [ADR 0032](0032-today-on-the-phone.md) thay. **Ngày:** 2026-12-07. Mở rộng [ADR 0008](0008-local-todo-instead-of-ado-sync.md) và [ADR 0009](0009-phone-standalone-sources.md).
 
 ## Bối cảnh
 

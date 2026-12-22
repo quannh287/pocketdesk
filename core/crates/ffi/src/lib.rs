@@ -122,6 +122,28 @@ pub fn generate_identity() -> Result<IdentityBlob, FfiError> {
     })
 }
 
+fn focus_state(state_json: &str) -> Result<serde_json::Value, FfiError> {
+    serde_json::from_str(state_json).map_err(bad)
+}
+
+/// Today and Week for a `focus` snapshot, on this phone's clock (ADR 0032); works offline.
+/// `now` is local `yyyy-MM-ddTHH:mm`, `filter` is `auto`, `all`, `office` or `home`.
+#[export]
+pub fn today_view(state_json: String, now: String, filter: String) -> Result<String, FfiError> {
+    pocketdesk_focus::today_view(&focus_state(&state_json)?, &now, &filter)
+        .map(|v| v.to_string())
+        .ok_or_else(|| bad("today_view"))
+}
+
+/// The `batch` ops, as a JSON array, that put one task on `day`, or off the week without one.
+#[export]
+pub fn plan_day(state_json: String, id: u64, day: Option<String>) -> Result<String, FfiError> {
+    let wanted = [pocketdesk_focus::DayMove { id, day }];
+    pocketdesk_focus::plan_days(&focus_state(&state_json)?, &wanted)
+        .map(|v| v.to_string())
+        .ok_or_else(|| bad("plan_day"))
+}
+
 #[data]
 pub struct PairedHostRecord {
     pub host_id: String,

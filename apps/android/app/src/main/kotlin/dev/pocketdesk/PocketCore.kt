@@ -14,7 +14,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import dev.pocketdesk.ffi.*
 import java.io.File
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Owns the Rust client for the whole process (see [PocketApp]); the UI only reads [focus]/[link] and calls [send].
@@ -28,6 +31,11 @@ class PocketCore(private val app: Application) : ClientListener {
     private var everConnected = false
     private var exportCmd: String? = null
     private var exportTo = 0L
+    private var stateJson: String? = null
+    /** A hand-picked place filter and the local minute it stops counting; null follows the office hours. */
+    private var pick: Pair<String, String?>? = null
+    /** Task id to the `rev` a swipe was sent for: the swipe box may confirm one gesture twice. */
+    private val claimed = ConcurrentHashMap<Int, Long>()
 
     private val _focus = MutableStateFlow(FocusState())
     val focus: StateFlow<FocusState> = _focus.asStateFlow()
@@ -112,7 +120,7 @@ class PocketCore(private val app: Application) : ClientListener {
                 // Off this thread: it belongs to the client's tokio runtime, and `send` blocks on its
                 // own runtime there, which panics and kills the stream of events to the UI.
                 event.cmdId == exportCmd -> { if (event.ok) scope.launch { local?.send("focus", "markExported", JSONObject().put("to", exportTo).toString()) }; exportCmd = null }
-                !event.ok -> _toast.value = ackText(event.error)
+                !event.ok -> { claimed.clear(); _toast.value = ackText(event.error) }
             }
             is ClientEvent.Paired -> { saveHost(event.host); selectSource(Source.Mac) }
             is ClientEvent.Error -> showError(event.kind, event.detail)
@@ -143,10 +151,29 @@ class PocketCore(private val app: Application) : ClientListener {
         }
     }
 
-    private fun reload() {
-        val s = if (_source.value == Source.Phone) local?.snapshot("focus") else client?.snapshot("focus")
-        _focus.value = s?.let { FocusState.parse(it.stateJson) } ?: FocusState()
+    @Synchronized private fun reload() {
+        stateJson = (if (_source.value == Source.Phone) local?.snapshot("focus") else client?.snapshot("focus"))?.stateJson
+        _focus.value = stateJson?.let { withView(it, FocusState.parse(it)) } ?: FocusState()
         TimerAlarm.sync(app, _focus.value, hostNow())
+    }
+
+    /** Days and office hours move on without a snapshot; the list screen calls this every minute it is visible. */
+    @Synchronized fun refreshView() { stateJson?.let { _focus.value = withView(it, _focus.value) } }
+
+    private fun withView(json: String, f: FocusState): FocusState {
+        val now = LocalDateTime.now().format(MINUTE)
+        if (pick?.second?.let { now >= it } == true) pick = null
+        return try {
+            f.copy(view = TodayView.parse(todayView(json, now, if (f.areas.isEmpty()) "all" else pick?.first ?: "auto")))
+        } catch (e: Exception) {
+            Log.e("Pocketdesk", "today view failed at $now", e)
+            f.copy(view = _focus.value.view)
+        }
+    }
+
+    @Synchronized fun pickPlace(filter: String) {
+        pick = filter to _focus.value.view.nextSwitch
+        refreshView()
     }
 
     private fun ackText(error: AckCode?) = app.getString(when (error) {
@@ -183,8 +210,54 @@ class PocketCore(private val app: Application) : ClientListener {
         // Every write routes through here; without this the Mac source drops them silently.
         if (!canSend) { _toast.value = app.getString(R.string.link_cannot_send); return }
         val json = JSONObject(args).toString()
-        if (_source.value == Source.Phone) local?.send("focus", action, json)?.let { _toast.value = ackText(it) }
+        if (_source.value == Source.Phone) local?.send("focus", action, json)?.let { claimed.clear(); _toast.value = ackText(it) }
         else client?.send("focus", action, json)
+    }
+
+    private fun claim(task: PTask): Boolean {
+        if (!canSend) { _toast.value = app.getString(R.string.link_cannot_send); return false }
+        return claimed.put(task.id, task.rev) != task.rev
+    }
+
+    fun complete(task: PTask): Undo? {
+        if (!claim(task)) return null
+        val on = task.id in _focus.value.selected
+        send("completeTask", mapOf("taskId" to task.id, "on" to true, "rev" to task.rev))
+        return Undo(task.id, mapOf("state" to task.state), on)
+    }
+
+    /** Puts tasks on a later day and takes them out of the session (ADR 0032). */
+    fun defer(days: Map<Int, String>): List<Undo> {
+        val f = _focus.value
+        val tasks = days.keys.mapNotNull { f.byId[it] }.filter { claim(it) }
+        val ops = tasks.map { JSONObject().put("action", "editTask").put("args", JSONObject().put("taskId", it.id).put("rev", it.rev).put("plannedOn", days[it.id])) }
+        ops.chunked(BATCH_MAX).forEach { send("batch", mapOf("ops" to JSONArray(it))) }
+        return tasks.map { t ->
+            val on = t.id in f.selected
+            if (on) send("toggleSelected", mapOf("taskId" to t.id))
+            Undo(t.id, mapOf("plannedOn" to (t.plannedOn ?: JSONObject.NULL)), on)
+        }
+    }
+
+    fun undo(changes: List<Undo>) {
+        val f = _focus.value
+        for (u in changes) {
+            val t = f.byId[u.taskId] ?: continue
+            claimed.remove(t.id)
+            send("editTask", mapOf("taskId" to t.id, "rev" to t.rev) + u.fields)
+            if (u.reselect && t.id !in f.selected) send("toggleSelected", mapOf("taskId" to t.id))
+        }
+    }
+
+    /** Off the week, even when the task's parent holds a day (ADR 0030). */
+    fun clearDay(taskId: Int) {
+        val ops = try { JSONArray(planDay(stateJson ?: return, taskId.toULong(), null)) } catch (e: Exception) {
+            Log.e("Pocketdesk", "plan day failed for task $taskId", e)
+            _toast.value = app.getString(R.string.ack_failed)
+            return
+        }
+        val all = List(ops.length()) { ops.getJSONObject(it) }
+        all.chunked(BATCH_MAX).forEach { send("batch", mapOf("ops" to JSONArray(it))) }
     }
 
     /** The host's player only; the phone has none of its own (ADR 0029). */
@@ -209,5 +282,10 @@ class PocketCore(private val app: Application) : ClientListener {
     fun forgetHost() { client?.forgetHost(); saveHost(null); everConnected = false; _link.value = Link.Unpaired; selectSource(Source.Phone) }
     fun toastShown() { _toast.value = null }
 
-    companion object { const val PORT = 47870 }
+    companion object {
+        const val PORT = 47870
+        /** The core's cap on one `batch`. */
+        private const val BATCH_MAX = 50
+        private val MINUTE = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
+    }
 }

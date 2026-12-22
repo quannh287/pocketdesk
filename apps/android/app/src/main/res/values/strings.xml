@@ -42,9 +42,6 @@
     <string name="sound_shuffle">Trộn ngẫu nhiên</string>
     <string name="sound_stop">Dừng</string>
 
-    <string name="tasks_title">Task của tôi</string>
-    <string name="tasks_summary">%1$d việc · %2$d đã chọn</string>
-    <string name="tasks_clear_selection">Bỏ chọn</string>
     <string name="tasks_empty">Chưa có task nào\nBấm + để thêm, hoặc chọn nguồn Mac trong Cài đặt.</string>
     <string name="tasks_empty_disconnected">Chưa lấy được danh sách từ Mac\nKiểm tra kết nối rồi thử lại.</string>
     <string name="tasks_done">Đã xong</string>
@@ -53,16 +50,11 @@
     <string name="tasks_undo">Hoàn tác</string>
     <string name="tasks_start_focus">Bắt đầu focus</string>
     <string name="tasks_group_collapse">Thu gọn</string>
-    <string name="tasks_hint_start">Chạm để chạy Pomodoro · giữ để chạy Timer</string>
+    <string name="tasks_hint_start">Nút 25:00: chạm chạy Pomodoro, giữ chạy Timer</string>
     <string name="tasks_start_timer">Chạy Timer</string>
     <string name="tasks_search">Tìm task</string>
     <string name="tasks_search_clear">Xoá ô tìm</string>
     <string name="tasks_no_match">Không có task nào khớp</string>
-    <string name="tasks_day_all">Tất cả</string>
-    <string name="tasks_day_mon">T2</string>
-    <string name="tasks_day_tue">T3</string>
-    <string name="tasks_day_wed">T4</string>
-    <string name="tasks_day_thu">T5</string>
     <string name="tasks_badge_pbi">PBI</string>
     <string name="tasks_badge_task">TASK</string>
 
@@ -72,7 +64,6 @@
     <string name="edit_notes">Ghi chú</string>
     <string name="edit_priority">ƯU TIÊN</string>
     <string name="edit_parent">Thuộc</string>
-    <string name="edit_parent_a11y">Thuộc task</string>
     <string name="edit_parent_none">Không có</string>
     <string name="edit_estimate">Ước lượng</string>
     <string name="edit_estimate_unset">Chưa đặt</string>
@@ -149,4 +140,76 @@
     <string name="notif_focus_end_text">Nghỉ một chút nhé</string>
     <string name="notif_break_end_title">Hết giờ nghỉ</string>
     <string name="notif_break_end_text">Sẵn sàng vào vòng tiếp theo</string>
+
+    <string-array name="weekdays_short">
+        <item>T2</item><item>T3</item><item>T4</item><item>T5</item><item>T6</item><item>T7</item><item>CN</item>
+    </string-array>
+    <string-array name="weekdays_long">
+        <item>Thứ Hai</item><item>Thứ Ba</item><item>Thứ Tư</item><item>Thứ Năm</item><item>Thứ Sáu</item><item>Thứ Bảy</item><item>Chủ nhật</item>
+    </string-array>
+    <string name="date_short">%1$s %2$d/%3$d</string>
+    <string name="date_long">%1$s, %2$d/%3$d</string>
+    <string name="date_range">%1$d/%2$d–%3$d/%4$d</string>
+    <string name="source_and_date">%1$s · %2$s</string>
+
+    <string name="today_title">Hôm nay</string>
+    <string name="today_doing">Đang làm %1$d/%2$d</string>
+    <string name="today_doing_over">Hơi nhiều</string>
+    <string name="today_doing_empty">Chạm vòng tròn nét đứt ở một việc để đưa vào đây.</string>
+    <string name="today_doing_add">Đưa vào Đang làm</string>
+    <string name="today_doing_remove">Bỏ khỏi Đang làm</string>
+    <string name="today_place_all">Tất cả</string>
+    <string name="today_place_office">Văn phòng</string>
+    <string name="today_place_home">Ở nhà</string>
+    <string name="today_no_area">Chưa có dự án</string>
+    <string name="today_queue">Hàng chờ</string>
+    <string name="today_undated">Chưa xếp</string>
+    <string name="today_empty">Hàng chờ hôm nay trống. Xếp việc vào ngày ở mục Tuần.</string>
+    <string name="today_hidden">Đang ẩn %1$d việc ở nơi khác.</string>
+    <string name="today_hidden_show">Xem</string>
+    <string name="today_office_over">Hết giờ văn phòng, còn %1$d việc chưa xong.</string>
+    <string name="today_office_defer">Sang %1$s</string>
+    <string name="today_late">Trễ từ %1$s</string>
+
+    <string name="week_title">Tuần</string>
+    <string name="week_undated">Chưa xếp %1$d</string>
+    <string name="week_all">Tất cả</string>
+    <string name="week_previous">Tuần trước</string>
+    <string name="week_next">Tuần sau</string>
+    <string name="week_day_a11y">%1$s, %2$d việc</string>
+    <string name="week_empty">Chưa có việc nào ở đây.</string>
+
+    <string name="task_complete">Xong</string>
+    <string name="task_completed">Đã xong “%1$s”</string>
+    <string name="task_defer">Dời sang %1$s</string>
+    <string name="task_deferred">Đã dời sang %1$s</string>
+    <string name="tasks_deferred_count">Đã dời %1$d việc sang %2$s</string>
+
+    <string name="habit_week">Tuần này %1$d/%2$d buổi</string>
+    <string name="habit_minutes">%1$d phút</string>
+    <string name="habit_times">%1$d lần</string>
+    <string name="habit_count">%1$d %2$s</string>
+    <string name="habit_done">Đã xong hôm nay</string>
+    <string name="habit_progress">%1$d trên %2$s</string>
+    <string name="habit_owed">Lỡ buổi %1$s, bù hôm nay: %2$s</string>
+    <string name="habit_today">%1$s hôm nay</string>
+    <string name="habit_mark">Đánh dấu xong hôm nay</string>
+    <string name="habit_unmark">Bỏ đánh dấu xong</string>
+    <string name="habit_add">+%1$s</string>
+    <string name="habit_less">−1</string>
+    <string name="habit_less_a11y">Bớt 1</string>
+    <string name="habit_skip">Bỏ qua</string>
+    <string name="habit_focus">Focus</string>
+    <string name="focus_habit_header">Thói quen</string>
+    <string name="focus_habit_target">Mục tiêu hôm nay %1$s</string>
+
+    <string name="edit_day">Ngày dự định</string>
+    <string name="edit_day_none">Chưa xếp</string>
+    <string name="edit_day_inherited">%1$s · theo task cha</string>
+    <string name="edit_day_pick">Chọn ngày…</string>
+    <string name="edit_area">Dự án</string>
+    <string name="edit_area_auto">Tự động</string>
+    <string name="edit_area_auto_named">Tự động · %1$s</string>
+    <string name="edit_area_none">Không có dự án</string>
+    <string name="edit_delete">Xoá task</string>
 </resources>

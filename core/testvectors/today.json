@@ -1,0 +1,1700 @@
+{
+  "base": {
+    "areas": [],
+    "currentId": null,
+    "done": [],
+    "elapsedMs": 0,
+    "endsAt": null,
+    "isFocusing": false,
+    "isRunning": false,
+    "mode": "pomodoro",
+    "officeHours": {
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "from": "08:00",
+      "to": "17:30"
+    },
+    "overtime": false,
+    "phase": "focus",
+    "pomodoros": {},
+    "remainingMs": 1500000,
+    "round": 1,
+    "selected": [],
+    "startedAt": null,
+    "taskAreas": {},
+    "tasks": [],
+    "totalMs": 1500000
+  },
+  "cases": [
+    {
+      "expect": {
+        "days": {
+          "1": "2026-12-21",
+          "2": "2026-12-21",
+          "3": "2026-12-23",
+          "4": "2026-12-22",
+          "6": "2026-12-22",
+          "7": "2026-12-22",
+          "8": "2026-12-22",
+          "9": "2026-12-20"
+        },
+        "deferTo": {
+          "2": "2026-12-23",
+          "3": "2026-12-24",
+          "4": "2026-12-23",
+          "5": "2026-12-23",
+          "6": "2026-12-23",
+          "7": "2026-12-23",
+          "9": "2026-12-23"
+        },
+        "doing": [
+          4
+        ],
+        "habits": [
+          {
+            "area": 4,
+            "done": false,
+            "due": true,
+            "got": 0,
+            "owed": "2026-12-21",
+            "planned": 3,
+            "score": 0
+          },
+          {
+            "area": 5,
+            "done": false,
+            "due": true,
+            "got": 1,
+            "planned": 7,
+            "score": 1
+          }
+        ],
+        "hidden": 1,
+        "lanes": [
+          {
+            "area": 1,
+            "tasks": [
+              2
+            ]
+          },
+          {
+            "area": 0,
+            "tasks": [
+              7
+            ]
+          }
+        ],
+        "left": [],
+        "nextSwitch": "2026-12-22T17:30",
+        "nextWorkday": "2026-12-23",
+        "place": "office",
+        "today": "2026-12-22",
+        "undated": [],
+        "week": [
+          {
+            "area": 1,
+            "tasks": [
+              4,
+              2,
+              3
+            ]
+          },
+          {
+            "area": 2,
+            "tasks": [
+              6
+            ]
+          },
+          {
+            "area": 0,
+            "tasks": [
+              5,
+              7
+            ]
+          }
+        ]
+      },
+      "filter": "auto",
+      "name": "office hours, auto filter",
+      "now": "2026-12-22T10:00",
+      "state": {
+        "areas": [
+          {
+            "id": 1,
+            "name": "KAI",
+            "paused": false,
+            "place": "office"
+          },
+          {
+            "id": 2,
+            "name": "Nhà",
+            "paused": false,
+            "place": "home"
+          },
+          {
+            "id": 3,
+            "name": "Cũ",
+            "paused": true,
+            "place": "office"
+          },
+          {
+            "habit": {
+              "days": [
+                1,
+                3,
+                5
+              ],
+              "target": 60,
+              "unit": "time"
+            },
+            "id": 4,
+            "name": "Gym",
+            "paused": false,
+            "place": "home"
+          },
+          {
+            "habit": {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "noun": "bài",
+              "target": 2,
+              "unit": "count"
+            },
+            "id": 5,
+            "log": {
+              "2026-12-21": {
+                "count": 2,
+                "done": true,
+                "ms": 0,
+                "skip": false
+              },
+              "2026-12-22": {
+                "count": 1,
+                "done": false,
+                "ms": 0,
+                "skip": false
+              }
+            },
+            "name": "LeetCode",
+            "paused": false,
+            "place": "home"
+          }
+        ],
+        "selected": [
+          4
+        ],
+        "taskAreas": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "6": 2,
+          "9": 3
+        },
+        "tasks": [
+          {
+            "completedWork": 0.0,
+            "id": 1,
+            "iteration": "",
+            "plannedOn": "2026-12-21",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t1",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 2,
+            "iteration": "",
+            "parentId": 1,
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t2",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 3,
+            "iteration": "",
+            "parentId": 1,
+            "plannedOn": "2026-12-23",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t3",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 4,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 1,
+            "rev": 0,
+            "state": "New",
+            "title": "t4",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 5,
+            "iteration": "",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t5",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 6,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t6",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 7,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t7",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 8,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "Done",
+            "title": "t8",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 9,
+            "iteration": "",
+            "plannedOn": "2026-12-20",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t9",
+            "type": "Task"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "days": {
+          "1": "2026-12-21",
+          "2": "2026-12-21",
+          "3": "2026-12-23",
+          "4": "2026-12-22",
+          "6": "2026-12-22",
+          "7": "2026-12-22",
+          "8": "2026-12-22",
+          "9": "2026-12-20"
+        },
+        "deferTo": {
+          "2": "2026-12-23",
+          "3": "2026-12-24",
+          "4": "2026-12-23",
+          "5": "2026-12-23",
+          "6": "2026-12-23",
+          "7": "2026-12-23",
+          "9": "2026-12-23"
+        },
+        "doing": [
+          4
+        ],
+        "habits": [
+          {
+            "area": 4,
+            "done": false,
+            "due": true,
+            "got": 0,
+            "owed": "2026-12-21",
+            "planned": 3,
+            "score": 0
+          },
+          {
+            "area": 5,
+            "done": false,
+            "due": true,
+            "got": 1,
+            "planned": 7,
+            "score": 1
+          }
+        ],
+        "hidden": 1,
+        "lanes": [
+          {
+            "area": 1,
+            "tasks": [
+              2
+            ]
+          },
+          {
+            "area": 0,
+            "tasks": [
+              7
+            ]
+          }
+        ],
+        "left": [],
+        "nextSwitch": "2026-12-22T17:30",
+        "nextWorkday": "2026-12-23",
+        "place": "office",
+        "today": "2026-12-22",
+        "undated": [],
+        "week": [
+          {
+            "area": 1,
+            "tasks": [
+              4,
+              2,
+              3
+            ]
+          },
+          {
+            "area": 2,
+            "tasks": [
+              6
+            ]
+          },
+          {
+            "area": 0,
+            "tasks": [
+              5,
+              7
+            ]
+          }
+        ]
+      },
+      "filter": "auto",
+      "name": "the office opens on the minute",
+      "now": "2026-12-22T08:00",
+      "state": {
+        "areas": [
+          {
+            "id": 1,
+            "name": "KAI",
+            "paused": false,
+            "place": "office"
+          },
+          {
+            "id": 2,
+            "name": "Nhà",
+            "paused": false,
+            "place": "home"
+          },
+          {
+            "id": 3,
+            "name": "Cũ",
+            "paused": true,
+            "place": "office"
+          },
+          {
+            "habit": {
+              "days": [
+                1,
+                3,
+                5
+              ],
+              "target": 60,
+              "unit": "time"
+            },
+            "id": 4,
+            "name": "Gym",
+            "paused": false,
+            "place": "home"
+          },
+          {
+            "habit": {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "noun": "bài",
+              "target": 2,
+              "unit": "count"
+            },
+            "id": 5,
+            "log": {
+              "2026-12-21": {
+                "count": 2,
+                "done": true,
+                "ms": 0,
+                "skip": false
+              },
+              "2026-12-22": {
+                "count": 1,
+                "done": false,
+                "ms": 0,
+                "skip": false
+              }
+            },
+            "name": "LeetCode",
+            "paused": false,
+            "place": "home"
+          }
+        ],
+        "selected": [
+          4
+        ],
+        "taskAreas": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "6": 2,
+          "9": 3
+        },
+        "tasks": [
+          {
+            "completedWork": 0.0,
+            "id": 1,
+            "iteration": "",
+            "plannedOn": "2026-12-21",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t1",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 2,
+            "iteration": "",
+            "parentId": 1,
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t2",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 3,
+            "iteration": "",
+            "parentId": 1,
+            "plannedOn": "2026-12-23",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t3",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 4,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 1,
+            "rev": 0,
+            "state": "New",
+            "title": "t4",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 5,
+            "iteration": "",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t5",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 6,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t6",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 7,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t7",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 8,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "Done",
+            "title": "t8",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 9,
+            "iteration": "",
+            "plannedOn": "2026-12-20",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t9",
+            "type": "Task"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "days": {
+          "1": "2026-12-21",
+          "2": "2026-12-21",
+          "3": "2026-12-23",
+          "4": "2026-12-22",
+          "6": "2026-12-22",
+          "7": "2026-12-22",
+          "8": "2026-12-22",
+          "9": "2026-12-20"
+        },
+        "deferTo": {
+          "2": "2026-12-23",
+          "3": "2026-12-24",
+          "4": "2026-12-23",
+          "5": "2026-12-23",
+          "6": "2026-12-23",
+          "7": "2026-12-23",
+          "9": "2026-12-23"
+        },
+        "doing": [
+          4
+        ],
+        "habits": [
+          {
+            "area": 4,
+            "done": false,
+            "due": true,
+            "got": 0,
+            "owed": "2026-12-21",
+            "planned": 3,
+            "score": 0
+          },
+          {
+            "area": 5,
+            "done": false,
+            "due": true,
+            "got": 1,
+            "planned": 7,
+            "score": 1
+          }
+        ],
+        "hidden": 1,
+        "lanes": [
+          {
+            "area": 2,
+            "tasks": [
+              6
+            ]
+          },
+          {
+            "area": 4,
+            "tasks": []
+          },
+          {
+            "area": 5,
+            "tasks": []
+          },
+          {
+            "area": 0,
+            "tasks": [
+              7
+            ]
+          }
+        ],
+        "left": [
+          4,
+          2
+        ],
+        "nextSwitch": "2026-12-23T08:00",
+        "nextWorkday": "2026-12-23",
+        "place": "home",
+        "today": "2026-12-22",
+        "undated": [],
+        "week": [
+          {
+            "area": 1,
+            "tasks": [
+              4,
+              2,
+              3
+            ]
+          },
+          {
+            "area": 2,
+            "tasks": [
+              6
+            ]
+          },
+          {
+            "area": 0,
+            "tasks": [
+              5,
+              7
+            ]
+          }
+        ]
+      },
+      "filter": "auto",
+      "name": "after hours, what is left at the office",
+      "now": "2026-12-22T17:30",
+      "state": {
+        "areas": [
+          {
+            "id": 1,
+            "name": "KAI",
+            "paused": false,
+            "place": "office"
+          },
+          {
+            "id": 2,
+            "name": "Nhà",
+            "paused": false,
+            "place": "home"
+          },
+          {
+            "id": 3,
+            "name": "Cũ",
+            "paused": true,
+            "place": "office"
+          },
+          {
+            "habit": {
+              "days": [
+                1,
+                3,
+                5
+              ],
+              "target": 60,
+              "unit": "time"
+            },
+            "id": 4,
+            "name": "Gym",
+            "paused": false,
+            "place": "home"
+          },
+          {
+            "habit": {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "noun": "bài",
+              "target": 2,
+              "unit": "count"
+            },
+            "id": 5,
+            "log": {
+              "2026-12-21": {
+                "count": 2,
+                "done": true,
+                "ms": 0,
+                "skip": false
+              },
+              "2026-12-22": {
+                "count": 1,
+                "done": false,
+                "ms": 0,
+                "skip": false
+              }
+            },
+            "name": "LeetCode",
+            "paused": false,
+            "place": "home"
+          }
+        ],
+        "selected": [
+          4
+        ],
+        "taskAreas": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "6": 2,
+          "9": 3
+        },
+        "tasks": [
+          {
+            "completedWork": 0.0,
+            "id": 1,
+            "iteration": "",
+            "plannedOn": "2026-12-21",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t1",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 2,
+            "iteration": "",
+            "parentId": 1,
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t2",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 3,
+            "iteration": "",
+            "parentId": 1,
+            "plannedOn": "2026-12-23",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t3",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 4,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 1,
+            "rev": 0,
+            "state": "New",
+            "title": "t4",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 5,
+            "iteration": "",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t5",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 6,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t6",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 7,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t7",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 8,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "Done",
+            "title": "t8",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 9,
+            "iteration": "",
+            "plannedOn": "2026-12-20",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t9",
+            "type": "Task"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "days": {
+          "1": "2026-12-21",
+          "2": "2026-12-21",
+          "3": "2026-12-23",
+          "4": "2026-12-22",
+          "6": "2026-12-22",
+          "7": "2026-12-22",
+          "8": "2026-12-22",
+          "9": "2026-12-20"
+        },
+        "deferTo": {
+          "2": "2026-12-23",
+          "3": "2026-12-24",
+          "4": "2026-12-23",
+          "5": "2026-12-23",
+          "6": "2026-12-23",
+          "7": "2026-12-23",
+          "9": "2026-12-23"
+        },
+        "doing": [
+          4
+        ],
+        "habits": [
+          {
+            "area": 4,
+            "done": false,
+            "due": true,
+            "got": 0,
+            "owed": "2026-12-21",
+            "planned": 3,
+            "score": 0
+          },
+          {
+            "area": 5,
+            "done": false,
+            "due": true,
+            "got": 1,
+            "planned": 7,
+            "score": 1
+          }
+        ],
+        "hidden": 0,
+        "lanes": [
+          {
+            "area": 1,
+            "tasks": [
+              2
+            ]
+          },
+          {
+            "area": 2,
+            "tasks": [
+              6
+            ]
+          },
+          {
+            "area": 4,
+            "tasks": []
+          },
+          {
+            "area": 5,
+            "tasks": []
+          },
+          {
+            "area": 0,
+            "tasks": [
+              7
+            ]
+          }
+        ],
+        "left": [],
+        "nextSwitch": "2026-12-22T17:30",
+        "nextWorkday": "2026-12-23",
+        "place": null,
+        "today": "2026-12-22",
+        "undated": [],
+        "week": [
+          {
+            "area": 1,
+            "tasks": [
+              4,
+              2,
+              3
+            ]
+          },
+          {
+            "area": 2,
+            "tasks": [
+              6
+            ]
+          },
+          {
+            "area": 0,
+            "tasks": [
+              5,
+              7
+            ]
+          }
+        ]
+      },
+      "filter": "all",
+      "name": "both places",
+      "now": "2026-12-22T10:00",
+      "state": {
+        "areas": [
+          {
+            "id": 1,
+            "name": "KAI",
+            "paused": false,
+            "place": "office"
+          },
+          {
+            "id": 2,
+            "name": "Nhà",
+            "paused": false,
+            "place": "home"
+          },
+          {
+            "id": 3,
+            "name": "Cũ",
+            "paused": true,
+            "place": "office"
+          },
+          {
+            "habit": {
+              "days": [
+                1,
+                3,
+                5
+              ],
+              "target": 60,
+              "unit": "time"
+            },
+            "id": 4,
+            "name": "Gym",
+            "paused": false,
+            "place": "home"
+          },
+          {
+            "habit": {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "noun": "bài",
+              "target": 2,
+              "unit": "count"
+            },
+            "id": 5,
+            "log": {
+              "2026-12-21": {
+                "count": 2,
+                "done": true,
+                "ms": 0,
+                "skip": false
+              },
+              "2026-12-22": {
+                "count": 1,
+                "done": false,
+                "ms": 0,
+                "skip": false
+              }
+            },
+            "name": "LeetCode",
+            "paused": false,
+            "place": "home"
+          }
+        ],
+        "selected": [
+          4
+        ],
+        "taskAreas": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "6": 2,
+          "9": 3
+        },
+        "tasks": [
+          {
+            "completedWork": 0.0,
+            "id": 1,
+            "iteration": "",
+            "plannedOn": "2026-12-21",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t1",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 2,
+            "iteration": "",
+            "parentId": 1,
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t2",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 3,
+            "iteration": "",
+            "parentId": 1,
+            "plannedOn": "2026-12-23",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t3",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 4,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 1,
+            "rev": 0,
+            "state": "New",
+            "title": "t4",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 5,
+            "iteration": "",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t5",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 6,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t6",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 7,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t7",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 8,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "Done",
+            "title": "t8",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 9,
+            "iteration": "",
+            "plannedOn": "2026-12-20",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t9",
+            "type": "Task"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "days": {
+          "1": "2026-12-21",
+          "2": "2026-12-21",
+          "3": "2026-12-23",
+          "4": "2026-12-22",
+          "6": "2026-12-22",
+          "7": "2026-12-22",
+          "8": "2026-12-22",
+          "9": "2026-12-20"
+        },
+        "deferTo": {
+          "2": "2026-12-28",
+          "3": "2026-12-28",
+          "4": "2026-12-28",
+          "5": "2026-12-26",
+          "6": "2026-12-26",
+          "7": "2026-12-26",
+          "9": "2026-12-28"
+        },
+        "doing": [
+          4
+        ],
+        "habits": [
+          {
+            "area": 4,
+            "done": false,
+            "due": true,
+            "got": 0,
+            "planned": 3,
+            "score": 0
+          },
+          {
+            "area": 5,
+            "done": false,
+            "due": true,
+            "got": 0,
+            "planned": 7,
+            "score": 1
+          }
+        ],
+        "hidden": 1,
+        "lanes": [
+          {
+            "area": 1,
+            "tasks": [
+              2,
+              3
+            ]
+          },
+          {
+            "area": 0,
+            "tasks": [
+              7
+            ]
+          }
+        ],
+        "left": [
+          4,
+          2,
+          3
+        ],
+        "nextSwitch": "2026-12-28T08:00",
+        "nextWorkday": "2026-12-28",
+        "place": "office",
+        "today": "2026-12-25",
+        "undated": [],
+        "week": [
+          {
+            "area": 1,
+            "tasks": [
+              4,
+              2,
+              3
+            ]
+          },
+          {
+            "area": 2,
+            "tasks": [
+              6
+            ]
+          },
+          {
+            "area": 0,
+            "tasks": [
+              5,
+              7
+            ]
+          }
+        ]
+      },
+      "filter": "office",
+      "name": "friday evening defers office work past the weekend",
+      "now": "2026-12-25T18:00",
+      "state": {
+        "areas": [
+          {
+            "id": 1,
+            "name": "KAI",
+            "paused": false,
+            "place": "office"
+          },
+          {
+            "id": 2,
+            "name": "Nhà",
+            "paused": false,
+            "place": "home"
+          },
+          {
+            "id": 3,
+            "name": "Cũ",
+            "paused": true,
+            "place": "office"
+          },
+          {
+            "habit": {
+              "days": [
+                1,
+                3,
+                5
+              ],
+              "target": 60,
+              "unit": "time"
+            },
+            "id": 4,
+            "name": "Gym",
+            "paused": false,
+            "place": "home"
+          },
+          {
+            "habit": {
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "noun": "bài",
+              "target": 2,
+              "unit": "count"
+            },
+            "id": 5,
+            "log": {
+              "2026-12-21": {
+                "count": 2,
+                "done": true,
+                "ms": 0,
+                "skip": false
+              },
+              "2026-12-22": {
+                "count": 1,
+                "done": false,
+                "ms": 0,
+                "skip": false
+              }
+            },
+            "name": "LeetCode",
+            "paused": false,
+            "place": "home"
+          }
+        ],
+        "selected": [
+          4
+        ],
+        "taskAreas": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 1,
+          "6": 2,
+          "9": 3
+        },
+        "tasks": [
+          {
+            "completedWork": 0.0,
+            "id": 1,
+            "iteration": "",
+            "plannedOn": "2026-12-21",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t1",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 2,
+            "iteration": "",
+            "parentId": 1,
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t2",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 3,
+            "iteration": "",
+            "parentId": 1,
+            "plannedOn": "2026-12-23",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t3",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 4,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 1,
+            "rev": 0,
+            "state": "New",
+            "title": "t4",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 5,
+            "iteration": "",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t5",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 6,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t6",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 7,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t7",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 8,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "Done",
+            "title": "t8",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 9,
+            "iteration": "",
+            "plannedOn": "2026-12-20",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t9",
+            "type": "Task"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "days": {
+          "2": "2026-12-22",
+          "3": "2026-12-24"
+        },
+        "deferTo": {
+          "1": "2026-12-23",
+          "2": "2026-12-23",
+          "3": "2026-12-25"
+        },
+        "doing": [],
+        "habits": [],
+        "hidden": 0,
+        "lanes": [
+          {
+            "area": 0,
+            "tasks": [
+              2
+            ]
+          }
+        ],
+        "left": [],
+        "nextSwitch": "2026-12-22T17:30",
+        "nextWorkday": "2026-12-23",
+        "place": "office",
+        "today": "2026-12-22",
+        "undated": [
+          1
+        ],
+        "week": [
+          {
+            "area": 0,
+            "tasks": [
+              1,
+              2,
+              3
+            ]
+          }
+        ]
+      },
+      "filter": "auto",
+      "name": "no areas: undated tasks still show",
+      "now": "2026-12-22T10:00",
+      "state": {
+        "tasks": [
+          {
+            "completedWork": 0.0,
+            "id": 1,
+            "iteration": "",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t1",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 2,
+            "iteration": "",
+            "plannedOn": "2026-12-22",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t2",
+            "type": "Task"
+          },
+          {
+            "completedWork": 0.0,
+            "id": 3,
+            "iteration": "",
+            "plannedOn": "2026-12-24",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t3",
+            "type": "Task"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "days": {},
+        "deferTo": {},
+        "doing": [],
+        "habits": [
+          {
+            "area": 4,
+            "done": false,
+            "due": false,
+            "got": 0,
+            "planned": 3,
+            "score": 0
+          }
+        ],
+        "hidden": 0,
+        "lanes": [],
+        "left": [],
+        "nextSwitch": "2026-12-22T17:30",
+        "nextWorkday": "2026-12-23",
+        "place": "home",
+        "today": "2026-12-22",
+        "undated": [],
+        "week": []
+      },
+      "filter": "home",
+      "name": "a skipped session is not owed",
+      "now": "2026-12-22T10:00",
+      "state": {
+        "areas": [
+          {
+            "habit": {
+              "days": [
+                1,
+                3,
+                5
+              ],
+              "target": 60,
+              "unit": "time"
+            },
+            "id": 4,
+            "log": {
+              "2026-12-21": {
+                "count": 0,
+                "done": false,
+                "ms": 0,
+                "skip": true
+              }
+            },
+            "name": "Gym",
+            "paused": false,
+            "place": "home"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "days": {},
+        "deferTo": {},
+        "doing": [],
+        "habits": [
+          {
+            "area": 4,
+            "done": false,
+            "due": true,
+            "got": 0,
+            "owed": "2026-12-23",
+            "planned": 3,
+            "score": 1
+          }
+        ],
+        "hidden": 0,
+        "lanes": [
+          {
+            "area": 4,
+            "tasks": []
+          }
+        ],
+        "left": [],
+        "nextSwitch": "2026-12-24T17:30",
+        "nextWorkday": "2026-12-25",
+        "place": "home",
+        "today": "2026-12-24",
+        "undated": [],
+        "week": []
+      },
+      "filter": "home",
+      "name": "a free day pays the oldest miss",
+      "now": "2026-12-24T10:00",
+      "state": {
+        "areas": [
+          {
+            "habit": {
+              "days": [
+                1,
+                3,
+                5
+              ],
+              "target": 60,
+              "unit": "time"
+            },
+            "id": 4,
+            "log": {
+              "2026-12-22": {
+                "count": 0,
+                "done": true,
+                "ms": 3600000,
+                "skip": false
+              }
+            },
+            "name": "Gym",
+            "paused": false,
+            "place": "home"
+          }
+        ]
+      }
+    },
+    {
+      "expect": {
+        "days": {
+          "1": "2026-12-31"
+        },
+        "deferTo": {
+          "1": "2027-01-01"
+        },
+        "doing": [],
+        "habits": [],
+        "hidden": 1,
+        "lanes": [],
+        "left": [],
+        "nextSwitch": null,
+        "nextWorkday": "2027-01-01",
+        "place": "home",
+        "today": "2026-12-31",
+        "undated": [],
+        "week": [
+          {
+            "area": 1,
+            "tasks": [
+              1
+            ]
+          }
+        ]
+      },
+      "filter": "auto",
+      "name": "no workdays, over new year",
+      "now": "2026-12-31T10:00",
+      "state": {
+        "areas": [
+          {
+            "id": 1,
+            "name": "KAI",
+            "paused": false,
+            "place": "office"
+          }
+        ],
+        "officeHours": {
+          "days": [],
+          "from": "08:00",
+          "to": "17:30"
+        },
+        "taskAreas": {
+          "1": 1
+        },
+        "tasks": [
+          {
+            "completedWork": 0.0,
+            "id": 1,
+            "iteration": "",
+            "plannedOn": "2026-12-31",
+            "priority": 2,
+            "rev": 0,
+            "state": "New",
+            "title": "t1",
+            "type": "Task"
+          }
+        ]
+      }
+    }
+  ]
+}

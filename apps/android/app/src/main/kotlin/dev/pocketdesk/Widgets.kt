@@ -99,12 +99,15 @@ fun Check(value: CheckValue, size: Dp = 18.dp) {
 }
 
 @Composable
-fun Pill(text: String, id: String, modifier: Modifier = Modifier, fill: Color = C.raise, color: Color = C.fg, size: TextUnit = 13f.sp, onClick: () -> Unit) {
+fun Pill(text: String, id: String, modifier: Modifier = Modifier, fill: Color = C.raise, color: Color = C.fg, size: TextUnit = 13f.sp, label: String = text, icon: Int? = null, onClick: () -> Unit) {
     FilledTonalButton(
-        onClick, modifier.tid(id, text),
+        onClick, modifier.tid(id, label),
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = fill, contentColor = color),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-    ) { Text(text, style = t(size, FontWeight.Medium, color)) }
+    ) {
+        icon?.let { Icon(painterResource(it), null, Modifier.padding(end = 6.dp).size(16.dp)) }
+        Text(text, style = t(size, FontWeight.Medium, color))
+    }
 }
 
 @Composable

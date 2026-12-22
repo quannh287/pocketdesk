@@ -92,3 +92,50 @@ struct AreaTests {
         #expect(madeUp.score(week: PlannedDay.weekStart(of: tue)) == 1)
     }
 }
+
+/// The rules exist twice, here and in `core/crates/focus/src/today.rs`; both run the same file (ADR 0032).
+@Suite("Bộ ca chung của Hôm nay")
+struct TodayVectorTests {
+    @Test func swiftAgreesWithTheCore() throws {
+        let url = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../core/testvectors/today.json")
+        let file = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let base = try #require(file["base"] as? [String: Any])
+        for case let c as [String: Any] in try #require(file["cases"] as? [Any]) {
+            let name = try #require(c["name"] as? String)
+            let state = base.merging(try #require(c["state"] as? [String: Any])) { _, new in new }
+            let f = try JSONDecoder().decode(FocusSnapshot.self, from: JSONSerialization.data(withJSONObject: state))
+            let e = try #require(c["expect"] as? [String: Any])
+            let at = try #require(c["now"] as? String).split(separator: "T").map(String.init)
+            let now = OfficeHours.time(at[1], on: try #require(PlannedDay.date(at[0])))
+            let filter = c["filter"] as? String
+            let place = filter == "auto" ? f.hours.place(at: now) : Place(rawValue: filter ?? "")
+
+            #expect(place?.rawValue == e["place"] as? String, "\(name)")
+            let next = f.hours.nextSwitch(after: now)
+            let nextText = next == .distantFuture ? nil : "\(PlannedDay.key(next))T\(next.formatted(.verbatim("\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)", timeZone: .current, calendar: .current)))"
+            #expect(nextText == e["nextSwitch"] as? String, "\(name)")
+            #expect(PlannedDay.key(f.hours.nextWorkday(after: now)) == e["nextWorkday"] as? String, "\(name)")
+            #expect(f.doing.map(\.id) == e["doing"] as? [Int], "\(name)")
+            #expect(f.leftAtOffice(at: now).map(\.id).sorted() == (e["left"] as? [Int])?.sorted(), "\(name)")
+
+            let queue = f.queue(today: at[0])
+            let lanes = f.lanes(queue.filter { f.shows(f.area(of: $0), in: place) }, place: place, today: now)
+            let wanted = try #require(e["lanes"] as? [[String: Any]])
+            #expect(lanes.map(\.id) == wanted.map { $0["area"] as? Int }, "\(name)")
+            #expect(lanes.map { $0.tasks.map(\.id) } == wanted.map { $0["tasks"] as? [Int] }, "\(name)")
+
+            let days = Dictionary(uniqueKeysWithValues: f.tasks.compactMap { t in f.day(of: t).map { (String(t.id), $0) } })
+            #expect(days == e["days"] as? [String: String], "\(name)")
+            let later = Dictionary(uniqueKeysWithValues: f.leaves.map { (String($0.id), PlannedDay.key(f.deferDay(of: $0, now: now))) })
+            #expect(later == e["deferTo"] as? [String: String], "\(name)")
+
+            for h in try #require(e["habits"] as? [[String: Any]]) {
+                let area = try #require(f.allAreas.first { $0.id == h["area"] as? Int })
+                #expect(area.got(at[0]) == h["got"] as? Int, "\(name)")
+                #expect(area.score(week: PlannedDay.weekStart(of: now)) == h["score"] as? Int, "\(name)")
+                #expect(area.owed(today: now) == h["owed"] as? String, "\(name)")
+                #expect(area.isDue(now) == h["due"] as? Bool, "\(name)")
+            }
+        }
+    }
+}
