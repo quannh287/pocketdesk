@@ -311,8 +311,17 @@ final class HostModel {
         host?.jiraRuns() ?? []
     }
 
+    func jiraDryRun() async -> JiraApplyResult {
+        guard let host else { return JiraApplyResult(runId: 0, results: []) }
+        return (try? await host.jiraDryRun()) ?? JiraApplyResult(runId: 0, results: [])
+    }
+
     func jiraProgress() -> JiraProgress {
-        host?.jiraProgress() ?? JiraProgress(done: 0, total: 0, running: false)
+        host?.jiraProgress() ?? .idle
+    }
+
+    func jiraPreviewProgress() -> JiraProgress {
+        host?.jiraPreviewProgress() ?? .idle
     }
 
     func jiraCancel() {

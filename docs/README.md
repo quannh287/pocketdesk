@@ -49,6 +49,7 @@
 - [0032 — Hôm nay, Tuần và thói quen trên điện thoại (sửa 0010)](adr/0032-today-on-the-phone.md) (Accepted)
 - [0033 — Agent điều khiển mọi phần của app, người chỉ duyệt thứ rời khỏi Mac](adr/0033-agent-controls-the-whole-app.md) (Accepted)
 - [0034 — Focus theo dự án, chọn việc sau (mở rộng 0030, 0031)](adr/0034-focus-by-project.md) (Accepted)
+- [0035 — Lần nhập Jira hiện từng issue khi đang chạy, Dry Run chỉ quét một lần (sửa 0027, 0028)](adr/0035-jira-live-run.md) (Accepted)
 
 ## Quy ước
 

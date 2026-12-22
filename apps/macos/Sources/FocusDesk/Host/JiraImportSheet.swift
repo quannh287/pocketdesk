@@ -15,7 +15,7 @@ struct JiraImportSheet: View {
     @State private var loading = true
     @State private var loadError: String?
     @State private var applying = false
-    @State private var progress = JiraProgress(done: 0, total: 0, running: false)
+    @State private var progress = JiraProgress.idle
     @State private var applyError: String?
 
     var body: some View {
@@ -53,7 +53,7 @@ struct JiraImportSheet: View {
 
     @ViewBuilder private var content: some View {
         if loading {
-            center { ProgressView() }
+            center { JiraProgressBar(progress: progress).frame(maxWidth: 480) }
         } else if let loadError {
             center {
                 ContentUnavailableView {
@@ -160,8 +160,7 @@ struct JiraImportSheet: View {
                     .font(.callout).foregroundStyle(Color.accent)
             }
             if applying {
-                ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1)))
-                Text("\(progress.done)/\(progress.total) issue").font(.caption).foregroundStyle(.secondary)
+                JiraProgressBar(progress: progress)
             }
             HStack {
                 if !writable.isEmpty {
@@ -183,9 +182,23 @@ struct JiraImportSheet: View {
         .padding(18)
     }
 
+    private func poll(_ read: @escaping @MainActor () -> JiraProgress) -> Task<Void, Never> {
+        progress = .idle
+        return Task {
+            while !Task.isCancelled {
+                let now = read()
+                // The counters of the previous scan stay readable until this one starts.
+                if now.running { progress = now }
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+        }
+    }
+
     private func load() async {
         loading = true
         loadError = nil
+        let poll = poll { host.jiraPreviewProgress() }
+        defer { poll.cancel() }
         do {
             rows = try await host.jiraPreview()
             chosen = Set(writable.map(\.key))
@@ -199,13 +212,7 @@ struct JiraImportSheet: View {
     private func apply() async {
         applying = true
         applyError = nil
-        progress = JiraProgress(done: 0, total: UInt32(confirmed.count), running: true)
-        let poll = Task {
-            while !Task.isCancelled {
-                progress = host.jiraProgress()
-                try? await Task.sleep(for: .milliseconds(250))
-            }
-        }
+        let poll = poll { host.jiraProgress() }
         let outcome = await host.jiraApply(confirmed.map(\.key))
         poll.cancel()
         applying = false

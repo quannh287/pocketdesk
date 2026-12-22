@@ -41,9 +41,9 @@ use tokio::time::sleep;
 pub use ado_http::UreqHttp;
 pub use ado_sync::{PushRow, Settings as AdoSettings};
 pub use jira_sync::{
-    Change as JiraChange, Error as JiraError, Note as JiraNote, Outcome as JiraOutcome,
-    Rules as JiraRules, Run as JiraRun, RunKind as JiraRunKind, Settings as JiraSettings,
-    Ticket as JiraTicket,
+    Change as JiraChange, Error as JiraError, Live as JiraLive, Note as JiraNote,
+    Outcome as JiraOutcome, Phase as JiraPhase, Rules as JiraRules, Run as JiraRun,
+    RunKind as JiraRunKind, Settings as JiraSettings, Ticket as JiraTicket,
 };
 pub use pocketdesk_ado::{Call as JiraCall, Error as AdoError};
 pub use store::{Device, KeyStore};
@@ -158,6 +158,7 @@ struct Inner {
     /// Last sprint logged, so an unchanged one does not reprint the tree every round.
     ado_seen: Mutex<Option<u64>>,
     jira: jira_sync::Progress,
+    jira_preview: jira_sync::Progress,
     panel_added: Notify,
     panel_addr: Mutex<Option<SocketAddr>>,
     /// Panel id → last request, epoch ms. Memory only: it is a liveness hint for the UI.
@@ -467,6 +468,7 @@ impl HostEngine {
             ado_http: cfg.ado_http,
             ado_seen: Mutex::new(None),
             jira: Default::default(),
+            jira_preview: Default::default(),
             panel_added: Notify::new(),
             panel_addr: Mutex::new(None),
             panel_seen: Mutex::new(HashMap::new()),
@@ -636,9 +638,19 @@ impl HostEngine {
         jira_sync::check(&self.inner).await
     }
 
-    /// `(done, total, running)` of the apply in flight.
-    pub fn jira_progress(&self) -> (u32, u32, bool) {
+    /// A dry run over everything `jira_preview` would offer, with a single scan.
+    pub async fn jira_dry_run(&self) -> (u64, Vec<Value>) {
+        jira_sync::dry_run(&self.inner).await
+    }
+
+    /// The run in flight, issue by issue.
+    pub fn jira_progress(&self) -> JiraLive {
         jira_sync::progress(&self.inner)
+    }
+
+    /// The scan behind a `jira_preview` in flight.
+    pub fn jira_preview_progress(&self) -> JiraLive {
+        jira_sync::preview_progress(&self.inner)
     }
 
     /// Stops the running apply after the ticket in flight.

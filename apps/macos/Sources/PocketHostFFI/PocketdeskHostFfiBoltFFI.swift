@@ -525,6 +525,29 @@ public struct JiraFieldDiff: Hashable, Equatable, Sendable {
     }
 }
 
+/// One issue as it goes by; while comparing, `outcome` is what would happen to it.
+public struct JiraLiveLine: Hashable, Equatable, Sendable {
+    public var jiraKey: String
+    public var title: String
+    public var outcome: JiraOutcome
+
+    public init(jiraKey: String, title: String, outcome: JiraOutcome) {
+        self.jiraKey = jiraKey
+        self.title = title
+        self.outcome = outcome
+    }
+
+    @inlinable static func decode(from reader: inout WireReader) -> JiraLiveLine {
+        JiraLiveLine(jiraKey: reader.readString(), title: reader.readString(), outcome: JiraOutcome(rawValue: reader.readI32())!)
+    }
+
+    @inlinable func encode(to writer: inout WireWriter) {
+        writer.writeString(self.jiraKey)
+        writer.writeString(self.title)
+        writer.writeI32(self.outcome.rawValue)
+    }
+}
+
 /// A fact about a row that is not a field write; `code` is one of `jira_sync::Note`'s, worded
 /// by the app with `args`.
 public struct JiraNote: Hashable, Equatable, Sendable {
@@ -603,24 +626,66 @@ public struct JiraPreviewRow: Hashable, Equatable, Sendable {
     }
 }
 
-/// The apply in flight, for the app's progress bar.
+/// The run or preview in flight; `done`/`total` count issues within `phase`.
 public struct JiraProgress: Hashable, Equatable, Sendable {
+    public var running: Bool
+    /// `None` for a preview.
+    public var kind: JiraRunKind?
+    public var startedMs: Int64
+    public var phase: JiraPhase
     public var done: UInt32
     public var total: UInt32
-    public var running: Bool
+    public var current: String
+    /// Issues that already match ADO; counted, not listed.
+    public var matched: UInt32
+    public var lines: [JiraLiveLine]
 
-    public init(done: UInt32, total: UInt32, running: Bool) {
+    public init(
+        running: Bool,
+        kind: JiraRunKind?,
+        startedMs: Int64,
+        phase: JiraPhase,
+        done: UInt32,
+        total: UInt32,
+        current: String,
+        matched: UInt32,
+        lines: [JiraLiveLine]
+    ) {
+        self.running = running
+        self.kind = kind
+        self.startedMs = startedMs
+        self.phase = phase
         self.done = done
         self.total = total
-        self.running = running
+        self.current = current
+        self.matched = matched
+        self.lines = lines
     }
 
-    @usableFromInline init(fromC c: ___JiraProgress) {
-        self.init(done: c.done, total: c.total, running: c.running)
+    @inlinable static func decode(from reader: inout WireReader) -> JiraProgress {
+        JiraProgress(
+            running: reader.readBool(),
+            kind: reader.readOptional { reader in JiraRunKind(rawValue: reader.readI32())! },
+            startedMs: reader.readI64(),
+            phase: JiraPhase(rawValue: reader.readI32())!,
+            done: reader.readU32(),
+            total: reader.readU32(),
+            current: reader.readString(),
+            matched: reader.readU32(),
+            lines: reader.readArray { reader in JiraLiveLine.decode(from: &reader) }
+        )
     }
 
-    @usableFromInline var cValue: ___JiraProgress {
-        ___JiraProgress(done: done, total: total, running: running)
+    @inlinable func encode(to writer: inout WireWriter) {
+        writer.writeBool(self.running)
+        writer.writeOptional(self.kind) { writer, boltffiValue0 in writer.writeI32(boltffiValue0.rawValue) }
+        writer.writeI64(self.startedMs)
+        writer.writeI32(self.phase.rawValue)
+        writer.writeU32(self.done)
+        writer.writeU32(self.total)
+        writer.writeString(self.current)
+        writer.writeU32(self.matched)
+        writer.writeArray(self.lines) { writer, boltffiValue0 in boltffiValue0.encode(to: &writer) }
     }
 }
 
@@ -745,6 +810,8 @@ public struct JiraRun: Hashable, Equatable, Sendable {
     /// Set when the run stopped before its first ticket (pre-flight, a rejected token, ...).
     public var error: JiraErrorKind?
     public var detail: String?
+    /// Issues left out of `tickets` because ADO already matches; 0 in older runs.
+    public var matched: UInt32
     public var tickets: [JiraTicket]
 
     public init(
@@ -756,6 +823,7 @@ public struct JiraRun: Hashable, Equatable, Sendable {
         cancelled: Bool,
         error: JiraErrorKind?,
         detail: String?,
+        matched: UInt32,
         tickets: [JiraTicket]
     ) {
         self.id = id
@@ -766,6 +834,7 @@ public struct JiraRun: Hashable, Equatable, Sendable {
         self.cancelled = cancelled
         self.error = error
         self.detail = detail
+        self.matched = matched
         self.tickets = tickets
     }
 
@@ -779,6 +848,7 @@ public struct JiraRun: Hashable, Equatable, Sendable {
             cancelled: reader.readBool(),
             error: reader.readOptional { reader in JiraErrorKind(rawValue: reader.readI32())! },
             detail: reader.readOptional { reader in reader.readString() },
+            matched: reader.readU32(),
             tickets: reader.readArray { reader in JiraTicket.decode(from: &reader) }
         )
     }
@@ -792,6 +862,7 @@ public struct JiraRun: Hashable, Equatable, Sendable {
         writer.writeBool(self.cancelled)
         writer.writeOptional(self.error) { writer, boltffiValue0 in writer.writeI32(boltffiValue0.rawValue) }
         writer.writeOptional(self.detail) { writer, boltffiValue0 in writer.writeString(boltffiValue0) }
+        writer.writeU32(self.matched)
         writer.writeArray(self.tickets) { writer, boltffiValue0 in boltffiValue0.encode(to: &writer) }
     }
 }
@@ -1187,6 +1258,20 @@ public enum JiraOutcome: Int32, Hashable, Sendable, CaseIterable {
     }
 }
 
+public enum JiraPhase: Int32, Hashable, Sendable, CaseIterable {
+    case connecting = 0
+    case comparing = 1
+    case writing = 2
+
+    @usableFromInline init(fromC c: Int32) {
+        self = JiraPhase(rawValue: c)!
+    }
+
+    @usableFromInline var cValue: Int32 {
+        rawValue
+    }
+}
+
 public enum JiraRunKind: Int32, Hashable, Sendable, CaseIterable {
     case sync = 0
     case dryRun = 1
@@ -1335,7 +1420,35 @@ public final class PocketHost {
     }
 
     public func jiraProgress() -> JiraProgress {
-        return JiraProgress(fromC: boltffi_method_class_19pocketdesk_host_ffi10PocketHost13jira_progress(self.handle))
+        let boltffiResult = boltffi_method_class_19pocketdesk_host_ffi10PocketHost13jira_progress(self.handle)
+        defer { boltffi_free_buf(boltffiResult) }
+        return boltffiDecodeOwnedBuf(boltffiResult.ptr, Int(boltffiResult.len)) { boltffiReader in JiraProgress.decode(from: &boltffiReader) }
+    }
+
+    /// The scan behind a `jira_preview` in flight.
+    public func jiraPreviewProgress() -> JiraProgress {
+        let boltffiResult = boltffi_method_class_19pocketdesk_host_ffi10PocketHost21jira_preview_progress(self.handle)
+        defer { boltffi_free_buf(boltffiResult) }
+        return boltffiDecodeOwnedBuf(boltffiResult.ptr, Int(boltffiResult.len)) { boltffiReader in JiraProgress.decode(from: &boltffiReader) }
+    }
+
+    /// A dry run over everything `jira_preview` would offer, in one scan; the saved run's id.
+    public func jiraDryRun() async throws -> JiraApplyResult {
+        let boltffiFuture = boltffi_method_class_19pocketdesk_host_ffi10PocketHost12jira_dry_run(self.handle)
+        return try await boltffiAsyncCall(
+            futureHandle: boltffiFuture,
+            poll: boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost12jira_dry_run_poll,
+            cancel: boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost12jira_dry_run_cancel,
+            free: boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost12jira_dry_run_free
+        ) { boltffiFuture, boltffiStatus in
+            let boltffiResult = boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost12jira_dry_run_complete(boltffiFuture, boltffiStatus)
+            let boltffiStatusCode = boltffiStatus!.pointee.code
+            guard boltffiStatusCode == 0 else {
+                throw FfiError(message: "FFI failed in async completion with code \(boltffiStatusCode)")
+            }
+            defer { boltffi_free_buf(boltffiResult) }
+            return boltffiDecodeOwnedBuf(boltffiResult.ptr, Int(boltffiResult.len)) { boltffiReader in JiraApplyResult.decode(from: &boltffiReader) }
+        }
     }
 
     /// Stops the running apply after the ticket in flight; it is saved as a cancelled run.

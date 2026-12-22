@@ -2,57 +2,95 @@
 import SwiftUI
 import PocketHostFFI
 
-/// Soi một work item ADO: mọi revision, kèm nhãn Sync (host này tự ghi) hay Manual — chính xác
-/// theo "ado-writes.json", không đoán theo cửa sổ thời gian (ADR 0027).
+/// Every revision of an ADO work item, each labelled Sync (this host wrote it, per
+/// `ado-writes.json`) or manual (ADR 0027). Items are picked from what the app already knows;
+/// typing an ID only serves the ones it does not.
 struct JiraItemHistoryView: View {
     @Environment(HostModel.self) private var host
     @Environment(\.dismiss) private var dismiss
 
-    @State private var input = ""
+    /// The work item to open on; `nil` opens on the newest.
+    let initial: UInt64?
+
+    private struct Item: Identifiable {
+        let id: UInt64
+        let title: String
+        let jiraKey: String?
+    }
+
+    @State private var items: [Item] = []
+    @State private var query = ""
+    @State private var selected: UInt64?
     @State private var revisions: [JiraRevision] = []
     @State private var loading = false
-    @State private var searched = false
     @State private var error: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
+            Text("Lịch sử work item").font(.title3.weight(.semibold)).padding(18)
             Divider()
-            content
+            HStack(spacing: 0) {
+                picker.frame(width: 280)
+                Divider()
+                content.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
             Divider()
             footer
         }
-        .frame(width: 480, height: 420)
+        .frame(width: 760, height: 500)
+        .onAppear {
+            items = known()
+            selected = initial ?? items.first?.id
+        }
+        .task(id: selected) { await load() }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Item History").font(.title3.weight(.semibold))
-            HStack {
-                TextField("ID work item ADO", text: $input, prompt: Text(verbatim: "123456"))
-                    .textFieldStyle(.roundedBorder)
-                    .onSubmit { Task { await search() } }
-                Button(loading ? "Đang tìm…" : "Xem") { Task { await search() } }
-                    .disabled(UInt64(input.trimmed) == nil || loading)
+    private var matches: [Item] {
+        let q = query.trimmed
+        guard !q.isEmpty else { return items }
+        return items.filter {
+            $0.title.localizedStandardContains(q) || String($0.id).contains(q)
+                || ($0.jiraKey?.localizedStandardContains(q) ?? false)
+        }
+    }
+
+    private var picker: some View {
+        VStack(spacing: 0) {
+            TextField("Tìm theo tên, mã Jira hoặc ID", text: $query)
+                .textFieldStyle(.roundedBorder)
+                .padding(10)
+            List(selection: $selected) {
+                ForEach(matches) { item in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.title).lineLimit(1)
+                        Text(verbatim: "#\(item.id)" + (item.jiraKey.map { " · \($0)" } ?? ""))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .tag(item.id)
+                }
+                if let id = UInt64(query.trimmed), !items.contains(where: { $0.id == id }) {
+                    Label("Xem #\(String(id)) trên ADO", systemImage: "magnifyingglass").tag(id)
+                }
+            }
+            .overlay {
+                if matches.isEmpty, UInt64(query.trimmed) == nil {
+                    Text("Không có work item nào").foregroundStyle(.secondary)
+                }
             }
         }
-        .padding(18)
     }
 
     @ViewBuilder private var content: some View {
         if loading {
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            ProgressView()
         } else if let error {
             ContentUnavailableView("Không tải được lịch sử", systemImage: "exclamationmark.triangle",
                                    description: Text(error))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if !searched {
-            ContentUnavailableView("Nhập ID work item", systemImage: "clock.arrow.circlepath",
+        } else if selected == nil {
+            ContentUnavailableView("Chọn một work item", systemImage: "clock.arrow.circlepath",
                                    description: Text("Mỗi revision sẽ ghi rõ có phải do PocketDesk tự ghi hay không."))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if revisions.isEmpty {
             ContentUnavailableView("Không thấy revision nào", systemImage: "questionmark.circle")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             List(revisions.reversed(), id: \.rev) { r in
                 HStack(alignment: .firstTextBaseline) {
@@ -73,8 +111,8 @@ struct JiraItemHistoryView: View {
 
     private var footer: some View {
         HStack {
-            if let id = UInt64(input.trimmed), let url = JiraText.adoURL(host.ado, id: id) {
-                Link("Mở #\(id) trên ADO", destination: url).font(.callout)
+            if let id = selected, let url = JiraText.adoURL(host.ado, id: id) {
+                Link("Mở #\(String(id)) trên ADO", destination: url).font(.callout)
             }
             Spacer()
             Button("Đóng") { dismiss() }
@@ -82,17 +120,31 @@ struct JiraItemHistoryView: View {
         .padding(18)
     }
 
-    private func search() async {
-        guard let id = UInt64(input.trimmed) else { return }
-        loading = true
-        error = nil
-        do {
-            revisions = try await host.jiraItemHistory(id)
-        } catch {
-            revisions = []
-            self.error = HostErrors.text(error, jira: true)
+    /// What the kept runs touched, newest run first, then the sprint's own work items.
+    private func known() -> [Item] {
+        let touched = host.jiraRuns().flatMap(\.tickets).compactMap { t in
+            t.adoId.map { Item(id: $0, title: t.title.isEmpty ? t.jiraKey : t.title, jiraKey: t.jiraKey) }
         }
-        searched = true
+        let sprint = host.focus.tasks.filter { $0.ado != nil }.compactMap { t in
+            UInt64(exactly: t.id).map { Item(id: $0, title: t.title, jiraKey: nil) }
+        }
+        var seen = Set<UInt64>()
+        return (touched + sprint).filter { seen.insert($0.id).inserted }
+    }
+
+    private func load() async {
+        revisions = []
+        error = nil
+        guard let id = selected else { loading = false; return }
+        loading = true
+        let result: Result<[JiraRevision], Error>
+        do { result = .success(try await host.jiraItemHistory(id)) } catch { result = .failure(error) }
+        // Another item was picked meanwhile; its own load owns the screen now.
+        guard !Task.isCancelled else { return }
+        switch result {
+        case .success(let rows): revisions = rows
+        case .failure(let e): error = HostErrors.text(e, jira: true)
+        }
         loading = false
     }
 

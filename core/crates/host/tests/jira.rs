@@ -94,7 +94,7 @@ impl Http for Fake {
 /// two tests share a dir; a per-process counter on top guarantees uniqueness.
 static DIR_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-async fn host(http: Arc<Fake>) -> (HostEngine, std::path::PathBuf) {
+async fn host(http: Arc<dyn Http>) -> (HostEngine, std::path::PathBuf) {
     let dir = std::env::temp_dir().join(format!(
         "pocketdesk-jira-{}-{:?}-{}",
         std::process::id(),
@@ -203,11 +203,11 @@ fn ado_items(ids: &[u64]) -> String {
     json!({ "value": v }).to_string()
 }
 
-async fn setup(fake: Arc<Fake>) -> HostEngine {
+async fn setup(fake: Arc<dyn Http>) -> HostEngine {
     setup_with(fake, jira_configured()).await
 }
 
-async fn setup_with(fake: Arc<Fake>, jira: JiraSettings) -> HostEngine {
+async fn setup_with(fake: Arc<dyn Http>, jira: JiraSettings) -> HostEngine {
     let (h, _d) = host(fake).await;
     h.set_ado_config(&ado_configured(), "pat").unwrap();
     h.set_jira_config(&jira, "tok").unwrap();
@@ -570,6 +570,67 @@ async fn dry_run_reads_the_real_state_but_sends_no_create_or_patch() {
     );
 }
 
+/// A server slow enough to look at a scan, and stop it, while it is under way.
+struct Slow(Arc<Fake>);
+
+impl Http for Slow {
+    fn send(&self, req: &Request, auth: &str) -> Result<Response, Transport> {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        self.0.send(req, auth)
+    }
+}
+
+fn many_issues(n: u64) -> String {
+    let all: Vec<Value> = (1..=n)
+        .map(|i| jira_issue(i, &format!("XYZ-{i}"), "s", "To Do", "Task", None))
+        .collect();
+    json!({"issues": all, "isLast": true}).to_string()
+}
+
+#[tokio::test]
+async fn a_dry_run_scans_once_shows_each_issue_as_it_goes_and_can_be_stopped() {
+    let fake = base()
+        .route("search/jql", &[(200, &many_issues(40))])
+        .route("wiql", &[(200, &wiql(&[]))])
+        .arc();
+    let h = Arc::new(setup(Arc::new(Slow(fake.clone()))).await);
+
+    let h2 = h.clone();
+    let run = tokio::spawn(async move { h2.jira_dry_run().await });
+    let live = loop {
+        let live = h.jira_progress();
+        if live.done >= 2 {
+            break live;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    };
+    assert!(live.running && live.phase == pocketdesk_host::JiraPhase::Comparing);
+    assert_eq!(live.total, 40);
+    assert_eq!(live.lines[0].jira_key, "XYZ-1");
+    h.jira_cancel();
+    let (id, _) = run.await.unwrap();
+
+    let kept = h.jira_runs().into_iter().find(|r| r.id == id).unwrap();
+    assert!(kept.cancelled);
+    assert!(
+        (2..40).contains(&kept.tickets.len()),
+        "stopped mid-scan, and what was compared is reported"
+    );
+    assert_eq!(kept.matched, 0);
+    assert_eq!(fake.posts("search/jql"), 1, "no separate preview scan");
+    assert!(!h.jira_progress().running);
+}
+
+#[tokio::test]
+async fn a_dry_run_that_cannot_start_is_still_in_the_history() {
+    let fake = Fake::default().route("api/3/field", &[(401, "")]).arc();
+    let h = setup(fake).await;
+    let (id, _) = h.jira_dry_run().await;
+    let runs = h.jira_runs();
+    assert_eq!(runs[0].id, id);
+    assert_eq!(runs[0].error_code.as_deref(), Some("unauthorized"));
+}
+
 #[tokio::test]
 async fn retrying_a_dry_run_stays_a_dry_run() {
     let fake = base()
@@ -655,7 +716,7 @@ async fn check_proves_both_tokens_and_the_paths() {
         .arc();
     let h = setup(fake.clone()).await;
     assert_eq!(h.jira_check().await.unwrap(), "Quan");
-    assert_eq!(h.jira_progress(), (0, 0, false));
+    assert!(!h.jira_progress().running);
 }
 
 #[tokio::test]

@@ -8,12 +8,22 @@ struct JiraSyncPage: View {
     @Environment(HostModel.self) private var host
     @State private var runs: [JiraRun] = []
     @State private var selectedId: UInt64?
-    @State private var busy = false
+    /// Set from the click until the run ends, covering the moment before the first poll sees it.
+    @State private var starting = false
     @State private var showsMappings = false
-    @State private var showsHistory = false
-    @State private var progress = JiraProgress(done: 0, total: 0, running: false)
+    @State private var history: HistoryTarget?
+    @State private var live = JiraProgress.idle
     @State private var notice: String?
 
+    /// Run ids start at 1, so 0 is free for the row of the run in flight.
+    private static let liveId: UInt64 = 0
+
+    private struct HistoryTarget: Identifiable {
+        let id = UUID()
+        let item: UInt64?
+    }
+
+    private var busy: Bool { starting || live.running }
     private var selected: JiraRun? { runs.first { $0.id == selectedId } }
 
     var body: some View {
@@ -25,29 +35,41 @@ struct JiraSyncPage: View {
         .navigationTitle("Jira")
         .toolbar { toolbar }
         .task(id: host.jiraConnected) { reload() }
+        .task { await watch() }
         .task(id: host.demoSheet) {
             showsMappings = host.demoSheet == "mappings"
-            showsHistory = host.demoSheet == "history"
+            if host.demoSheet == "history" { history = HistoryTarget(item: nil) }
         }
         .alert("Không chạy được", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
             Button("Đóng", role: .cancel) {}
         } message: { Text(notice ?? "") }
         .sheet(isPresented: $showsMappings) { JiraMappingsView() }
-        .sheet(isPresented: $showsHistory) { JiraItemHistoryView() }
+        .sheet(item: $history) { JiraItemHistoryView(initial: $0.item) }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup {
-            Button("Dò trước (Dry Run)", systemImage: "eye") { Task { await dryRun() } }
+            Button("Dò trước (Dry Run)", systemImage: "eye") { Task { await start { await host.jiraDryRun() } } }
                 .disabled(busy)
             Button("Mappings", systemImage: "arrow.left.arrow.right") { showsMappings = true }
-            Button("Lịch sử 1 work item", systemImage: "clock.arrow.circlepath") { showsHistory = true }
+            Button("Lịch sử work item", systemImage: "clock.arrow.circlepath") { history = HistoryTarget(item: nil) }
         }
     }
 
     private var runList: some View {
         List(selection: $selectedId) {
-            if runs.isEmpty {
+            if live.running {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("Đang chạy \(JiraText.kind(live.kind))", systemImage: "circle.dotted")
+                        .font(.callout.weight(.medium))
+                    // One shape in both phases: a sidebar row keeps the height it was first given.
+                    ProgressView(value: Double(live.done), total: Double(max(live.total, 1)))
+                    Text(live.total > 0 ? "\(live.done)/\(live.total) issue" : "Đang kết nối…")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 2)
+                .tag(Self.liveId)
+            } else if runs.isEmpty {
                 Text("Chưa có lần nhập nào").foregroundStyle(.secondary)
             }
             ForEach(runs, id: \.id) { run in
@@ -62,7 +84,7 @@ struct JiraSyncPage: View {
     private func runRow(_ run: JiraRun) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Label(kindTitle(run.kind), systemImage: kindIcon(run.kind))
+                Label(JiraText.kind(run.kind), systemImage: kindIcon(run.kind))
                     .font(.callout.weight(.medium))
                 Spacer()
                 Text("#\(run.id)").font(.caption).foregroundStyle(.secondary)
@@ -78,14 +100,6 @@ struct JiraSyncPage: View {
             }
         }
         .padding(.vertical, 2)
-    }
-
-    private func kindTitle(_ k: JiraRunKind) -> String {
-        switch k {
-        case .sync: String(localized: "Đồng bộ")
-        case .dryRun: String(localized: "Dry Run")
-        case .retry: String(localized: "Thử lại")
-        }
     }
 
     private func kindIcon(_ k: JiraRunKind) -> String {
@@ -106,11 +120,15 @@ struct JiraSyncPage: View {
         if updated > 0 { parts.append(String(localized: "\(updated) cập nhật")) }
         if skipped > 0 { parts.append(String(localized: "\(skipped) bỏ qua")) }
         if failed > 0 { parts.append(String(localized: "\(failed) hỏng")) }
-        return parts.isEmpty ? String(localized: "Không có thay đổi") : parts.joined(separator: " · ")
+        if parts.isEmpty { return String(localized: "Không có thay đổi") }
+        let all = parts.joined(separator: " · ")
+        return run.dryRun ? String(localized: "Sẽ ghi: \(all)") : all
     }
 
     @ViewBuilder private var detail: some View {
-        if let run = selected {
+        if selectedId == Self.liveId, live.running {
+            JiraLiveView(progress: live)
+        } else if let run = selected {
             runDetail(run)
         } else {
             ContentUnavailableView("Chọn một lần chạy", systemImage: "list.bullet.rectangle",
@@ -129,22 +147,15 @@ struct JiraSyncPage: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if busy {
-                    Button("Dừng") { host.jiraCancel() }
-                }
                 if !failedKeys.isEmpty {
                     Button(busy ? "Đang thử lại…" : "Thử lại \(failedKeys.count) ticket hỏng") {
-                        Task { await retry(run) }
+                        Task { await start { await host.jiraRetryFailed(run.id) } }
                     }
                     .disabled(busy)
                 }
                 Button("Xuất JSON") { export(run) }
             }
             .padding(16)
-            if busy {
-                ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1)))
-                    .padding(.horizontal, 16).padding(.bottom, 8)
-            }
             banners(run)
             stats(run)
             Divider()
@@ -174,7 +185,7 @@ struct JiraSyncPage: View {
 
     @ViewBuilder private func banners(_ run: JiraRun) -> some View {
         if run.dryRun {
-            banner(String(localized: "Dry Run: không có gì được gửi lên ADO."), icon: "eye", tint: .secondary)
+            banner(dryRunSummary(run), icon: "eye", tint: .secondary)
         }
         if let e = run.error {
             let extra = run.detail.flatMap { $0.isEmpty ? nil : ": \($0)" } ?? ""
@@ -183,6 +194,12 @@ struct JiraSyncPage: View {
         if run.cancelled {
             banner(String(localized: "Đã dừng giữa chừng: các issue còn lại chưa được ghi."), icon: "stop.circle", tint: Color.accent)
         }
+    }
+
+    private func dryRunSummary(_ run: JiraRun) -> String {
+        let nothing = String(localized: "Dry Run: chưa ghi gì lên ADO.")
+        guard run.matched > 0 else { return nothing }
+        return nothing + " " + String(localized: "\(run.matched) issue khác đã khớp ADO nên không liệt kê.")
     }
 
     private func banner(_ text: String, icon: String, tint: Color) -> some View {
@@ -256,7 +273,7 @@ struct JiraSyncPage: View {
             .padding(.vertical, 4)
         } label: {
             HStack(alignment: .firstTextBaseline) {
-                outcomeBadge(t.outcome)
+                JiraOutcomeBadge(outcome: t.outcome, planned: dryRun)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(t.title.isEmpty ? t.jiraKey : t.title)
                     Text("\(t.jiraKey) · \(t.workItemType)\(t.adoId.map { " · #\($0)" } ?? "")")
@@ -273,19 +290,10 @@ struct JiraSyncPage: View {
             }
             if let id = t.adoId, let url = JiraText.adoURL(host.ado, id: id) {
                 Link("Mở #\(id) trên ADO", destination: url)
+                Button("Xem lịch sử #\(String(id))") { history = HistoryTarget(item: id) }.buttonStyle(.link)
             }
         }
         .font(.caption)
-    }
-
-    private func outcomeBadge(_ o: JiraOutcome) -> some View {
-        let (text, color): (String, Color) = switch o {
-        case .created: (String(localized: "Tạo"), .positive)
-        case .updated: (String(localized: "Cập nhật"), .positive)
-        case .skipped: (String(localized: "Bỏ qua"), .fg3)
-        case .failed: (String(localized: "Hỏng"), .accent)
-        }
-        return Text(text).font(.caption.weight(.semibold)).foregroundStyle(color)
     }
 
     private func callRow(_ call: JiraCall) -> some View {
@@ -319,42 +327,34 @@ struct JiraSyncPage: View {
 
     private func reload() {
         runs = host.jiraRuns()
-        if let id = selectedId, !runs.contains(where: { $0.id == id }) { selectedId = runs.first?.id }
+        if live.running, selectedId == Self.liveId { return }
+        if !runs.contains(where: { $0.id == selectedId }) { selectedId = runs.first?.id }
     }
 
-    /// Polls the core's counter while a run is in flight; `work` is the run itself.
-    private func tracking(_ work: () async -> JiraApplyResult) async {
-        busy = true
-        notice = nil
-        progress = JiraProgress(done: 0, total: 0, running: true)
-        let poll = Task {
-            while !Task.isCancelled {
-                progress = host.jiraProgress()
-                try? await Task.sleep(for: .milliseconds(250))
-            }
+    /// The core owns the run, so this also shows one started from the import sheet, by an agent, or
+    /// before the person left this page and came back.
+    private func watch() async {
+        while !Task.isCancelled {
+            let now = host.jiraProgress()
+            let started = now.running && !live.running
+            let ended = !now.running && (live.running || now.startedMs != live.startedMs)
+            if now != live { live = now }
+            if started { selectedId = Self.liveId }
+            if ended { reload() }
+            try? await Task.sleep(for: .milliseconds(now.running ? 300 : 1000))
         }
+    }
+
+    private func start(_ work: () async -> JiraApplyResult) async {
+        starting = true
         let result = await work()
-        poll.cancel()
-        busy = false
+        starting = false
         reload()
-        if result.runId != 0 { selectedId = result.runId }
-        if result.results.isEmpty, result.runId == 0 { notice = String(localized: "Không có gì để chạy.") }
-    }
-
-    private func dryRun() async {
-        await tracking {
-            do {
-                let keys = try await host.jiraPreview().filter { $0.action != .held }.map(\.key)
-                return await host.jiraApply(keys, dryRun: true)
-            } catch {
-                notice = HostErrors.text(error, jira: true)
-                return JiraApplyResult(runId: 0, results: [])
-            }
+        if result.runId != 0 {
+            selectedId = result.runId
+        } else {
+            notice = result.results.first?.error.map(HostErrors.text) ?? String(localized: "Không có gì để chạy.")
         }
-    }
-
-    private func retry(_ run: JiraRun) async {
-        await tracking { await host.jiraRetryFailed(run.id) }
     }
 
     private func export(_ run: JiraRun) {

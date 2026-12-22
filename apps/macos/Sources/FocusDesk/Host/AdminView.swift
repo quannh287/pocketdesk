@@ -81,6 +81,9 @@ struct AdminView: View {
                 case .settings: SettingsPage()
                 }
             }
+            // Reaches every List, Table and Form below, inspectors included, so the window material shows through.
+            .scrollContentBackground(.hidden)
+            .alternatingRowBackgrounds(.disabled)
             .overlay(alignment: .top) { errorBanner }
             .overlay {
                 if !host.isReady, host.error == nil {
@@ -89,6 +92,7 @@ struct AdminView: View {
             }
         }
         .frame(minWidth: 820, minHeight: 520)
+        .containerBackground(.thinMaterial, for: .window)
         // Opened here, never beside `startFocus`: the window dismisses itself without a live session,
         // and the command is a round trip through the core. A phone mirrors the session itself.
         .task(id: host.focus.isFocusing) { if host.focus.isFocusing, !host.isConnected { openWindow(id: "focus") } }
