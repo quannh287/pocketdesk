@@ -165,6 +165,18 @@ extension FocusSnapshot {
         default: String(localized: "Pomodoro · vòng \(round)/4")
         }
     }
+
+    /// SF Symbol for a running or paused session; only meaningful while `isFocusing`.
+    var phaseSymbol: String {
+        switch (isPomodoro, phase) {
+        case (_, _) where !isRunning: "pause.circle.fill"
+        case (false, _): "stopwatch.fill"
+        case (_, _) where overtime: "flame.fill"
+        case (_, "shortBreak"): "cup.and.heat.waves.fill"
+        case (_, "longBreak"): "beach.umbrella.fill"
+        default: "brain.head.profile.fill"
+        }
+    }
 }
 
 /// Progress of the sprint the session works in; `fraction` weighs each task by its estimate.
