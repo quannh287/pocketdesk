@@ -50,6 +50,7 @@
 - [0033 — Agent điều khiển mọi phần của app, người chỉ duyệt thứ rời khỏi Mac](adr/0033-agent-controls-the-whole-app.md) (Accepted)
 - [0034 — Focus theo dự án, chọn việc sau (mở rộng 0030, 0031)](adr/0034-focus-by-project.md) (Accepted)
 - [0035 — Lần nhập Jira hiện từng issue khi đang chạy, Dry Run chỉ quét một lần (sửa 0027, 0028)](adr/0035-jira-live-run.md) (Accepted)
+- [0036 — Nhập Jira giữ nguyên sprint đang đặt trên ADO (sửa 0028)](adr/0036-ado-owns-the-sprint.md) (Accepted)
 
 ## Quy ước
 

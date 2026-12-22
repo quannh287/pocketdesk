@@ -124,8 +124,11 @@ pub fn settings(dir: &Path, keys: KeyStore) -> Settings {
 
 /// An empty `token` keeps the stored one, so editing a field does not make the person retype it.
 pub fn save(dir: &Path, keys: KeyStore, s: &Settings, token: &str) -> io::Result<()> {
-    let _ = std::fs::remove_file(catalog_path(dir));
-    let kept = load(dir, keys).map(|(_, t)| t).unwrap_or_default();
+    let (old, kept) = load(dir, keys).unwrap_or_default();
+    // Dropping the catalog costs the Mappings a slow refetch; only another site or account needs it.
+    if old.site != s.site.trim().trim_end_matches('/') || old.email != s.email {
+        let _ = std::fs::remove_file(catalog_path(dir));
+    }
     let token = if token.is_empty() {
         kept.as_str()
     } else {
@@ -288,8 +291,8 @@ pub fn default_rules() -> Rules {
     Rules::defaults()
 }
 
-/// Overwrites `jira-rules.json` outright — the screen always saves the full merged set, not a
-/// diff, so a value removed there is a value removed here too.
+/// Overwrites `jira-rules.json` outright. Unmapping saves an empty value: a missing key would come
+/// back as its default on the next load.
 pub fn save_rules(dir: &Path, r: &Rules) -> io::Result<()> {
     store::write_atomic(
         &rules_path(dir),
@@ -897,8 +900,9 @@ impl Plan {
     }
 }
 
+/// The title `jira-ado` wrote, so taking over its items does not rename every one of them.
 fn title_of(issue: &Issue) -> String {
-    format!("{} {}", issue.key, issue.summary)
+    format!("{} - {} - {}", issue.key, issue.id, issue.summary)
 }
 
 fn change(name: &str, from: impl Into<String>, to: impl Into<String>) -> Change {
@@ -1123,8 +1127,8 @@ fn plan_update(
     }
 
     if let Some(target) = plan.iteration(issue) {
-        // Finished work stays in the sprint it finished in rather than drifting to the backlog
-        // once Jira closes that sprint.
+        // ADO owns where an existing item sits (ADR 0036); a difference is only reported, and not
+        // for finished work whose Jira sprint has simply closed.
         let finished = is_done(&item.state)
             || plan
                 .rules
@@ -1132,11 +1136,7 @@ fn plan_update(
                 .is_some_and(|s| is_done(&s));
         let to_backlog = target.eq_ignore_ascii_case(&plan.backlog);
         if !(target.eq_ignore_ascii_case(&item.iteration) || to_backlog && finished) {
-            ops.push(Op::set(field::ITERATION, target.to_string()));
-            changes.push(change("iteration", item.iteration.clone(), target));
-            if !target.eq_ignore_ascii_case(&plan.current) {
-                notes.push(note("outsideSprint", &[target]));
-            }
+            notes.push(note("keptAdo", &["iteration", &item.iteration, target]));
         }
     }
 
@@ -2059,6 +2059,31 @@ mod tests {
         assert_eq!(r.priority("unmapped"), 4);
     }
 
+    #[test]
+    fn unmapping_a_default_survives_a_reload_and_only_a_new_site_drops_the_catalog() {
+        let dir = std::env::temp_dir().join(format!("pd-jira-settings-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut r = Rules::defaults();
+        r.states.insert("In Review".into(), String::new());
+        save_rules(&dir, &r).unwrap();
+        assert_eq!(rules(&dir).state(BACKLOG_ITEM, "In Review"), None);
+
+        let mut s = Settings {
+            site: "https://a.atlassian.net".into(),
+            email: "me@a.com".into(),
+            ..Default::default()
+        };
+        save(&dir, KeyStore::File, &s, "t").unwrap();
+        std::fs::write(catalog_path(&dir), "{}").unwrap();
+        s.extra_jql = "project = CAT".into();
+        save(&dir, KeyStore::File, &s, "").unwrap();
+        assert!(cached_catalog(&dir).is_some());
+        s.site = "https://b.atlassian.net".into();
+        save(&dir, KeyStore::File, &s, "").unwrap();
+        assert!(cached_catalog(&dir).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     fn plan() -> Plan {
         Plan::new(
             Settings {
@@ -2092,7 +2117,7 @@ mod tests {
         Detail {
             item: pocketdesk_ado::Item {
                 id: 9,
-                title: "ABC-7 s".into(),
+                title: "ABC-7 - 7 - s".into(),
                 kind: TASK.into(),
                 state: state.into(),
                 iteration: "KAI\\Weekly\\Sprint 10".into(),
@@ -2175,18 +2200,19 @@ mod tests {
     }
 
     #[test]
-    fn the_sprint_follows_jira_but_finished_work_never_drifts_to_the_backlog() {
+    fn an_update_keeps_the_ado_sprint_and_a_create_takes_the_current_one() {
         let mut i = issue("In Progress");
         i.in_active_sprint = Some(false);
         let r = plan_update(&i, "k", &detail("In Progress"), &plan(), None, url);
-        assert_eq!(r.changes[0].to, "KAI\\Weekly");
-        assert_eq!(codes(&r), ["outsideSprint"]);
+        assert!(!names(&r).contains(&"iteration"));
+        assert!(matches!(&r.action, Action::Update { ops, .. } if ops.is_empty()));
+        assert_eq!(codes(&r), ["keptAdo"]);
 
         let mut i = issue("Done");
         i.in_active_sprint = Some(false);
         i.time_spent_s = Some(3600);
         let r = plan_update(&i, "k", &detail("In Progress"), &plan(), None, url);
-        assert!(!names(&r).contains(&"iteration"));
+        assert!(!codes(&r).contains(&"keptAdo"));
 
         i.in_active_sprint = None;
         let r = plan_create(&i, "k", &plan(), None, url);
