@@ -97,7 +97,9 @@ struct FocusView: View {
             if f.isPomodoro { RoundDots(u: u) }
 
             Group {
-                if let task = f.current {
+                if let area = f.allAreas.first(where: { $0.id == f.currentHabit }) {
+                    Text(verbatim: area.name).foregroundStyle(Color.fg2)
+                } else if let task = f.current {
                     HStack(spacing: 1.4 * u) {
                         Text(verbatim: "#\(task.id)").font(.app(max(10, 4 * u), .medium)).foregroundStyle(Color.fg2)
                         Text(verbatim: task.title).foregroundStyle(Color.fg2)
@@ -121,7 +123,7 @@ struct FocusView: View {
                         Button("Xong") { host.send("taskDone", ["taskId": cur.id]) }
                     }
                     Button("Kết thúc", role: .destructive) {
-                        if f.current != nil { confirmStop = true } else { host.send("stopFocus") }
+                        if f.current != nil || f.currentHabit != nil { confirmStop = true } else { host.send("stopFocus") }
                     }
                 }
                 .font(.app(max(12, 3.2 * u), .medium))

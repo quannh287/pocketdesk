@@ -1,8 +1,8 @@
 #if os(macOS)
 import SwiftUI
 
-/// Weekday columns on the Tasks board. A column is a real date, so every weekday takes a drop and
-/// any week can be planned; the day a card sits in is the task's `plannedOn` (ADR 0019).
+/// Weekday columns of the Week page. A column is a real date, so every weekday takes a drop and
+/// any week can be planned (ADR 0019).
 enum TaskDay: Int, CaseIterable, Identifiable {
     case mon, tue, wed, thu, fri, sat, sun
     var id: Self { self }
@@ -33,204 +33,131 @@ enum TaskDay: Int, CaseIterable, Identifiable {
 
     var isWeekend: Bool { self == .sat || self == .sun }
 
-    /// Monday-based, so `.mon` is 0 whatever the calendar's first weekday is.
-    static func of(_ date: Date) -> TaskDay {
-        TaskDay(rawValue: (Calendar.current.component(.weekday, from: date) + 5) % 7) ?? .mon
-    }
-
-    static var today: TaskDay { of(.now) }
-
     func date(in week: Date) -> Date {
         Calendar.current.date(byAdding: .day, value: rawValue, to: week) ?? week
     }
 }
 
-enum PlannedDay {
-    /// The one place `plannedOn` is parsed or written; POSIX locale so a Gregorian day stays a day.
-    static let format: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd"
-        return f
-    }()
-
-    static func key(_ date: Date) -> String { format.string(from: date) }
-    static func date(_ key: String?) -> Date? { key.flatMap { format.date(from: $0) } }
-
-    /// Monday 00:00 of the week `date` falls in.
-    static func weekStart(of date: Date) -> Date {
-        let cal = Calendar.current
-        let start = cal.startOfDay(for: date)
-        return cal.date(byAdding: .day, value: -TaskDay.of(start).rawValue, to: start) ?? start
-    }
-}
-
-enum BoardScope: String, CaseIterable, Identifiable {
-    case weekday, all
-    var id: Self { self }
-    var title: String { self == .weekday ? String(localized: "Trong tuần") : String(localized: "Cả tuần") }
-    var days: [TaskDay] { TaskDay.allCases.filter { self == .all || !$0.isWeekend } }
-}
-
-/// One card in a column: a root plus the children that belong to that day. A child carries its own
-/// `plannedOn`, so one parent can show up on several days with different children under it.
-struct DayCard: Identifiable {
-    let root: PTask
-    let kids: [PTask]
-    var id: Int { root.id }
-}
-
-/// Tasks as day columns under a Calendar-style week header: drag a card to another column to plan it
-/// for that day, or to the backlog on the left to take it out of the week.
+/// The week as areas × days (ADR 0030): drag a card to another day to replan it, to another row to
+/// change its area, or to the first column to take it off the week.
 struct TasksBoard: View {
     @Environment(HostModel.self) private var host
-    let scope: BoardScope
+    let place: Place?
     let query: String
+    let now: Date
     @Binding var picked: Int?
     let menu: (PTask) -> AnyView
 
-    /// Narrowest a shared column may get before the board goes back to fixed columns and scrolling.
-    private static let minColumn: CGFloat = 180
-    private static let scrollColumn: CGFloat = 250
-    // ponytail: the hours are a ruler only; tasks have no start time, so cards stack as before.
-    private static let hours = Array(8...20)
-    private static let hourHeight: CGFloat = 48
-    private static let gutter: CGFloat = 56
-    /// Gap above the first hour line so its label is not cut by the pinned header.
-    private static let rulerTop: CGFloat = 10
-    private static let backlogColumn: CGFloat = 220
-    @State private var headerHeight: CGFloat = 0
+    /// Narrowest a shared column may get before the grid goes back to fixed columns and scrolling.
+    private static let minColumn: CGFloat = 128
+    private static let scrollColumn: CGFloat = 180
+    private static let gutter: CGFloat = 116
+    @AppStorage("tasksBoardWeekend") private var showsWeekend = false
     @State private var weekStart = PlannedDay.weekStart(of: .now)
+    /// Lets a card travel to its new cell instead of vanishing from one and appearing in another.
+    @Namespace private var cards
+
+    private var days: [TaskDay] { TaskDay.allCases.filter { showsWeekend || !$0.isWeekend } }
 
     var body: some View {
-        HStack(spacing: 0) {
-            if !backlogCards.isEmpty {
-                backlog
-                Divider()
+        let f = host.focus
+        let tasks = f.leaves.filter { t in t.matches(query) || f.parent(of: t)?.matches(query) == true }
+        let byArea = Dictionary(grouping: tasks) { f.area(of: $0)?.id ?? 0 }
+        let rows = f.shownAreas(in: place)
+        GeometryReader { geo in
+            let columns = CGFloat(days.count + 1)
+            let fits = (geo.size.width - Self.gutter) / columns >= Self.minColumn
+            ScrollView([.vertical, fits ? [] : .horizontal]) {
+                LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
+                    Section {
+                        ForEach(rows) { a in areaRow(a, byArea[a.id] ?? [], fits) }
+                        // Always reachable: a task in no area must not vanish from the week.
+                        if rows.isEmpty || byArea[0] != nil { areaRow(nil, byArea[0] ?? [], fits) }
+                    } header: {
+                        row(fits) { Color.clear } cell: { header($0, shown(tasks)) }
+                            .background(.background)
+                            .overlay(alignment: .bottom) { Divider() }
+                    }
+                }
+                .frame(minHeight: geo.size.height, alignment: .top)
+                .moves(with: tasks.map { [$0.id, f.area(of: $0)?.id ?? 0, f.day(of: $0).hashValue] })
+                .moves(with: rows.map(\.id))
+                .moves(with: showsWeekend)
             }
-            week
         }
         .background(.background)
         .safeAreaInset(edge: .top, spacing: 0) { weekTitle }
     }
 
-    private var week: some View {
-        GeometryReader { geo in
-            // Columns share the width when they fit; below that they keep 250 pt and scroll.
-            let fits = (geo.size.width - Self.gutter) / CGFloat(scope.days.count) >= Self.minColumn
-            let ruler = Self.rulerTop + CGFloat(Self.hours.count - 1) * Self.hourHeight + Self.rulerTop
-            ScrollView([.vertical, fits ? [] : .horizontal]) {
-                LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
-                    Section {
-                        row(fits, gutter: hourLabels) { column($0) }
-                            .background(alignment: .topLeading) { hourLines }
-                            // Minus the pinned header, or the board always scrolls by that much.
-                            .frame(minHeight: max(ruler, geo.size.height - headerHeight), alignment: .top)
-                    } header: {
-                        row(fits, gutter: monthCorner) { header($0) }
-                            .background(.background)
-                            .overlay(alignment: .bottom) { Divider() }
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
-                    }
-                }
-            }
-        }
+    private func shown(_ tasks: [PTask]) -> [PTask] {
+        tasks.filter { host.focus.shows(host.focus.area(of: $0), in: place) }
     }
 
-    /// Tasks with no planned day; only shown while there are some. It does not belong to the week on show, so it keeps its own header.
-    private var backlog: some View {
-        let cards = backlogCards
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Text("Chưa xếp").font(.title3)
-                Spacer(minLength: 0)
-                Text(verbatim: String(cards.count)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
-            }
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(cards) { card($0) }
-                }
-                .padding(.horizontal, 8).padding(.bottom, 10)
-            }
-        }
-        .frame(width: Self.backlogColumn)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(.background.secondary)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Chưa xếp")
-        .dropDestination(for: String.self) { items, _ in return plan(items, on: nil) }
-    }
-
-    /// Header and columns share this so their widths and dividers line up.
-    private func row<Gutter: View, Cell: View>(_ fits: Bool, gutter: Gutter, @ViewBuilder _ cell: @escaping (TaskDay) -> Cell) -> some View {
+    /// Header and rows share this so their widths and dividers line up; a nil day is `Chưa xếp`.
+    private func row<Gutter: View, Cell: View>(_ fits: Bool, @ViewBuilder gutter: () -> Gutter, @ViewBuilder cell: @escaping (TaskDay?) -> Cell) -> some View {
         HStack(alignment: .top, spacing: 0) {
-            gutter.frame(width: Self.gutter)
-            ForEach(scope.days) { day in
+            gutter().frame(width: Self.gutter)
+            ForEach([nil] + days.map(Optional.some), id: \.self) { day in
                 cell(day)
                     .frame(minWidth: fits ? Self.minColumn : Self.scrollColumn,
                            maxWidth: fits ? .infinity : Self.scrollColumn, maxHeight: .infinity, alignment: .top)
+                    .background(day.map { isToday($0.date(in: weekStart)) } == true ? Color.accent.opacity(0.07) : .clear)
                     // Divider in an overlay draws horizontally, so the column rule is a 1 pt rectangle.
                     .overlay(alignment: .leading) { Rectangle().fill(.separator).frame(width: 1) }
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var monthCorner: some View {
-        Text("Thg \(Calendar.current.component(.month, from: weekStart))")
-            .font(.caption).foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-            .padding(.trailing, 8).padding(.bottom, 8)
-    }
-
-    private var hourLabels: some View {
-        ZStack(alignment: .topTrailing) {
-            ForEach(Array(Self.hours.enumerated()), id: \.element) { i, h in
-                Text(verbatim: String(format: "%02d:00", h))
-                    .font(.caption2).monospacedDigit().foregroundStyle(.secondary)
-                    .offset(y: Self.rulerTop + CGFloat(i) * Self.hourHeight - 7)
+    private func areaRow(_ area: PArea?, _ tasks: [PTask], _ fits: Bool) -> some View {
+        row(fits) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(area?.name ?? String(localized: "Chưa có dự án")).fontWeight(.semibold).lineLimit(2)
+                if let area, let habit = area.habit {
+                    Text("\(area.score(week: weekStart))/\(habit.days.count) buổi").font(.caption).foregroundStyle(.secondary)
+                }
+                if !tasks.isEmpty { Text("\(tasks.count) việc").font(.caption).foregroundStyle(.secondary) }
             }
-        }
-        .padding(.trailing, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-        .accessibilityHidden(true)
-    }
-
-    private var hourLines: some View {
-        Canvas { ctx, size in
-            for i in Self.hours.indices {
-                let y = Self.rulerTop + CGFloat(i) * Self.hourHeight
-                ctx.fill(Path(CGRect(x: Self.gutter, y: y, width: size.width - Self.gutter, height: 1)), with: .style(.separator))
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .padding(10)
+        } cell: { day in
+            let key = day.map { PlannedDay.key($0.date(in: weekStart)) }
+            VStack(alignment: .leading, spacing: 6) {
+                if let day, let area, area.habit != nil { HabitCell(area: area, date: day.date(in: weekStart), now: now) }
+                ForEach(tasks.filter { host.focus.day(of: $0) == key }) { card($0) }
             }
+            .padding(6)
+            .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity, alignment: .top)
+            .contentShape(.rect)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("\(area?.name ?? String(localized: "Chưa có dự án")), \(day?.title ?? String(localized: "Chưa xếp"))")
+            // Int is not Transferable, so a card carries its id as text.
+            .dropDestination(for: String.self) { items, _ in return drop(items, on: key, in: area) }
         }
-        .accessibilityHidden(true)
+        .overlay(alignment: .bottom) { Divider() }
     }
 
     private var weekTitle: some View {
         let month = Calendar.current.component(.month, from: weekStart)
         let week = Calendar(identifier: .iso8601).component(.weekOfYear, from: weekStart)
-        let isThisWeek = weekStart == PlannedDay.weekStart(of: .now)
         return HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("Tháng \(month)").fontWeight(.bold)
-                    Text(verbatim: String(Calendar.current.component(.year, from: weekStart))).fontWeight(.light).foregroundStyle(.secondary)
-                }
-                .font(.largeTitle)
-                Text("Tuần \(week)").font(.subheadline).foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("Tuần \(week)").fontWeight(.bold)
+                Text("Tháng \(month)").fontWeight(.light).foregroundStyle(.secondary)
             }
+            .font(.title)
             Spacer(minLength: 0)
             HStack(spacing: 6) {
+                Toggle("Cuối tuần", isOn: $showsWeekend).toggleStyle(.checkbox).fixedSize().padding(.trailing, 8)
                 Button { move(weeks: -1) } label: { Image(systemName: "chevron.left") }
                     .accessibilityLabel("Tuần trước")
-                Button("Tuần này") { weekStart = PlannedDay.weekStart(of: .now) }
-                    .disabled(isThisWeek)
+                Button("Tuần này") { weekStart = PlannedDay.weekStart(of: now) }
+                    .disabled(weekStart == PlannedDay.weekStart(of: now))
                 Button { move(weeks: 1) } label: { Image(systemName: "chevron.right") }
                     .accessibilityLabel("Tuần sau")
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 12)
+        .padding(.horizontal, 18).padding(.vertical, 10)
         .background(.background)
     }
 
@@ -240,147 +167,129 @@ struct TasksBoard: View {
         }
     }
 
-    /// `nil` takes the tasks out of the week. Returns whether anything was dropped.
-    private func plan(_ items: [String], on date: Date?) -> Bool {
-        let key = date.map(PlannedDay.key)
+    /// A drop on the row the task is already in changes only its day, so it stays automatic.
+    private func drop(_ items: [String], on key: String?, in area: PArea?) -> Bool {
         let ids = items.compactMap(Int.init)
-        for id in ids where host.focus.tasks.contains(where: { $0.id == id && $0.plannedOn != key }) {
-            host.send("editTask", ["taskId": id, "plannedOn": key ?? NSNull()])
+        host.plan(ids.map { DayMove(id: $0, day: key) })
+        if let area {
+            for t in host.focus.tasks where ids.contains(t.id) && host.focus.area(of: t)?.id != area.id {
+                host.send("editTask", ["taskId": t.id, "area": area.id])
+            }
         }
         return !ids.isEmpty
     }
 
-    private func column(_ day: TaskDay) -> some View {
-        let date = day.date(in: weekStart)
-        let cards = self.cards(day)
-        return VStack(alignment: .leading, spacing: 8) {
-            if cards.isEmpty {
-                Text("Kéo task vào đây")
-                    .font(.caption).foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 8))
-            }
-            ForEach(cards) { card($0) }
-        }
-        .padding(.horizontal, 8).padding(.vertical, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(isToday(date) ? Color.accent.opacity(0.07) : .clear)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(isToday(date) ? String(localized: "\(day.title), hôm nay") : day.title)
-        // Int is not Transferable, so a card carries its id as text.
-        .dropDestination(for: String.self) { items, _ in return plan(items, on: date) }
-    }
+    private func isToday(_ date: Date) -> Bool { Calendar.current.isDate(date, inSameDayAs: now) }
 
-    private func isToday(_ date: Date) -> Bool { Calendar.current.isDateInToday(date) }
-
-    private func header(_ day: TaskDay) -> some View {
-        let date = day.date(in: weekStart)
-        let cards = self.cards(day)
-        let minutes = minutes(cards)
-        let today = isToday(date)
-        return HStack(spacing: 6) {
-            Group {
-                Text(day.short)
-                Text(verbatim: String(Calendar.current.component(.day, from: date)))
-                    .monospacedDigit()
-                    .padding(.horizontal, 6).frame(minWidth: 26, minHeight: 26)
-                    .foregroundStyle(today ? Color.onAccent : .primary)
-                    .background(today ? Color.accent : .clear, in: .capsule)
+    @ViewBuilder private func header(_ day: TaskDay?, _ tasks: [PTask]) -> some View {
+        let date = day?.date(in: weekStart)
+        let key = date.map(PlannedDay.key)
+        let mine = tasks.filter { host.focus.day(of: $0) == key }
+        let minutes = Int((mine.reduce(0) { $0 + ($1.estimate ?? 0) } * 60).rounded())
+        let today = date.map(isToday) == true
+        VStack(alignment: .leading, spacing: 2) {
+            if let day, let date {
+                Text(verbatim: "\(day.short) \(Calendar.current.component(.day, from: date))")
+                    .fontWeight(today ? .bold : .regular)
+                    .foregroundStyle(today ? Color.accent : .primary)
+            } else {
+                Text("Chưa xếp")
             }
-            .font(.title3).fontWeight(today ? .semibold : .regular)
-            .foregroundStyle(today ? Color.accent : .primary)
-            .fixedSize()
-            Spacer(minLength: 0)
-            Text(minutes > 0 ? "\(cards.count) · \(minutes) phút" : "\(cards.count)")
-                .foregroundStyle(.secondary).monospacedDigit()
-                .accessibilityLabel(minutes > 0 ? "\(cards.count) task, \(minutes) phút" : "\(cards.count) task")
-                .font(.caption).lineLimit(1)
+            Text(minutes > 0 ? "\(mine.count) · \(minutes) phút" : "\(mine.count)")
+                .font(.caption).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                .accessibilityLabel(minutes > 0 ? "\(mine.count) task, \(minutes) phút" : "\(mine.count) task")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10).padding(.vertical, 6)
         .accessibilityElement(children: .combine)
     }
 
-    /// A root lands on a day either by its own `plannedOn` — then it brings the children that have
-    /// no day of their own — or because some of its children are planned there.
-    private func cards(_ day: TaskDay) -> [DayCard] {
-        let key = PlannedDay.key(day.date(in: weekStart))
+    private func card(_ task: PTask) -> some View {
         let f = host.focus
-        return f.roots(matching: query).compactMap { root in
-            let kids = f.children(of: root.id)
-            let onDay = kids.filter { $0.plannedOn == key }
-            if !onDay.isEmpty { return DayCard(root: root, kids: onDay) }
-            guard root.plannedOn == key else { return nil }
-            return DayCard(root: root, kids: kids.filter { $0.plannedOn == nil })
-        }
-    }
-
-    /// Nothing planned at all: the root has no day, and neither has any of its children.
-    private var backlogCards: [DayCard] {
-        let f = host.focus
-        return f.roots(matching: query).compactMap { root in
-            guard root.plannedOn == nil else { return nil }
-            let kids = f.children(of: root.id)
-            let free = kids.filter { $0.plannedOn == nil }
-            guard kids.isEmpty || !free.isEmpty else { return nil }
-            return DayCard(root: root, kids: free)
-        }
-    }
-
-    private func card(_ card: DayCard) -> some View {
-        let root = card.root
-        let kids = card.kids
-        return VStack(alignment: .leading, spacing: 6) {
-            TaskLine(task: root, kids: kids, showsDay: false)
-            ForEach(kids) { kid in
-                TaskLine(task: kid, showsDay: false)
-                    .font(.caption).padding(.leading, 14)
-                    .contentShape(.rect)
-                    // A child drags on its own, so one parent can span several days.
-                    .draggable(String(kid.id)) {
-                        Text(kid.title).font(.caption).padding(6).background(.regularMaterial, in: .rect(cornerRadius: 6))
-                    }
-                    .contextMenu { moveMenu(kid) }
+        return VStack(alignment: .leading, spacing: 2) {
+            if let parent = f.parent(of: task) {
+                Text(parent.title).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
+            Text(task.title).font(.callout).lineLimit(3)
+            HStack(spacing: 6) {
+                Text(verbatim: "P\(task.priority)")
+                if let e = task.estimate { Text("\(Int((e * 60).rounded())) phút") }
+                if f.doing.contains(where: { $0.id == task.id }) {
+                    Image(systemName: "target").foregroundStyle(Color.accent).accessibilityLabel("Đang làm")
+                }
+            }
+            .font(.caption2).foregroundStyle(.secondary)
         }
-        .padding(9)
+        .padding(7)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(picked == root.id ? AnyShapeStyle(.selection) : AnyShapeStyle(.background.secondary), in: .rect(cornerRadius: 9))
-        .overlay(RoundedRectangle(cornerRadius: 9).stroke(.separator))
+        .background(picked == task.id ? AnyShapeStyle(.selection) : AnyShapeStyle(.background.secondary), in: .rect(cornerRadius: 7))
+        .overlay(RoundedRectangle(cornerRadius: 7).stroke(.separator))
+        .matchedGeometryEffect(id: task.id, in: cards)
         .contentShape(.rect)
-        .onTapGesture { picked = root.id }
+        .onTapGesture { picked = task.id }
         .contextMenu {
-            menu(root)
+            menu(task)
             Divider()
-            moveMenu(root)
+            moveMenu(task)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(root.title)
-        .accessibilityAction(named: "Mở chi tiết") { picked = root.id }
-        .draggable(String(root.id)) {
-            Text(root.title).font(.caption).padding(6).background(.regularMaterial, in: .rect(cornerRadius: 6))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { picked = task.id }
+        .draggable(String(task.id)) {
+            Text(task.title).font(.caption).padding(6).background(.regularMaterial, in: .rect(cornerRadius: 6))
         }
     }
 
     /// The only way to change the day without dragging, which VoiceOver and the keyboard cannot do.
     @ViewBuilder private func moveMenu(_ task: PTask) -> some View {
+        let at = host.focus.day(of: task)
         Menu("Chuyển sang") {
-            ForEach(scope.days) { day in
-                let date = day.date(in: weekStart)
-                Button(day.title) { _ = plan([String(task.id)], on: date) }
-                    .disabled(task.plannedOn == PlannedDay.key(date))
+            ForEach(days) { day in
+                let key = PlannedDay.key(day.date(in: weekStart))
+                Button(day.title) { host.plan([DayMove(id: task.id, day: key)]) }.disabled(at == key)
             }
             Divider()
-            Button("Bỏ khỏi tuần") { _ = plan([String(task.id)], on: nil) }
-                .disabled(task.plannedOn == nil)
+            Button("Bỏ khỏi tuần") { host.plan([DayMove(id: task.id, day: nil)]) }.disabled(at == nil)
+        }
+    }
+}
+
+/// One day of a habit on the week grid; a click marks it done or takes that back.
+private struct HabitCell: View {
+    @Environment(HostModel.self) private var host
+    let area: PArea
+    let date: Date
+    let now: Date
+
+    var body: some View {
+        let key = PlannedDay.key(date)
+        let day = area.day(key)
+        let planned = area.habit?.days.contains(WeekDay.iso(date)) == true
+        let today = PlannedDay.key(now)
+        if planned || day.done {
+            Button { host.send("logHabit", ["areaId": area.id, "day": key, "done": !day.done]) } label: {
+                Label {
+                    Text(verbatim: label(day, past: key < today)).lineLimit(1)
+                } icon: {
+                    Image(systemName: day.done ? "checkmark.circle.fill" : "circle").contentTransition(.symbolEffect(.replace))
+                }
+                .font(.caption)
+                .foregroundStyle(day.done ? AnyShapeStyle(Color.positive) : AnyShapeStyle(.secondary))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(key > today)
+            .moves(with: day)
+            .accessibilityLabel("\(area.name): \(label(day, past: key < today))")
         }
     }
 
-    /// A card with children counts only the children on show; a leaf counts itself.
-    private func minutes(_ cards: [DayCard]) -> Int {
-        cards.reduce(0) { sum, c in
-            let hours = c.kids.isEmpty ? (c.root.estimate ?? 0) : c.kids.reduce(0) { $0 + ($1.estimate ?? 0) }
-            return sum + Int((hours * 60).rounded())
-        }
+    private func label(_ day: HabitDay, past: Bool) -> String {
+        if day.done { return String(localized: "Xong") }
+        if day.skip { return String(localized: "Bỏ qua") }
+        if past { return String(localized: "Lỡ") }
+        return area.habit.map { $0.amount($0.target) } ?? ""
     }
 }
 #endif
