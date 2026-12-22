@@ -21,6 +21,16 @@
         }
       }
     },
+    "%@ (iCloud)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "%@ (iCloud)",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "%@ / ước %@h" : {
       "localizations" : {
         "vi" : {
@@ -443,6 +453,16 @@
         }
       }
     },
+    "%lld task · sửa lần cuối %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld task · sửa lần cuối %2$@"
+          }
+        }
+      }
+    },
     "%lld task, %lld phút" : {
       "localizations" : {
         "vi" : {
@@ -507,8 +527,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%lld việc trong phiên tới",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%lld việc trong phiên tới"
           }
         }
       }
@@ -547,8 +567,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%lld âm thanh",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%lld âm thanh"
           }
         }
       }
@@ -873,8 +893,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Azure DevOps và Jira",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Azure DevOps và Jira"
           }
         }
       }
@@ -883,8 +903,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Biểu tượng app",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Biểu tượng app"
           }
         }
       }
@@ -893,8 +913,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Bàn",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Bàn"
           }
         }
       }
@@ -913,8 +933,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Báo trạng thái âm thanh",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Báo trạng thái âm thanh"
           }
         }
       }
@@ -925,6 +945,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bạn đã từ chối ghép thiết bị"
+          }
+        }
+      }
+    },
+    "Bản trên iCloud" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Bản trên iCloud",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Bản trên iCloud do một phiên bản PocketDesk mới hơn ghi. Cập nhật app trên Mac này." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Bản trên iCloud do một phiên bản PocketDesk mới hơn ghi. Cập nhật app trên Mac này.",
+            "state" : "translated"
           }
         }
       }
@@ -965,6 +1005,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bấm Focus ở một dự án, hoặc chọn ít nhất 1 task"
+          }
+        }
+      }
+    },
+    "Bật dùng chung qua iCloud" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Bật dùng chung qua iCloud",
+            "state" : "translated"
           }
         }
       }
@@ -1317,8 +1367,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chưa chọn việc nào",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chưa chọn việc nào"
           }
         }
       }
@@ -1821,8 +1871,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chọn một preset hoặc bấm vào âm thanh",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chọn một preset hoặc bấm vào âm thanh"
           }
         }
       }
@@ -1851,8 +1901,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chọn việc bên dưới, hoặc focus cả dự án",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chọn việc bên dưới, hoặc focus cả dự án"
           }
         }
       }
@@ -2018,6 +2068,16 @@
         }
       }
     },
+    "Có bản mới từ Mac khác, sẽ nhận khi phiên focus kết thúc." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Có bản mới từ Mac khác, sẽ nhận khi phiên focus kết thúc.",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Có ghi chú" : {
       "localizations" : {
         "vi" : {
@@ -2042,8 +2102,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Công việc",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Công việc"
           }
         }
       }
@@ -2303,6 +2363,16 @@
         }
       }
     },
+    "Dùng chung task với các Mac khác của bạn" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Dùng chung task với các Mac khác của bạn",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Dồn nhịp 1 phút cuối" : {
       "localizations" : {
         "vi" : {
@@ -2488,8 +2558,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Focus thói quen",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Focus thói quen"
           }
         }
       }
@@ -2568,8 +2638,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Ghi thói quen",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Ghi thói quen"
           }
         }
       }
@@ -2764,6 +2834,46 @@
         }
       }
     },
+    "Giữ bản của Mac này" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Giữ bản của Mac này",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Giữ bản này" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Giữ bản này",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Giữ bản trên Mac" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Giữ bản trên Mac",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Giữ bản trên iCloud" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Giữ bản trên iCloud",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Giữ giá trị ADO cho %@: ADO %@ — Jira %@" : {
       "localizations" : {
         "vi" : {
@@ -2871,6 +2981,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gửi"
+          }
+        }
+      }
+    },
+    "Hai Mac đã sửa khác nhau. Chọn một bản để giữ; bản kia được sao lưu trên Mac này." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Hai Mac đã sửa khác nhau. Chọn một bản để giữ; bản kia được sao lưu trên Mac này.",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Hai Mac đã sửa task khác nhau" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Hai Mac đã sửa task khác nhau",
+            "state" : "translated"
           }
         }
       }
@@ -3324,8 +3454,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Khoá của Mac",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Khoá của Mac"
           }
         }
       }
@@ -3355,8 +3485,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Khoá mới ngắt mọi điện thoại và Kindle; từng máy phải ghép lại.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Khoá mới ngắt mọi điện thoại và Kindle; từng máy phải ghép lại."
           }
         }
       }
@@ -3785,6 +3915,16 @@
         }
       }
     },
+    "Không đọc hoặc ghi được bản trên iCloud Drive" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Không đọc hoặc ghi được bản trên iCloud Drive",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Không đọc hoặc ghi được dữ liệu trên máy" : {
       "localizations" : {
         "vi" : {
@@ -3799,8 +3939,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không đổi được biểu tượng",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không đổi được biểu tượng"
           }
         }
       }
@@ -4131,6 +4271,26 @@
         }
       }
     },
+    "Lấy bản của %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Lấy bản của %@",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Lấy bản này" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Lấy bản này",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Lần chạy #%llu" : {
       "localizations" : {
         "vi" : {
@@ -4352,6 +4512,16 @@
         }
       }
     },
+    "Mac này: %@\n%@: %@\n\nChọn một bản để giữ. Bản kia được sao lưu trên Mac này." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac này: %1$@\n%2$@: %3$@\n\nChọn một bản để giữ. Bản kia được sao lưu trên Mac này."
+          }
+        }
+      }
+    },
     "Mac đang chạy phiên bản giao thức mới hơn. Cập nhật PocketDesk trên điện thoại để tiếp tục." : {
       "localizations" : {
         "vi" : {
@@ -4479,8 +4649,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Mặt số",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Mặt số"
           }
         }
       }
@@ -4641,8 +4811,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Mở trang Nguồn",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Mở trang Nguồn"
           }
         }
       }
@@ -4878,6 +5048,16 @@
         }
       }
     },
+    "Nhận bản từ iCloud" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Nhận bản từ iCloud",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Nhận hết hôm nay" : {
       "localizations" : {
         "vi" : {
@@ -5107,8 +5287,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Pomodoro / Timer",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Pomodoro / Timer"
           }
         }
       }
@@ -5187,8 +5367,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Quyền của điện thoại",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Quyền của điện thoại"
           }
         }
       }
@@ -5730,6 +5910,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Task đang có task con nên phải là task gốc"
+          }
+        }
+      }
+    },
+    "Task, dự án, thói quen và lịch sử nằm trong thư mục Pocketdesk trên iCloud Drive của bạn, gồm cả tiêu đề và ghi chú task từ ADO. Token và thiết bị đã ghép không được đưa lên. Dùng mỗi lúc một Mac: sửa trên cả hai khi chưa đồng bộ thì bạn phải chọn giữ một bản." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Task, dự án, thói quen và lịch sử nằm trong thư mục Pocketdesk trên iCloud Drive của bạn, gồm cả tiêu đề và ghi chú task từ ADO. Token và thiết bị đã ghép không được đưa lên. Dùng mỗi lúc một Mac: sửa trên cả hai khi chưa đồng bộ thì bạn phải chọn giữ một bản.",
+            "state" : "translated"
           }
         }
       }
@@ -6522,8 +6712,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Túi",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Túi"
           }
         }
       }
@@ -6582,8 +6772,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tạo khoá mới…",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tạo khoá mới…"
           }
         }
       }
@@ -6634,6 +6824,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tắt"
+          }
+        }
+      }
+    },
+    "Tắt dùng chung qua iCloud" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Tắt dùng chung qua iCloud",
+            "state" : "translated"
           }
         }
       }
@@ -6803,8 +7003,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Việc tốn nhiều giờ nhất",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Việc tốn nhiều giờ nhất"
           }
         }
       }
@@ -6823,8 +7023,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Vòng giờ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Vòng giờ"
           }
         }
       }
@@ -6883,8 +7083,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Về trang Hôm nay",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Về trang Hôm nay"
           }
         }
       }
@@ -7311,6 +7511,26 @@
         }
       }
     },
+    "iCloud Drive" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "iCloud Drive",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "iCloud Drive chưa bật trên Mac này. Bật trong Cài đặt Hệ thống, mục tài khoản Apple." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "iCloud Drive chưa bật trên Mac này. Bật trong Cài đặt Hệ thống, mục tài khoản Apple.",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "không gửi" : {
       "localizations" : {
         "vi" : {
@@ -7547,8 +7767,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Âm lượng %@",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Âm lượng %@"
           }
         }
       }
@@ -7839,8 +8059,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đang tắt",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đang tắt"
           }
         }
       }
@@ -7899,8 +8119,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Điện thoại",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Điện thoại"
           }
         }
       }
@@ -8085,6 +8305,16 @@
         }
       }
     },
+    "Đã khớp với iCloud" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đã khớp với iCloud",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Đã kết nối" : {
       "localizations" : {
         "vi" : {
@@ -8209,8 +8439,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Được phép",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Được phép"
           }
         }
       }
@@ -8219,8 +8449,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đặt tên sprint",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đặt tên sprint"
           }
         }
       }
@@ -8361,8 +8591,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đổi giờ văn phòng",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đổi giờ văn phòng"
           }
         }
       }
@@ -8371,8 +8601,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đổi luật Pomodoro",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đổi luật Pomodoro"
           }
         }
       }
@@ -8491,8 +8721,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Ước lượng %lld phút",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Ước lượng %lld phút"
           }
         }
       }

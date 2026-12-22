@@ -112,6 +112,7 @@ async fn host(http: Arc<dyn Http>) -> (HostEngine, std::path::PathBuf) {
         android_usb_port: None,
         panel_port: None,
         ado_http: Some(http),
+        icloud: None,
     })
     .await
     .unwrap();

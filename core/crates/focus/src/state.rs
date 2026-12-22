@@ -62,6 +62,9 @@ pub struct FocusModule {
     session_area: Option<(u64, String)>,
     /// Ids the last command made; never saved.
     created: Vec<u64>,
+    /// Counts changes made on this machine; an ADO pull is not one, every Mac redoes it (ADR 0038).
+    edits: u64,
+    edited_at: i64,
 }
 
 #[derive(Serialize)]
@@ -128,6 +131,10 @@ struct Persisted {
     areas: Vec<Area>,
     #[serde(default)]
     office_hours: OfficeHours,
+    #[serde(default)]
+    edits: u64,
+    #[serde(default)]
+    edited_at: i64,
 }
 
 fn yes() -> bool {
@@ -273,7 +280,14 @@ impl FocusModule {
             office_hours: OfficeHours::default(),
             session_area: None,
             created: Vec::new(),
+            edits: 0,
+            edited_at: 0,
         }
+    }
+
+    fn edited(&mut self, now: i64) {
+        self.edits += 1;
+        self.edited_at = now;
     }
 
     fn now(&self) -> i64 {
@@ -461,6 +475,8 @@ impl FocusModule {
             auto_next: self.timer.auto_next,
             areas: self.areas.clone(),
             office_hours: self.office_hours.clone(),
+            edits: self.edits,
+            edited_at: self.edited_at,
         };
         serde_json::to_value(p).unwrap_or(Value::Null)
     }
@@ -484,8 +500,26 @@ impl FocusModule {
         self.tasks = p.tasks;
         self.areas = p.areas;
         self.office_hours = p.office_hours;
+        self.edits = p.edits;
+        self.edited_at = p.edited_at;
         self.rev += 1;
         true
+    }
+
+    /// Replaces everything with another Mac's save; refused mid-session, whose clock would lose its task.
+    fn adopt(&mut self, v: &Value) -> Result<bool, AckError> {
+        if self.timer.focusing {
+            return Err(AckError::Failed);
+        }
+        let edits = self.edits;
+        if !self.restore(v) {
+            return Err(AckError::BadArgs);
+        }
+        self.edits = edits;
+        self.done.clear();
+        self.session_area = None;
+        self.current_id = None;
+        Ok(true)
     }
 
     /// Drops a task from the session (selection, done, current) after it is deleted or completed.
@@ -509,6 +543,9 @@ impl FocusModule {
             self.current_id.is_some() || area.is_some(),
         ) {
             let spent = (now - since).max(0);
+            if spent > 0 {
+                self.edited(now);
+            }
             if let Some((id, day)) = &area {
                 if let Some(a) = self.areas.iter_mut().find(|a| a.id == *id) {
                     if spent > 0 {
@@ -904,7 +941,8 @@ impl FocusModule {
                 }
                 Ok(changed)
             }
-            // The three actions below are the host's sync seam; no client sends them.
+            // The four actions below are the host's sync seam; no client sends them.
+            "adoptState" => self.adopt(args),
             "applySync" => {
                 if let Some(e) = args.get("error").and_then(Value::as_str) {
                     self.error = Some(e.chars().take(STATE_MAX * 4).collect());
@@ -1187,7 +1225,7 @@ impl Module for FocusModule {
         match action {
             "deleteTask" => Some(Tier::High),
             // The host's own sync seam: a remote principal reaches a person every time.
-            "applySync" | "applyPush" => Some(Tier::Top),
+            "applySync" | "applyPush" | "adoptState" => Some(Tier::Top),
             // One batch asks once: a delete anywhere in it lifts the whole batch to High.
             "batch" if batch_ops(args).any(|a| a == "deleteTask") => Some(Tier::High),
             "selectMode" | "startFocus" | "stopFocus" | "pause" | "resume" | "selectTask"
@@ -1237,6 +1275,13 @@ impl Module for FocusModule {
             )),
             "unsentHistory" => serde_json::to_value(self.unsent_history()).ok(),
             "adoPending" => Some(json!(self.ado_pending())),
+            "edits" => Some(json!({
+                "edits": self.edits,
+                "editedAt": self.edited_at,
+                "busy": self.timer.focusing,
+                "empty": self.tasks.is_empty() && self.areas.is_empty()
+                    && self.history.is_empty() && self.daily.is_empty(),
+            })),
             _ => None,
         }
     }
@@ -1283,6 +1328,9 @@ impl Module for FocusModule {
             self.settle(now);
             if changed? {
                 self.rev += 1;
+                if !matches!(action, "applySync" | "adoptState") {
+                    self.edited(now);
+                }
             }
             Ok(())
         })

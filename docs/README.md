@@ -52,6 +52,7 @@
 - [0035 — Lần nhập Jira hiện từng issue khi đang chạy, Dry Run chỉ quét một lần (sửa 0027, 0028)](adr/0035-jira-live-run.md) (Accepted)
 - [0036 — Nhập Jira giữ nguyên sprint đang đặt trên ADO (sửa 0028)](adr/0036-ado-owns-the-sprint.md) (Accepted)
 - [0037 — Cửa sổ chính trên Mac theo chủ đề màu, phiên focus đứng đầu trang Hôm nay (sửa 0011)](adr/0037-themed-main-window.md) (Accepted)
+- [0038 — Nhiều Mac dùng chung task qua một file trên iCloud Drive (bổ sung 0003)](adr/0038-icloud-drive-handoff.md) (Accepted)
 
 ## Quy ước
 

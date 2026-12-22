@@ -334,6 +334,7 @@ async fn sync_failed(inner: &Arc<Inner>, e: Error) -> Error {
 
 /// The rows the end-of-day sheet should offer, reconciled against a crash first.
 pub async fn pending(inner: &Arc<Inner>) -> Vec<Value> {
+    crate::icloud::catch_up(inner).await;
     reconcile(inner).await;
     inner
         .app

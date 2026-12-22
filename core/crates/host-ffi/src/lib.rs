@@ -321,6 +321,64 @@ pub struct HostSettings {
     pub use_keychain: bool,
     /// Phone listener port to reach through `adb forward`; 0 turns USB off.
     pub android_usb_port: u16,
+    /// Our own folder inside iCloud Drive; read only once the person turns sharing on (ADR 0038).
+    pub icloud_dir: String,
+    /// This Mac's name, as the other Mac will show it.
+    pub device_name: String,
+}
+
+#[data]
+pub struct IcloudSide {
+    pub device: String,
+    /// Epoch ms; 0 when unknown.
+    pub edited_at: i64,
+    pub tasks: u32,
+}
+
+#[data]
+pub enum IcloudStatus {
+    Off,
+    Unavailable,
+    Synced {
+        at: Option<i64>,
+    },
+    Waiting,
+    Conflict {
+        mine: IcloudSide,
+        theirs: IcloudSide,
+    },
+    NeedsUpdate,
+    Failed {
+        detail: String,
+    },
+}
+
+impl From<pocketdesk_host::IcloudSide> for IcloudSide {
+    fn from(s: pocketdesk_host::IcloudSide) -> Self {
+        IcloudSide {
+            device: s.device,
+            edited_at: s.edited_at,
+            tasks: s.tasks as u32,
+        }
+    }
+}
+
+impl From<pocketdesk_host::IcloudStatus> for IcloudStatus {
+    fn from(s: pocketdesk_host::IcloudStatus) -> Self {
+        use pocketdesk_host::IcloudStatus as S;
+        match s {
+            S::Off => IcloudStatus::Off,
+            S::Unavailable => IcloudStatus::Unavailable,
+            S::Synced { at } => IcloudStatus::Synced { at },
+            S::Waiting => IcloudStatus::Waiting,
+            S::Conflict { mine, theirs } => IcloudStatus::Conflict {
+                mine: mine.into(),
+                theirs: theirs.into(),
+            },
+            S::NeedsUpdate => IcloudStatus::NeedsUpdate,
+            S::Failed(detail) => IcloudStatus::Failed { detail },
+        }
+    }
 }
 
 #[data]
@@ -1006,6 +1064,10 @@ async fn start(
         panel_port: Some(pocketdesk_host::panel::DEFAULT_PORT),
         // The only socket this app opens to the internet, and only once a PAT is saved.
         ado_http: Some(pocketdesk_host::UreqHttp::shared()),
+        icloud: Some(pocketdesk_host::IcloudConfig {
+            dir: settings.icloud_dir.into(),
+            device: settings.device_name,
+        }),
     };
     let (engine, mut events) = HostEngine::start(cfg).await.map_err(io)?;
     tokio::spawn(async move {
@@ -1155,6 +1217,28 @@ impl PocketHost {
                 &pat,
             )
             .map_err(io)
+    }
+
+    pub fn icloud_enabled(&self) -> bool {
+        self.engine.icloud_enabled()
+    }
+
+    pub fn icloud_status(&self) -> IcloudStatus {
+        self.engine.icloud_status().into()
+    }
+
+    pub async fn set_icloud(&self, on: bool) -> Result<(), HostFfiError> {
+        on_rt(self.engine.set_icloud(on)).await.map_err(io)
+    }
+
+    /// Ends a conflict by keeping one copy; the other goes to `backups/` in the data folder.
+    pub async fn resolve_icloud(&self, keep_mine: bool) {
+        on_rt(self.engine.resolve_icloud(if keep_mine {
+            pocketdesk_host::IcloudKeep::Mine
+        } else {
+            pocketdesk_host::IcloudKeep::Theirs
+        }))
+        .await
     }
 
     pub fn clear_ado_config(&self) {
