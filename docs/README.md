@@ -28,7 +28,7 @@
 - [0009 — Điện thoại chạy độc lập; Mac là một nguồn dữ liệu](adr/0009-phone-standalone-sources.md)
 - [0010 — Thuộc tính của todo item và thao tác trên dòng task](adr/0010-todo-item-fields.md)
 - [0011 — App Mac là một cửa sổ quản trị có sidebar; Focus là cửa sổ rời](adr/0011-macos-admin-window.md)
-- [0012 — Màn "Tuần": xếp task vào ngày và khung giờ theo nguồn](adr/0012-weekly-planner.md) (Proposed)
+- [0012 — Màn "Tuần": xếp task vào ngày và khung giờ theo nguồn](adr/0012-weekly-planner.md) (Superseded bởi 0030)
 - [0013 — Thống kê Focus chỉ nằm trên máy](adr/0013-local-analytics.md)
 - [0014 — Mọi chữ hiển thị đi qua cơ chế i18n của nền tảng](adr/0014-localization.md)
 - [0017 — Kindle đã jailbreak là một panel: HTTPS riêng, token riêng, chỉ Read + Low](adr/0017-kindle-panel.md)
@@ -44,6 +44,8 @@
 - [0027 — Đào sâu Jira→ADO: lịch sử run, Dry Run, comment, Mappings, Item History](adr/0027-jira-sync-depth.md)
 - [0028 — Nhập Jira cho đủ: ngữ nghĩa ghi, bảo vệ item đã xong](adr/0028-jira-import-parity.md) (Proposed)
 - [0029 — Module `sound` trong lõi Rust: host phát, client điều khiển](adr/0029-sound-module-in-core.md) (Accepted)
+- [0030 — Dự án, màn "Hôm nay" và khung giờ Văn phòng/Ở nhà (thay 0012)](adr/0030-areas-today-and-office-hours.md)
+- [0031 — Thói quen có nhịp riêng, không phải task lặp](adr/0031-habits.md)
 
 ## Quy ước
 

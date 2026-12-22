@@ -82,7 +82,7 @@ docs/
 
 | Nền tảng | UI | Vai trò | Dùng để |
 |---|---|---|---|
-| macOS | SwiftUI (Liquid Glass) | Host | Một cửa sổ có sidebar: Tasks, Nguồn, Thiết bị (ghép cặp, quyền), Hoạt động (kiểm toán); Focus là cửa sổ rời ([ADR 0011](adr/0011-macos-admin-window.md)) |
+| macOS | SwiftUI (Liquid Glass) | Host | Một cửa sổ có sidebar: Hôm nay, Tuần, Danh sách, Dự án & thói quen, Nguồn, Thiết bị (ghép cặp, quyền), Hoạt động (kiểm toán); Focus là cửa sổ rời ([ADR 0011](adr/0011-macos-admin-window.md)) |
 | Windows | WinUI 3 + C# | Host | Như macOS (làm sau) |
 | Linux | GTK4 + libadwaita (Rust) | Host | Như macOS (làm sau) |
 | iPhone / iPad | SwiftUI | Client | Màn mirror: focus, bí mật đã che; nhận chạm |

@@ -1,6 +1,6 @@
 # ADR 0012 — Màn "Tuần": xếp task vào ngày và khung giờ theo nguồn
 
-**Trạng thái:** Proposed (draft, chưa duyệt). **Ngày:** 2026-12-08. Liên quan [ADR 0008](0008-local-todo-instead-of-ado-sync.md), [ADR 0009](0009-phone-standalone-sources.md), [ADR 0010](0010-todo-item-fields.md), [ADR 0011](0011-macos-admin-window.md).
+**Trạng thái:** Superseded bởi [ADR 0030](0030-areas-today-and-office-hours.md). **Ngày:** 2026-12-08. Liên quan [ADR 0008](0008-local-todo-instead-of-ado-sync.md), [ADR 0009](0009-phone-standalone-sources.md), [ADR 0010](0010-todo-item-fields.md), [ADR 0011](0011-macos-admin-window.md).
 
 ## Ý tưởng
 

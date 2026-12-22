@@ -8,6 +8,7 @@ Pocketdesk's design system. The user picks one of the four themes below in Setti
 - **Focus screen is AMOLED black** (`ink`) in every dark theme, so the phone saves battery and the clock is the only bright thing.
 - **Android uses Material 3** (`PocketTheme` in `Theme.kt`) with these tokens mapped onto the Material color scheme; use stock Material components, not hand-drawn ones. iOS/macOS stay native SwiftUI.
 - **Motion (Android):** Material 3 easing in `Motion` (`Theme.kt`): fade-through between screens, shared-axis slide inside Settings, `animateItem` on lists, sliding clock digits. Add motion with those tokens, not ad-hoc durations.
+- **Motion (iOS/macOS):** SwiftUI's own only. State that comes back from the host animates with `.moves(with:)` (`Motion.swift`): `.snappy`, off under Reduce Motion. Numbers use `numericText`, symbols `symbolEffect(.replace)`, a card changing place `matchedGeometryEffect`.
 - **One font:** JetBrains Mono (OFL, bundled in `apps/macos/Sources/FocusDesk/Resources`).
 - **Stock macOS Liquid Glass** for buttons and panels; no hand-drawn glass.
 - **Icons are platform symbols, never Unicode glyphs** (`✓`, `›`, `▦`...). iOS/macOS: SF Symbols via `Image(systemName:)`. Android: Material Symbols, each one copied as a 24dp vector drawable `res/drawable/ic_<symbol_name>.xml` (same format as `ic_settings.xml`) and drawn with `Icon(painterResource(...))`; no icon library dependency.
