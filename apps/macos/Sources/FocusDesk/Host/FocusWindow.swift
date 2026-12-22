@@ -114,19 +114,20 @@ struct FocusView: View {
                         .font(.app(max(12, 6 * u), .medium)).foregroundStyle(Color.fg)
                 } else if let task = f.current {
                     HStack(spacing: 1.4 * u) {
-                        Text(verbatim: "#\(task.id)").font(.app(max(10, 4 * u), .medium)).foregroundStyle(Color.fg2)
-                        Text(verbatim: task.title).foregroundStyle(Color.fg2)
+                        Text(verbatim: "#\(task.id)").foregroundStyle(Color.fg2)
+                        Text(verbatim: task.title).fontWeight(.medium).foregroundStyle(Color.fg)
                     }
                 } else {
                     Text("Hết task trong phiên này").foregroundStyle(Color.fg2)
                 }
             }
-            .font(.app(max(10, 4 * u)))
+            .font(.app(max(11, 4.4 * u)))
             .lineLimit(1)
             .padding(.horizontal, 6 * u)
 
+            // Far enough apart that the glass capsules do not melt into one.
             GlassGroup {
-                HStack(spacing: 1.4 * u) {
+                HStack(spacing: max(12, 3 * u)) {
                     Button(f.overtime ? "Nghỉ" : (f.isRunning ? "Tạm dừng" : "Tiếp tục"), action: togglePause)
                         .keyboardShortcut(.space, modifiers: [])
                         // An inactive window loses the prominent fill, and `ink` on bare glass is unreadable.
@@ -185,11 +186,11 @@ struct RoundDots: View {
 
     var body: some View {
         let f = host.focus
-        let size = max(10, 1.8 * u)
+        let size = max(11, 2.6 * u)
         let line = max(1, 0.25 * u)
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
             let progress = f.phase == "focus" && f.totalMs > 0 ? 1 - Double(f.remainingMs(now: nowMs(ctx.date))) / Double(f.totalMs) : 1
-            HStack(spacing: 1.6 * u) {
+            HStack(spacing: 2 * u) {
                 ForEach(1...4, id: \.self) { i in
                     let finished = i < f.round
                     let current = i == f.round

@@ -37,12 +37,13 @@ enum TaskDay: Int, CaseIterable, Identifiable {
     }
 }
 
-/// "Hôm nay", "Ngày mai", else "7 thg 12": a planned day, never a time.
+/// "Hôm nay", "Ngày mai", else "7 thg 12", with the year once it is another one: a planned day, never a time.
 func viDate(_ d: Date) -> String {
     let cal = Calendar.current
     if cal.isDateInToday(d) { return String(localized: "Hôm nay") }
     if cal.isDateInTomorrow(d) { return String(localized: "Ngày mai") }
-    return d.formatted(Date.FormatStyle(date: .abbreviated).locale(Locale(identifier: "vi_VN")))
+    let style = Date.FormatStyle(locale: Locale(identifier: "vi_VN")).day().month(.abbreviated)
+    return d.formatted(cal.isDate(d, equalTo: .now, toGranularity: .year) ? style : style.year())
 }
 
 /// "Thứ Ba, 22 tháng 12".

@@ -48,11 +48,13 @@ struct AdminView: View {
         let page = Binding<Page?>(get: { host.page }, set: { if let p = $0 { host.page = p } })
         NavigationSplitView {
             List(selection: page) {
-                Section("Focus") {
+                Section("Công việc") {
                     row(.today)
                     row(.week)
                     row(.tasks, badge: host.focus.openTasks.count)
                     row(.areas)
+                }
+                Section("Focus") {
                     row(.stats)
                     row(.sounds)
                 }
@@ -64,8 +66,15 @@ struct AdminView: View {
                     row(.settings)
                 }
             }
+            .pageSurface(.ink)
             .navigationSplitViewColumnWidth(min: 190, ideal: 210)
-            .safeAreaInset(edge: .bottom) { status }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 0) {
+                    if host.focus.isFocusing, host.page != .today { SidebarSession() }
+                    status
+                }
+                .background(Color.ink)
+            }
         } detail: {
             Group {
                 switch host.page {
@@ -81,14 +90,18 @@ struct AdminView: View {
                 case .settings: SettingsPage()
                 }
             }
+            .pageSurface()
+            .alternatingRowBackgrounds(.disabled)
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .overlay(alignment: .top) { errorBanner }
             .overlay {
                 if !host.isReady, host.error == nil {
-                    ProgressView("Đang khởi động…").frame(maxWidth: .infinity, maxHeight: .infinity).background(.background)
+                    ProgressView("Đang khởi động…").frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.graphite)
                 }
             }
         }
-        .frame(minWidth: 820, minHeight: 520)
+        .frame(minWidth: 860, minHeight: 520)
+        .containerBackground(Color.graphite, for: .window)
         // Opened here, never beside `startFocus`: the window dismisses itself without a live session,
         // and the command is a round trip through the core. A phone mirrors the session itself.
         .task(id: host.focus.isFocusing) { if host.focus.isFocusing, !host.isConnected { openWindow(id: "focus") } }
@@ -97,7 +110,8 @@ struct AdminView: View {
     }
 
     private func row(_ p: Page, badge: Int = 0) -> some View {
-        Label(p.title, systemImage: p.icon).badge(badge).tag(p)
+        // Neutral icons: the sidebar otherwise paints them in the system accent, not the theme's.
+        Label { Text(p.title) } icon: { Image(systemName: p.icon).foregroundStyle(.secondary) }.badge(badge).tag(p)
     }
 
     private var status: some View {
@@ -179,7 +193,6 @@ struct TaskCommands: Commands {
 struct TasksPage: View {
     let page: Page
     @Environment(HostModel.self) private var host
-    @Environment(\.openWindow) private var openWindow
     @State private var picked = Int(ProcessInfo.processInfo.environment["FOCUS_TASK"] ?? "")
     @State private var draft = ""
     @State private var sprintDraft = ""
@@ -249,44 +262,21 @@ struct TasksPage: View {
         .onReceive(Timer.publish(every: 20, on: .main, in: .common).autoconnect()) { _ in now = HostModel.now() }
         // Outside the List: a row inside it never takes focus from ⌘N.
         .safeAreaInset(edge: .top, spacing: 0) {
-            HStack {
-                Image(systemName: "plus.circle").foregroundStyle(.secondary)
-                TextField(page == .today ? "Thêm việc cho hôm nay… (⌘N)" : "Thêm task… (⌘N)", text: $draft)
-                    .textFieldStyle(.plain)
-                    .focused($adding)
-                    .onSubmit { add() }
-                if page != .tasks, !f.allAreas.isEmpty {
-                    Picker("Dự án", selection: $draftArea) {
-                        Text("Chưa có dự án").tag(Int?.none)
-                        ForEach(f.shownAreas(in: nil)) { Text($0.name).tag(Int?.some($0.id)) }
-                    }
-                    .labelsHidden().fixedSize()
-                    .help("Dự án của task mới")
+            VStack(spacing: 0) {
+                if page == .today { SessionCard().padding(.horizontal, 18).padding(.top, 12) }
+                // Two rows once the inspector squeezes the page, or the field shrinks to nothing.
+                ViewThatFits(in: .horizontal) {
+                    HStack { addField; filters }
+                    VStack(alignment: .leading, spacing: 10) { addField; HStack { filters } }
                 }
-                if page != .tasks {
-                    Divider().frame(height: 16)
-                    Picker("Nơi làm", selection: Binding(get: { host.place(at: now) }, set: { host.pickPlace($0, at: now) })) {
-                        Text("Tất cả").tag(Place?.none)
-                        ForEach(Place.allCases) { Text($0.title).tag(Place?.some($0)) }
-                    }
-                    .pickerStyle(.segmented).labelsHidden().fixedSize()
-                    .help("Tự đổi theo giờ văn phòng (trang Dự án & thói quen); chọn tay có hiệu lực tới lần đổi kế tiếp")
-                }
-                if page == .tasks, !f.hasIteration {
-                    Divider().frame(height: 16)
-                    Image(systemName: "flag").foregroundStyle(.secondary)
-                    TextField("Tên sprint", text: $sprintDraft)
-                        .textFieldStyle(.plain).frame(width: 130)
-                        .onSubmit { host.send("setSprint", ["name": sprintDraft]) }
-                        .help("Tên sprint hiện trên màn Focus và Kindle. Nhấn Return để lưu.")
-                        .accessibilityIdentifier("tasks.sprintName")
-                }
+                .onAppear { sprintDraft = f.sprintName ?? "" }
+                .onChange(of: f.sprintName) { _, name in sprintDraft = name ?? "" }
+                .padding(.horizontal, 18).padding(.vertical, 10)
             }
-            .onAppear { sprintDraft = f.sprintName ?? "" }
-            .onChange(of: f.sprintName) { _, name in sprintDraft = name ?? "" }
-            .padding(.horizontal, 18).padding(.vertical, 10)
-            .background(.bar)
+            .background(Color.graphite)
         }
+        // `defaultFocus` loses to the mode picker under keyboard navigation.
+        .task { adding = true }
         .overlay {
             if f.tasks.isEmpty, f.allAreas.isEmpty {
                 ContentUnavailableView("Chưa có task nào", systemImage: "checklist", description: Text("Gõ vào ô “Thêm task…” rồi nhấn Return."))
@@ -298,8 +288,8 @@ struct TasksPage: View {
         .navigationTitle(page == .tasks ? String(localized: "Task của tôi") : page.title)
         .navigationSubtitle(page == .today ? viToday(now) : String(localized: "\(f.openTasks.count) việc · \(f.selected.count) đã chọn"))
         .toolbar { toolbar }
-        .sheet(isPresented: $closing) { AdoCloseSheet() }
-        .sheet(isPresented: $jiraImporting) { JiraImportSheet() }
+        .sheet(isPresented: $closing) { AdoCloseSheet().sheetSurface() }
+        .sheet(isPresented: $jiraImporting) { JiraImportSheet().sheetSurface() }
         .task(id: host.demoSheet) { if host.demoSheet == "import" { jiraImporting = true }; if host.demoSheet == "close" { closing = true } }
         .onChange(of: picked) { _, id in if id != nil { showsInspector = true } }
         .inspector(isPresented: $showsInspector) {
@@ -310,6 +300,7 @@ struct TasksPage: View {
                     ContentUnavailableView("Chọn một task", systemImage: "sidebar.right", description: Text("Chi tiết task hiện ở đây."))
                 }
             }
+            .pageSurface()
             .inspectorColumnWidth(min: 240, ideal: 280)
         }
         .onDeleteCommand(perform: deletePicked)
@@ -324,6 +315,45 @@ struct TasksPage: View {
             Button("Giữ lại", role: .cancel) { deleting = nil }
         } message: {
             Text("Xoá cả các task con. Không hoàn tác được.")
+        }
+    }
+
+    private var addField: some View {
+        HStack {
+            Image(systemName: "plus.circle").foregroundStyle(.secondary)
+            TextField(page == .today ? "Thêm việc cho hôm nay… (⌘N)" : "Thêm task… (⌘N)", text: $draft)
+                .textFieldStyle(.plain)
+                .focused($adding)
+                .onSubmit { add() }
+        }
+        .frame(minWidth: 200, idealWidth: 200, maxWidth: .infinity)
+    }
+
+    @ViewBuilder private var filters: some View {
+        let f = host.focus
+        if page != .tasks, !f.allAreas.isEmpty {
+            Picker("Dự án", selection: $draftArea) {
+                Text("Chưa có dự án").tag(Int?.none)
+                ForEach(f.shownAreas(in: nil)) { Text($0.name).tag(Int?.some($0.id)) }
+            }
+            .labelsHidden().fixedSize()
+            .help("Dự án của task mới")
+        }
+        if page != .tasks {
+            Picker("Nơi làm", selection: Binding(get: { host.place(at: now) }, set: { host.pickPlace($0, at: now) })) {
+                Text("Tất cả").tag(Place?.none)
+                ForEach(Place.allCases) { Text($0.title).tag(Place?.some($0)) }
+            }
+            .pickerStyle(.segmented).labelsHidden().fixedSize()
+            .help("Tự đổi theo giờ văn phòng (trang Dự án & thói quen); chọn tay có hiệu lực tới lần đổi kế tiếp")
+        }
+        if page == .tasks, !f.hasIteration {
+            Image(systemName: "flag").foregroundStyle(.secondary)
+            TextField("Tên sprint", text: $sprintDraft)
+                .textFieldStyle(.plain).frame(width: 130)
+                .onSubmit { host.send("setSprint", ["name": sprintDraft]) }
+                .help("Tên sprint hiện trên màn Focus và Kindle. Nhấn Return để lưu.")
+                .accessibilityIdentifier("tasks.sprintName")
         }
     }
 
@@ -382,33 +412,10 @@ struct TasksPage: View {
                     .help("Xoá task đang chọn (⌘⌫, hoàn tác bằng ⌘Z)")
             }
         }
-        ToolbarItem {
-            Picker("Chế độ", selection: Binding(get: { f.mode }, set: { host.send("selectMode", ["mode": $0]) })) {
-                Text("Pomodoro").tag("pomodoro")
-                Text("Timer").tag("timer")
-            }
-            .pickerStyle(.segmented)
-            // Flipping mid-round keeps the time already spent; only a break has nothing to carry.
-            .disabled(f.isFocusing && f.phase != "focus")
-            .help(f.isPomodoro ? "25 phút focus · 5 nghỉ ngắn · 15 nghỉ dài" : "Đếm lên, dừng khi bạn muốn")
-        }
-        ToolbarItem {
-            let onPhone = host.isConnected
-            if f.isFocusing {
-                // Focusing on the phone: the Mac stays out of the way, no window to open.
-                Button("Mở Focus", systemImage: "arrow.up.forward.app") { openWindow(id: "focus") }
-                    .disabled(onPhone)
-                    .help(onPhone ? "Phiên đang chạy trên điện thoại" : "Mở cửa sổ Focus")
-            } else {
-                Button(onPhone ? "Focus trên điện thoại" : "Bắt đầu focus", systemImage: onPhone ? "iphone.radiowaves.left.and.right" : "play.fill") {
-                    host.send("startFocus")
-                }
-                .labelStyle(.titleAndIcon)
-                .disabled(f.selected.isEmpty)
-                .help(f.selected.isEmpty ? "Bấm Focus ở một dự án, hoặc chọn ít nhất 1 task"
-                      : onPhone ? "Bắt đầu \(f.selected.count) task trên điện thoại"
-                      : "Chưa nối điện thoại · focus ngay trên Mac với \(f.selected.count) task")
-            }
+        // Today has both on its session card.
+        if page != .today {
+            ToolbarItem { ModePicker() }
+            ToolbarItem { StartFocusButton() }
         }
         ToolbarItem {
             Button("Chi tiết", systemImage: "sidebar.right") { showsInspector.toggle() }
@@ -483,11 +490,7 @@ struct TaskLine: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(task.title).strikethrough(task.isDone).foregroundStyle(task.isDone ? .secondary : .primary)
                 HStack(spacing: 6) {
-                    Text(verbatim: "#\(task.id)")
-                    Text(verbatim: "P\(task.priority)")
-                        .fontWeight(task.priority == 1 ? .bold : .regular)
-                        .foregroundStyle(task.priority == 1 && !task.isDone ? AnyShapeStyle(Color.accent) : AnyShapeStyle(.secondary))
-                        .help("Ưu tiên \(task.priority) (1 cao nhất)")
+                    PriorityTag(priority: task.priority, dim: task.isDone)
                     if let late { Text("Trễ từ \(viDate(late))").foregroundStyle(Color.accent) }
                     if let parent { Text(verbatim: parent).lineLimit(1) }
                     if let e = task.estimate { Label("\(Int((e * 60).rounded())) phút", systemImage: "hourglass") }
@@ -496,11 +499,12 @@ struct TaskLine: View {
                     if !kids.isEmpty { Text("\(kids.count { f.selected.contains($0.id) })/\(kids.count) trong phiên") }
                     if task.id == f.currentId, f.isFocusing { Label("Đang focus", systemImage: "timer").foregroundStyle(Color.accent) }
                     if let n = f.pomodoros[String(task.id)], n > 0 { Text(verbatim: "\(n) pomodoro") }
+                    Text(verbatim: "#\(task.id)")
                 }
                 .font(.caption).foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
         // A Label in the row would otherwise start the separator at its own text.
         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .moves(with: checkValue)
@@ -859,12 +863,10 @@ private struct JiraSection: View {
             get: { host.jira.syncComments },
             set: { save(syncComments: $0) }
         ))
-        Button(checking ? "Đang kiểm tra…" : "Kiểm tra kết nối", systemImage: "checkmark.shield") {
-            Task { await check() }
-        }
-        .disabled(checking)
-        Button("Sửa kết nối") { reset(); editing = true }
         HStack {
+            Button(checking ? "Đang kiểm tra…" : "Kiểm tra kết nối") { Task { await check() } }
+                .disabled(checking)
+            Button("Sửa kết nối") { reset(); editing = true }
             Spacer()
             Button("Ngắt kết nối", role: .destructive) { host.clearJira() }
         }
@@ -1013,7 +1015,7 @@ struct ActivityPage: View {
                     .foregroundStyle(Color.fg2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
-                    .background(.bar)
+                    .background(Color.graphite)
             }
         }
         .toolbar { toolbar }
@@ -1044,7 +1046,7 @@ struct ActivityPage: View {
             TableColumn("Tác nhân") { e in Label(who(e.r.principal), systemImage: icon(e.r.principal)) }
             TableColumn("Lệnh") { e in Text(command(e.r.action)).help("\(e.r.module).\(e.r.action)") }
             TableColumn("Kết quả") { e in
-                Text(outcome(e.r.outcome)).foregroundStyle(e.r.outcome == "Ok" ? Color.positive : Color.accent)
+                Text(outcome(e.r.outcome)).foregroundStyle(e.r.outcome == "Ok" ? Color.fg2 : Color.accent)
                     .help(e.r.detail ?? e.r.outcome)
             }
             .width(min: 90, ideal: 110)
@@ -1072,6 +1074,7 @@ struct ActivityPage: View {
                     ContentUnavailableView("Chọn một dòng", systemImage: "sidebar.right", description: Text("Chi tiết của lệnh hiện ở đây."))
                 }
             }
+            .pageSurface()
             .inspectorColumnWidth(min: 260, ideal: 320)
         }
         .onAppear { host.reloadAudit() }
@@ -1124,6 +1127,14 @@ struct ActivityPage: View {
         case "startFocus": String(localized: "Bắt đầu focus")
         case "startArea": String(localized: "Focus cả dự án")
         case "assignTime": String(localized: "Ghi giờ dự án vào việc")
+        case "addArea": String(localized: "Thêm dự án")
+        case "editArea": String(localized: "Sửa dự án")
+        case "setOfficeHours": String(localized: "Đổi giờ văn phòng")
+        case "logHabit": String(localized: "Ghi thói quen")
+        case "startHabit": String(localized: "Focus thói quen")
+        case "setSprint": String(localized: "Đặt tên sprint")
+        case "setTimer": String(localized: "Đổi luật Pomodoro")
+        case "report": String(localized: "Báo trạng thái âm thanh")
         case "stopFocus": String(localized: "Kết thúc focus")
         case "pause": String(localized: "Tạm dừng")
         case "resume": String(localized: "Tiếp tục")

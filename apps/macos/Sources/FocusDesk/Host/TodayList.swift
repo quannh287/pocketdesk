@@ -27,7 +27,7 @@ struct TodayList: View {
                     ProjectRow(lane: lane, open: open, now: now) { toggle(lane.id) }.selectionDisabled()
                     if open { ForEach(lane.tasks) { queued($0, today) } }
                 }
-            } header: { Text("Dự án") }
+            } header: { if lanes.contains(where: { $0.area?.habit == nil }) { Text("Dự án") } }
             ForEach(lanes.filter { $0.area?.habit != nil }) { lane in
                 Section {
                     if let area = lane.area, area.isDue(now) { HabitRow(area: area, now: now).selectionDisabled() }
@@ -149,9 +149,9 @@ struct TodayList: View {
                     }
                 }
             }
-            .padding(.horizontal, 18).padding(.vertical, 10)
-            .background(.bar)
-            .overlay(alignment: .bottom) { Divider() }
+            .card(padding: 12)
+            .padding(.horizontal, 18).padding(.bottom, 8)
+            .background(Color.graphite)
             .transition(.opacity)
         }
     }
@@ -242,7 +242,7 @@ struct ProjectRow: View {
                     .help("Chạy đồng hồ cho cả dự án, không cần chọn việc")
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .moves(with: live)
     }
@@ -273,7 +273,7 @@ struct HabitRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: area.status(now)).contentTransition(.numericText(value: Double(area.got(key))))
                     HStack(spacing: 6) {
-                        Text("Tuần này \(area.score(week: PlannedDay.weekStart(of: now)))/\(habit.days.count) buổi").contentTransition(.numericText())
+                        WeekDots(area: area, now: now)
                         if habit.unit == .count, day.ms >= 60_000 { Text("Đã focus \(Int(day.ms / 60_000)) phút") }
                         if live { Label("Đang focus", systemImage: "timer").foregroundStyle(Color.accent) }
                     }
@@ -291,7 +291,7 @@ struct HabitRow: View {
                     Button("Focus", systemImage: "play.fill") { host.send("startHabit", ["areaId": area.id, "day": key]) }
                 }
             }
-            .padding(.vertical, 2)
+            .padding(.vertical, 4)
             .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
             .moves(with: day)
             .moves(with: live)

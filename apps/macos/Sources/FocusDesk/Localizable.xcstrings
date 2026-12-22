@@ -503,6 +503,16 @@
         }
       }
     },
+    "%lld việc trong phiên tới" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "%lld việc trong phiên tới",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "%lld việc trễ từ những ngày trước." : {
       "localizations" : {
         "vi" : {
@@ -533,6 +543,16 @@
         }
       }
     },
+    "%lld âm thanh" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "%lld âm thanh",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "%lld đang làm · %lld đã xong" : {
       "localizations" : {
         "vi" : {
@@ -554,6 +574,7 @@
       }
     },
     "%lld%%" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -858,12 +879,32 @@
         }
       }
     },
+    "Azure DevOps và Jira" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Azure DevOps và Jira",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Báo thức" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Báo thức"
+          }
+        }
+      }
+    },
+    "Báo trạng thái âm thanh" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Báo trạng thái âm thanh",
+            "state" : "translated"
           }
         }
       }
@@ -1258,6 +1299,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chép file này vào thư mục gốc của Kindle (cùng chỗ thư mục documents)."
+          }
+        }
+      }
+    },
+    "Chưa chọn việc nào" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chưa chọn việc nào",
+            "state" : "translated"
           }
         }
       }
@@ -1756,6 +1807,16 @@
         }
       }
     },
+    "Chọn một preset hoặc bấm vào âm thanh" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chọn một preset hoặc bấm vào âm thanh",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Chọn một task" : {
       "localizations" : {
         "vi" : {
@@ -1772,6 +1833,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chọn một work item"
+          }
+        }
+      }
+    },
+    "Chọn việc bên dưới, hoặc focus cả dự án" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chọn việc bên dưới, hoặc focus cả dự án",
+            "state" : "translated"
           }
         }
       }
@@ -1957,6 +2028,16 @@
         }
       }
     },
+    "Công việc" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Công việc",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Cả dự án" : {
       "localizations" : {
         "vi" : {
@@ -2133,8 +2214,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Dry Run: dò thử, không ghi gì lên ADO",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Dry Run: dò thử, không ghi gì lên ADO"
           }
         }
       }
@@ -2393,6 +2474,16 @@
         }
       }
     },
+    "Focus thói quen" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Focus thói quen",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Focus trên điện thoại" : {
       "localizations" : {
         "vi" : {
@@ -2459,6 +2550,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ghi lên ADO"
+          }
+        }
+      }
+    },
+    "Ghi thói quen" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Ghi thói quen",
+            "state" : "translated"
           }
         }
       }
@@ -3209,6 +3310,16 @@
         }
       }
     },
+    "Khoá của Mac" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Khoá của Mac",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Khoá lại" : {
       "localizations" : {
         "vi" : {
@@ -3220,11 +3331,22 @@
       }
     },
     "Khoá mới" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Khoá mới"
+          }
+        }
+      }
+    },
+    "Khoá mới ngắt mọi điện thoại và Kindle; từng máy phải ghép lại." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Khoá mới ngắt mọi điện thoại và Kindle; từng máy phải ghép lại.",
+            "state" : "translated"
           }
         }
       }
@@ -3809,6 +3931,7 @@
       }
     },
     "Kết nối ADO và Jira nằm ở trang Nguồn (thanh bên, mục Hệ thống)." : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -4413,6 +4536,7 @@
       }
     },
     "Mở Azure DevOps và Jira" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -4479,6 +4603,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mở lại"
+          }
+        }
+      }
+    },
+    "Mở trang Nguồn" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Mở trang Nguồn",
+            "state" : "translated"
           }
         }
       }
@@ -4949,6 +5083,16 @@
         }
       }
     },
+    "Pomodoro / Timer" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Pomodoro / Timer",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Pomodoro · quá giờ" : {
       "localizations" : {
         "vi" : {
@@ -5019,6 +5163,16 @@
         }
       }
     },
+    "Quyền của điện thoại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Quyền của điện thoại",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Quét mã QR (sắp có)" : {
       "localizations" : {
         "vi" : {
@@ -5080,6 +5234,7 @@
       }
     },
     "Quên thiết bị…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -5243,8 +5398,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Sync: xem trước rồi ghi lên ADO",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Sync: xem trước rồi ghi lên ADO"
           }
         }
       }
@@ -6393,6 +6548,16 @@
         }
       }
     },
+    "Tạo khoá mới…" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Tạo khoá mới…",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Tạo lời mời mới" : {
       "localizations" : {
         "vi" : {
@@ -6604,6 +6769,16 @@
         }
       }
     },
+    "Việc tốn nhiều giờ nhất" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Việc tốn nhiều giờ nhất",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Vân tay" : {
       "localizations" : {
         "vi" : {
@@ -6660,6 +6835,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Về mặc định"
+          }
+        }
+      }
+    },
+    "Về trang Hôm nay" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Về trang Hôm nay",
+            "state" : "translated"
           }
         }
       }
@@ -7187,6 +7372,7 @@
       }
     },
     "phút" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -7317,6 +7503,16 @@
         }
       }
     },
+    "Âm lượng %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Âm lượng %@",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Âm lượng chung" : {
       "localizations" : {
         "vi" : {
@@ -7328,6 +7524,7 @@
       }
     },
     "Âm lượng tích tắc" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -7598,6 +7795,16 @@
         }
       }
     },
+    "Đang tắt" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đang tắt",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Đang đồng bộ…" : {
       "localizations" : {
         "vi" : {
@@ -7644,6 +7851,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Điều khiển Mac"
+          }
+        }
+      }
+    },
+    "Điện thoại" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Điện thoại",
+            "state" : "translated"
           }
         }
       }
@@ -7948,6 +8165,26 @@
         }
       }
     },
+    "Được phép" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Được phép",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Đặt tên sprint" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đặt tên sprint",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Đếm lên, dừng khi bạn muốn" : {
       "localizations" : {
         "vi" : {
@@ -8080,6 +8317,26 @@
         }
       }
     },
+    "Đổi giờ văn phòng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đổi giờ văn phòng",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Đổi luật Pomodoro" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đổi luật Pomodoro",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Đổi mix sau" : {
       "localizations" : {
         "vi" : {
@@ -8186,6 +8443,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ước lượng"
+          }
+        }
+      }
+    },
+    "Ước lượng %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Ước lượng %lld phút",
+            "state" : "translated"
           }
         }
       }
