@@ -176,6 +176,9 @@ class PocketCore(private val app: Application) : ClientListener {
         refreshView()
     }
 
+    /** Puts the clock on a whole project; while one of its tasks has it, this takes it back (ADR 0034). */
+    fun startArea(id: Int) = send("startArea", mapOf("areaId" to id, "day" to _focus.value.view.today))
+
     private fun ackText(error: AckCode?) = app.getString(when (error) {
         AckCode.DENIED -> R.string.ack_denied
         AckCode.EXPIRED -> R.string.ack_expired

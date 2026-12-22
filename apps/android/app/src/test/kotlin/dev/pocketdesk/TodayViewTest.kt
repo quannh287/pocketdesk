@@ -27,6 +27,18 @@ class TodayViewTest {
         assertNull(view("no workdays, over new year").nextSwitch)
     }
 
+    @Test fun aProjectSessionListsItsOwnWork() {
+        val case = case("a session on a whole project")
+        val state = JSONObject(file.getJSONObject("base").toString())
+        case.getJSONObject("state").let { s -> s.keys().forEach { state.put(it, s.get(it)) } }
+        val v = view("a session on a whole project")
+        assertEquals(listOf(Project(1, 30)), v.projects)
+        val f = FocusState.parse(state.toString()).copy(view = v)
+        assertEquals("KAI", f.project?.name)
+        assertEquals(listOf(2, 4), f.focusTasks.map { it.id }.sorted())
+        assertEquals(listOf(4, 6), FocusState.parse(state.put("currentArea", 5).toString()).focusTasks.map { it.id }.sorted())
+    }
+
     @Test fun cutsTheWeekDownToOneDay() {
         val v = view("both places")
         assertEquals(listOf(Lane(1, listOf(4)), Lane(2, listOf(6)), Lane(0, listOf(7))), v.weekLanes("2026-12-22"))

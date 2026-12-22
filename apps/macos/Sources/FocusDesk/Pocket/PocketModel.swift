@@ -129,11 +129,14 @@ final class PocketModel {
             if !focus.isFocusing, let m = args["mode"] as? String { focus.mode = m }
         case "startFocus":
             guard let first = focusTasks.first else { return }
-            focus.currentId = first.id; focus.currentHabit = nil
+            focus.currentId = first.id; focus.currentHabit = nil; focus.currentArea = nil
             startClock(now)
         case "startHabit":
-            focus.currentId = nil; focus.currentHabit = args["areaId"] as? Int
+            focus.currentId = nil; focus.currentHabit = args["areaId"] as? Int; focus.currentArea = focus.currentHabit
             startClock(now)
+        case "startArea":
+            focus.currentId = nil; focus.currentHabit = nil; focus.currentArea = args["areaId"] as? Int
+            if !focus.isFocusing { startClock(now) }
         case "logHabit":
             guard let i = focus.allAreas.firstIndex(where: { $0.id == args["areaId"] as? Int }), let key = args["day"] as? String else { return }
             var area = focus.allAreas[i]
@@ -150,7 +153,7 @@ final class PocketModel {
         case "batch":
             for op in args["ops"] as? [[String: Any]] ?? [] { send(op["action"] as? String ?? "", op["args"] as? [String: Any] ?? [:]) }
         case "stopFocus":
-            focus.isFocusing = false; focus.isRunning = false; focus.endsAt = nil; focus.startedAt = nil; focus.currentHabit = nil
+            focus.isFocusing = false; focus.isRunning = false; focus.endsAt = nil; focus.startedAt = nil; focus.currentHabit = nil; focus.currentArea = nil
         case "pause":
             guard focus.isRunning else { return }
             if focus.isPomodoro { focus.remainingMs = max(0, (focus.endsAt ?? now) - now) } else { focus.elapsedMs = now - (focus.startedAt ?? now) }
@@ -162,10 +165,11 @@ final class PocketModel {
         case "taskDone":
             guard let id = args["taskId"] as? Int else { return }
             if !focus.done.contains(id) { focus.done.append(id) }
-            if focus.currentId == id { focus.currentId = focusTasks.first { !focus.done.contains($0.id) }?.id }
+            if focus.currentId == id { focus.currentId = focus.isProjectSession ? nil : focusTasks.first { !focus.done.contains($0.id) }?.id }
         case "selectTask":
             guard let id = args["taskId"] as? Int else { return }
             focus.done.removeAll { $0 == id }; focus.currentId = id
+            if focus.isProjectSession, !focus.selected.contains(id) { focus.selected.append(id) }
         case "toggleSelected":
             guard let id = args["taskId"] as? Int else { return }
             if let i = focus.selected.firstIndex(of: id) { focus.selected.remove(at: i) } else { focus.selected.append(id) }
@@ -280,7 +284,7 @@ extension PocketModel {
                    taskAreas: ["1": 1, "2": 1, "3": 1, "4": 1, "5": 2, "6": 2, "7": 2])
     }
 
-    /// Scenarios for design review: `POCKET_DEMO=pair|idle|flat|habit|focus|paused|break|todo|host|lost|waiting|update|empty`.
+    /// Scenarios for design review: `POCKET_DEMO=pair|idle|flat|habit|project|focus|paused|break|todo|host|lost|waiting|update|empty`.
     static func demo(_ name: String) -> PocketModel {
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         var focus = emptyFocus(tasks: sampleTasks())
@@ -293,6 +297,9 @@ extension PocketModel {
         case "flat": focus.areas = nil; focus.taskAreas = nil
         case "habit":
             focus.isFocusing = true; focus.isRunning = true; focus.currentHabit = 4
+            focus.startedAt = now - 60_000; focus.endsAt = now + 24 * 60_000
+        case "project":
+            focus.isFocusing = true; focus.isRunning = true; focus.currentArea = 1
             focus.startedAt = now - 60_000; focus.endsAt = now + 24 * 60_000
         case "focus", "lost", "paused", "break":
             focus.isFocusing = true; focus.isRunning = name != "paused"; focus.selected = [2, 3, 6]; focus.currentId = 3; focus.done = [2]

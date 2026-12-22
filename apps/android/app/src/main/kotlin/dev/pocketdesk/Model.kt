@@ -52,6 +52,9 @@ data class Area(val id: Int, val name: String, val paused: Boolean, val habit: H
 /** Tasks of one area; `area` 0 holds the tasks that are in none. */
 data class Lane(val area: Int, val tasks: List<Int>)
 
+/** A project that can be focused as a whole; [looseMin] is its time no task has been given yet (ADR 0034). */
+data class Project(val area: Int, val looseMin: Int)
+
 data class HabitToday(val got: Int, val done: Boolean, val score: Int, val planned: Int, val owed: String?, val due: Boolean)
 
 /** Today and Week as the core works them out for this phone's clock (ADR 0032); ids point into [FocusState.tasks]. */
@@ -69,6 +72,9 @@ data class TodayView(
     val week: List<Lane> = emptyList(),
     val days: Map<Int, String> = emptyMap(),
     val deferTo: Map<Int, String> = emptyMap(),
+    val projects: List<Project> = emptyList(),
+    /** What a session on a whole project lists; empty for any other session. */
+    val session: List<Int> = emptyList(),
 ) {
     /** The week's lanes cut down to one day; null is the tasks with no day. */
     fun weekLanes(day: String?) = week.map { l -> l.copy(tasks = l.tasks.filter { days[it] == day }) }.filter { it.tasks.isNotEmpty() }
@@ -90,6 +96,7 @@ data class TodayView(
                     it.getInt("area") to HabitToday(it.getInt("got"), it.getBoolean("done"), it.getInt("score"), it.getInt("planned"), it.text("owed"), it.getBoolean("due"))
                 },
                 lanes("week"), byTask("days"), byTask("deferTo"),
+                o.objects("projects").map { Project(it.getInt("area"), it.getInt("looseMin")) }, o.ints("session"),
             )
         }
     }
@@ -135,6 +142,8 @@ data class FocusState(
     val habit get() = areas.firstOrNull { it.id == currentHabit && it.habit != null }
     /** The project or habit that has the clock itself, rather than one of its tasks. */
     val clockArea get() = habit ?: areas.firstOrNull { it.id == currentArea && currentId == null }
+    /** Set while the session is on a whole project, also when one of its tasks has the clock. */
+    val project get() = areas.firstOrNull { it.id == currentArea && it.habit == null }
     val isPomodoro get() = mode == "pomodoro"
     // by lazy, not get(): these are read once per row per recomposition, and recomputing them made long lists drop frames.
     val openTasks by lazy { tasks.filter { !it.isDone } }
@@ -148,11 +157,15 @@ data class FocusState(
 
     /** A root stays while it or a child matches, so a hit on a child keeps its parent for context. */
     fun matches(root: PTask, query: String) = root.matches(query) || children(root.id).any { it.matches(query) }
-    val groups: List<Group> by lazy { roots.mapNotNull { root ->
-        val kids = children(root.id)
-        val items = (kids.ifEmpty { listOf(root) }).filter { it.id in selected }
-        if (items.isEmpty()) null else Group(root.id, if (kids.isEmpty()) null else root, items)
-    } }
+    /** The tasks on the Focus screen: the project's own for today, or the picked ones. */
+    val groups: List<Group> by lazy {
+        val shown = if (project != null) view.session.toSet() else selected
+        roots.mapNotNull { root ->
+            val kids = children(root.id)
+            val items = (kids.ifEmpty { listOf(root) }).filter { it.id in shown }
+            if (items.isEmpty()) null else Group(root.id, if (kids.isEmpty()) null else root, items)
+        }
+    }
     val focusTasks by lazy { groups.flatMap { it.items } }
     val current get() = tasks.firstOrNull { it.id == currentId }
 

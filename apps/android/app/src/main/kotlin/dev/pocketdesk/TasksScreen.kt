@@ -74,6 +74,8 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
     // null is today, so a phone left open overnight moves on with the date.
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     var weeks by rememberSaveable { mutableLongStateOf(0L) }
+    /** Projects shown task by task on Today; the rest are one row each. */
+    var opened by rememberSaveable { mutableStateOf(listOf<Int>()) }
     var collapsed by remember { mutableStateOf(setOf<Int>()) }
     var showsDone by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PTask?>(null) }
@@ -186,7 +188,7 @@ fun TasksScreen(vm: PocketCore, openSettings: () -> Unit) {
                 }
                 finding || tab == Tab.Week && day == WEEK_ALL -> treeItems(f, query, hidden, collapsed, showsDone, act, vm, { collapsed = if (it in collapsed) collapsed - it else collapsed + it }) { showsDone = !showsDone }
                 tab == Tab.Week -> weekItems(f, day.takeIf { it != WEEK_UNDATED }, hidden, act)
-                else -> todayItems(f, hidden, act, vm, ::deferLeft)
+                else -> todayItems(f, hidden, act, vm, opened, { opened = if (it in opened) opened - it else opened + it }, ::deferLeft)
             }
         }
     }

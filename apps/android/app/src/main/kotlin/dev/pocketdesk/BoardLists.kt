@@ -1,5 +1,6 @@
 package dev.pocketdesk
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -9,10 +10,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
@@ -41,7 +44,7 @@ fun Habit.amount(n: Int): String = when {
 class RowActions(val complete: (PTask) -> Unit, val defer: (PTask) -> Unit, val edit: (PTask) -> Unit, val toggle: (PTask) -> Unit)
 
 /** Today: the session, then what is queued, area by area (ADR 0030). */
-fun LazyListScope.todayItems(f: FocusState, hidden: Set<Int>, act: RowActions, vm: PocketCore, deferLeft: () -> Unit) {
+fun LazyListScope.todayItems(f: FocusState, hidden: Set<Int>, act: RowActions, vm: PocketCore, opened: List<Int>, open: (Int) -> Unit, deferLeft: () -> Unit) {
     val v = f.view
     if (v.hidden > 0) item(key = "hidden", contentType = "note") {
         Row(Modifier.animateItem().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -64,12 +67,25 @@ fun LazyListScope.todayItems(f: FocusState, hidden: Set<Int>, act: RowActions, v
     item(key = "doing", contentType = "lane") {
         LaneHeader(stringResource(R.string.today_doing, doing.size, TodayView.DOING_LIMIT), if (doing.size > TodayView.DOING_LIMIT) stringResource(R.string.today_doing_over) else null, C.accent)
     }
-    if (doing.isEmpty()) item(key = "doingEmpty", contentType = "note") { Note(stringResource(R.string.today_doing_empty)) }
+    if (doing.isEmpty()) item(key = "doingEmpty", contentType = "note") { Note(stringResource(if (v.projects.isEmpty()) R.string.today_doing_empty else R.string.today_doing_empty_projects)) }
     taskItems(doing, f, act)
     if (doing.isNotEmpty()) item(key = "hint", contentType = "note") { Note(stringResource(R.string.tasks_hint_start), "tasks.hint") }
 
+    val laneTasks = v.lanes.associate { l -> l.area to l.tasks.mapNotNull { f.byId[it] }.filter { it.id !in hidden } }
+    fun project(id: Int, looseMin: Int) {
+        val tasks = laneTasks[id].orEmpty()
+        item(key = "project$id", contentType = "project") { ProjectRow(f.areas.firstOrNull { it.id == id }, tasks, looseMin, id in opened, f, vm) { open(id) } }
+        if (id in opened) taskItems(tasks, f, act)
+    }
+    if (v.projects.isNotEmpty()) item(key = "projects", contentType = "lane") { LaneHeader(stringResource(R.string.today_projects), null) }
+    v.projects.forEach { project(it.area, it.looseMin) }
+    val folds = v.projects.isNotEmpty()
+    if (folds && laneTasks[0].orEmpty().isNotEmpty()) project(0, 0)
+
+    val shown = v.projects.mapTo(HashSet()) { it.area }.also { if (folds) it += 0 }
     for (lane in v.lanes) {
-        val tasks = lane.tasks.mapNotNull { f.byId[it] }.filter { it.id !in hidden }
+        if (lane.area in shown) continue
+        val tasks = laneTasks.getValue(lane.area)
         val area = f.areas.firstOrNull { it.id == lane.area }
         val day = v.habits[lane.area]?.takeIf { it.due }
         if (tasks.isEmpty() && day == null) continue
@@ -85,7 +101,7 @@ fun LazyListScope.todayItems(f: FocusState, hidden: Set<Int>, act: RowActions, v
         item(key = "undated", contentType = "lane") { LaneHeader(stringResource(R.string.today_undated), undated.size.toString()) }
         taskItems(undated, f, act)
     }
-    if (v.lanes.isEmpty() && undated.isEmpty()) item(key = "queueEmpty", contentType = "note") { Note(stringResource(R.string.today_empty)) }
+    if (v.lanes.isEmpty() && undated.isEmpty() && !folds) item(key = "queueEmpty", contentType = "note") { Note(stringResource(R.string.today_empty)) }
 }
 
 /** One day of the week, or the tasks with no day when [day] is null. */
@@ -138,6 +154,41 @@ fun DoingMark(value: CheckValue) {
         drawCircle(color, r, style = Stroke(w, pathEffect = if (on) null else PathEffect.dashPathEffect(floatArrayOf(dash, dash))))
         if (on) drawCircle(color, r * 0.5f)
     })
+}
+
+/** One project on Today: how much waits, and a clock for all of it (ADR 0034). A null [area] holds the tasks in none. */
+@Composable
+private fun LazyItemScope.ProjectRow(area: Area?, tasks: List<PTask>, looseMin: Int, open: Boolean, f: FocusState, vm: PocketCore, toggle: () -> Unit) {
+    val id = area?.id ?: 0
+    val late = tasks.count { task -> f.view.days[task.id]?.let { it < f.view.today } == true }
+    val turn by animateFloatAsState(if (open) 0f else -90f, label = "chevron")
+    Row(Modifier.animateItem().fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.weight(1f).tid("project.$id", area?.name ?: stringResource(R.string.today_no_area), if (open) "open" else "closed")
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(enabled = tasks.isNotEmpty(), onClickLabel = stringResource(if (open) R.string.project_close else R.string.project_open), onClick = toggle)
+                .padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) {
+                if (tasks.isNotEmpty()) Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.size(20.dp).rotate(turn), tint = C.fg2)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(area?.name ?: stringResource(R.string.today_no_area), style = t(14f, FontWeight.Medium), maxLines = 1)
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (tasks.isEmpty()) stringResource(R.string.project_nothing) else stringResource(R.string.project_waiting, tasks.size), style = t(12f, color = C.fg2))
+                    if (late > 0) Text(stringResource(R.string.project_late, late), style = t(12f, color = C.accent))
+                    if (looseMin > 0) Text(stringResource(R.string.project_loose, looseMin), style = t(12f, color = C.fg2))
+                }
+            }
+        }
+        if (area != null) Pill(stringResource(R.string.habit_focus), "project.$id.focus", label = stringResource(R.string.project_focus_a11y, area.name), icon = R.drawable.ic_play_arrow) {
+            // As for tasks: the mode of the last session must not decide this one (ADR 0015).
+            vm.send("selectMode", mapOf("mode" to "pomodoro"))
+            vm.startArea(area.id)
+        }
+    }
 }
 
 /** Today's session of a habit: how far along, and the ways to move it on (ADR 0031). */

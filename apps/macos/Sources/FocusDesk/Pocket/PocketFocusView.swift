@@ -46,10 +46,13 @@ struct PocketFocusView: View {
         let groups = model.focus.sessionGroups(today: PlannedDay.key(.now))
         let list = groups.flatMap(\.items)
         return VStack(alignment: .leading, spacing: 3.5 * u) {
-            Text("Đang focus · \(list.count(where: { !model.focus.done.contains($0.id) }))/\(list.count)")
+            let left = list.count { !model.focus.done.contains($0.id) }
+            let project = model.focus.isProjectSession ? model.focus.sessionArea : nil
+            (project.map { Text("\($0.name) · \(left) việc") } ?? Text("Đang focus · \(left)/\(list.count)"))
                 .font(label(u)).tracking(1.4).textCase(.uppercase).foregroundStyle(Color.fg3)
             ScrollView {
                 VStack(alignment: .leading, spacing: 1.2 * u) {
+                    if project != nil, list.isEmpty { Text("Không có việc nào xếp cho hôm nay.").font(label(u)).foregroundStyle(Color.fg2) }
                     ForEach(groups) { group in
                         if let parent = group.parent {
                             Text(verbatim: parent.title).font(label(u)).lineLimit(1).foregroundStyle(Color.fg2)

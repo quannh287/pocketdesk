@@ -156,6 +156,15 @@
     <string name="today_doing">Đang làm %1$d/%2$d</string>
     <string name="today_doing_over">Hơi nhiều</string>
     <string name="today_doing_empty">Chạm vòng tròn nét đứt ở một việc để đưa vào đây.</string>
+    <string name="today_doing_empty_projects">Focus cả dự án, hoặc mở dự án rồi chạm vòng tròn nét đứt để chọn từng việc.</string>
+    <string name="today_projects">Dự án</string>
+    <string name="project_waiting">%1$d việc chờ</string>
+    <string name="project_nothing">Không có việc chờ hôm nay</string>
+    <string name="project_late">%1$d trễ</string>
+    <string name="project_loose">%1$d phút chưa ghi vào việc</string>
+    <string name="project_open">Mở danh sách việc</string>
+    <string name="project_close">Thu gọn</string>
+    <string name="project_focus_a11y">Focus cả %1$s</string>
     <string name="today_doing_add">Đưa vào Đang làm</string>
     <string name="today_doing_remove">Bỏ khỏi Đang làm</string>
     <string name="today_place_all">Tất cả</string>
@@ -200,6 +209,9 @@
     <string name="habit_less_a11y">Bớt 1</string>
     <string name="habit_skip">Bỏ qua</string>
     <string name="habit_focus">Focus</string>
+    <string name="focus_project_header">%1$s · %2$d việc</string>
+    <string name="focus_project_empty">Không có việc nào xếp cho hôm nay.</string>
+    <string name="focus_whole_project">Cả dự án</string>
     <string name="focus_habit_header">Thói quen</string>
     <string name="focus_habit_target">Mục tiêu hôm nay %1$s</string>
 

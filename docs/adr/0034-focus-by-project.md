@@ -43,7 +43,10 @@
 - Snapshot chỉ gửi 60 ngày nhật ký, nên giờ chưa ghi cũ hơn thế không còn hiện để chọn.
 - Kindle chưa biết `currentArea`: phiên dự án hiện như phiên đã hết task.
 
-## Chưa làm
+## Trên điện thoại
 
-- **Bắt đầu phiên dự án từ điện thoại.** Khi Mac chạy, màn Focus trên iOS và Android đã hiện tên dự án; Hôm nay trên điện thoại vẫn theo từng task.
-- **Lịch sử điện thoại gửi về Mac bỏ `area`** (ADR 0031), nên phiên dự án chạy riêng trên điện thoại cần sửa chỗ này trước.
+- **Hôm nay:** mỗi dự án một dòng (số việc chờ, trễ, phút chưa ghi) có nút Focus gửi `startArea`; chạm dòng để mở danh sách việc. Không có dự án thì danh sách vẫn phẳng.
+- **Màn Focus:** liệt kê việc hôm nay của dự án; chạm một việc để thu hẹp, `Cả dự án` để quay ra.
+- **`today_view` trả thêm `projects` và `session`,** Android đọc thẳng; Swift tính lại và chạy cùng `core/testvectors/today.json` (ADR 0032).
+- **Ghi giờ vào việc vẫn chỉ ở Mac,** vì ghi lên ADO nằm ở sheet Chốt giờ.
+- **Phiên dự án luôn chạy trên Mac:** nguồn `Điện thoại` không có dự án, nên lịch sử nó gửi về không cần mang `area`.

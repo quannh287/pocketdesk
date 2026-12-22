@@ -150,6 +150,16 @@ struct TodayVectorTests {
             #expect(lanes.map(\.id) == wanted.map { $0["area"] as? Int }, "\(name)")
             #expect(lanes.map { $0.tasks.map(\.id) } == wanted.map { $0["tasks"] as? [Int] }, "\(name)")
 
+            let projects = f.lanes([], place: place, today: now, projects: true).filter { $0.area?.habit == nil }.map(\.id)
+            let wantedProjects = try #require(e["projects"] as? [[String: Any]])
+            #expect(projects == wantedProjects.map { $0["area"] as? Int }, "\(name)")
+            for p in wantedProjects {
+                let loose = f.looseTimes.filter { $0.area.id == p["area"] as? Int }.reduce(0) { $0 + $1.ms }
+                #expect(Int(loose / 60_000) == p["looseMin"] as? Int, "\(name)")
+            }
+            let session = f.isProjectSession ? f.sessionGroups(today: at[0]).flatMap(\.items).map(\.id) : []
+            #expect(session.sorted() == (e["session"] as? [Int])?.sorted(), "\(name)")
+
             let days = Dictionary(uniqueKeysWithValues: f.tasks.compactMap { t in f.day(of: t).map { (String(t.id), $0) } })
             #expect(days == e["days"] as? [String: String], "\(name)")
             let later = Dictionary(uniqueKeysWithValues: f.leaves.map { (String($0.id), PlannedDay.key(f.deferDay(of: $0, now: now))) })

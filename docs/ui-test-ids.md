@@ -13,8 +13,9 @@ Stable ids so agents and UI tests can drive the phone app without reading pixels
 - **Screens (Android):** `screen.pair`, `screen.tasks`, `screen.focus`, `screen.settings`.
 - **Tasks:** `tasks.summary`, `tasks.host` (Mac chip), `tasks.settings`, `tasks.add.field`, `tasks.add.submit`, `tasks.mode.pomodoro`, `tasks.mode.timer`, `tasks.start`, `tasks.empty`.
 - **Task list:** `tasks.row.<id>`, `tasks.group.<id>`, `tasks.group.<id>.toggle`, `tasks.done.toggle`, `tasks.done.<id>`.
+- **Projects on Today:** `project.<id>` (opens its tasks; open/closed, `0` holds the tasks in no project), `project.<id>.focus`.
 - **Task menu and dialogs:** `tasks.menu.edit`, `tasks.menu.addChild`, `tasks.menu.complete`, `tasks.menu.delete`, `dialog.field`, `dialog.confirm`, `dialog.cancel`.
-- **Focus:** `focus.clock` (label is `mm:ss`, state running/paused), `focus.mode`, `focus.pause`, `focus.done`, `focus.end`, `focus.tasks`, `focus.task.<id>` (current/done/queued).
+- **Focus:** `focus.clock` (label is `mm:ss`, state running/paused), `focus.mode`, `focus.pause`, `focus.done`, `focus.end`, `focus.wholeProject` (only while one task of a project session has the clock), `focus.tasks`, `focus.task.<id>` (current/done/queued).
 - **Sound (Mac source, host has a player):** `focus.sound` (label is the preset, state playing/off), `sound.preset` (label is the preset name), `sound.master`, `sound.tick`, `sound.hush` (on/off), `sound.shuffle`, `sound.stop`.
 - **Link:** `link.banner` (waiting or lost; absent when connected).
 - **Settings:** `settings.close`, `settings.back`, `settings.host`, `settings.pair`, `pair.invite`, `pair.paste`, `pair.submit`, `host.forget`, `host.forget.confirm`, `host.forget.cancel`.

@@ -23,6 +23,7 @@ struct State {
     office_hours: OfficeHours,
     #[serde(default)]
     task_areas: BTreeMap<u64, u64>,
+    current_area: Option<u64>,
 }
 
 #[derive(Deserialize)]
@@ -55,6 +56,15 @@ struct Lane {
     /// `NO_AREA` for the tasks that are in none.
     area: u64,
     tasks: Vec<u64>,
+}
+
+/// A project the person can put the clock on, with or without work queued (ADR 0034).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ProjectView {
+    area: u64,
+    /// Focus minutes no task has been given yet, over every logged day.
+    loose_min: i64,
 }
 
 #[derive(Serialize)]
@@ -205,11 +215,10 @@ impl<'a> Board<'a> {
         out
     }
 
-    /// In the session and not finished in it, in the order the clock takes them.
-    fn doing(&self) -> Vec<u64> {
+    /// The open tasks the clock can run on, in the order it takes them.
+    fn pickable(&self) -> Vec<&'a Row> {
         let open = || self.s.tasks.iter().filter(|t| !t.is_done());
         let ids: BTreeSet<u64> = open().map(|t| t.id).collect();
-        let picked = |t: &&Row| self.s.selected.contains(&t.id) && !self.s.done.contains(&t.id);
         open()
             .filter(|t| t.parent_id.is_none_or(|p| !ids.contains(&p)))
             .flat_map(|root| {
@@ -220,8 +229,48 @@ impl<'a> Board<'a> {
                     kids
                 }
             })
-            .filter(picked)
+            .collect()
+    }
+
+    /// In the session and not finished in it.
+    fn doing(&self) -> Vec<u64> {
+        self.pickable()
+            .iter()
+            .filter(|t| self.s.selected.contains(&t.id) && !self.s.done.contains(&t.id))
             .map(|t| t.id)
+            .collect()
+    }
+
+    /// What a session on a whole project lists: its picked tasks and those due by `today`.
+    fn session(&self, today: &str) -> Vec<u64> {
+        let on = self.s.current_area.and_then(|id| self.areas.get(&id));
+        let Some(area) = on.filter(|a| a.habit.is_none()) else {
+            return vec![];
+        };
+        self.pickable()
+            .iter()
+            .filter(|t| self.area(t).is_some_and(|a| a.id == area.id))
+            .filter(|t| self.s.selected.contains(&t.id) || self.day(t).is_some_and(|d| d <= today))
+            .map(|t| t.id)
+            .collect()
+    }
+
+    /// Under a minute on a day is a start by mistake, not work to account for.
+    fn projects(&self, place: Option<Place>) -> Vec<ProjectView> {
+        self.s
+            .areas
+            .iter()
+            .filter(|a| a.habit.is_none() && Self::shows(Some(a), place))
+            .map(|a| ProjectView {
+                area: a.id,
+                loose_min: a
+                    .log
+                    .values()
+                    .map(|d| d.loose_ms)
+                    .filter(|ms| *ms >= 60_000)
+                    .sum::<i64>()
+                    / 60_000,
+            })
             .collect()
     }
 
@@ -321,6 +370,8 @@ pub fn today_view(state: &Value, now: &str, filter: &str) -> Option<Value> {
         "nextSwitch": hours.next_switch(day, now),
         "doing": doing,
         "lanes": b.lanes(&queue, place, &habit_due),
+        "projects": b.projects(place),
+        "session": b.session(today),
         "undated": undated,
         "hidden": hidden,
         "left": left,
