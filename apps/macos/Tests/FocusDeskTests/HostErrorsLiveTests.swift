@@ -30,7 +30,7 @@ struct HostErrorsLiveTests {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try prepare(dir)
         let events = Events()
-        let host = try await startHost(settings: HostSettings(dir: dir.path, useKeychain: false, androidUsbPort: 0), listener: events)
+        let host = try await startHost(settings: HostSettings(dir: dir.path, useKeychain: false, androidUsbPort: 0, icloudDir: dir.appending(path: "no-icloud/Pocketdesk").path, deviceName: "test"), listener: events)
         return (host, events)
     }
 

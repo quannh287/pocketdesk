@@ -1,6 +1,6 @@
 # Privacy
 
-Pocketdesk không gửi dữ liệu của bạn đi đâu cả.
+Pocketdesk không gửi dữ liệu của bạn đi đâu, trừ những nơi chính bạn bật dưới đây.
 
 ## Kết nối ra ngoài
 
@@ -13,6 +13,8 @@ Kết nối giữa Mac và điện thoại **của bạn** đi trong mạng nộ
 App đọc sprint hiện tại của bạn, và **chỉ ghi lên ADO khi bạn bấm xác nhận trên bảng chốt cuối ngày** — không có đường nào ghi tự động. Bản Android không có phần này: engine trên điện thoại không kèm tầng ADO.
 
 **Ngoại lệ thứ hai, cũng do bạn bật:** nếu bạn nhập site Atlassian, email và một API token ở trang Nguồn, app gọi thẳng site Jira đó để tìm issue của bạn ([ADR 0024](docs/adr/0024-jira-to-ado-ingest.md)) — chỉ nơi bạn nhập. App chỉ dựng bản xem trước (tạo/cập nhật gì trên ADO); **chỉ ghi lên ADO khi bạn bấm xác nhận trên sheet "Nhập từ Jira"**, không có đường ghi tự động.
+
+**Ngoại lệ thứ ba, cũng do bạn bật:** nếu bạn bật "Dùng chung task với các Mac khác" ở trang Nguồn, app ghi `Pocketdesk/focus.json` vào iCloud Drive của bạn và macOS tải nó lên tài khoản Apple đó ([ADR 0038](docs/adr/0038-icloud-drive-handoff.md)). File chứa task (gồm tiêu đề và ghi chú của task ADO), dự án, thói quen, lịch sử focus và tên các Mac; app không mã hoá thêm. Token, khoá và thiết bị đã ghép không nằm trong đó. Tắt đi thì app ngừng đọc ghi nhưng không xoá file; muốn xoá, xoá thư mục Pocketdesk trên iCloud Drive.
 
 ## Dữ liệu lưu ở đâu
 
@@ -30,6 +32,8 @@ Trên Mac, trong `~/Library/Application Support/PocketDesk/`:
 | `jira-rules.json` | Mapping issue type/status/priority → ADO, sửa được qua màn Mappings ([ADR 0027](docs/adr/0027-jira-sync-depth.md)) hoặc tự tạo file, ghi đè mặc định biên dịch sẵn |
 | `jira-runs.json` | Lịch sử tối đa 50 lần "Nhập từ Jira" gần nhất: issue nào tạo/cập nhật/hỏng, cộng toàn bộ request/response HTTP đã gọi cho từng ticket ([ADR 0027](docs/adr/0027-jira-sync-depth.md)). Không phải secret, nhưng chứa nguyên văn summary/field issue — chỉ nằm trên máy này. |
 | `jira-comments.json` | Map comment Jira đã đồng bộ sang comment ADO nào, để lần sau sửa thay vì tạo trùng (chỉ ghi khi bật "Đồng bộ comment") |
+| `icloud.json` | Đã bật dùng chung qua iCloud chưa, và phiên bản cuối máy này đã thấy |
+| `backups/` | Bản task bạn không chọn khi hai Mac sửa khác nhau; app không tự xoá |
 | `ado-writes.json` | Rev nào của work item nào do chính host này ghi ra — dùng để Item History phân biệt sync/thủ công, không phải secret |
 
 Trên điện thoại, cùng cấu trúc trong thư mục dữ liệu riêng của app.
@@ -38,7 +42,7 @@ PAT của Azure DevOps nằm trong Keychain (`dev.pocketdesk.mac`, mục `ado-pa
 
 ## Thống kê
 
-Trang **Thống kê** trên Mac đọc `focus.json` và `audit.jsonl` ngay trên máy ([ADR 0013](docs/adr/0013-local-analytics.md)). Không có số nào rời khỏi máy.
+Trang **Thống kê** trên Mac đọc `focus.json` và `audit.jsonl` ngay trên máy ([ADR 0013](docs/adr/0013-local-analytics.md)). Không có số nào rời khỏi máy, trừ lịch sử trong `focus.json` khi bạn bật dùng chung qua iCloud.
 
 Điện thoại chạy độc lập giữ lịch sử của riêng nó và chỉ đẩy sang Mac **đã ghép của bạn** khi nối lại, trên cùng kênh mã hoá đó.
 

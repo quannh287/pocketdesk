@@ -45,6 +45,7 @@ async fn desk(name: &str) -> Desk {
         android_usb_port: None,
         panel_port: None,
         ado_http: Some(wire.clone()),
+        icloud: None,
     })
     .await
     .unwrap();

@@ -296,21 +296,64 @@ public struct HostSettings: Hashable, Equatable, Sendable {
     public var useKeychain: Bool
     /// Phone listener port to reach through `adb forward`; 0 turns USB off.
     public var androidUsbPort: UInt16
+    /// Our own folder inside iCloud Drive; read only once the person turns sharing on (ADR 0038).
+    public var icloudDir: String
+    /// This Mac's name, as the other Mac will show it.
+    public var deviceName: String
 
-    public init(dir: String, useKeychain: Bool, androidUsbPort: UInt16) {
+    public init(
+        dir: String,
+        useKeychain: Bool,
+        androidUsbPort: UInt16,
+        icloudDir: String,
+        deviceName: String
+    ) {
         self.dir = dir
         self.useKeychain = useKeychain
         self.androidUsbPort = androidUsbPort
+        self.icloudDir = icloudDir
+        self.deviceName = deviceName
     }
 
     @inlinable static func decode(from reader: inout WireReader) -> HostSettings {
-        HostSettings(dir: reader.readString(), useKeychain: reader.readBool(), androidUsbPort: reader.readU16())
+        HostSettings(
+            dir: reader.readString(),
+            useKeychain: reader.readBool(),
+            androidUsbPort: reader.readU16(),
+            icloudDir: reader.readString(),
+            deviceName: reader.readString()
+        )
     }
 
     @inlinable func encode(to writer: inout WireWriter) {
         writer.writeString(self.dir)
         writer.writeBool(self.useKeychain)
         writer.writeU16(self.androidUsbPort)
+        writer.writeString(self.icloudDir)
+        writer.writeString(self.deviceName)
+    }
+}
+
+public struct IcloudSide: Hashable, Equatable, Sendable {
+    public var device: String
+    /// Epoch ms; 0 when unknown.
+    public var editedAt: Int64
+    public var tasks: UInt32
+
+    public init(device: String, editedAt: Int64, tasks: UInt32) {
+        self.device = device
+        self.editedAt = editedAt
+        self.tasks = tasks
+    }
+
+    @inlinable static func decode(from reader: inout WireReader) -> IcloudSide {
+        IcloudSide(device: reader.readString(), editedAt: reader.readI64(), tasks: reader.readU32())
+    }
+
+    @inlinable func encode(to writer: inout WireWriter) {
+        writer.writeString(self.device)
+        writer.writeI64(self.editedAt)
+        writer.writeU32(self.tasks)
     }
 }
 
@@ -1196,6 +1239,61 @@ public enum HostFfiError: Hashable, Equatable, Sendable, Error {
     }
 }
 
+public enum IcloudStatus: Hashable, Equatable, Sendable {
+    case off
+    case unavailable
+    case synced(at: Int64?)
+    case waiting
+    case conflict(mine: IcloudSide, theirs: IcloudSide)
+    case needsUpdate
+    case failed(detail: String)
+
+    @inlinable static func decode(from reader: inout WireReader) -> IcloudStatus {
+        let tag = reader.readU32()
+        switch tag {
+        case 0:
+            return .off
+        case 1:
+            return .unavailable
+        case 2:
+            return .synced(at: reader.readOptional { reader in reader.readI64() })
+        case 3:
+            return .waiting
+        case 4:
+            return .conflict(mine: IcloudSide.decode(from: &reader), theirs: IcloudSide.decode(from: &reader))
+        case 5:
+            return .needsUpdate
+        case 6:
+            return .failed(detail: reader.readString())
+        default:
+            fatalError("Invalid IcloudStatus tag: \(tag)")
+        }
+    }
+
+    @inlinable func encode(to writer: inout WireWriter) {
+        switch self {
+        case .off:
+            writer.writeU32(0)
+        case .unavailable:
+            writer.writeU32(1)
+        case let .synced(at):
+            writer.writeU32(2)
+            writer.writeOptional(at) { writer, boltffiValue0 in writer.writeI64(boltffiValue0) }
+        case .waiting:
+            writer.writeU32(3)
+        case let .conflict(mine, theirs):
+            writer.writeU32(4)
+            mine.encode(to: &writer)
+            theirs.encode(to: &writer)
+        case .needsUpdate:
+            writer.writeU32(5)
+        case let .failed(detail):
+            writer.writeU32(6)
+            writer.writeString(detail)
+        }
+    }
+}
+
 public enum JiraAction: Int32, Hashable, Sendable, CaseIterable {
     case create = 0
     case update = 1
@@ -1801,6 +1899,53 @@ public final class PocketHost {
                     defer { boltffi_free_buf(boltffiError) }
                     throw boltffiDecodeOwnedBuf(boltffiError.ptr, Int(boltffiError.len)) { boltffiErrorReader in HostFfiError.decode(from: &boltffiErrorReader) }
                 }
+            }
+        }
+    }
+
+    public func icloudEnabled() -> Bool {
+        return boltffi_method_class_19pocketdesk_host_ffi10PocketHost14icloud_enabled(self.handle)
+    }
+
+    public func icloudStatus() -> IcloudStatus {
+        let boltffiResult = boltffi_method_class_19pocketdesk_host_ffi10PocketHost13icloud_status(self.handle)
+        defer { boltffi_free_buf(boltffiResult) }
+        return boltffiDecodeOwnedBuf(boltffiResult.ptr, Int(boltffiResult.len)) { boltffiReader in IcloudStatus.decode(from: &boltffiReader) }
+    }
+
+    public func setIcloud(on: Bool) async throws {
+        let boltffiFuture = boltffi_method_class_19pocketdesk_host_ffi10PocketHost10set_icloud(self.handle, on)
+        return try await boltffiAsyncCall(
+            futureHandle: boltffiFuture,
+            poll: boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10set_icloud_poll,
+            cancel: boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10set_icloud_cancel,
+            free: boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10set_icloud_free
+        ) { boltffiFuture, boltffiStatus in
+            let boltffiError = boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10set_icloud_complete(boltffiFuture, boltffiStatus)
+            if boltffiError.ptr != nil || Int(boltffiError.len) != 0 {
+                defer { boltffi_free_buf(boltffiError) }
+                throw boltffiDecodeOwnedBuf(boltffiError.ptr, Int(boltffiError.len)) { boltffiErrorReader in HostFfiError.decode(from: &boltffiErrorReader) }
+            }
+            let boltffiStatusCode = boltffiStatus!.pointee.code
+            guard boltffiStatusCode == 0 else {
+                throw FfiError(message: "FFI failed in async completion with code \(boltffiStatusCode)")
+            }
+        }
+    }
+
+    /// Ends a conflict by keeping one copy; the other goes to `backups/` in the data folder.
+    public func resolveIcloud(keepMine: Bool) async throws {
+        let boltffiFuture = boltffi_method_class_19pocketdesk_host_ffi10PocketHost14resolve_icloud(self.handle, keepMine)
+        return try await boltffiAsyncCall(
+            futureHandle: boltffiFuture,
+            poll: boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost14resolve_icloud_poll,
+            cancel: boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost14resolve_icloud_cancel,
+            free: boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost14resolve_icloud_free
+        ) { boltffiFuture, boltffiStatus in
+            boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost14resolve_icloud_complete(boltffiFuture, boltffiStatus)
+            let boltffiStatusCode = boltffiStatus!.pointee.code
+            guard boltffiStatusCode == 0 else {
+                throw FfiError(message: "FFI failed in async completion with code \(boltffiStatusCode)")
             }
         }
     }

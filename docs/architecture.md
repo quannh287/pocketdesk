@@ -8,7 +8,7 @@ App quản trị trên desktop (token, keystore, tasks, syncing, ...), với đi
 |---|---|---|
 | `focus` | Task ADO + Pomodoro/Timer | Đang có bản Swift (macOS) |
 | `vault` | Token, keystore; che giá trị, `reveal` có phê duyệt | Thiết kế |
-| `sync` | Đồng bộ dữ liệu (phạm vi chưa chốt) | Chưa thiết kế |
+| `sync` | Đồng bộ dữ liệu | Task giữa các Mac nằm trong `host/icloud.rs` ([ADR 0038](adr/0038-icloud-drive-handoff.md)); phần còn lại chưa thiết kế |
 | `control` | Điều khiển host từ xa: âm lượng, media, các điều khiển cơ bản, agent | Thiết kế |
 
 ## Vai trò

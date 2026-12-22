@@ -684,6 +684,7 @@ struct SourcesPage: View {
             } footer: {
                 Text("Todo cục bộ do bạn tạo, lưu trên Mac. Điện thoại đã ghép thấy cùng danh sách này.")
             }
+            IcloudSection()
             AdoSection()
             JiraSection()
             if host.jiraConnected { JiraMappingsSection() }
@@ -708,7 +709,7 @@ struct SourcesPage: View {
 
 /// A connection failure: the sentence, then the technical detail the core sent (status, body, path)
 /// where it can be read and copied, since the sentence alone cannot say what to fix.
-private struct ConnectionError: View {
+struct ConnectionError: View {
     let message: String
     let detail: String?
     @State private var expanded = true
@@ -1147,6 +1148,11 @@ struct ActivityPage: View {
         case "push": String(localized: "Gọi ADO ghi giờ")
         case "applySync": String(localized: "Nhận sprint từ ADO")
         case "applyPush": String(localized: "Chốt giờ lên ADO")
+        case "adoptState": String(localized: "Nhận bản từ iCloud")
+        case "icloudOn": String(localized: "Bật dùng chung qua iCloud")
+        case "icloudOff": String(localized: "Tắt dùng chung qua iCloud")
+        case "keepMac": String(localized: "Giữ bản trên Mac")
+        case "keepIcloud": String(localized: "Giữ bản trên iCloud")
         case "connected": String(localized: "Kết nối")
         case "disconnected": String(localized: "Ngắt kết nối")
         case "paired": String(localized: "Ghép thiết bị")

@@ -10,6 +10,7 @@ mod agent;
 mod agent_ops;
 mod ask;
 mod audit;
+mod icloud;
 mod jira_sync;
 pub mod panel;
 mod sound;
@@ -40,6 +41,7 @@ use tokio::time::sleep;
 #[cfg(feature = "ado")]
 pub use ado_http::UreqHttp;
 pub use ado_sync::{PushRow, Settings as AdoSettings};
+pub use icloud::{IcloudConfig, IcloudStatus, Keep as IcloudKeep, Side as IcloudSide};
 pub use jira_sync::{
     Change as JiraChange, Error as JiraError, Live as JiraLive, Note as JiraNote,
     Outcome as JiraOutcome, Phase as JiraPhase, Rules as JiraRules, Run as JiraRun,
@@ -62,6 +64,8 @@ pub struct HostConfig {
     /// Transport the Azure DevOps client uses; `None` leaves the host with no way out to the
     /// network at all, which is what every test and every unconfigured build wants.
     pub ado_http: Option<Arc<dyn pocketdesk_ado::Http>>,
+    /// Where Macs hand their tasks over; `None` leaves the host with no such feature (ADR 0038).
+    pub icloud: Option<IcloudConfig>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -159,6 +163,9 @@ struct Inner {
     ado_seen: Mutex<Option<u64>>,
     jira: jira_sync::Progress,
     jira_preview: jira_sync::Progress,
+    icloud: icloud::Icloud,
+    /// Two writers of one state file would share its temp file.
+    saving: Mutex<()>,
     panel_added: Notify,
     panel_addr: Mutex<Option<SocketAddr>>,
     /// Panel id → last request, epoch ms. Memory only: it is a liveness hint for the UI.
@@ -271,6 +278,14 @@ impl Inner {
             kind,
             detail: detail.to_string(),
         });
+    }
+
+    fn save_module(&self, name: &str, value: &Value) -> io::Result<()> {
+        let _one = self.saving.lock().unwrap();
+        store::write_atomic(
+            &self.dir.join(format!("{name}.json")),
+            value.to_string().as_bytes(),
+        )
     }
 
     fn save_devices(&self) {
@@ -395,7 +410,7 @@ impl Inner {
             app.grants.revoke(&p.principal());
         }
         drop(app);
-        self.audit_local("forgetPanel");
+        self.audit_local("panel", "forgetPanel");
         Ok(())
     }
 }
@@ -469,6 +484,8 @@ impl HostEngine {
             ado_seen: Mutex::new(None),
             jira: Default::default(),
             jira_preview: Default::default(),
+            icloud: icloud::Icloud::new(cfg.icloud),
+            saving: Mutex::new(()),
             panel_added: Notify::new(),
             panel_addr: Mutex::new(None),
             panel_seen: Mutex::new(HashMap::new()),
@@ -497,6 +514,7 @@ impl HostEngine {
                 }
             }),
             tokio::spawn(timekeeper(inner.clone())),
+            tokio::spawn(icloud::watch(inner.clone())),
             tokio::spawn(supervise(inner.clone(), host, updates)),
         ];
         if let Some(port) = cfg.android_usb_port {
@@ -603,6 +621,24 @@ impl HostEngine {
     /// Writes the confirmed rows back, one at a time; one result per row, in order.
     pub async fn ado_push(&self, rows: Vec<PushRow>) -> Vec<Value> {
         ado_sync::push(&self.inner, rows).await
+    }
+
+    pub fn icloud_enabled(&self) -> bool {
+        icloud::enabled(&self.inner)
+    }
+
+    pub fn icloud_status(&self) -> IcloudStatus {
+        icloud::status(&self.inner)
+    }
+
+    /// Turns sharing through iCloud Drive on or off and runs the first pass.
+    pub async fn set_icloud(&self, on: bool) -> io::Result<()> {
+        icloud::set_enabled(&self.inner, on).await
+    }
+
+    /// Answers `IcloudStatus::Conflict`; the copy not kept goes to `backups/`.
+    pub async fn resolve_icloud(&self, keep: IcloudKeep) {
+        icloud::resolve(&self.inner, keep).await
     }
 
     /// The saved Jira connection; never the token itself.
@@ -762,7 +798,7 @@ impl HostEngine {
             }
             app.grants.set(p.principal(), panel::grant());
         }
-        self.inner.audit_local("addPanel");
+        self.inner.audit_local("panel", "addPanel");
         self.inner.panel_added.notify_one();
         let cert = self.inner.identity.lock().unwrap().cert_der().to_vec();
         Ok(panel::setup_json(&p, addr, &cert))
@@ -826,10 +862,7 @@ async fn timekeeper(inner: Arc<Inner>) {
             if saved.get(&name) == Some(&rev) {
                 continue;
             }
-            match store::write_atomic(
-                &inner.dir.join(format!("{name}.json")),
-                value.to_string().as_bytes(),
-            ) {
+            match inner.save_module(&name, &value) {
                 Ok(()) => {
                     saved.insert(name, rev);
                 }

@@ -50,6 +50,7 @@ The phone screenshots above come from the iOS Simulator with sample data; Androi
 | — | Jira: history, Dry Run, comments, Mappings, Item History | A dedicated page to review every import (per-HTTP-call log, Retry N Failed, Export JSON), no-write dry run, comment sync, issue type/status/priority mapping from the real catalog (on the Sources page, under the Jira connection), and which revisions this host wrote ([ADR 0027](docs/adr/0027-jira-sync-depth.md)) |
 | — | Jira import parity | Never overwrites items already Done on ADO; dates/estimates/HTML description; sprint from Jira on create (updates keep the ADO sprint, [ADR 0036](docs/adr/0036-ado-owns-the-sprint.md)); parent/child links; area/iteration checked before writing; Test connection, Cancel + progress; errors split Jira/ADO ([ADR 0028](docs/adr/0028-jira-import-parity.md)) |
 | — | Jira run tracking | A running import shows each issue, step and elapsed time and can be stopped any time; Dry Run scans once; work item history is picked from a list ([ADR 0035](docs/adr/0035-jira-live-run.md)) |
+| — | Share tasks between Macs | Off by default; one file in iCloud Drive, one Mac at a time. If both were edited you choose a copy and the other is backed up ([ADR 0038](docs/adr/0038-icloud-drive-handoff.md)) |
 
 **Next:** standalone iOS, fixing per-device permissions on the Devices page, then `vault` and `control`. Details and open questions in the [roadmap](docs/roadmap.md).
 
@@ -64,7 +65,7 @@ Designed in [ADR 0004](docs/adr/0004-security-pairing-and-secrets.md). The core 
 - **Agent:** Unix socket `0600`, read-only by default ([ADR 0006](docs/adr/0006-agent-control-surface.md)).
 - **Not done yet:** session takeover when a second machine appears, CSRF/DNS-rebinding protection for local IPC.
 
-**No outbound connections** — no analytics, no crash reporter, no relay ([PRIVACY.md](PRIVACY.md)). Report security issues through private vulnerability reporting ([SECURITY.md](SECURITY.md)), not a public issue.
+**No outbound connections unless you turn one on** (ADO, Jira, iCloud Drive) — no analytics, no crash reporter, no relay ([PRIVACY.md](PRIVACY.md)). Report security issues through private vulnerability reporting ([SECURITY.md](SECURITY.md)), not a public issue.
 
 ## Run
 

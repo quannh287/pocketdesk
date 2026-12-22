@@ -60,6 +60,10 @@ final class HostModel {
     /// The saved Azure DevOps connection; never carries the token.
     private(set) var ado = AdoConfig(host: "https://dev.azure.com", org: "", project: "", team: "", hasPat: false)
     private(set) var adoSyncing = false
+    private(set) var icloudOn = false
+    private(set) var icloud = IcloudStatus.off
+    /// The other copy last asked about: after "later", editing here must not ask about the same one again.
+    @ObservationIgnored private var askedIcloud: IcloudSide?
     /// Set by the last manual sync only; the automatic ones stay quiet about failing.
     private(set) var adoError: String?
     private(set) var adoErrorDetail: String?
@@ -133,7 +137,8 @@ final class HostModel {
             let host = try await startHost(
                 // Demo keeps its key in the throwaway dir; sharing the Keychain item would
                 // hand a screenshot run the real host identity.
-                settings: HostSettings(dir: dir.path, useKeychain: !isDemo, androidUsbPort: 47870),
+                settings: HostSettings(dir: dir.path, useKeychain: !isDemo, androidUsbPort: 47870,
+                                       icloudDir: icloudDir(demo: dir).path, deviceName: Host.current().localizedName ?? "Mac"),
                 listener: Bridge { sink.yield($0) }
             )
             self.host = host
@@ -146,6 +151,8 @@ final class HostModel {
             jira = host.jiraConfig()
             if wantsInvite { newInvite() }
             if isDemo { await seedDemo() }
+            if isDemo, Self.demoDrive != nil { try? await host.setIcloud(on: true) }
+            reloadIcloud()
             await reloadFocus()
             reportSound()
             reloadAudit()
@@ -206,6 +213,69 @@ final class HostModel {
     }
 
     var agentToken: String { host?.agentToken() ?? "" }
+
+    // MARK: - iCloud Drive
+
+    /// FOCUS_ICLOUD=<folder> stands in for iCloud Drive; two demo runs given the same one share their tasks.
+    private static let demoDrive = ProcessInfo.processInfo.environment["FOCUS_ICLOUD"].map { URL(filePath: $0) }
+
+    /// The demo never reaches the real iCloud Drive: without a stand-in it points where nothing exists.
+    private func icloudDir(demo dir: URL) -> URL {
+        let drive = isDemo
+            ? Self.demoDrive ?? dir.appending(path: "no-icloud")
+            : URL.libraryDirectory.appending(path: "Mobile Documents/com~apple~CloudDocs")
+        return drive.appending(path: "Pocketdesk")
+    }
+
+    static func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
+
+    static func describe(_ side: IcloudSide) -> String {
+        side.editedAt > 0
+            ? String(localized: "\(Int(side.tasks)) task · sửa lần cuối \(viDateTime(date(side.editedAt)))")
+            : String(localized: "\(Int(side.tasks)) task")
+    }
+
+    private func reloadIcloud() {
+        guard let host else { return }
+        icloudOn = host.icloudEnabled()
+        icloud = host.icloudStatus()
+        askAboutIcloud()
+    }
+
+    func setIcloud(_ on: Bool) {
+        icloudOn = on
+        if on { askedIcloud = nil }
+        Task {
+            do { try await host?.setIcloud(on: on) } catch { self.error = HostErrors.text(error) }
+            reloadIcloud()
+        }
+    }
+
+    func resolveIcloud(keepMine: Bool) {
+        Task {
+            try? await host?.resolveIcloud(keepMine: keepMine)
+            reloadIcloud()
+        }
+    }
+
+    /// Asked wherever the person is, since the two copies only drift further apart; a session is left alone.
+    private func askAboutIcloud() {
+        guard case .conflict(let mine, let theirs) = icloud, theirs != askedIcloud, !focus.isFocusing, !showing else { return }
+        askedIcloud = theirs
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Hai Mac đã sửa task khác nhau")
+        alert.informativeText = String(localized: "Mac này: \(Self.describe(mine))\n\(theirs.device): \(Self.describe(theirs))\n\nChọn một bản để giữ. Bản kia được sao lưu trên Mac này.")
+        alert.addButton(withTitle: String(localized: "Để sau"))
+        alert.addButton(withTitle: String(localized: "Giữ bản của Mac này"))
+        alert.addButton(withTitle: String(localized: "Lấy bản của \(theirs.device)"))
+        alert.icon = NSApp.applicationIconImage
+        NSApp.activate()
+        switch alert.runModal() {
+        case .alertSecondButtonReturn: resolveIcloud(keepMine: true)
+        case .alertThirdButtonReturn: resolveIcloud(keepMine: false)
+        default: break
+        }
+    }
 
     // MARK: - Azure DevOps
 
@@ -381,6 +451,7 @@ final class HostModel {
         focus = state
         syncPin()
         syncSound()
+        askAboutIcloud()
     }
 
     /// Sound follows the same snapshot as the pin: start on a new session, hush on breaks, stop at the end.
@@ -638,6 +709,7 @@ final class HostModel {
                 devices = host?.devices() ?? []
                 panels = host?.panels() ?? []
             }
+            if module == "icloud" { reloadIcloud() }
             // Stats fold over the whole history, so they are recomputed only while that page is open.
             if module == "focus" { Task { await reloadFocus(); if page == .stats { await reloadStats() } } }
             reloadAudit()

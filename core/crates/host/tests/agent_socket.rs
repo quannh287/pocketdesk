@@ -31,6 +31,7 @@ async fn agent_reads_always_commands_only_under_a_lease() {
         android_usb_port: None,
         panel_port: None,
         ado_http: None,
+        icloud: None,
     })
     .await
     .unwrap();

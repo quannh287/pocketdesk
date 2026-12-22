@@ -18,6 +18,7 @@ async fn engine() -> HostEngine {
         android_usb_port: None,
         panel_port: Some(0),
         ado_http: None,
+        icloud: None,
     })
     .await
     .unwrap()

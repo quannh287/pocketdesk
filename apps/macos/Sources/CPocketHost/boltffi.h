@@ -173,6 +173,14 @@ typedef uint32_t ___HostFfiError;
 #define HOST_FFI_ERROR_JIRA ((___HostFfiError)2)
 #define HOST_FFI_ERROR_IO ((___HostFfiError)3)
 #define HOST_FFI_ERROR_BAD_INPUT ((___HostFfiError)4)
+typedef uint32_t ___IcloudStatus;
+#define ICLOUD_STATUS_OFF ((___IcloudStatus)0)
+#define ICLOUD_STATUS_UNAVAILABLE ((___IcloudStatus)1)
+#define ICLOUD_STATUS_SYNCED ((___IcloudStatus)2)
+#define ICLOUD_STATUS_WAITING ((___IcloudStatus)3)
+#define ICLOUD_STATUS_CONFLICT ((___IcloudStatus)4)
+#define ICLOUD_STATUS_NEEDS_UPDATE ((___IcloudStatus)5)
+#define ICLOUD_STATUS_FAILED ((___IcloudStatus)6)
 typedef int32_t ___JiraAction;
 #define JIRA_ACTION_CREATE ((___JiraAction)0)
 #define JIRA_ACTION_UPDATE ((___JiraAction)1)
@@ -325,6 +333,20 @@ void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost12forget_panel_
 FfiBuf_u8 boltffi_method_class_19pocketdesk_host_ffi10PocketHost5audit(uint64_t receiver, uint32_t limit);
 FfiBuf_u8 boltffi_method_class_19pocketdesk_host_ffi10PocketHost10ado_config(uint64_t receiver);
 FfiBuf_u8 boltffi_method_class_19pocketdesk_host_ffi10PocketHost14set_ado_config(uint64_t receiver, const uint8_t *config_ptr, uintptr_t config_len, const uint8_t *pat_ptr, uintptr_t pat_len);
+bool boltffi_method_class_19pocketdesk_host_ffi10PocketHost14icloud_enabled(uint64_t receiver);
+FfiBuf_u8 boltffi_method_class_19pocketdesk_host_ffi10PocketHost13icloud_status(uint64_t receiver);
+RustFutureHandle boltffi_method_class_19pocketdesk_host_ffi10PocketHost10set_icloud(uint64_t receiver, bool on);
+int8_t boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10set_icloud_poll(RustFutureHandle handle, uint64_t callback_data, void (*callback)(uint64_t, int8_t));
+FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10set_icloud_complete(RustFutureHandle handle, FfiStatus *out_status);
+FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10set_icloud_panic_message(RustFutureHandle handle);
+void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10set_icloud_cancel(RustFutureHandle handle);
+void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost10set_icloud_free(RustFutureHandle handle);
+RustFutureHandle boltffi_method_class_19pocketdesk_host_ffi10PocketHost14resolve_icloud(uint64_t receiver, bool keep_mine);
+int8_t boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost14resolve_icloud_poll(RustFutureHandle handle, uint64_t callback_data, void (*callback)(uint64_t, int8_t));
+void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost14resolve_icloud_complete(RustFutureHandle handle, FfiStatus *out_status);
+FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost14resolve_icloud_panic_message(RustFutureHandle handle);
+void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost14resolve_icloud_cancel(RustFutureHandle handle);
+void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost14resolve_icloud_free(RustFutureHandle handle);
 FfiStatus boltffi_method_class_19pocketdesk_host_ffi10PocketHost16clear_ado_config(uint64_t receiver);
 FfiBuf_u8 boltffi_method_class_19pocketdesk_host_ffi10PocketHost11jira_config(uint64_t receiver);
 FfiBuf_u8 boltffi_method_class_19pocketdesk_host_ffi10PocketHost15set_jira_config(uint64_t receiver, const uint8_t *config_ptr, uintptr_t config_len, const uint8_t *token_ptr, uintptr_t token_len);

@@ -178,11 +178,11 @@ impl Inner {
             .cloned()
     }
 
-    pub(crate) fn audit_local(&self, action: &str) {
+    pub(crate) fn audit_local(&self, module: &str, action: &str) {
         self.audit.record(AuditEntry {
             ts: now_ms(),
             principal: Principal::LocalUser,
-            module: "panel".into(),
+            module: module.into(),
             action: action.into(),
             outcome: Outcome::Ok,
             detail: None,

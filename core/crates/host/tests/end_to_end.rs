@@ -38,6 +38,7 @@ async fn host(dir: &std::path::Path) -> (HostEngine, UnboundedReceiver<HostEvent
         android_usb_port: None,
         panel_port: None,
         ado_http: None,
+        icloud: None,
     })
     .await
     .unwrap()
@@ -51,6 +52,7 @@ async fn interactive_host(dir: &std::path::Path) -> (HostEngine, UnboundedReceiv
         android_usb_port: None,
         panel_port: None,
         ado_http: None,
+        icloud: None,
     })
     .await
     .unwrap()
