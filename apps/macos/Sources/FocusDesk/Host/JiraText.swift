@@ -5,6 +5,16 @@ import PocketHostFFI
 /// Words for the codes the core sends with a Jira preview or run (ADR 0025): field ids, notes,
 /// and the two links a row can open.
 enum JiraText {
+    /// `nil` is a preview, which has no kind of its own.
+    static func kind(_ k: JiraRunKind?) -> String {
+        switch k {
+        case .sync: String(localized: "Đồng bộ")
+        case .dryRun: String(localized: "Dry Run")
+        case .retry: String(localized: "Thử lại")
+        case nil: String(localized: "Xem trước")
+        }
+    }
+
     static func field(_ id: String) -> String {
         switch id {
         case "type": String(localized: "Loại")

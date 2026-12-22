@@ -22,7 +22,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 fn default_key_field() -> String {
@@ -401,6 +401,9 @@ pub struct Run {
     #[serde(default)]
     pub error_code: Option<String>,
     pub error: Option<String>,
+    /// Issues left out of `tickets` because ADO already matches; 0 in older runs.
+    #[serde(default)]
+    pub matched: u32,
     pub tickets: Vec<Ticket>,
 }
 
@@ -483,26 +486,98 @@ fn dry_call(method: &str, what: &str, body: &Value) -> Call {
     }
 }
 
-/// Progress of the one run allowed at a time, polled by the app while it waits.
+/// What a run is busy with. Comparing is where the minutes go: one or more ADO round trips per
+/// issue, whether or not it has changes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Phase {
+    #[default]
+    Connecting,
+    Comparing,
+    Writing,
+}
+
+/// One issue as it goes by: while comparing, `outcome` is what would happen to it.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveLine {
+    pub jira_key: String,
+    pub title: String,
+    pub outcome: Outcome,
+}
+
+/// The run (or preview) in flight; `done`/`total` count issues within `phase`.
+#[derive(Clone, Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Live {
+    pub running: bool,
+    pub kind: Option<RunKind>,
+    pub started_ms: i64,
+    pub phase: Phase,
+    pub done: u32,
+    pub total: u32,
+    /// The Jira key being worked on.
+    pub current: String,
+    /// Issues that already match ADO; counted, not listed.
+    pub matched: u32,
+    pub lines: Vec<LiveLine>,
+}
+
+/// Polled by the app while it waits.
 #[derive(Default)]
 pub(crate) struct Progress {
     running: AtomicBool,
     cancel: AtomicBool,
-    done: AtomicU32,
-    total: AtomicU32,
+    live: Mutex<Live>,
 }
 
-/// `(done, total, running)`.
-pub fn progress(inner: &Inner) -> (u32, u32, bool) {
-    let p = &inner.jira;
-    (
-        p.done.load(Ordering::Relaxed),
-        p.total.load(Ordering::Relaxed),
-        p.running.load(Ordering::Relaxed),
-    )
+impl Progress {
+    fn begin(&self, kind: Option<RunKind>) {
+        self.cancel.store(false, Ordering::Relaxed);
+        *self.live.lock().unwrap() = Live {
+            kind,
+            started_ms: crate::now_ms(),
+            ..Default::default()
+        };
+        self.running.store(true, Ordering::Relaxed);
+    }
+
+    fn update(&self, f: impl FnOnce(&mut Live)) {
+        f(&mut self.live.lock().unwrap());
+    }
+
+    fn enter(&self, phase: Phase, total: usize) {
+        self.update(|l| {
+            l.phase = phase;
+            l.done = 0;
+            l.total = total as u32;
+            l.current.clear();
+            l.lines.clear();
+        });
+    }
+
+    fn cancelled(&self) -> bool {
+        self.cancel.load(Ordering::Relaxed)
+    }
+
+    fn live(&self) -> Live {
+        Live {
+            running: self.running.load(Ordering::Relaxed),
+            ..self.live.lock().unwrap().clone()
+        }
+    }
 }
 
-/// Stops the running apply after the ticket in flight; the rest are left as they were.
+pub fn progress(inner: &Inner) -> Live {
+    inner.jira.live()
+}
+
+/// The import sheet's scan, apart from the runs so a preview never blocks one.
+pub fn preview_progress(inner: &Inner) -> Live {
+    inner.jira_preview.live()
+}
+
+/// Stops the run after the issue in flight; the rest are left as they were.
 pub fn cancel(inner: &Inner) {
     inner.jira.cancel.store(true, Ordering::Relaxed);
 }
@@ -750,6 +825,15 @@ impl Row {
                         .as_ref()
                         .is_some_and(|(k, _)| batch.contains(k))
             }
+        }
+    }
+
+    /// What a run will make of this row; `None` when ADO already matches.
+    fn expected(&self) -> Option<Outcome> {
+        match &self.action {
+            Action::Create { .. } => Some(Outcome::Created),
+            Action::Held { .. } => Some(Outcome::Skipped),
+            Action::Update { ops, .. } => (!ops.is_empty()).then_some(Outcome::Updated),
         }
     }
 
@@ -1214,7 +1298,8 @@ async fn plan_for(inner: &Arc<Inner>, ac: &Arc<AdoClient>) -> Result<Plan, Error
     Ok(plan)
 }
 
-async fn build_rows(inner: &Arc<Inner>) -> Result<Vec<Row>, Error> {
+/// Every issue compared with ADO; a cancel returns the ones compared so far.
+async fn build_rows(inner: &Arc<Inner>, p: &Progress) -> Result<Vec<Row>, Error> {
     // Jira first: its token is the one this screen introduced, so its failure is the likelier one.
     let jc = Arc::new(jira_client(inner)?);
     let j1 = jc.clone();
@@ -1232,7 +1317,12 @@ async fn build_rows(inner: &Arc<Inner>) -> Result<Vec<Row>, Error> {
 
     let mut found: HashMap<String, Option<u64>> = HashMap::new();
     let mut rows = Vec::new();
+    p.enter(Phase::Comparing, issues.len());
     for issue in &issues {
+        if p.cancelled() {
+            break;
+        }
+        p.update(|l| l.current = issue.key.clone());
         let key = format!("{} - {}", issue.key, issue.id);
         // A fresh sink per issue, so only this issue's lookups land on its own row (ADR 0027).
         let buf = Arc::new(CallBuffer::default());
@@ -1261,6 +1351,17 @@ async fn build_rows(inner: &Arc<Inner>) -> Result<Vec<Row>, Error> {
             None => plan_create(issue, &key, &plan, parent, url),
         };
         row.calls = buf.take();
+        p.update(|l| {
+            l.done += 1;
+            match row.expected() {
+                Some(outcome) => l.lines.push(LiveLine {
+                    jira_key: row.jira_key.clone(),
+                    title: row.title.clone(),
+                    outcome,
+                }),
+                None => l.matched += 1,
+            }
+        });
         rows.push(row);
     }
     let keys: Vec<String> = rows.iter().map(|r| r.key.clone()).collect();
@@ -1294,7 +1395,10 @@ async fn find(
 /// The rows the import sheet should offer: creates, updates with something to write, and
 /// finished items Jira changed (shown, never written).
 pub async fn preview(inner: &Arc<Inner>) -> Result<Vec<Value>, Error> {
-    let rows = build_rows(inner).await?;
+    let p = &inner.jira_preview;
+    p.begin(None);
+    let _guard = RunGuard(p);
+    let rows = build_rows(inner, p).await?;
     let keys: Vec<String> = rows.iter().map(|r| r.key.clone()).collect();
     Ok(rows
         .iter()
@@ -1673,15 +1777,19 @@ fn ticket(row: &Row, a: Applied) -> Ticket {
     }
 }
 
+/// `confirmed` is the rows to write; `None` takes everything a preview would offer, off the one
+/// scan this run makes anyway.
 async fn run_apply(
     inner: &Arc<Inner>,
-    confirmed: &[String],
+    confirmed: Option<&[String]>,
     dry_run: bool,
     kind: RunKind,
 ) -> (u64, Vec<Value>) {
-    if confirmed.is_empty() {
+    if confirmed.is_some_and(<[String]>::is_empty) {
         return (0, vec![]);
     }
+    let everything = confirmed.is_none();
+    let confirmed = confirmed.unwrap_or_default();
     let fail_all = |code: &str, detail: &str| -> Vec<Value> {
         confirmed
             .iter()
@@ -1703,9 +1811,7 @@ async fn run_apply(
         return (0, fail_all("busy", "another import is running"));
     }
     let _guard = RunGuard(p);
-    p.cancel.store(false, Ordering::Relaxed);
-    p.done.store(0, Ordering::Relaxed);
-    p.total.store(confirmed.len() as u32, Ordering::Relaxed);
+    p.begin(Some(kind));
 
     let started_ms = crate::now_ms();
     let started = std::time::Instant::now();
@@ -1718,9 +1824,10 @@ async fn run_apply(
         cancelled: false,
         error_code: None,
         error: None,
+        matched: 0,
         tickets: Vec::new(),
     };
-    let built = match build_rows(inner).await {
+    let built = match build_rows(inner, p).await {
         Ok(rows) => ado_sync::client(inner)
             .map(|c| (rows, Arc::new(c)))
             .map_err(Error::Ado),
@@ -1741,21 +1848,50 @@ async fn run_apply(
         .flatten()
         .map(Arc::new);
 
-    let chosen: Vec<&Row> = rows.iter().filter(|r| confirmed.contains(&r.key)).collect();
+    run.cancelled = p.cancelled();
+    let keys: Vec<String> = rows.iter().map(|r| r.key.clone()).collect();
+    run.matched = rows.iter().filter(|r| !r.offered(&keys)).count() as u32;
+    let chosen: Vec<&Row> = rows
+        .iter()
+        .filter(|r| {
+            if everything {
+                r.offered(&keys)
+            } else {
+                confirmed.contains(&r.key)
+            }
+        })
+        .collect();
+    // A dry run sends nothing here, so the comparing list stays up as its result.
+    if !dry_run {
+        p.enter(Phase::Writing, chosen.len());
+    }
     let mut out = Vec::new();
     let mut created: HashMap<String, u64> = HashMap::new();
     for row in parents_first(chosen) {
-        if p.cancel.load(Ordering::Relaxed) {
+        // Stopping a dry run still reports what it had compared.
+        if p.cancelled() && !dry_run {
             run.cancelled = true;
             break;
+        }
+        if !dry_run {
+            p.update(|l| l.current = row.jira_key.clone());
         }
         let a = apply_row(&ac, jc.as_ref(), row, &created, dry_run, &inner.dir).await;
         if let (Action::Create { .. }, Some(id)) = (&row.action, a.ado_id) {
             created.insert(row.key.clone(), id);
         }
+        if !dry_run {
+            p.update(|l| {
+                l.done += 1;
+                l.lines.push(LiveLine {
+                    jira_key: row.jira_key.clone(),
+                    title: row.title.clone(),
+                    outcome: a.outcome,
+                });
+            });
+        }
         out.push(a.value.clone());
         run.tickets.push(ticket(row, a));
-        p.done.fetch_add(1, Ordering::Relaxed);
     }
     for key in confirmed {
         if !run.cancelled && !rows.iter().any(|r| &r.key == key) {
@@ -1795,7 +1931,13 @@ pub async fn apply(inner: &Arc<Inner>, confirmed: &[String], dry_run: bool) -> (
     } else {
         RunKind::Sync
     };
-    run_apply(inner, confirmed, dry_run, kind).await
+    run_apply(inner, Some(confirmed), dry_run, kind).await
+}
+
+/// A dry run over everything a preview would offer, in one scan. Unlike preview-then-apply, a
+/// scan that fails or finds nothing is still kept as a run.
+pub async fn dry_run(inner: &Arc<Inner>) -> (u64, Vec<Value>) {
+    run_apply(inner, None, true, RunKind::DryRun).await
 }
 
 /// Re-applies only the tickets an earlier run marked `Failed`, as its own new run — the original
@@ -1811,7 +1953,7 @@ pub async fn retry_failed(inner: &Arc<Inner>, run_id: u64) -> (u64, Vec<Value>) 
         .map(|t| t.key.clone())
         .collect();
     let dry_run = run.dry_run || run.kind == RunKind::DryRun;
-    run_apply(inner, &keys, dry_run, RunKind::Retry).await
+    run_apply(inner, Some(&keys), dry_run, RunKind::Retry).await
 }
 
 /// A gate with no state of its own: `apply` is `Tier::Top` so a non-local principal can never

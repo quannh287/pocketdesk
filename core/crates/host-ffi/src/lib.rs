@@ -3,9 +3,9 @@
 use boltffi::{data, error, export};
 use pocketdesk_host::{
     AdoError, ErrorKind, HostConfig, HostEngine, HostEvent as Event, JiraCall as HJiraCall,
-    JiraChange as HJiraChange, JiraError, JiraNote as HJiraNote, JiraOutcome as HJiraOutcome,
-    JiraRules as HJiraRules, JiraRun as HJiraRun, JiraRunKind as HJiraRunKind,
-    JiraTicket as HJiraTicket, KeyStore,
+    JiraChange as HJiraChange, JiraError, JiraLive as HJiraLive, JiraNote as HJiraNote,
+    JiraOutcome as HJiraOutcome, JiraPhase as HJiraPhase, JiraRules as HJiraRules,
+    JiraRun as HJiraRun, JiraRunKind as HJiraRunKind, JiraTicket as HJiraTicket, KeyStore,
 };
 use pocketdesk_protocol::AckError;
 use pocketdesk_session::pair::hex;
@@ -447,13 +447,36 @@ pub struct JiraNote {
     pub args: Vec<String>,
 }
 
-/// The apply in flight, for the app's progress bar.
 #[data]
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JiraPhase {
+    Connecting,
+    Comparing,
+    Writing,
+}
+
+/// One issue as it goes by; while comparing, `outcome` is what would happen to it.
+#[data]
+pub struct JiraLiveLine {
+    pub jira_key: String,
+    pub title: String,
+    pub outcome: JiraOutcome,
+}
+
+/// The run or preview in flight; `done`/`total` count issues within `phase`.
+#[data]
 pub struct JiraProgress {
+    pub running: bool,
+    /// `None` for a preview.
+    pub kind: Option<JiraRunKind>,
+    pub started_ms: i64,
+    pub phase: JiraPhase,
     pub done: u32,
     pub total: u32,
-    pub running: bool,
+    pub current: String,
+    /// Issues that already match ADO; counted, not listed.
+    pub matched: u32,
+    pub lines: Vec<JiraLiveLine>,
 }
 
 #[data]
@@ -528,6 +551,8 @@ pub struct JiraRun {
     /// Set when the run stopped before its first ticket (pre-flight, a rejected token, ...).
     pub error: Option<JiraErrorKind>,
     pub detail: Option<String>,
+    /// Issues left out of `tickets` because ADO already matches; 0 in older runs.
+    pub matched: u32,
     pub tickets: Vec<JiraTicket>,
 }
 
@@ -622,6 +647,34 @@ impl From<HJiraTicket> for JiraTicket {
     }
 }
 
+impl From<HJiraLive> for JiraProgress {
+    fn from(l: HJiraLive) -> Self {
+        JiraProgress {
+            running: l.running,
+            kind: l.kind.map(JiraRunKind::from),
+            started_ms: l.started_ms,
+            phase: match l.phase {
+                HJiraPhase::Connecting => JiraPhase::Connecting,
+                HJiraPhase::Comparing => JiraPhase::Comparing,
+                HJiraPhase::Writing => JiraPhase::Writing,
+            },
+            done: l.done,
+            total: l.total,
+            current: l.current,
+            matched: l.matched,
+            lines: l
+                .lines
+                .into_iter()
+                .map(|x| JiraLiveLine {
+                    jira_key: x.jira_key,
+                    title: x.title,
+                    outcome: x.outcome.into(),
+                })
+                .collect(),
+        }
+    }
+}
+
 impl From<HJiraRun> for JiraRun {
     fn from(r: HJiraRun) -> Self {
         JiraRun {
@@ -633,6 +686,7 @@ impl From<HJiraRun> for JiraRun {
             cancelled: r.cancelled,
             error: r.error_code.as_deref().map(JiraErrorKind::from_code),
             detail: r.error,
+            matched: r.matched,
             tickets: r.tickets.into_iter().map(JiraTicket::from).collect(),
         }
     }
@@ -808,11 +862,20 @@ impl PocketHost {
     }
 
     pub fn jira_progress(&self) -> JiraProgress {
-        let (done, total, running) = self.engine.jira_progress();
-        JiraProgress {
-            done,
-            total,
-            running,
+        self.engine.jira_progress().into()
+    }
+
+    /// The scan behind a `jira_preview` in flight.
+    pub fn jira_preview_progress(&self) -> JiraProgress {
+        self.engine.jira_preview_progress().into()
+    }
+
+    /// A dry run over everything `jira_preview` would offer, in one scan; the saved run's id.
+    pub async fn jira_dry_run(&self) -> JiraApplyResult {
+        let (run_id, out) = on_rt(self.engine.jira_dry_run()).await;
+        JiraApplyResult {
+            run_id,
+            results: jira_results(out),
         }
     }
 

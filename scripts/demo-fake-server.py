@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Stand-in Jira + ADO for looking at the Jira screens: `python3 scripts/demo-fake-server.py 20123 [ok|ado401]`,
+"""Stand-in Jira + ADO for looking at the Jira screens: `python3 scripts/demo-fake-server.py 20123 [ok|ado401|slow]` (slow: 40 issues, 0.3 s per ADO call),
 then `FOCUS_DEMO=1 FOCUS_FAKE=http://127.0.0.1:20123 FOCUS_PAGE=tasks FOCUS_SHEET=import swift run`
 (FOCUS_SHEET=import|mappings|history; add `-appPresence dock` if the saved presence is menu-bar only)."""
-import json, sys
+import json, sys, time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 MODE = sys.argv[2] if len(sys.argv) > 2 else "ok"
 def issue(i, key, summary, status, kind="Task", parent=None, sub=False):
@@ -16,6 +16,8 @@ ISSUES = [issue(1, "DEMO-1", "Màn hình ghép cặp", "In Progress", "Story"),
           issue(2, "DEMO-2", "Gắn cha cho sub-task", "Done", "Sub-task", (1, "DEMO-1"), True),
           issue(3, "DEMO-3", "Chưa map trạng thái", "Waiting for QA", "Task"),
           issue(4, "DEMO-4", "Item đã xong trên ADO", "In Progress", "Task")]
+if MODE == "slow":
+    ISSUES += [issue(i, f"DEMO-{i}", f"Issue mẫu {i}", "To Do") for i in range(5, 41)]
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def send(self, code, body):
@@ -29,6 +31,7 @@ class H(BaseHTTPRequestHandler):
         ado = "_apis" in p
         if ado and MODE == "ado401":
             return self.send(401, b"")
+        if ado and MODE == "slow": time.sleep(0.3)
         if "api/3/field" in p: return self.send(200, [{"id": "customfield_10020", "schema": {"custom": "com.pyxis.greenhopper.jira:gh-sprint"}}])
         if "search/jql" in p: return self.send(200, {"issues": ISSUES, "isLast": True})
         if "api/3/myself" in p: return self.send(200, {"displayName": "Quan Demo"})

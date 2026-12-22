@@ -154,10 +154,7 @@ pub(crate) async fn read(inner: &Arc<Inner>, what: &str, args: &Value) -> Reply 
         "jira.config" => Ok(to_json(&jira_sync::settings(dir, keys))),
         "jira.rules" => Ok(to_json(&jira_sync::rules(dir))),
         "jira.defaultRules" => Ok(to_json(&jira_sync::default_rules())),
-        "jira.progress" => {
-            let (done, total, running) = jira_sync::progress(inner);
-            Ok(json!({"done": done, "total": total, "running": running}))
-        }
+        "jira.progress" => Ok(to_json(&jira_sync::progress(inner))),
         "jira.runs" => {
             let mut runs = to_json(&jira_sync::runs(dir));
             for t in runs.as_array_mut().into_iter().flatten() {
