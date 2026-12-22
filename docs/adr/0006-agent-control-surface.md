@@ -26,7 +26,8 @@
 - `agent.sock` và `agent-token` (`0600`) trong thư mục host; token là cách xác thực người gọi trên macOS, thay cho chữ ký mã.
 - `deskctl` làm MCP server qua stdio với ba tool (`focus_state`, `focus_command`, `audit_tail`), mô tả là văn bản cố định.
 - **Lease thay cho profile:** mặc định agent chỉ đọc; người ở Mac bật ra lệnh theo thời hạn trong Settings › Agent. High vẫn hỏi từng lần, Top không cấp.
-- Job, quyền theo từng agent và named pipe cho Windows chưa làm.
+- Quyền theo từng agent và named pipe cho Windows chưa làm.
+- **2026-12-22:** agent điều khiển cả ADO, Jira, thiết bị, âm thanh và cài đặt; xoá task không hỏi; lệnh dài thành job ([ADR 0033](0033-agent-controls-the-whole-app.md)).
 
 ## Phương án đã loại
 

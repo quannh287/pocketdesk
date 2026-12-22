@@ -171,6 +171,7 @@ typedef uint32_t ___HostEvent;
 #define HOST_EVENT_STATE_CHANGED ((___HostEvent)6)
 #define HOST_EVENT_NEW_KEY ((___HostEvent)7)
 #define HOST_EVENT_SOUND_COMMAND ((___HostEvent)8)
+#define HOST_EVENT_APP_REQUESTED ((___HostEvent)9)
 typedef uint32_t ___HostFfiError;
 #define HOST_FFI_ERROR_ACK ((___HostFfiError)0)
 #define HOST_FFI_ERROR_ADO ((___HostFfiError)1)
@@ -289,6 +290,7 @@ FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost7new_key_p
 void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost7new_key_cancel(RustFutureHandle handle);
 void boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost7new_key_free(RustFutureHandle handle);
 FfiStatus boltffi_method_class_19pocketdesk_host_ffi10PocketHost7resolve(uint64_t receiver, uint64_t id, bool answer);
+FfiStatus boltffi_method_class_19pocketdesk_host_ffi10PocketHost10answer_app(uint64_t receiver, uint64_t id, const uint8_t *reply_json_ptr, uintptr_t reply_json_len);
 RustFutureHandle boltffi_method_class_19pocketdesk_host_ffi10PocketHost8snapshot(uint64_t receiver, const uint8_t *module_ptr, uintptr_t module_len);
 int8_t boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost8snapshot_poll(RustFutureHandle handle, uint64_t callback_data, void (*callback)(uint64_t, int8_t));
 FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost8snapshot_complete(RustFutureHandle handle, FfiStatus *out_status);
@@ -324,8 +326,6 @@ FfiStatus boltffi_method_class_19pocketdesk_host_ffi10PocketHost17clear_jira_con
 FfiBuf_u8 boltffi_method_class_19pocketdesk_host_ffi10PocketHost11agent_token(uint64_t receiver);
 FfiStatus boltffi_method_class_19pocketdesk_host_ffi10PocketHost15set_agent_lease(uint64_t receiver, uint32_t minutes);
 int64_t boltffi_method_class_19pocketdesk_host_ffi10PocketHost17agent_lease_until(uint64_t receiver);
-FfiStatus boltffi_method_class_19pocketdesk_host_ffi10PocketHost16set_agent_delete(uint64_t receiver, bool on);
-bool boltffi_method_class_19pocketdesk_host_ffi10PocketHost20agent_delete_allowed(uint64_t receiver);
 RustFutureHandle boltffi_method_class_19pocketdesk_host_ffi10PocketHost13local_command(uint64_t receiver, const uint8_t *module_ptr, uintptr_t module_len, const uint8_t *action_ptr, uintptr_t action_len, const uint8_t *args_json_ptr, uintptr_t args_json_len);
 int8_t boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost13local_command_poll(RustFutureHandle handle, uint64_t callback_data, void (*callback)(uint64_t, int8_t));
 FfiBuf_u8 boltffi_async_method_class_19pocketdesk_host_ffi10PocketHost13local_command_complete(RustFutureHandle handle, FfiStatus *out_status);

@@ -7,7 +7,7 @@ mod bridge;
 mod grants;
 mod module;
 
-pub use app::{App, ApprovalRequest, Approver, APPROVAL_TIMEOUT, MAX_NAP};
+pub use app::{dispatch_shared, permit, App, ApprovalRequest, Approver, APPROVAL_TIMEOUT, MAX_NAP};
 pub use audit::{AuditEntry, AuditSink, FileAudit, MemoryAudit, Outcome};
 pub use grants::{Grant, Grants, Principal, Tier};
 pub use module::{BoxFuture, Module};

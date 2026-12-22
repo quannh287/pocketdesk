@@ -135,8 +135,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%@ · tạm dừng",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%@ · tạm dừng"
           }
         }
       }
@@ -705,7 +705,18 @@
         }
       }
     },
+    "Agent đọc dữ liệu trong app bất cứ lúc nào. Khi được phép, nó điều khiển được mọi trang, kể cả xoá task; xoá chỉ trong PocketDesk, không đụng tới Azure DevOps hay Jira. Ghi lên ADO, nhập Jira, đổi kết nối và gỡ thiết bị vẫn hỏi bạn từng lần. Cài xong phải khởi động lại agent thì nó mới thấy PocketDesk." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent đọc dữ liệu trong app bất cứ lúc nào. Khi được phép, nó điều khiển được mọi trang, kể cả xoá task; xoá chỉ trong PocketDesk, không đụng tới Azure DevOps hay Jira. Ghi lên ADO, nhập Jira, đổi kết nối và gỡ thiết bị vẫn hỏi bạn từng lần. Cài xong phải khởi động lại agent thì nó mới thấy PocketDesk."
+          }
+        }
+      }
+    },
     "Agent đọc task và nhật ký bất cứ lúc nào. Thêm, sửa hay chạy Pomodoro thì cần cho phép ở đây; xoá task hỏi lại từng lần trừ khi bật công tắc trên, và công tắc tự tắt khi hết quyền. Cài xong phải khởi động lại agent thì nó mới thấy PocketDesk." : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -1110,6 +1121,7 @@
       }
     },
     "Cho xoá task không hỏi lại" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -6508,6 +6520,36 @@
         }
       }
     },
+    "ghi lên Azure DevOps" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ghi lên Azure DevOps"
+          }
+        }
+      }
+    },
+    "gỡ một Kindle" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gỡ một Kindle"
+          }
+        }
+      }
+    },
+    "gỡ một điện thoại đã ghép" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gỡ một điện thoại đã ghép"
+          }
+        }
+      }
+    },
     "hôm nay" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6575,6 +6617,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "lần cuối %@"
+          }
+        }
+      }
+    },
+    "ngắt kết nối Azure DevOps và xoá PAT" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ngắt kết nối Azure DevOps và xoá PAT"
+          }
+        }
+      }
+    },
+    "ngắt kết nối Jira và xoá token" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ngắt kết nối Jira và xoá token"
+          }
+        }
+      }
+    },
+    "nhập ticket Jira vào Azure DevOps" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nhập ticket Jira vào Azure DevOps"
           }
         }
       }
@@ -6659,6 +6731,26 @@
         }
       }
     },
+    "thêm một Kindle" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "thêm một Kindle"
+          }
+        }
+      }
+    },
+    "tạo khoá mới và gỡ mọi thiết bị" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tạo khoá mới và gỡ mọi thiết bị"
+          }
+        }
+      }
+    },
     "tự nhận từ ADO: %@" : {
       "localizations" : {
         "vi" : {
@@ -6685,6 +6777,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "xoá một task"
+          }
+        }
+      }
+    },
+    "xoá nhiều task" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "xoá nhiều task"
           }
         }
       }
@@ -7407,6 +7509,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "để đưa task vào phiên focus · chọn dòng để sửa"
+          }
+        }
+      }
+    },
+    "đổi kết nối Azure DevOps" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đổi kết nối Azure DevOps"
+          }
+        }
+      }
+    },
+    "đổi kết nối Jira" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đổi kết nối Jira"
+          }
+        }
+      }
+    },
+    "đổi quy tắc ánh xạ Jira" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "đổi quy tắc ánh xạ Jira"
           }
         }
       }

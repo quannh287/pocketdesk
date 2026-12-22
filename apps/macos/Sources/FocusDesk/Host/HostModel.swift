@@ -16,7 +16,7 @@ extension PocketHost: @unchecked Sendable {}
 final class HostModel {
     enum Prompt {
         case pair(id: UInt64, device: String, fp: String)
-        case approve(id: UInt64, device: String, module: String, action: String)
+        case approve(id: UInt64, device: String, module: String, action: String, detail: String?)
     }
 
     private(set) var devices: [DeviceRecord] = []
@@ -55,8 +55,6 @@ final class HostModel {
     /// Epoch ms the agent lease runs to; 0 means agents on this Mac may only read. Mirrored so the
     /// Settings row redraws on the grant, not on the next 20 s tick.
     private(set) var agentLeaseUntil: Int64 = 0
-    /// Whether the lease also covers deleting, so agents stop asking on every delete.
-    private(set) var agentDeleteAllowed = false
     /// Where `focus.json`, devices and `audit.jsonl` live.
     private(set) var dir: URL?
     /// The saved Azure DevOps connection; never carries the token.
@@ -80,6 +78,9 @@ final class HostModel {
     /// A place picked by hand on Today or Week; the office hours take over again at `until`.
     private var placePick: (place: Place?, until: Date)?
     var pairing = ProcessInfo.processInfo.environment["FOCUS_PAIR"] != nil
+
+    /// Set by the menu bar item, the one scene that is always alive; `main` or `focus`.
+    @ObservationIgnored var openWindow: (String) -> Void = { _ in }
 
     var isConnected: Bool { !connected.isEmpty }
     var isReady: Bool { host != nil }
@@ -138,8 +139,9 @@ final class HostModel {
             self.host = host
             devices = host.devices()
             panels = host.panels()
+            // FOCUS_AGENT=1: a demo an agent may drive without a click in Settings.
+            if isDemo, ProcessInfo.processInfo.environment["FOCUS_AGENT"] != nil { host.setAgentLease(minutes: 60) }
             agentLeaseUntil = host.agentLeaseUntil()
-            agentDeleteAllowed = host.agentDeleteAllowed()
             ado = host.adoConfig()
             jira = host.jiraConfig()
             if wantsInvite { newInvite() }
@@ -186,6 +188,10 @@ final class HostModel {
     func pickPlace(_ place: Place?, at now: Date) {
         placePick = (place, focus.hours.nextSwitch(after: now))
     }
+
+    /// Back to following the office hours.
+    func autoPlace() { placePick = nil }
+    var isPlaceAuto: Bool { placePick.map { $0.until <= Self.now() } ?? true }
 
     /// FOCUS_NOW=HH:mm shows the office-hours screens at another time of day.
     static func now() -> Date {
@@ -337,13 +343,6 @@ final class HostModel {
     func setAgentLease(minutes: UInt32) {
         host?.setAgentLease(minutes: minutes)
         agentLeaseUntil = host?.agentLeaseUntil() ?? 0
-        agentDeleteAllowed = host?.agentDeleteAllowed() ?? false
-        reloadAudit()
-    }
-
-    func setAgentDelete(_ on: Bool) {
-        host?.setAgentDelete(on: on)
-        agentDeleteAllowed = host?.agentDeleteAllowed() ?? false
         reloadAudit()
     }
 
@@ -618,11 +617,18 @@ final class HostModel {
         case .error(let kind, _):
             if let text = HostErrors.banner(kind) { error = text }
         case .stateChanged(let module):
+            if module == "devices" {
+                devices = host?.devices() ?? []
+                panels = host?.panels() ?? []
+            }
             // Stats fold over the whole history, so they are recomputed only while that page is open.
             if module == "focus" { Task { await reloadFocus(); if page == .stats { await reloadStats() } } }
             reloadAudit()
         case .pairRequested(let id, let device, let fp): enqueue(.pair(id: id, device: device, fp: fp))
-        case .approvalRequested(let id, let device, let module, let action): enqueue(.approve(id: id, device: device, module: module, action: action))
+        case .approvalRequested(let id, let device, let module, let action, let detail):
+            enqueue(.approve(id: id, device: device, module: module, action: action, detail: detail))
+        case .appRequested(let id, let action, let args):
+            host?.answerApp(id: id, replyJson: AgentControl.reply(action, args, host: self))
         case .soundCommand(let action, let args): runSound(action, args)
         }
     }
@@ -694,13 +700,17 @@ final class HostModel {
             alert.informativeText = String(localized: "Chỉ ghép nếu chính bạn vừa quét lời mời trên điện thoại.\nVân tay: \(Self.groups(fp))")
             alert.addButton(withTitle: String(localized: "Ghép"))
             alert.addButton(withTitle: String(localized: "Từ chối"))
-        case .approve(let pid, let device, let module, let action):
+        case .approve(let pid, let device, let module, let action, let detail):
             id = pid
             alert.messageText = String(localized: "\(device) muốn \(Self.describe(module, action))")
-            alert.informativeText = String(localized: "Lệnh này cần bạn đồng ý trên Mac. Tự hết hạn sau 30 giây.")
+            let note = String(localized: "Lệnh này cần bạn đồng ý trên Mac. Tự hết hạn sau 30 giây.")
+            alert.informativeText = detail.map { "\($0)\n\n\(note)" } ?? note
             alert.alertStyle = .warning
             alert.addButton(withTitle: String(localized: "Cho phép"))
             alert.addButton(withTitle: String(localized: "Từ chối"))
+            // The dialog takes focus from whatever was being typed in; a stray Return must not say yes.
+            alert.buttons[0].keyEquivalent = ""
+            alert.buttons[1].keyEquivalent = "\r"
         }
         alert.icon = NSApp.applicationIconImage
         NSApp.activate()
@@ -710,6 +720,18 @@ final class HostModel {
     static func describe(_ module: String, _ action: String) -> String {
         switch (module, action) {
         case ("focus", "deleteTask"): String(localized: "xoá một task")
+        case ("focus", "batch"): String(localized: "xoá nhiều task")
+        case ("ado", "push"): String(localized: "ghi lên Azure DevOps")
+        case ("ado", "setConfig"): String(localized: "đổi kết nối Azure DevOps")
+        case ("ado", "clearConfig"): String(localized: "ngắt kết nối Azure DevOps và xoá PAT")
+        case ("jira", "apply"), ("jira", "retryFailed"): String(localized: "nhập ticket Jira vào Azure DevOps")
+        case ("jira", "setRules"): String(localized: "đổi quy tắc ánh xạ Jira")
+        case ("jira", "setConfig"): String(localized: "đổi kết nối Jira")
+        case ("jira", "clearConfig"): String(localized: "ngắt kết nối Jira và xoá token")
+        case ("devices", "forget"): String(localized: "gỡ một điện thoại đã ghép")
+        case ("devices", "forgetPanel"): String(localized: "gỡ một Kindle")
+        case ("devices", "newKey"): String(localized: "tạo khoá mới và gỡ mọi thiết bị")
+        case ("app", "addKindle"): String(localized: "thêm một Kindle")
         default: String(localized: "chạy \(module).\(action)")
         }
     }

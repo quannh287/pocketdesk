@@ -311,3 +311,23 @@ fn ado_stays_standalone_infrastructure() {
         "ado depends on another crate in this workspace"
     );
 }
+
+#[tokio::test(start_paused = true)]
+async fn a_shared_app_stays_free_while_a_person_decides() {
+    let mut f = fixture(Answer::Never);
+    f.app.grants.set(dev(), Grant::tiers([Tier::High]));
+    let app = Arc::new(tokio::sync::Mutex::new(f.app));
+    let other = app.clone();
+    let waiting = tokio::spawn(async move {
+        let grant = |a: &App| a.grants.of(&dev());
+        dispatch_shared(&other, &dev(), "focus", "wipe", &Value::Null, &grant).await
+    });
+    tokio::task::yield_now().await;
+    app.try_lock()
+        .expect("the open dialog holds the lock")
+        .dispatch(&Principal::LocalUser, "focus", "inc", &Value::Null)
+        .await
+        .unwrap();
+    assert_eq!(waiting.await.unwrap(), Err(AckError::Expired));
+    assert_eq!(*f.n.lock().unwrap(), 1);
+}

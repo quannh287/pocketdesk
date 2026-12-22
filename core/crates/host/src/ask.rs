@@ -81,6 +81,29 @@ impl Asker {
     }
 }
 
+/// Lines of a dialog; the rest is counted.
+const DETAIL_LINES: usize = 12;
+
+/// Task titles and ADO rows are other people's text: no control characters, short lines.
+fn detail(raw: &str) -> String {
+    let lines: Vec<&str> = raw.lines().collect();
+    let mut out: Vec<String> = lines
+        .iter()
+        .take(DETAIL_LINES)
+        .map(|l| {
+            let flat: String = l.chars().filter(|c| !c.is_control()).collect();
+            match flat.char_indices().nth(120) {
+                Some((i, _)) => format!("{}…", &flat[..i]),
+                None => flat,
+            }
+        })
+        .collect();
+    if lines.len() > DETAIL_LINES {
+        out.push(format!("… +{}", lines.len() - DETAIL_LINES));
+    }
+    out.join("\n")
+}
+
 pub(crate) struct AskApprover(pub Arc<Asker>);
 
 impl Approver for AskApprover {
@@ -99,9 +122,24 @@ impl Approver for AskApprover {
                         device,
                         module: req.module.clone(),
                         action: req.action.clone(),
+                        detail: req.detail.as_deref().map(detail),
                     },
                 )
                 .await
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_question_is_counted_not_shown() {
+        let raw = vec!["x".repeat(200); 20].join("\n");
+        let text = detail(&raw);
+        assert_eq!(text.lines().count(), DETAIL_LINES + 1);
+        assert!(text.ends_with("+8"));
+        assert!(text.lines().all(|l| l.chars().count() <= 121));
     }
 }

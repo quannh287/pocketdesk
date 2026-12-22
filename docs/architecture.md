@@ -15,7 +15,7 @@ App quản trị trên desktop (token, keystore, tasks, syncing, ...), với đi
 
 - **Host** (macOS, Windows, Linux): giữ state, bí mật, gọi dịch vụ ngoài (ADO, ...), chạy logic; là nguồn sự thật và là bên có quyền từ chối.
 - **Client** (iPhone, Android): với nguồn Mac là thin client, nhận `snapshot` và tự vẽ UI native, gửi lệnh về host (ADR 0002). Với nguồn Điện thoại, chạy module Focus ngay trên máy bằng `LocalEngine` (ADR 0009). Không giữ bí mật, không gọi dịch vụ ngoài. Đồng thời là **bộ điều khiển từ xa** của host (module `control`).
-- **Agent** (về sau): điều khiển host qua MCP (ADR 0006).
+- **Agent:** điều khiển host qua MCP (ADR 0006, 0033).
 - **Principal:** mọi lệnh tới host mang một trong `local-user`, `device:<id>`, `agent:<khoá client>`.
 
 ## Các lớp
@@ -52,8 +52,8 @@ core/                        Cargo workspace (lõi Rust dùng chung)
     transport-lan/           Bonjour + TCP
     transport-usb-ios/       usbmuxd
     transport-usb-android/   adb forward (AOA nếu cần)
-    mcp/                     MCP server qua stdio (về sau)
-    cli/                     binary `deskctl` (tên tạm): `mcp`, quản lý quyền (về sau)
+    mcp/                     MCP server qua stdio
+    cli/                     binary `deskctl`: `mcp`, đọc và ra lệnh bằng tay, cài vào agent
     client/                  engine phía điện thoại: listener, ghép cặp, phiên, bản sao state, gửi lại lệnh
     host/                    engine phía Mac: định danh, thiết bị đã ghép, App + Focus, giám sát kết nối
     ffi/                     BoltFFI cho Kotlin (`host-ffi` cho Swift); `LocalEngine` (App + Focus chạy trên điện thoại); `today_view`/`plan_day` là hàm thuần dựng Hôm nay và Tuần (ADR 0032); lỗi qua FFI là mã, UI tự dịch (ADR 0025, 0026)

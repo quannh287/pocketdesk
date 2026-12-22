@@ -42,6 +42,13 @@ impl Grant {
         self.unattended = true;
         self
     }
+
+    pub fn allows(&self, module: &str, action: &str, tier: Tier) -> bool {
+        self.tiers.contains(&tier)
+            || self
+                .commands
+                .contains(&(module.to_string(), action.to_string()))
+    }
 }
 
 /// Everything is off by default; `LocalUser` is always allowed.
@@ -57,19 +64,8 @@ impl Grants {
         self.0.remove(p);
     }
 
-    /// Whether High actions may skip the approval dialog for this principal. Top never does.
-    pub fn unattended(&self, p: &Principal) -> bool {
-        self.0.get(p).is_some_and(|g| g.unattended)
-    }
-
-    pub fn allows(&self, p: &Principal, module: &str, action: &str, tier: Tier) -> bool {
-        if *p == Principal::LocalUser {
-            return true;
-        }
-        self.0.get(p).is_some_and(|g| {
-            g.tiers.contains(&tier)
-                || g.commands
-                    .contains(&(module.to_string(), action.to_string()))
-        })
+    /// An empty grant when nobody gave this principal anything.
+    pub fn of(&self, p: &Principal) -> Grant {
+        self.0.get(p).cloned().unwrap_or_default()
     }
 }

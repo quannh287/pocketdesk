@@ -278,7 +278,9 @@ async fn pairing_and_high_tier_commands_wait_for_the_person_at_the_mac() {
 
     // Approved: the task is deleted.
     let del = send_delete(&p);
-    let HostEvent::ApprovalRequested { id, action, .. } = until(&mut hev, |e| {
+    let HostEvent::ApprovalRequested {
+        id, action, detail, ..
+    } = until(&mut hev, |e| {
         matches!(e, HostEvent::ApprovalRequested { .. })
     })
     .await
@@ -286,6 +288,7 @@ async fn pairing_and_high_tier_commands_wait_for_the_person_at_the_mac() {
         unreachable!()
     };
     assert_eq!(action, "deleteTask");
+    assert_eq!(detail.as_deref(), Some("temp"));
     h.resolve(id, true);
     let Event::Ack { ok, .. } = until(
         &mut pev,

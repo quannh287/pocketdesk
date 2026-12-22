@@ -47,6 +47,7 @@
 - [0030 — Dự án, màn "Hôm nay" và khung giờ Văn phòng/Ở nhà (thay 0012)](adr/0030-areas-today-and-office-hours.md)
 - [0031 — Thói quen có nhịp riêng, không phải task lặp](adr/0031-habits.md)
 - [0032 — Hôm nay, Tuần và thói quen trên điện thoại (sửa 0010)](adr/0032-today-on-the-phone.md) (Accepted)
+- [0033 — Agent điều khiển mọi phần của app, người chỉ duyệt thứ rời khỏi Mac](adr/0033-agent-controls-the-whole-app.md) (Accepted)
 
 ## Quy ước
 

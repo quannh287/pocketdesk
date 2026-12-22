@@ -31,6 +31,14 @@ pub trait Module: Send + Sync {
     fn query(&self, _name: &str, _args: &Value) -> Option<Value> {
         None
     }
+    /// What an action is about to touch, for the approval dialog ("which tasks go?").
+    fn describe(&self, _action: &str, _args: &Value) -> Option<String> {
+        None
+    }
+    /// Ids the last command made, so a caller that cannot diff snapshots can use them next.
+    fn created(&self) -> &[u64] {
+        &[]
+    }
     fn command<'a>(
         &'a mut self,
         action: &'a str,

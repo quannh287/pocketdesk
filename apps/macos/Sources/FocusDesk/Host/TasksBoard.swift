@@ -15,7 +15,7 @@ struct TasksBoard: View {
     private static let minColumn: CGFloat = 128
     private static let scrollColumn: CGFloat = 180
     private static let gutter: CGFloat = 116
-    @AppStorage("tasksBoardWeekend") private var showsWeekend = false
+    @AppStorage(AgentControl.boardWeekendKey) private var showsWeekend = false
     @State private var weekStart = PlannedDay.weekStart(of: .now)
     /// Lets a card travel to its new cell instead of vanishing from one and appearing in another.
     @Namespace private var cards

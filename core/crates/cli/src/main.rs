@@ -13,6 +13,7 @@ deskctl — PocketDesk agent surface
 
   deskctl mcp                       MCP server over stdio (what an agent runs)
   deskctl state [module]            print a module's state as JSON
+  deskctl read <name> [json]        anything else, e.g. ado.pending, app.state
   deskctl do <module> <action> [json]
   deskctl audit [limit]
   deskctl status                    which agents on this Mac point here
@@ -41,15 +42,18 @@ fn run() -> io::Result<()> {
         Some("mcp") => serve_stdio(&agent()?),
         Some("state") => show(agent()?.state(arg(1).unwrap_or("focus"))?),
         Some("audit") => show(agent()?.audit(arg(1).and_then(|n| n.parse().ok()).unwrap_or(20))?),
+        Some("read") => {
+            let what =
+                arg(1).ok_or_else(|| io::Error::other("usage: deskctl read <name> [json]"))?;
+            show(agent()?.read(what, json_arg(arg(2))?)?)
+        }
         Some("do") => {
             let (Some(module), Some(action)) = (arg(1), arg(2)) else {
                 return Err(io::Error::other(
                     "usage: deskctl do <module> <action> [json]",
                 ));
             };
-            let cmd_args: Value = serde_json::from_str(arg(3).unwrap_or("{}"))
-                .map_err(|e| io::Error::other(format!("tham số không phải JSON: {e}")))?;
-            show(agent()?.command(module, action, cmd_args)?)
+            show(agent()?.command(module, action, json_arg(arg(3))?)?)
         }
         Some("status") => status(),
         Some("install") => register(arg(1), true),
@@ -59,6 +63,11 @@ fn run() -> io::Result<()> {
             Ok(())
         }
     }
+}
+
+fn json_arg(raw: Option<&str>) -> io::Result<Value> {
+    serde_json::from_str(raw.unwrap_or("{}"))
+        .map_err(|e| io::Error::other(format!("tham số không phải JSON: {e}")))
 }
 
 /// Which agent is calling, for the audit log; the host sanitizes it either way.

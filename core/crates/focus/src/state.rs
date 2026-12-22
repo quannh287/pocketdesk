@@ -59,6 +59,8 @@ pub struct FocusModule {
     office_hours: OfficeHours,
     /// The habit being focused instead of a task, and the local day it counts for (ADR 0031).
     habit: Option<(u64, String)>,
+    /// Ids the last command made; never saved.
+    created: Vec<u64>,
 }
 
 #[derive(Serialize)]
@@ -266,6 +268,7 @@ impl FocusModule {
             areas: Vec::new(),
             office_hours: OfficeHours::default(),
             habit: None,
+            created: Vec::new(),
         }
     }
 
@@ -663,6 +666,7 @@ impl FocusModule {
                     habit: area::habit_arg(args)?.flatten(),
                     log: BTreeMap::new(),
                 };
+                self.created.push(a.id);
                 self.areas.push(a);
                 Ok(true)
             }
@@ -768,6 +772,7 @@ impl FocusModule {
                     ado_rev: 0,
                     area_hint: None,
                 });
+                self.created.push(self.next_id);
                 self.next_id += 1;
                 Ok(true)
             }
@@ -1034,6 +1039,7 @@ impl FocusModule {
                         self.current_id,
                         self.pomodoros,
                     ) = undo;
+                    self.created.clear();
                     return Err(e);
                 }
                 Ok(changed)
@@ -1123,6 +1129,30 @@ impl Module for FocusModule {
         }
     }
 
+    fn describe(&self, action: &str, args: &Value) -> Option<String> {
+        let ids: Vec<u64> = match action {
+            "deleteTask" => args["taskId"].as_u64().into_iter().collect(),
+            "batch" => args["ops"]
+                .as_array()?
+                .iter()
+                .filter(|op| op["action"] == "deleteTask")
+                .filter_map(|op| op["args"]["taskId"].as_u64())
+                .collect(),
+            _ => return None,
+        };
+        let gone: Vec<String> = self
+            .tasks
+            .iter()
+            .filter(|t| ids.contains(&t.id) || t.parent_id.is_some_and(|p| ids.contains(&p)))
+            .map(|t| t.title.replace(['\n', '\r'], " "))
+            .collect();
+        (!gone.is_empty()).then(|| gone.join("\n"))
+    }
+
+    fn created(&self) -> &[u64] {
+        &self.created
+    }
+
     fn persisted(&self) -> Option<Value> {
         Some(FocusModule::persisted(self))
     }
@@ -1178,6 +1208,7 @@ impl Module for FocusModule {
         Box::pin(async move {
             let now = self.now();
             self.settle(now);
+            self.created.clear();
             let changed = self.run(action, args);
             self.settle(now);
             if changed? {

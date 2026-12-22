@@ -45,6 +45,7 @@ struct FocusDeskApp: App {
             PhoneMenu().environment(host)
         } label: {
             Image(systemName: host.menuBarStatus.symbol).accessibilityLabel(host.menuBarStatus.text)
+                .task { host.openWindow = { openWindow.toFront($0) } }
         }
         #else
         // iPhone app: a thin client of the Mac (docs/adr/0002); it no longer talks to ADO itself
