@@ -5,44 +5,50 @@ import PocketHostFFI
 /// Paired phones: connection state, pairing a new one with a QR invite, and revoking.
 struct DevicesPage: View {
     @Environment(HostModel.self) private var host
-    @State private var picked: String?
     @State private var forgetting: DeviceRecord?
     @State private var rotating = false
     @State private var forgettingKindle: PanelRecord?
 
     var body: some View {
         @Bindable var host = host
-        Group {
-            if host.devices.isEmpty {
-                ContentUnavailableView {
-                    Label("Chưa ghép điện thoại", systemImage: "iphone.slash")
-                } description: {
-                    Text("Ghép để xem và điều khiển task của Mac từ điện thoại. Cần cùng Wi-Fi hoặc cáp USB.")
-                } actions: {
-                    Button("Ghép điện thoại") { host.pairing = true }.buttonStyle(.borderedProminent)
-                }
-            } else {
-                Table(host.devices, selection: $picked) {
-                    TableColumn("Tên") { d in Label(d.name, systemImage: "iphone") }
-                    TableColumn("Trạng thái") { d in
-                        let on = host.connected.contains(d.fp)
-                        Label(on ? "Đang nối" : "Chưa nối", systemImage: "circle.fill")
-                            .labelStyle(StatusDot(color: on ? Color.positive : Color.fg3))
-                    }
-                    .width(min: 100, ideal: 120)
-                    TableColumn("Vân tay") { d in Text(HostModel.groups(d.fp)).font(.body.monospaced()).foregroundStyle(.secondary) }
+        Form {
+            Section("Điện thoại") {
+                ForEach(host.devices, id: \.fp) { phone($0) }
+                if host.devices.isEmpty { pairPrompt }
+            }
+            // Mirrors `device_grant()` in core/crates/host; editable grants come with the grants UI.
+            if !host.devices.isEmpty {
+                Section {
+                    LabeledContent("Xem task, trạng thái focus") { allowed }
+                    LabeledContent("Thêm, sửa, chọn task, điều khiển timer") { allowed }
+                    LabeledContent("Xoá task") { Text("Hỏi trên Mac").foregroundStyle(Color.fg2) }
+                } header: {
+                    Text("Quyền của điện thoại")
+                } footer: {
+                    Text("Lệnh rủi ro cao luôn cần bạn bấm Cho phép trên Mac (ADR 0004).")
                 }
             }
+            Section {
+                ForEach(host.panels, id: \.id) { p in
+                    DeviceRow(name: p.name, symbol: "book.closed", detail: Text(verbatim: seen(p)), on: nil) { forgettingKindle = p }
+                }
+                Button(host.kindleVolume == nil ? "Thêm Kindle" : "Ghép Kindle đang cắm", systemImage: "plus") { host.addKindle() }
+            } header: {
+                Text("Kindle")
+            } footer: {
+                Text("Kindle chỉ xem và điều khiển timer, task; không xoá được gì.")
+            }
+            Section {
+                LabeledContent("Khoá của Mac") { Button("Tạo khoá mới…") { rotating = true } }
+            } footer: {
+                Text("Khoá mới ngắt mọi điện thoại và Kindle; từng máy phải ghép lại.")
+            }
         }
+        .formStyle(.grouped)
         .navigationTitle("Thiết bị")
         .navigationSubtitle(host.isConnected ? "\(host.connected.count) đang nối" : "Không có thiết bị nào đang nối")
         .toolbar {
-            Button("Khoá mới", systemImage: "key.horizontal") { rotating = true }
-            Button(host.kindleVolume == nil ? "Thêm Kindle" : "Ghép Kindle đang cắm", systemImage: host.kindleVolume == nil ? "book.closed" : "book.closed.fill") { host.addKindle() }
-            Button("Ghép điện thoại", systemImage: "plus") { host.pairing = true }
-        }
-        .safeAreaInset(edge: .bottom) {
-            if !host.panels.isEmpty { KindleList { forgettingKindle = $0 } }
+            Button("Ghép điện thoại", systemImage: "plus") { host.pairing = true }.help("Ghép điện thoại")
         }
         .task { host.reloadPanels() }
         .confirmationDialog("Quên “\(forgettingKindle?.name ?? "")”?", isPresented: Binding(get: { forgettingKindle != nil }, set: { if !$0 { forgettingKindle = nil } })) {
@@ -53,49 +59,48 @@ struct DevicesPage: View {
         } message: {
             Text("Token trong file cài đặt của Kindle hết hiệu lực ngay. Muốn dùng lại thì thêm Kindle mới.")
         }
-        .inspector(isPresented: .constant(picked != nil)) {
-            if let d = host.devices.first(where: { $0.fp == picked }) {
-                DeviceInspector(device: d) { forgetting = d }.inspectorColumnWidth(min: 240, ideal: 280)
+        .sheet(isPresented: $host.pairing) { PairSheet().sheetSurface() }
+        // On its own view: two dialogs on one view leave only the last one working.
+        .background {
+            Color.clear.confirmationDialog("Quên “\(forgetting?.name ?? "")”?", isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } })) {
+                Button("Quên thiết bị", role: .destructive) {
+                    if let d = forgetting { host.forget(d) }
+                    forgetting = nil
+                }
+            } message: {
+                Text("Thiết bị bị ngắt ngay và phải ghép lại bằng lời mời mới.")
             }
         }
-        .sheet(isPresented: $host.pairing) { PairSheet() }
-        .confirmationDialog("Quên “\(forgetting?.name ?? "")”?", isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } })) {
-            Button("Quên thiết bị", role: .destructive) {
-                if let d = forgetting { host.forget(d); picked = nil }
-                forgetting = nil
+        .background {
+            Color.clear.confirmationDialog("Tạo khoá mới cho Mac?", isPresented: $rotating) {
+                Button("Tạo khoá mới", role: .destructive) { host.newKey() }
+            } message: {
+                Text("Mac đổi chứng chỉ, quên mọi điện thoại và Kindle đã ghép. Từng máy phải ghép lại.")
             }
-        } message: {
-            Text("Thiết bị bị ngắt ngay và phải ghép lại bằng lời mời mới.")
-        }
-        .confirmationDialog("Tạo khoá mới cho Mac?", isPresented: $rotating) {
-            Button("Tạo khoá mới", role: .destructive) { host.newKey() }
-        } message: {
-            Text("Mac đổi chứng chỉ, quên mọi điện thoại và Kindle đã ghép. Từng máy phải ghép lại.")
         }
     }
-}
 
-/// Kindle panels (ADR 0016): read and low-risk commands over HTTPS, set up by a file, not a QR.
-private struct KindleList: View {
-    @Environment(HostModel.self) private var host
-    let forget: (PanelRecord) -> Void
+    private var allowed: some View {
+        Image(systemName: "checkmark").foregroundStyle(Color.positive).accessibilityLabel("Được phép")
+    }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("Kindle", systemImage: "book.closed").font(.headline)
-            ForEach(host.panels, id: \.id) { p in
-                HStack {
-                    Text(p.name)
-                    Text(seen(p)).foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Quên…") { forget(p) }
-                }
+    private var pairPrompt: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "iphone").font(.largeTitle).foregroundStyle(Color.fg3).frame(width: 40)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Chưa ghép điện thoại").font(.headline)
+                Text("Ghép để xem và điều khiển task của Mac từ điện thoại. Cần cùng Wi-Fi hoặc cáp USB.")
+                    .foregroundStyle(Color.fg2).fixedSize(horizontal: false, vertical: true)
             }
-            Text("Kindle chỉ xem và điều khiển timer, task; không xoá được gì.").font(.callout).foregroundStyle(Color.fg2)
+            Spacer(minLength: 12)
+            Button("Ghép điện thoại") { host.pairing = true }.buttonStyle(.borderedProminent)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.bar)
+        .padding(.vertical, 8)
+    }
+
+    private func phone(_ d: DeviceRecord) -> some View {
+        DeviceRow(name: d.name, symbol: "iphone", detail: Text(verbatim: HostModel.groups(d.fp)).monospaced(),
+                  on: host.connected.contains(d.fp)) { forgetting = d }
     }
 
     private func seen(_ p: PanelRecord) -> String {
@@ -105,47 +110,29 @@ private struct KindleList: View {
     }
 }
 
-extension DeviceRecord: Identifiable {
-    public var id: String { fp }
-}
-
-private struct StatusDot: LabelStyle {
-    let color: Color
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 7, height: 7)
-            configuration.title
-        }
-    }
-}
-
-private struct DeviceInspector: View {
-    @Environment(HostModel.self) private var host
-    let device: DeviceRecord
+private struct DeviceRow: View {
+    let name: String
+    let symbol: String
+    let detail: Text
+    /// nil when the device keeps no connection to show.
+    let on: Bool?
     let forget: () -> Void
 
     var body: some View {
-        Form {
-            Section("Thiết bị") {
-                LabeledContent("Tên", value: device.name)
-                LabeledContent("Trạng thái", value: host.connected.contains(device.fp) ? String(localized: "Đang nối") : String(localized: "Chưa nối"))
-                LabeledContent("Vân tay") { Text(HostModel.groups(device.fp)).font(.body.monospaced()).textSelection(.enabled) }
+        HStack(spacing: 14) {
+            Image(systemName: symbol).font(.title).foregroundStyle(on == true ? Color.accent : Color.fg2).frame(width: 40)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: name).font(.headline)
+                detail.font(.caption).foregroundStyle(Color.fg2).textSelection(.enabled)
             }
-            // Mirrors `device_grant()` in core/crates/host; editable grants come with the grants UI.
-            Section {
-                LabeledContent("Xem task, trạng thái focus") { Image(systemName: "checkmark").foregroundStyle(Color.positive) }
-                LabeledContent("Thêm, sửa, chọn task, điều khiển timer") { Image(systemName: "checkmark").foregroundStyle(Color.positive) }
-                LabeledContent("Xoá task") { Text("Hỏi trên Mac").foregroundStyle(.secondary) }
-            } header: {
-                Text("Quyền")
-            } footer: {
-                Text("Lệnh rủi ro cao luôn cần bạn bấm Cho phép trên Mac (ADR 0004).")
+            Spacer(minLength: 12)
+            if let on {
+                Circle().fill(on ? Color.positive : Color.fg3).frame(width: 7, height: 7)
+                Text(on ? "Đang nối" : "Chưa nối").foregroundStyle(Color.fg2)
             }
-            Section {
-                Button("Quên thiết bị…", role: .destructive, action: forget)
-            }
+            Button("Quên…", action: forget)
         }
-        .formStyle(.grouped)
+        .padding(.vertical, 6)
     }
 }
 

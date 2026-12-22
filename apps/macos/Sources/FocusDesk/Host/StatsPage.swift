@@ -34,26 +34,39 @@ struct StatsPage: View {
     var body: some View {
         let s = host.stats
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 12) {
-                    tile("Hôm nay", hm(s.todayMs), "clock")
-                    tile("7 ngày", hm(s.weekMs), "calendar")
-                    tile("Chuỗi ngày", "\(s.streakDays)", "flame")
-                    tile("Vòng xong", "\(s.roundsDone)/\(s.roundsStarted)", "checkmark.circle")
+                    StatTile(title: "Hôm nay", value: hm(s.todayMs), tint: .accent)
+                    StatTile(title: "7 ngày", value: hm(s.weekMs))
+                    StatTile(title: "Chuỗi ngày", value: "\(s.streakDays)")
+                    StatTile(title: "Vòng xong", value: "\(s.roundsDone)/\(s.roundsStarted)")
                 }
-                chart("14 ngày gần nhất", days(s.perDay))
-                chart("Theo giờ trong ngày · toàn bộ lịch sử", hours(s.perHour))
-                if !s.perArea.isEmpty { areas(s) }
-                detail(s)
+                chart("14 ngày gần nhất", days(s.perDay), lit: s.perDay.count - 1)
+                chart("Theo giờ trong ngày · toàn bộ lịch sử", hours(s.perHour), lit: s.perHour.indices.max { s.perHour[$0] < s.perHour[$1] }, every: 3)
+                HStack(alignment: .top, spacing: 16) {
+                    if !s.perArea.isEmpty {
+                        section("Theo dự án") {
+                            ForEach(s.perArea.sorted { $0.ms > $1.ms }) { share($0.name, hm($0.ms), $0.ms, of: s.perArea.map(\.ms).max()) }
+                        }
+                    }
+                    section("Chi tiết") { detail(s) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                if !s.perTask.isEmpty {
+                    section("Việc tốn nhiều giờ nhất") {
+                        ForEach(s.perTask.sorted { $0.ms > $1.ms }.prefix(8)) { t in
+                            share(t.title.isEmpty ? "Task \(t.taskId)" : t.title, estimate(t), t.ms, of: s.perTask.map(\.ms).max())
+                        }
+                    }
+                }
             }
             .padding(20)
         }
-        .background(.background)
+        .opacity(s.totalMs == 0 ? 0 : 1)
         .overlay {
             if s.totalMs == 0 {
                 ContentUnavailableView("Chưa có phiên focus nào", systemImage: "chart.bar",
                                        description: Text("Chạy một phiên focus rồi quay lại; số liệu chỉ nằm trên máy này."))
-                    .background(.background)
             }
         }
         .navigationTitle("Thống kê")
@@ -78,39 +91,35 @@ struct StatsPage: View {
         per.enumerated().map { Bar(id: $0.offset, label: String(format: "%02d", $0.offset), ms: $0.element) }
     }
 
-    private func chart(_ title: LocalizedStringKey, _ bars: [Bar]) -> some View {
-        card(title) {
+    /// Only `lit` gets the full accent: today, or the hour that carries the most.
+    private func chart(_ title: LocalizedStringKey, _ bars: [Bar], lit: Int?, every: Int = 1) -> some View {
+        // Whole hours on the axis, three lines at most.
+        let step = 60 * max(1, ((bars.map(\.ms).max() ?? 0) / 3_600_000 + 2) / 3)
+        return section(title) {
             Chart(bars) { b in
                 BarMark(x: .value("Khi nào", b.label), y: .value("Phút", Double(b.ms) / 60_000))
-                    .foregroundStyle(Color.accent)
+                    .foregroundStyle(Color.accent.opacity(b.id == lit ? 1 : 0.45))
                     .cornerRadius(3)
             }
-            .chartYAxisLabel("phút")
-            .frame(height: 150)
-        }
-    }
-
-    /// A project's own time plus that of the tasks in it.
-    private func areas(_ s: FocusStats) -> some View {
-        card("Theo dự án") {
-            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 10) {
-                ForEach(s.perArea.sorted { $0.ms > $1.ms }) { line($0.name, hm($0.ms)) }
+            .chartXAxis {
+                AxisMarks(values: bars.filter { $0.id % every == 0 }.map(\.label)) { _ in AxisValueLabel().foregroundStyle(Color.fg2) }
             }
+            .chartYAxis {
+                AxisMarks(values: .stride(by: Double(step))) { v in
+                    AxisGridLine().foregroundStyle(Color.fg.opacity(0.08))
+                    AxisValueLabel { if let m = v.as(Double.self) { Text(verbatim: hm(Int(m) * 60_000)).foregroundStyle(Color.fg2) } }
+                }
+            }
+            .frame(height: 140)
         }
     }
 
     private func detail(_ s: FocusStats) -> some View {
-        card("Chi tiết") {
-            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 10) {
-                line(String(localized: "Hoàn thành vòng"), s.roundsStarted == 0 ? "—" : s.completion.formatted(.percent.precision(.fractionLength(0))))
-                line(String(localized: "Bỏ dở trung bình ở"), s.abandonedAvgMs == 0 ? "—" : hm(s.abandonedAvgMs))
-                line("Pomodoro / Timer", "\(hm(s.modeMs.pomodoro)) / \(hm(s.modeMs.timer))")
-                line(String(localized: "Mac / Điện thoại"), "\(hm(s.bySource.host)) / \(hm(s.bySource.device))")
-                Divider().gridCellUnsizedAxes(.horizontal)
-                ForEach(s.perTask.sorted { $0.ms > $1.ms }.prefix(8)) { t in
-                    line(t.title.isEmpty ? "Task \(t.taskId)" : t.title, estimate(t))
-                }
-            }
+        Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 10) {
+            line("Hoàn thành vòng", s.roundsStarted == 0 ? "—" : s.completion.formatted(.percent.precision(.fractionLength(0))))
+            line("Bỏ dở trung bình ở", s.abandonedAvgMs == 0 ? "—" : hm(s.abandonedAvgMs))
+            line("Pomodoro / Timer", "\(hm(s.modeMs.pomodoro)) / \(hm(s.modeMs.timer))")
+            line("Mac / Điện thoại", "\(hm(s.bySource.host)) / \(hm(s.bySource.device))")
         }
     }
 
@@ -120,31 +129,36 @@ struct StatsPage: View {
         return String(localized: "\(hm(t.ms)) / ước \(e.formatted(.number.precision(.fractionLength(0...1))))h")
     }
 
-    private func line(_ label: String, _ value: String) -> some View {
+    private func line(_ label: LocalizedStringKey, _ value: String) -> some View {
         GridRow {
             Text(label).foregroundStyle(Color.fg2)
-            Text(value).monospacedDigit().foregroundStyle(Color.fg)
+            Text(value).monospacedDigit().gridColumnAlignment(.trailing).frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 
-    private func tile(_ label: LocalizedStringKey, _ value: String, _ icon: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(label, systemImage: icon).font(.caption).foregroundStyle(Color.fg2)
-            Text(value).font(.title2.weight(.semibold)).monospacedDigit().foregroundStyle(Color.fg)
+    /// A name, its time, and a bar against the longest in the list.
+    private func share(_ label: String, _ value: String, _ ms: Int, of longest: Int?) -> some View {
+        VStack(spacing: 5) {
+            HStack {
+                Text(verbatim: label).lineLimit(1)
+                Spacer(minLength: 12)
+                Text(value).monospacedDigit().foregroundStyle(Color.fg2)
+            }
+            Capsule().fill(Color.fg.opacity(0.08)).frame(height: 4)
+                .overlay(alignment: .leading) {
+                    Capsule().fill(Color.accent.opacity(0.7)).scaleEffect(x: Double(ms) / Double(max(1, longest ?? 1)), anchor: .leading)
+                }
+                .accessibilityHidden(true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color.raise, in: .rect(cornerRadius: 10))
     }
 
-    private func card(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> some View) -> some View {
+    private func section(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.headline).foregroundStyle(Color.fg2)
+            Text(title).font(.headline)
             content()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(Color.raise, in: .rect(cornerRadius: 10))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .card()
     }
 
     private func hm(_ ms: Int) -> String {

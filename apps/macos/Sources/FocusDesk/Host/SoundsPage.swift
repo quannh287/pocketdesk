@@ -9,15 +9,19 @@ struct SoundsPage: View {
 
     var body: some View {
         Form {
-            Section("Preset") { PresetPicker(mixer: mixer, ticker: ticker) }
+            Section { NowPlaying(mixer: mixer, ticker: ticker) }
+            Section("Preset") { PresetPicker(mixer: mixer) }
             Section("Âm thanh") {
-                TickRow(ticker: ticker)
-                ForEach(mixer.catalog) { sound in row(sound) }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: 10)], spacing: 10) {
+                    SoundTile(name: String(localized: "Tích tắc"), symbol: "metronome", on: ticker.enabled, note: nil,
+                              volume: Binding(get: { Double(ticker.volume) }, set: { ticker.volume = Float($0) })) { ticker.enabled.toggle() }
+                    ForEach(mixer.catalog) { sound in tile(sound) }
+                }
+                .padding(.vertical, 4)
                 if mixer.catalog.isEmpty { Text("Đang tải danh sách…").foregroundStyle(.secondary) }
             }
             FocusSoundSettings(mixer: mixer, ticker: ticker)
             Section("Tự động") {
-                Slider(value: Binding(get: { Double(mixer.master) }, set: { mixer.setMaster(Float($0)) })) { Text("Âm lượng chung") }
                 Picker("Đổi mix sau", selection: Binding(get: { mixer.autoEvery }, set: { mixer.setAuto($0) })) {
                     Text("Tắt").tag(Int?.none)
                     ForEach([5, 15, 30, 60], id: \.self) { Text("\($0) phút").tag(Int?.some($0)) }
@@ -32,44 +36,88 @@ struct SoundsPage: View {
         .navigationTitle("Âm thanh")
     }
 
-    private func row(_ sound: Sound) -> some View {
-        let on = mixer.isOn(sound.name)
-        return HStack {
-            Toggle(isOn: Binding(get: { on }, set: { _ in mixer.toggle(sound) })) {
-                Label { Text(verbatim: sound.display) } icon: { Image(systemName: sound.symbol) }
-            }
-            if let pct = mixer.progress[sound.name] {
-                Text("\(Int(pct * 100))%").foregroundStyle(.secondary).monospacedDigit()
-            } else if !mixer.downloaded.contains(sound.name) {
-                Text("Tải \(sound.bytes / 1_000_000) MB").foregroundStyle(.secondary).font(.caption)
-            } else if on {
-                Slider(value: Binding(get: { Double(mixer.mix[sound.name] ?? 0.8) }, set: { mixer.setVolume(sound.name, Float($0)) }))
-                    .frame(width: 160)
-            }
-        }
+    private func tile(_ sound: Sound) -> some View {
+        let note: String? = if let pct = mixer.progress[sound.name] { "\(Int(pct * 100))%" }
+            else if mixer.downloaded.contains(sound.name) { nil }
+            else { String(localized: "Tải \(sound.bytes / 1_000_000) MB") }
+        return SoundTile(name: sound.display, symbol: sound.symbol, on: mixer.isOn(sound.name), note: note,
+                         volume: Binding(get: { Double(mixer.mix[sound.name] ?? 0.8) }, set: { mixer.setVolume(sound.name, Float($0)) })) { mixer.toggle(sound) }
     }
 }
 
-/// The tick as one more sound in the list; its options sit in the Tích tắc section.
-private struct TickRow: View {
+/// What plays right now and how loud, before any choosing.
+private struct NowPlaying: View {
+    @Environment(HostModel.self) private var host
+    @ObservedObject var mixer: Mixer
     @ObservedObject var ticker: Ticker
 
     var body: some View {
-        HStack {
-            Toggle(isOn: $ticker.enabled) { Label("Tích tắc", systemImage: "metronome") }
-            if ticker.enabled {
-                Slider(value: Binding(get: { Double(ticker.volume) }, set: { ticker.volume = Float($0) }))
-                    .frame(width: 160)
-                    .accessibilityLabel(Text("Âm lượng tích tắc"))
+        let playing = !mixer.mix.isEmpty
+        HStack(spacing: 14) {
+            Image(systemName: playing ? "waveform" : ticker.enabled ? "metronome" : "speaker.slash")
+                .font(.title2).foregroundStyle(playing || ticker.enabled ? Color.accent : Color.fg3)
+                .symbolEffect(.variableColor.iterative, isActive: playing && !mixer.hushed)
+                .frame(width: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: playing ? mixer.playingName ?? String(localized: "Mix riêng")
+                     : ticker.enabled ? String(localized: "Tích tắc") : String(localized: "Đang tắt"))
+                    .font(.title3.weight(.semibold)).lineLimit(1)
+                Text(playing ? "\(mixer.mix.count) âm thanh" : "Chọn một preset hoặc bấm vào âm thanh").foregroundStyle(Color.fg2).lineLimit(1)
             }
+            Spacer(minLength: 12)
+            Image(systemName: "speaker.wave.2").foregroundStyle(Color.fg2)
+            Slider(value: Binding(get: { Double(mixer.master) }, set: { mixer.setMaster(Float($0)) }))
+                .frame(width: 150)
+                .labelsHidden()
+                .accessibilityLabel(Text("Âm lượng chung"))
+            Button("Dừng", systemImage: "stop.fill") { host.stopSounds() }.disabled(!playing && !ticker.enabled)
         }
+        .padding(.vertical, 6)
+    }
+}
+
+/// One sound: click to turn it on or off; its volume shows only while it plays.
+private struct SoundTile: View {
+    let name: String
+    let symbol: String
+    let on: Bool
+    /// Download size or progress, while the sound is not on this Mac yet.
+    let note: String?
+    let volume: Binding<Double>
+    let toggle: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: toggle) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Image(systemName: symbol).font(.title3).foregroundStyle(on ? Color.accent : Color.fg2).frame(height: 22)
+                    Text(verbatim: name).fontWeight(on ? .semibold : .regular).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(on ? .isSelected : [])
+            // The clear layer keeps the row's height when there is nothing to show, so tiles stay level.
+            ZStack(alignment: .bottomLeading) {
+                Color.clear
+                if let note {
+                    Text(verbatim: note).font(.caption).monospacedDigit().foregroundStyle(Color.fg2)
+                } else if on {
+                    Slider(value: volume).controlSize(.mini).labelsHidden().accessibilityLabel(Text("Âm lượng \(name)"))
+                }
+            }
+            .frame(height: 20)
+        }
+        .padding(12)
+        .background(on ? Color.accent.opacity(0.14) : Color.fg.opacity(0.05), in: .rect(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accent.opacity(on ? 0.6 : 0), lineWidth: 1))
+        .moves(with: on)
     }
 }
 
 private struct PresetPicker: View {
-    @Environment(HostModel.self) private var host
     @ObservedObject var mixer: Mixer
-    @ObservedObject var ticker: Ticker
     private let hint = Preset.suggested()
 
     private var groups: [(String, [Preset])] {
@@ -98,7 +146,6 @@ private struct PresetPicker: View {
                 Button("Trộn ngẫu nhiên", systemImage: "shuffle") { mixer.shuffle() }.disabled(!mixer.canAuto)
                 Button("Lưu mix hiện tại", systemImage: "plus") { mixer.savePreset(nextName) }.disabled(mixer.mix.isEmpty)
                 Spacer()
-                if !mixer.mix.isEmpty || ticker.enabled { Button("Dừng", systemImage: "stop.fill", role: .destructive) { host.stopSounds() } }
             }
             .buttonStyle(.borderless)
         }

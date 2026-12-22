@@ -12,9 +12,9 @@ struct TasksBoard: View {
     let menu: (PTask) -> AnyView
 
     /// Narrowest a shared column may get before the grid goes back to fixed columns and scrolling.
-    private static let minColumn: CGFloat = 128
+    private static let minColumn: CGFloat = 116
     private static let scrollColumn: CGFloat = 180
-    private static let gutter: CGFloat = 116
+    private static let gutter: CGFloat = 124
     @AppStorage(AgentControl.boardWeekendKey) private var showsWeekend = false
     @State private var weekStart = PlannedDay.weekStart(of: .now)
     /// Lets a card travel to its new cell instead of vanishing from one and appearing in another.
@@ -38,7 +38,7 @@ struct TasksBoard: View {
                         if rows.isEmpty || byArea[0] != nil { areaRow(nil, byArea[0] ?? [], fits) }
                     } header: {
                         row(fits) { Color.clear } cell: { header($0, shown(tasks)) }
-                            .background(.background)
+                            .background(Color.graphite)
                             .overlay(alignment: .bottom) { Divider() }
                     }
                 }
@@ -47,8 +47,8 @@ struct TasksBoard: View {
                 .moves(with: rows.map(\.id))
                 .moves(with: showsWeekend)
             }
+            .defaultScrollAnchor(.topLeading)
         }
-        .background(.background)
         .safeAreaInset(edge: .top, spacing: 0) { weekTitle }
     }
 
@@ -62,7 +62,8 @@ struct TasksBoard: View {
             gutter().frame(width: Self.gutter)
             ForEach([nil] + days.map(Optional.some), id: \.self) { day in
                 cell(day)
-                    .frame(minWidth: fits ? Self.minColumn : Self.scrollColumn,
+                    // No minimum when it fits: a visible scroller takes width `geo` does not know about.
+                    .frame(minWidth: fits ? 0 : Self.scrollColumn,
                            maxWidth: fits ? .infinity : Self.scrollColumn, maxHeight: .infinity, alignment: .top)
                     .background(day.map { isToday($0.date(in: weekStart)) } == true ? Color.accent.opacity(0.07) : .clear)
                     // Divider in an overlay draws horizontally, so the column rule is a 1 pt rectangle.
@@ -82,7 +83,7 @@ struct TasksBoard: View {
                 if !tasks.isEmpty { Text("\(tasks.count) việc").font(.caption).foregroundStyle(.secondary) }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .padding(10)
+            .padding(.leading, 18).padding(.trailing, 8).padding(.vertical, 10)
         } cell: { day in
             let key = day.map { PlannedDay.key($0.date(in: weekStart)) }
             VStack(alignment: .leading, spacing: 6) {
@@ -121,7 +122,7 @@ struct TasksBoard: View {
             }
         }
         .padding(.horizontal, 18).padding(.vertical, 10)
-        .background(.background)
+        .background(Color.graphite)
     }
 
     private func move(weeks: Int) {
@@ -175,7 +176,7 @@ struct TasksBoard: View {
             }
             Text(task.title).font(.callout).lineLimit(3)
             HStack(spacing: 6) {
-                Text(verbatim: "P\(task.priority)")
+                PriorityTag(priority: task.priority)
                 if let e = task.estimate { Text("\(Int((e * 60).rounded())) phút") }
                 if f.doing.contains(where: { $0.id == task.id }) {
                     Image(systemName: "target").foregroundStyle(Color.accent).accessibilityLabel("Đang làm")
@@ -183,10 +184,10 @@ struct TasksBoard: View {
             }
             .font(.caption2).foregroundStyle(.secondary)
         }
-        .padding(7)
+        .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(picked == task.id ? AnyShapeStyle(.selection) : AnyShapeStyle(.background.secondary), in: .rect(cornerRadius: 7))
-        .overlay(RoundedRectangle(cornerRadius: 7).stroke(.separator))
+        .background(Color.raise, in: .rect(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(picked == task.id ? Color.accent : Color.fg.opacity(0.07), lineWidth: picked == task.id ? 1.5 : 1))
         .matchedGeometryEffect(id: task.id, in: cards)
         .contentShape(.rect)
         .onTapGesture { picked = task.id }

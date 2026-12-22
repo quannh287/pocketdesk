@@ -137,7 +137,8 @@ Client agent --stdio MCP--> deskctl mcp --IPC cục bộ--> Host: app
 - **Mở app:** cửa sổ chính, trang Hôm nay. Chưa có task thì hiện hướng dẫn "Thêm task…"; chân sidebar báo "Chưa ghép điện thoại", bấm vào sang trang Thiết bị.
 - **Focus theo dự án ([ADR 0034](adr/0034-focus-by-project.md)):** bấm `Focus` ở dòng dự án trong Hôm nay, không cần chọn việc. Cửa sổ Focus liệt kê việc hôm nay của dự án: bấm một việc để đồng hồ chạy cho riêng nó, `Cả dự án` hoặc `Xong` để quay ra; vòng đang chạy không bị ngắt.
 - **Ghi giờ dự án vào việc:** giờ chạy ở mức dự án chờ trong sheet `Chốt giờ`, theo dự án và ngày. Lúc nào tiện (thường là cuối ngày) thì chọn việc, ghi hết hoặc một phần; việc đó hiện ngay bên dưới để ghi lên ADO.
-- **Focus theo việc:** tick task → chọn Pomodoro/Timer trên toolbar (đổi được cả khi đang chạy, trừ lúc nghỉ) → Bắt đầu focus → mở cửa sổ Focus; menu bar hiện pha và giờ còn lại. Điện thoại đã ghép thấy cùng phiên.
+- **Focus theo việc:** tick task → chọn Pomodoro/Timer trên thẻ phiên ở đầu Hôm nay, hoặc trên toolbar của Tuần và Danh sách (đổi được cả khi đang chạy, trừ lúc nghỉ) → Bắt đầu focus → mở cửa sổ Focus; menu bar hiện pha và giờ còn lại. Điện thoại đã ghép thấy cùng phiên.
+- **Phiên đang chạy:** thẻ phiên ở đầu Hôm nay hiện đồng hồ và việc đang làm, có `Tạm dừng` và `Mở Focus`; ở các trang khác, đồng hồ và nút tạm dừng nằm ở chân sidebar, bấm vào để về Hôm nay.
 - **Cài đặt:** trang `Cài đặt` trong sidebar (mục Hệ thống), không có cửa sổ riêng; ⌘, và mục `Cài đặt…` trên menu bar đều chuyển cửa sổ chính sang trang này.
 - **Chỉ thanh menu:** Cài đặt › Hiển thị › `Chỉ thanh menu` ẩn icon Dock và không mở cửa sổ chính lúc khởi động. Mở cửa sổ, Focus và Cài đặt từ icon trên thanh menu; icon này luôn có ở cả hai chế độ.
 - **Thêm task:** ⌘N (File › Task mới) đưa con trỏ vào ô "Thêm task…", Return để thêm.
@@ -152,7 +153,7 @@ Client agent --stdio MCP--> deskctl mcp --IPC cục bộ--> Host: app
 - **Xoá task:** ⌘⌫ (Edit › Xoá task) hoặc nút thùng rác. Task không có con xoá ngay, ⌘Z thêm lại (id mới, không giữ trạng thái chọn); task có con hỏi "Xoá cả task con" / "Giữ lại".
 - **Ghép điện thoại:** Thiết bị → Ghép điện thoại → sheet QR đếm ngược 2 phút → điện thoại quét → hộp xác nhận native → sheet tự đóng, máy mới hiện "Đang nối".
 - **Lệnh tầng cao từ điện thoại** (xoá task): hộp xác nhận native trên Mac; kết quả vào trang Hoạt động.
-- **Thu hồi:** Thiết bị → chọn máy → inspector → Quên thiết bị → xác nhận; phiên bị ngắt ngay.
+- **Thu hồi:** Thiết bị → `Quên…` ở dòng của máy → Quên thiết bị → xác nhận; phiên bị ngắt ngay.
 - **Kiểm toán:** Hoạt động nhóm theo ngày, tên lệnh tiếng Việt (di chuột thấy `module.action`); lọc "Không thành công" để xem lệnh bị từ chối hoặc hết hạn, "Tổng hợp" để đếm số lần mỗi lệnh và thấy lệnh chưa ai dùng. Nối và ngắt kết nối cũng vào đây.
 - **Thống kê:** trang Thống kê gộp lịch sử focus ngay trên máy — hôm nay, 14 ngày, theo giờ, tỷ lệ hoàn thành vòng, điểm bỏ dở, Pomodoro/Timer, Mac/điện thoại, thời gian thật so với ước lượng, tổng theo dự án. Chỉ tính lại khi trang đang mở.
 - **Nguồn:** Mac này (đang dùng, số task, `rev`, lưu lần cuối, thư mục); Azure DevOps tạm dừng; điện thoại nào đang nhận cập nhật.

@@ -34,7 +34,7 @@ struct AreasPage: View {
         .formStyle(.grouped)
         .moves(with: f.allAreas.map { [$0.id, $0.place == .office ? 0 : 1, $0.paused ? 1 : 0] })
         .navigationTitle("Dự án & thói quen")
-        .sheet(item: $editing) { AreaEditor(draft: $0) }
+        .sheet(item: $editing) { AreaEditor(draft: $0).sheetSurface() }
         .task(id: host.demoSheet) {
             if host.demoSheet == "area", let a = host.focus.allAreas.first(where: { $0.habit?.unit == .count }) { editing = Draft(area: a, place: a.place) }
         }
@@ -43,7 +43,8 @@ struct AreasPage: View {
     private func row(_ area: PArea) -> some View {
         let count = host.focus.leaves.count { host.focus.area(of: $0)?.id == area.id }
         return LabeledContent {
-            HStack {
+            HStack(spacing: 12) {
+                if !area.paused { WeekDots(area: area, now: HostModel.now()).padding(.trailing, 6) }
                 Toggle("Đang theo dõi", isOn: Binding(get: { !area.paused }, set: { host.send("editArea", ["areaId": area.id, "paused": !$0]) }))
                     .toggleStyle(.switch).labelsHidden()
                     .help("Tắt để tạm dừng: ẩn mục này và task của nó khỏi Hôm nay và Tuần")

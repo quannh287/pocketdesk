@@ -13,15 +13,17 @@ Pocketdesk's design system. The user picks one of the four themes below in Setti
 - **Stock macOS Liquid Glass** for buttons and panels; no hand-drawn glass.
 - **Icons are platform symbols, never Unicode glyphs** (`✓`, `›`, `▦`...). iOS/macOS: SF Symbols via `Image(systemName:)`. Android: Material Symbols, each one copied as a 24dp vector drawable `res/drawable/ic_<symbol_name>.xml` (same format as `ic_settings.xml`) and drawn with `Icon(painterResource(...))`; no icon library dependency.
 - **Mac menu bar icon**, first match wins: paused `pause.circle.fill`, Timer `stopwatch.fill`, overtime `flame.fill`, short break `cup.and.heat.waves.fill`, long break `beach.umbrella.fill`, Pomodoro `brain.head.profile.fill`, error `exclamationmark.triangle.fill`, phone connected `iphone.radiowaves.left.and.right`, otherwise `iphone`. Always monochrome (template), so shape alone carries the state.
-- **Mac main window is a native admin window** ([ADR 0011](docs/adr/0011-macos-admin-window.md)): sidebar `List`, `Table`, grouped `Form`, inspector and toolbar in system colors and system font, tinted with `accent`. The Focus window keeps the token look (`ink`, JetBrains Mono).
+- **Mac main window is a native admin window** ([ADR 0011](docs/adr/0011-macos-admin-window.md)): sidebar `List`, `Table`, grouped `Form`, inspector and toolbar stay stock controls in the system font. Surfaces are opaque and follow the theme ([ADR 0037](docs/adr/0037-themed-main-window.md)): sidebar `ink`, page and sheet `graphite`, cards `raise` (`pageSurface`, `sheetSurface`, `card` in `AdminStyle.swift`).
+- **JetBrains Mono on the Mac means measured time and counts:** the clock on Today, in the sidebar and in the Focus window, and the numbers on stat tiles. Everything else in the main window is the system font.
+- **Accent on the Mac marks one thing per group:** today, the running session, P1, late work, the primary button. In a chart one bar gets the full accent and the rest 45%. Success is `fg2`; only a failure gets a color.
 - **Settings follow each platform's native pattern:** macOS `Settings` with tabs and grouped `Form`; iOS `Form` sections, `NavigationLink` rows, `.navigationLink` pickers; Android `TopAppBar` + `ListItem` sections, choices in a radio `AlertDialog`, system back via `BackHandler`.
 
 ## Tokens
 
 | Token | Role |
 |---|---|
-| `ink` | Focus screen background, overlay background |
-| `graphite` | Phone main screen background |
+| `ink` | Focus screen background, overlay background, Mac sidebar |
+| `graphite` | Phone main screen background, Mac pages and sheets |
 | `raise` | Cards, selected rows, error banner |
 | `fg` | Primary text, completed Pomodoro rings |
 | `fg2` | Secondary text, labels |

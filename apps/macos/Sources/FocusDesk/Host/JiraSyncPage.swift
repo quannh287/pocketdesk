@@ -43,17 +43,19 @@ struct JiraSyncPage: View {
         .alert("Không chạy được", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
             Button("Đóng", role: .cancel) {}
         } message: { Text(notice ?? "") }
-        .sheet(isPresented: $syncing) { JiraImportSheet() }
-        .sheet(item: $history) { JiraItemHistoryView(initial: $0.item) }
+        .sheet(isPresented: $syncing) { JiraImportSheet().sheetSurface() }
+        .sheet(item: $history) { JiraItemHistoryView(initial: $0.item).sheetSurface() }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup {
             Button("Dry Run", systemImage: "eye") { Task { await start { await host.jiraDryRun() } } }
                 .disabled(busy)
+                .labelStyle(.titleAndIcon)
                 .help("Dry Run: dò thử, không ghi gì lên ADO")
             Button("Sync", systemImage: "arrow.triangle.2.circlepath") { syncing = true }
                 .disabled(busy)
+                .labelStyle(.titleAndIcon)
                 .help("Sync: xem trước rồi ghi lên ADO")
         }
     }
@@ -79,6 +81,7 @@ struct JiraSyncPage: View {
             }
         }
         .listStyle(.sidebar)
+        .background(Color.ink)
         // The finished run takes the live row's place and would keep its shorter height, clipped.
         .id(live.running)
         .frame(width: 260)
@@ -237,13 +240,7 @@ struct JiraSyncPage: View {
     }
 
     private func stat(_ title: LocalizedStringKey, _ count: Int, _ tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("\(count)").font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(count == 0 ? Color.fg3 : tint)
-            Text(title).font(.caption).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+        StatTile(title: title, value: "\(count)", tint: count == 0 ? .fg3 : tint)
     }
 
     private func ticketRow(_ t: JiraTicket, dryRun: Bool) -> some View {

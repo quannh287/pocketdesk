@@ -7,12 +7,9 @@ struct SettingsPage: View {
 
     var body: some View {
         Form {
-            Section {
-                Button("Mở Azure DevOps và Jira", systemImage: "externaldrive") { host.page = .sources }
-            } header: {
-                Text("Kết nối")
-            } footer: {
-                Text("Kết nối ADO và Jira nằm ở trang Nguồn (thanh bên, mục Hệ thống).")
+            Section("Giao diện") {
+                ThemeCards()
+                AppIconPicker()
             }
             Section("Pomodoro") { PomodoroRules() }
             Section {
@@ -21,10 +18,6 @@ struct SettingsPage: View {
                 Text("Ghim cửa sổ")
             } footer: {
                 Text("Cần quyền Ghi màn hình để hiện tên cửa sổ và quyền Trợ năng để tự vào toàn màn hình; cấp lại cho PocketDesk trong Cài đặt Hệ thống.")
-            }
-            Section("Giao diện") {
-                ThemePicker()
-                AppIconPicker()
             }
             Section {
                 AppPresencePicker()
@@ -35,9 +28,54 @@ struct SettingsPage: View {
             }
             Section("Khởi động") { LoginItemToggle() }
             AgentSection()
+            Section("Kết nối") {
+                LabeledContent("Azure DevOps và Jira") { Button("Mở trang Nguồn") { host.page = .sources } }
+            }
         }
         .formStyle(.grouped)
         .navigationTitle("Cài đặt")
+    }
+}
+
+/// Each theme drawn in its own colors; a click applies it.
+private struct ThemeCards: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            ForEach(Theme.allCases) { theme in
+                let on = ThemeStore.shared.theme == theme
+                Button { ThemeStore.shared.theme = theme } label: {
+                    VStack(spacing: 6) {
+                        preview(theme)
+                            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(on ? Color.accent : Color.fg.opacity(0.14), lineWidth: on ? 2 : 1))
+                        Text(verbatim: theme.rawValue.capitalized).fontWeight(on ? .semibold : .regular).foregroundStyle(on ? Color.fg : Color.fg2)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: theme.rawValue.capitalized))
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Chủ đề màu")
+    }
+
+    private func preview(_ theme: Theme) -> some View {
+        HStack(spacing: 0) {
+            theme.color(0).frame(width: 26)
+            VStack(alignment: .leading, spacing: 6) {
+                Capsule().fill(theme.color(3)).frame(width: 34, height: 5)
+                RoundedRectangle(cornerRadius: 4).fill(theme.color(2))
+                    .overlay(alignment: .leading) { Capsule().fill(theme.color(6)).frame(width: 22, height: 6).padding(.leading, 7) }
+                Capsule().fill(theme.color(4)).frame(width: 46, height: 4)
+            }
+            .padding(9)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(theme.color(1))
+        }
+        .frame(height: 70)
+        .clipShape(.rect(cornerRadius: 9))
     }
 }
 
