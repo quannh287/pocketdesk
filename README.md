@@ -10,9 +10,9 @@
 |---|---|
 | <img src="docs/screenshots/mac-tasks-inspector.png" width="560"> | <img src="docs/screenshots/mac-focus.png" width="400"> |
 
-| Mac · Tasks dạng kanban theo ngày | Mac · Thống kê | Mac · Cài đặt |
-|---|---|---|
-| <img src="docs/screenshots/mac-tasks-kanban.png" width="320"> | <img src="docs/screenshots/mac-stats.png" width="320"> | <img src="docs/screenshots/mac-settings.png" width="320"> |
+| Mac · Hôm nay | Mac · Tuần | Mac · Thống kê | Mac · Cài đặt |
+|---|---|---|---|
+| <img src="docs/screenshots/mac-today.png" width="320"> | <img src="docs/screenshots/mac-week.png" width="320"> | <img src="docs/screenshots/mac-stats.png" width="320"> | <img src="docs/screenshots/mac-settings.png" width="320"> |
 
 | Điện thoại · danh sách | Điện thoại · đang focus |
 |---|---|
@@ -26,7 +26,7 @@
 - **Màn focus:** nền đen AMOLED, đồng hồ cỡ lớn, tự xoay ngang/dọc, vòng Pomodoro lấp dần theo thời gian đã focus. Dưới đồng hồ có một dòng sprint: giờ còn lại và thanh tiến độ tính theo estimate (task local không có iteration thì cả danh sách tính là sprint, như panel Kindle; tên gõ ở ô “Tên sprint” trên trang Tasks của Mac). Vào Focus thì hạ sáng và ghim 60 Hz.
 - **Tự chuyển pha:** mặc định hết 25 phút vào nghỉ ngay, hết nghỉ tự chạy vòng kế. Cài đặt > Pomodoro trên Mac cho bật quá giờ (đồng hồ đếm lên, bấm `Nghỉ` để chốt, thời gian thật cộng vào task) và tắt tự chạy vòng kế ([ADR 0016](docs/adr/0016-pomodoro-overtime.md), [ADR 0020](docs/adr/0020-auto-advance-by-default.md)).
 - **Báo hết pha:** thông báo của hệ điều hành, kể cả khi app ở nền; lõi chỉ thức theo deadline nên đứng yên gần như không tốn pin. Chưa kiểm trên máy thật.
-- **Mac:** một cửa sổ quản trị có sidebar ([ADR 0011](docs/adr/0011-macos-admin-window.md)): Tasks (danh sách hoặc kanban theo ngày, ô tìm khớp chuỗi con, bỏ dấu, inspector, ⌘N, ⌘⌫ rồi ⌘Z), Thống kê, Âm thanh (mixer Background Sounds, preset, tiếng tích tắc, tự bật/tắt nhạc theo phiên focus, `pocketdesk://sound/...`), Nguồn, Thiết bị, Hoạt động, Cài đặt (⌘,; có mục Ghim cửa sổ: làm tối mọi thứ trừ cửa sổ đã chọn khi focus, theo pha Pomodoro) — gộp từ SoundBar ([ADR 0022](docs/adr/0022-soundbar-merged.md)). Focus là cửa sổ rời, có pill Âm thanh cạnh đồng hồ để đổi preset, âm lượng, tích tắc; menu bar báo kết nối và đồng hồ; chọn hiện ở Dock hoặc chỉ thanh menu; tự mở khi đăng nhập.
+- **Mac:** một cửa sổ quản trị có sidebar ([ADR 0011](docs/adr/0011-macos-admin-window.md)): Hôm nay (việc đang làm và hàng chờ theo dự án), Tuần (lưới dự án × ngày, kéo thả), Danh sách (ô tìm khớp chuỗi con, bỏ dấu, inspector, ⌘N, ⌘⌫ rồi ⌘Z), Dự án & thói quen (theo phút hoặc số lượng, giờ văn phòng — [ADR 0030](docs/adr/0030-areas-today-and-office-hours.md), [ADR 0031](docs/adr/0031-habits.md)), Thống kê, Âm thanh (mixer Background Sounds, preset, tiếng tích tắc, tự bật/tắt nhạc theo phiên focus, `pocketdesk://sound/...`), Nguồn, Thiết bị, Hoạt động, Cài đặt (⌘,; có mục Ghim cửa sổ: làm tối mọi thứ trừ cửa sổ đã chọn khi focus, theo pha Pomodoro) — gộp từ SoundBar ([ADR 0022](docs/adr/0022-soundbar-merged.md)). Focus là cửa sổ rời, có pill Âm thanh cạnh đồng hồ để đổi preset, âm lượng, tích tắc; menu bar báo kết nối và đồng hồ; chọn hiện ở Dock hoặc chỉ thanh menu; tự mở khi đăng nhập.
 - **Thống kê:** focus hôm nay và 14 ngày, khung giờ hiệu quả, tỷ lệ hoàn thành vòng, thời gian thật so với ước lượng. Số liệu không rời khỏi máy ([ADR 0013](docs/adr/0013-local-analytics.md)).
 - **Agent chạy cùng máy:** MCP server qua `deskctl` cho Claude Code, Codex, Antigravity, Gemini CLI, OpenCode — cài/gỡ ngay trong Cài đặt › Agent; agent đọc task và nhật ký tự do, ra lệnh cần bạn bật lease có hạn ([agent.md](docs/agent.md)).
 - **Design:** bảng màu Lumen, font JetBrains Mono, Liquid Glass của macOS ([DESIGN.md](DESIGN.md)); chữ hiển thị đi qua i18n, hiện có tiếng Việt ([ADR 0014](docs/adr/0014-localization.md)).

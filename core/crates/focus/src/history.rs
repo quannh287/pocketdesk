@@ -1,7 +1,7 @@
 //! Focus history: one record per continuous stretch of focus, plus the fold that turns
 //! them into the numbers the macOS Stats page shows. Pure; no I/O, no clock.
 
-use crate::{Mode, WorkItem};
+use crate::{Area, Mode, WorkItem};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,7 +22,10 @@ const DAY_MS: i64 = 86_400_000;
 pub struct FocusRun {
     pub from: i64,
     pub to: i64,
+    /// 0 when the time went to a habit; then `area` says which.
     pub task: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub area: Option<u64>,
     pub seq: u64,
     pub mode: Mode,
     /// The round ran to its end instead of being stopped.
@@ -53,6 +56,7 @@ pub fn push(history: &mut Vec<FocusRun>, daily: &mut Daily, run: FocusRun) {
         Some(last)
             if last.seq == run.seq
                 && last.task == run.task
+                && last.area == run.area
                 && last.src == run.src
                 && !last.done
                 && last.to == run.from =>
@@ -131,6 +135,7 @@ pub fn stats(
     history: &[FocusRun],
     daily: &Daily,
     tasks: &[WorkItem],
+    areas: &[Area],
     now_ms: i64,
     tz_ms: i64,
 ) -> Value {
@@ -138,7 +143,7 @@ pub fn stats(
     let mut per_day = [0i64; PER_DAY];
     let mut per_hour = [0i64; 24];
     let mut by_day: BTreeMap<i64, i64> = BTreeMap::new();
-    let mut per_task: BTreeMap<u64, i64> = BTreeMap::new();
+    let mut per_task: BTreeMap<(u64, Option<u64>), i64> = BTreeMap::new();
     let mut pomodoro_ms = 0i64;
     let mut timer_ms = 0i64;
     let mut host_ms = 0i64;
@@ -150,7 +155,7 @@ pub fn stats(
     for r in history {
         let len = r.to - r.from;
         total_ms += len;
-        *per_task.entry(r.task).or_default() += len;
+        *per_task.entry((r.task, r.area)).or_default() += len;
         match r.mode {
             Mode::Pomodoro => pomodoro_ms += len,
             Mode::Timer => timer_ms += len,
@@ -212,12 +217,14 @@ pub fn stats(
         "abandonedAvgMs": if gave_up.is_empty() { 0 } else { gave_up.iter().sum::<i64>() / gave_up.len() as i64 },
         "modeMs": {"pomodoro": pomodoro_ms, "timer": timer_ms},
         "bySource": {"host": host_ms, "device": device_ms},
-        "perTask": per_task.iter().map(|(id, ms)| {
+        "perTask": per_task.iter().map(|((id, area), ms)| {
             let t = tasks.iter().find(|t| t.id == *id);
+            let a = areas.iter().find(|a| Some(a.id) == *area);
             json!({
                 "taskId": id,
+                "areaId": area,
                 "ms": ms,
-                "title": t.map(|t| t.title.as_str()).unwrap_or(""),
+                "title": t.map(|t| &t.title).or(a.map(|a| &a.name)).map_or("", String::as_str),
                 "estimate": t.and_then(|t| t.estimate),
             })
         }).collect::<Vec<_>>(),

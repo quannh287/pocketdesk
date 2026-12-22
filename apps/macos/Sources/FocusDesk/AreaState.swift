@@ -1,0 +1,240 @@
+import Foundation
+
+enum Place: String, Codable, CaseIterable, Identifiable, Sendable {
+    case office, home
+    var id: Self { self }
+    var title: String { self == .office ? String(localized: "Văn phòng") : String(localized: "Ở nhà") }
+}
+
+/// A habit's rhythm; `days` are ISO weekdays, Monday = 1 (ADR 0031).
+struct Habit: Codable, Hashable, Sendable {
+    enum Unit: String, Codable, Sendable { case time, count }
+    var days: [Int]
+    var unit: Unit
+    var target: Int
+    var noun: String?
+
+    var isDaily: Bool { days.count == 7 }
+
+    func amount(_ n: Int) -> String {
+        switch (unit, noun) {
+        case (.time, _): String(localized: "\(n) phút")
+        case (.count, let noun?): "\(n) \(noun)"
+        case (.count, nil): String(localized: "\(n) lần")
+        }
+    }
+}
+
+struct HabitDay: Codable, Hashable, Sendable {
+    var ms: Int64 = 0
+    var count = 0
+    var done = false
+    var skip = false
+}
+
+/// A project or a habit, and where it happens (ADR 0030).
+struct PArea: Codable, Identifiable, Hashable, Sendable {
+    let id: Int
+    var name: String
+    var place: Place
+    var paused = false
+    var match: String?
+    var habit: Habit?
+    var log: [String: HabitDay]?
+
+    func day(_ key: String) -> HabitDay { log?[key] ?? HabitDay() }
+
+    /// How far into the target `key` is, in the habit's own unit.
+    func got(_ key: String) -> Int { habit?.unit == .count ? day(key).count : Int(day(key).ms / 60_000) }
+
+    /// Finished sessions in the week, made-up ones included; never more than were planned.
+    func score(week: Date) -> Int {
+        min(habit?.days.count ?? 0, (1...7).count { day(WeekDay.key($0, week)).done })
+    }
+
+    /// The missed session of this week that `today` could make up. A daily habit has no free day
+    /// to move it to, and a session already done on a free day pays the oldest miss.
+    func owed(today: Date) -> String? {
+        guard let habit, !habit.isDaily else { return nil }
+        let week = PlannedDay.weekStart(of: today)
+        let now = WeekDay.iso(today)
+        guard !habit.days.contains(now) else { return nil }
+        let missed = habit.days.sorted().filter { $0 < now }.map { WeekDay.key($0, week) }.filter { !day($0).done && !day($0).skip }
+        let madeUp = (1...7).count { !habit.days.contains($0) && day(WeekDay.key($0, week)).done }
+        return missed.dropFirst(madeUp).first
+    }
+
+    /// Whether Today has a row for the habit: a session is planned, done or owed.
+    func isDue(_ today: Date) -> Bool {
+        guard let habit else { return false }
+        return habit.days.contains(WeekDay.iso(today)) || day(PlannedDay.key(today)).done || owed(today: today) != nil
+    }
+}
+
+enum WeekDay {
+    /// Monday = 1, as the core counts them.
+    static func iso(_ date: Date) -> Int { (Calendar.current.component(.weekday, from: date) + 5) % 7 + 1 }
+
+    static func key(_ iso: Int, _ week: Date) -> String {
+        PlannedDay.key(Calendar.current.date(byAdding: .day, value: iso - 1, to: week) ?? week)
+    }
+}
+
+enum PlannedDay {
+    /// The one place `plannedOn` is parsed or written; POSIX locale so a Gregorian day stays a day.
+    static let format: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    static func key(_ date: Date) -> String { format.string(from: date) }
+    static func date(_ key: String?) -> Date? { key.flatMap { format.date(from: $0) } }
+
+    /// Monday 00:00 of the week `date` falls in.
+    static func weekStart(of date: Date) -> Date {
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: date)
+        return cal.date(byAdding: .day, value: 1 - WeekDay.iso(start), to: start) ?? start
+    }
+}
+
+/// When the person is at the office; every other hour is home. Read on the viewer's clock.
+struct OfficeHours: Codable, Hashable, Sendable {
+    var days = [1, 2, 3, 4, 5]
+    var from = "08:00"
+    var to = "17:30"
+
+    static func time(_ hhmm: String, on day: Date) -> Date {
+        let p = hhmm.split(separator: ":").compactMap { Int($0) }
+        return Calendar.current.date(bySettingHour: p.first ?? 0, minute: p.count > 1 ? p[1] : 0, second: 0, of: day) ?? day
+    }
+
+    func isWorkday(_ date: Date) -> Bool { days.contains(WeekDay.iso(date)) }
+
+    func place(at now: Date) -> Place {
+        isWorkday(now) && now >= Self.time(from, on: now) && now < Self.time(to, on: now) ? .office : .home
+    }
+
+    /// The day's office hours are over; the time to put what is left on another day.
+    func isOver(at now: Date) -> Bool { isWorkday(now) && now >= Self.time(to, on: now) }
+
+    /// The next moment `place` changes; a hand-picked filter lasts until then.
+    func nextSwitch(after now: Date) -> Date {
+        for i in 0...7 {
+            guard let day = Calendar.current.date(byAdding: .day, value: i, to: now), isWorkday(day) else { continue }
+            if let t = [from, to].map({ Self.time($0, on: day) }).first(where: { $0 > now }) { return t }
+        }
+        return .distantFuture
+    }
+
+    func nextWorkday(after now: Date) -> Date {
+        let ahead = (1...7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: now) }
+        return ahead.first(where: isWorkday) ?? ahead[0]
+    }
+}
+
+/// Today's queue for one area; `area` is nil for the tasks that are in none.
+struct TodayLane: Identifiable {
+    let area: PArea?
+    let tasks: [PTask]
+    var id: Int { area?.id ?? 0 }
+}
+
+/// Tasks ADO filed under a project that no area claims yet.
+struct AreaSuggestion: Identifiable, Equatable {
+    let name: String
+    let count: Int
+    var id: String { name }
+}
+
+/// One `editTask` of a replan; a nil `day` takes the task off the week.
+struct DayMove: Equatable {
+    let id: Int
+    let day: String?
+}
+
+/// Areas, days and lanes on top of the snapshot (ADR 0030). Pure: `today` comes in as a key.
+extension FocusSnapshot {
+    /// A nudge, never a limit the app enforces.
+    static let doingLimit = 3
+
+    var allAreas: [PArea] { areas ?? [] }
+    var hours: OfficeHours { officeHours ?? OfficeHours() }
+
+    func area(of task: PTask) -> PArea? {
+        taskAreas?[String(task.id)].flatMap { id in allAreas.first { $0.id == id } }
+    }
+
+    /// Open tasks with no open children: the things one can actually sit down and do.
+    var leaves: [PTask] {
+        let parents = Set(openTasks.compactMap(\.parentId))
+        return openTasks.filter { !parents.contains($0.id) }
+    }
+
+    func parent(of task: PTask) -> PTask? { task.parentId.flatMap { id in tasks.first { $0.id == id } } }
+
+    /// A child without a day of its own follows its parent (ADR 0019).
+    func day(of task: PTask) -> String? { task.plannedOn ?? parent(of: task)?.plannedOn }
+
+    /// In the focus session and not finished in it yet.
+    var doing: [PTask] { focusTasks.filter { !done.contains($0.id) } }
+
+    /// `place` nil shows both. Paused areas are out; a task in no area belongs to every place.
+    func shows(_ area: PArea?, in place: Place?) -> Bool {
+        guard let area else { return true }
+        return !area.paused && (place == nil || area.place == place)
+    }
+
+    func shownAreas(in place: Place?) -> [PArea] { allAreas.filter { shows($0, in: place) } }
+
+    /// Planned for today or earlier, not in the session, most urgent first.
+    func queue(today: String) -> [PTask] {
+        let busy = Set(doing.map(\.id))
+        return leaves
+            .filter { !busy.contains($0.id) && !done.contains($0.id) && (day(of: $0) ?? "9999") <= today }
+            .sorted { ($0.priority, day(of: $0) ?? "", $0.id) < ($1.priority, day(of: $1) ?? "", $1.id) }
+    }
+
+    /// Areas with nothing queued are left out, except one whose habit is due.
+    func lanes(_ tasks: [PTask], place: Place?, today: Date) -> [TodayLane] {
+        let by = Dictionary(grouping: tasks) { area(of: $0)?.id ?? 0 }
+        let named = shownAreas(in: place)
+            .filter { by[$0.id] != nil || $0.isDue(today) }
+            .map { TodayLane(area: $0, tasks: by[$0.id] ?? []) }
+        return named + (by[0].map { [TodayLane(area: nil, tasks: $0)] } ?? [])
+    }
+
+    var areaSuggestions: [AreaSuggestion] {
+        // Only automatic tasks: 0 is a person saying "none", which is not a gap to fill.
+        let hints = openTasks.filter { $0.area == nil && area(of: $0) == nil }.compactMap(\.ado?.areaHint)
+        return Dictionary(grouping: hints) { $0.lowercased() }.values
+            .map { AreaSuggestion(name: $0[0], count: $0.count) }
+            .sorted { $0.name < $1.name }
+    }
+
+    /// Puts each task on its day. Taking a child off the week while its parent holds a day would
+    /// hand it that day again, so the parent's day moves down to the other children first.
+    func moves(_ wanted: [DayMove]) -> [DayMove] {
+        var out: [Int: String?] = [:]
+        for w in wanted where w.day == nil {
+            guard let t = tasks.first(where: { $0.id == w.id }), let p = parent(of: t), let held = p.plannedOn else { continue }
+            out[p.id] = .some(nil)
+            for kid in tasks where kid.parentId == p.id && kid.plannedOn == nil && !kid.isDone { out[kid.id] = held }
+        }
+        for w in wanted { out[w.id] = w.day }
+        return out
+            .map { DayMove(id: $0.key, day: $0.value) }
+            .filter { m in tasks.contains { $0.id == m.id && $0.plannedOn != m.day } }
+            .sorted { $0.id < $1.id }
+    }
+
+    /// Late tasks dealt over the workdays left this week, today included, most urgent first.
+    func spread(_ late: [PTask], today: Date) -> [DayMove] {
+        let week = PlannedDay.weekStart(of: today)
+        let left = hours.days.sorted().filter { $0 >= WeekDay.iso(today) }.map { WeekDay.key($0, week) }
+        let days = left.isEmpty ? [PlannedDay.key(hours.nextWorkday(after: today))] : left
+        return late.enumerated().map { DayMove(id: $1.id, day: days[$0 % days.count]) }
+    }
+}

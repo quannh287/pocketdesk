@@ -21,6 +21,9 @@ pub struct WorkItem {
     /// Day the task is planned for, `yyyy-MM-dd` in the planner's own calendar; the board column.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub planned_on: Option<String>,
+    /// The area the person chose; absent means automatic, `NO_AREA` means none on purpose (ADR 0030).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub area: Option<u64>,
     /// Bumped on every edit; a client sends the one it saw so stale writes are refused.
     #[serde(default)]
     pub rev: u64,
@@ -31,6 +34,9 @@ pub struct WorkItem {
     /// moves it into `AdoLink.remote_rev` and it is never part of what a client sees.
     #[serde(default, skip_serializing)]
     pub ado_rev: u64,
+    /// Input only, like `ado_rev`: `apply` moves it into `AdoLink.area_hint`.
+    #[serde(default, skip_serializing)]
+    pub area_hint: Option<String>,
 }
 
 /// What Focus remembers about the Azure DevOps work item a task mirrors.
@@ -50,6 +56,9 @@ pub struct AdoLink {
     /// ADO's `rev` as of the last read or write; the `test /rev` guard on the next push.
     #[serde(default)]
     pub remote_rev: u64,
+    /// What ADO suggests the area is called, as of the last sync that returned the item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub area_hint: Option<String>,
     /// Last sync the item came back in; an older value means it fell out of the query.
     pub last_seen: i64,
 }

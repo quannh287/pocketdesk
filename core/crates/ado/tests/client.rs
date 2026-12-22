@@ -618,3 +618,19 @@ fn add_parent_appends_a_hierarchy_reverse_relation() {
             "url": "https://ado.test/o/_apis/wit/workItems/8"}})
     );
 }
+
+#[test]
+fn area_hint_is_the_area_node_else_the_title_tag() {
+    let hint = |path: &str, title: &str| {
+        let i = Item {
+            area_path: path.into(),
+            title: title.into(),
+            ..Default::default()
+        };
+        i.area_hint().map(str::to_string)
+    };
+    assert_eq!(hint("Org\\Team\\KAI", "[X] a").as_deref(), Some("KAI"));
+    assert_eq!(hint("Org", " [PMM] a").as_deref(), Some("PMM"));
+    assert_eq!(hint("Org", "a [PMM]"), None);
+    assert_eq!(hint("Org", "[] a"), None);
+}

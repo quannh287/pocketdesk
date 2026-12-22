@@ -3,12 +3,15 @@ import SwiftUI
 import PocketHostFFI
 
 enum Page: String, CaseIterable, Identifiable {
-    case tasks, stats, sounds, sources, devices, jira, activity, settings
+    case today, week, tasks, areas, stats, sounds, sources, devices, jira, activity, settings
     var id: Self { self }
 
     var title: String {
         switch self {
-        case .tasks: "Tasks"
+        case .today: String(localized: "Hôm nay")
+        case .week: String(localized: "Tuần")
+        case .tasks: String(localized: "Danh sách")
+        case .areas: String(localized: "Dự án & thói quen")
         case .stats: String(localized: "Thống kê")
         case .sounds: String(localized: "Âm thanh")
         case .sources: String(localized: "Nguồn")
@@ -21,7 +24,10 @@ enum Page: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .today: "sun.max"
+        case .week: "calendar"
         case .tasks: "checklist"
+        case .areas: "square.stack.3d.up"
         case .stats: "chart.bar"
         case .sounds: "waveform"
         case .sources: "externaldrive"
@@ -43,7 +49,10 @@ struct AdminView: View {
         NavigationSplitView {
             List(selection: page) {
                 Section("Focus") {
+                    row(.today)
+                    row(.week)
                     row(.tasks, badge: host.focus.openTasks.count)
+                    row(.areas)
                     row(.stats)
                     row(.sounds)
                 }
@@ -60,7 +69,9 @@ struct AdminView: View {
         } detail: {
             Group {
                 switch host.page {
-                case .tasks: TasksPage()
+                // One case for the three, so the selection and inspector survive switching between them.
+                case .today, .week, .tasks: TasksPage(page: host.page)
+                case .areas: AreasPage()
                 case .stats: StatsPage()
                 case .sounds: SoundsPage(mixer: host.mixer, ticker: host.ticker)
                 case .sources: SourcesPage()
@@ -130,6 +141,11 @@ func viDate(_ d: Date) -> String {
     return d.formatted(Date.FormatStyle(date: .abbreviated).locale(Locale(identifier: "vi_VN")))
 }
 
+/// "Thứ Ba, 22 tháng 12".
+func viToday(_ d: Date) -> String {
+    d.formatted(Date.FormatStyle(locale: Locale(identifier: "vi_VN")).weekday(.wide).day().month(.wide))
+}
+
 /// "Hôm nay 23:24:47", "Hôm qua …", else "7 thg 12, 23:24:47": the UI is Vietnamese whatever the system locale.
 func viDateTime(_ d: Date) -> String {
     let vi = Locale(identifier: "vi_VN")
@@ -172,7 +188,9 @@ struct TaskCommands: Commands {
     }
 }
 
+/// Today, the week and the full list: three layouts around the same add field, search and inspector.
 struct TasksPage: View {
+    let page: Page
     @Environment(HostModel.self) private var host
     @Environment(\.openWindow) private var openWindow
     @State private var picked = Int(ProcessInfo.processInfo.environment["FOCUS_TASK"] ?? "")
@@ -187,8 +205,9 @@ struct TasksPage: View {
     @Environment(\.undoManager) private var undo
     // FOCUS_SEARCH seeds the field for screenshots, like FOCUS_TASK and FOCUS_PAGE.
     @State private var query = ProcessInfo.processInfo.environment["FOCUS_SEARCH"] ?? ""
-    @AppStorage("tasksBoard") private var isBoard = false
-    @AppStorage("tasksBoardScope") private var scope = BoardScope.weekday
+    /// Area a new task goes to; nil leaves it automatic.
+    @State private var draftArea: Int?
+    @State private var now = HostModel.now()
 
     private var list: some View {
         let f = host.focus
@@ -233,21 +252,40 @@ struct TasksPage: View {
     var body: some View {
         let f = host.focus
         return Group {
-            if isBoard {
-                TasksBoard(scope: scope, query: query, picked: $picked) { AnyView(menu($0)) }
-            } else {
-                list
+            switch page {
+            case .today: TodayList(place: host.place(at: now), query: query, now: now, picked: $picked) { AnyView(menu($0)) }
+            case .week: TasksBoard(place: host.place(at: now), query: query, now: now, picked: $picked) { AnyView(menu($0)) }
+            default: list
             }
         }
+        // The office hours and the date both turn over while the page is open.
+        .onReceive(Timer.publish(every: 20, on: .main, in: .common).autoconnect()) { _ in now = HostModel.now() }
         // Outside the List: a row inside it never takes focus from ⌘N.
         .safeAreaInset(edge: .top, spacing: 0) {
             HStack {
                 Image(systemName: "plus.circle").foregroundStyle(.secondary)
-                TextField("Thêm task… (⌘N)", text: $draft)
+                TextField(page == .today ? "Thêm việc cho hôm nay… (⌘N)" : "Thêm task… (⌘N)", text: $draft)
                     .textFieldStyle(.plain)
                     .focused($adding)
-                    .onSubmit { add(parent: nil) }
-                if !f.hasIteration {
+                    .onSubmit { add() }
+                if page != .tasks, !f.allAreas.isEmpty {
+                    Picker("Dự án", selection: $draftArea) {
+                        Text("Chưa có dự án").tag(Int?.none)
+                        ForEach(f.shownAreas(in: nil)) { Text($0.name).tag(Int?.some($0.id)) }
+                    }
+                    .labelsHidden().fixedSize()
+                    .help("Dự án của task mới")
+                }
+                if page != .tasks {
+                    Divider().frame(height: 16)
+                    Picker("Nơi làm", selection: Binding(get: { host.place(at: now) }, set: { host.pickPlace($0, at: now) })) {
+                        Text("Tất cả").tag(Place?.none)
+                        ForEach(Place.allCases) { Text($0.title).tag(Place?.some($0)) }
+                    }
+                    .pickerStyle(.segmented).labelsHidden().fixedSize()
+                    .help("Tự đổi theo giờ văn phòng (trang Dự án & thói quen); chọn tay có hiệu lực tới lần đổi kế tiếp")
+                }
+                if page == .tasks, !f.hasIteration {
                     Divider().frame(height: 16)
                     Image(systemName: "flag").foregroundStyle(.secondary)
                     TextField("Tên sprint", text: $sprintDraft)
@@ -263,15 +301,15 @@ struct TasksPage: View {
             .background(.bar)
         }
         .overlay {
-            if f.tasks.isEmpty {
+            if f.tasks.isEmpty, f.allAreas.isEmpty {
                 ContentUnavailableView("Chưa có task nào", systemImage: "checklist", description: Text("Gõ vào ô “Thêm task…” rồi nhấn Return."))
             } else if !query.isEmpty, f.roots(matching: query).isEmpty, f.doneTasks.allSatisfy({ !$0.matches(query) }) {
                 ContentUnavailableView.search(text: query)
             }
         }
         .searchable(text: $query, placement: .toolbar, prompt: Text("Tìm task"))
-        .navigationTitle("Task của tôi")
-        .navigationSubtitle("\(f.openTasks.count) việc · \(f.selected.count) đã chọn")
+        .navigationTitle(page == .tasks ? String(localized: "Task của tôi") : page.title)
+        .navigationSubtitle(page == .today ? viToday(now) : String(localized: "\(f.openTasks.count) việc · \(f.selected.count) đã chọn"))
         .toolbar { toolbar }
         .sheet(isPresented: $closing) { AdoCloseSheet() }
         .sheet(isPresented: $jiraImporting) { JiraImportSheet() }
@@ -320,6 +358,7 @@ struct TasksPage: View {
         if let n = t.notes { args["notes"] = n }
         if let e = t.estimate { args["estimate"] = e }
         if let d = t.plannedOn { args["plannedOn"] = d }
+        if let a = t.area { args["area"] = a }
         let restore = args
         // ponytail: comes back with a new id, not done/selected; restoring those needs a host-side undo.
         undo?.registerUndo(withTarget: host) { $0.send("addTask", restore) }
@@ -328,27 +367,12 @@ struct TasksPage: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         let f = host.focus
-        if isBoard {
-            ToolbarItem(placement: .principal) {
-                Picker("Phạm vi", selection: $scope) {
-                    ForEach(BoardScope.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .help("Trong tuần: T2–T6 · Cả tuần: thêm T7 và Chủ nhật")
+        // Only on the list: at the window's narrowest these push the start button into the overflow menu.
+        if page == .tasks {
+            ToolbarItem {
+                Button("Thêm task", systemImage: "plus") { adding = true }
+                    .help("Thêm task (⌘N)")
             }
-        }
-        ToolbarItem {
-            Picker("Kiểu hiển thị", selection: $isBoard) {
-                Label("Danh sách", systemImage: "list.bullet").tag(false)
-                Label("Kanban", systemImage: "rectangle.split.3x1").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .labelStyle(.iconOnly)
-            .help("Danh sách hoặc bảng kanban theo ngày")
-        }
-        ToolbarItem {
-            Button("Thêm task", systemImage: "plus") { adding = true }
-                .help("Thêm task (⌘N)")
         }
         // Only when there is something to close: no scheduler nags you, so the button is the nag.
         if host.adoConnected, host.focus.unsettledHours > 0.01 {
@@ -357,16 +381,18 @@ struct TasksPage: View {
                     .help("Xem lại và ghi \(SprintStrip.hours(host.focus.unsettledHours))h lên Azure DevOps")
             }
         }
-        if host.jiraConnected {
+        if page == .tasks, host.jiraConnected {
             ToolbarItem {
                 Button("Nhập từ Jira", systemImage: "square.and.arrow.down.on.square") { jiraImporting = true }
                     .help("Xem bản xem trước rồi tạo/cập nhật work item ADO từ Jira")
             }
         }
-        ToolbarItem {
-            Button("Xoá task", systemImage: "trash") { deletePicked() }
-                .disabled(picked == nil)
-                .help("Xoá task đang chọn (⌘⌫, hoàn tác bằng ⌘Z)")
+        if page == .tasks {
+            ToolbarItem {
+                Button("Xoá task", systemImage: "trash") { deletePicked() }
+                    .disabled(picked == nil)
+                    .help("Xoá task đang chọn (⌘⌫, hoàn tác bằng ⌘Z)")
+            }
         }
         ToolbarItem {
             Picker("Chế độ", selection: Binding(get: { f.mode }, set: { host.send("selectMode", ["mode": $0]) })) {
@@ -411,11 +437,13 @@ struct TasksPage: View {
         Button("Xoá", role: .destructive) { requestDelete(t) }
     }
 
-    private func add(parent: Int?) {
+    /// On Today a new task is for today, or it would vanish from the page it was typed on.
+    private func add() {
         let title = draft.trimmingCharacters(in: .whitespaces)
         guard !title.isEmpty else { return }
         var args: [String: Any] = ["title": title]
-        if let parent { args["parentId"] = parent }
+        if page == .today { args["plannedOn"] = PlannedDay.key(now) }
+        if page != .tasks, let draftArea { args["area"] = draftArea }
         host.send("addTask", args)
         draft = ""
     }
@@ -442,6 +470,10 @@ struct TaskLine: View {
     var kids: [PTask] = []
     /// Off on the board, where the column already says which day the task sits in.
     var showsDay = true
+    /// Shown where the parent has no row of its own.
+    var parent: String?
+    /// The day it was planned for, once that day is over.
+    var late: Date?
 
     var body: some View {
         let f = host.focus
@@ -468,6 +500,8 @@ struct TaskLine: View {
                         .fontWeight(task.priority == 1 ? .bold : .regular)
                         .foregroundStyle(task.priority == 1 && !task.isDone ? AnyShapeStyle(Color.accent) : AnyShapeStyle(.secondary))
                         .help("Ưu tiên \(task.priority) (1 cao nhất)")
+                    if let late { Text("Trễ từ \(viDate(late))").foregroundStyle(Color.accent) }
+                    if let parent { Text(verbatim: parent).lineLimit(1) }
                     if let e = task.estimate { Label("\(Int((e * 60).rounded())) phút", systemImage: "hourglass") }
                     if showsDay, let d = PlannedDay.date(task.plannedOn) { Label(viDate(d), systemImage: "calendar") }
                     if task.notes?.isEmpty == false { Image(systemName: "note.text").accessibilityLabel("Có ghi chú") }
@@ -479,6 +513,9 @@ struct TaskLine: View {
             }
         }
         .padding(.vertical, 2)
+        // A Label in the row would otherwise start the separator at its own text.
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+        .moves(with: checkValue)
     }
 
     private var checkValue: Check.Value {
@@ -525,17 +562,22 @@ struct TaskInspector: View {
                         DatePicker(
                             "Ngày dự kiến",
                             selection: Binding(
-                                get: { PlannedDay.date(task.plannedOn) ?? Calendar.current.startOfDay(for: .now) },
+                                get: { PlannedDay.date(f.day(of: task)) ?? Calendar.current.startOfDay(for: .now) },
                                 set: { edit(["plannedOn": PlannedDay.key($0)]) }),
                             displayedComponents: .date
                         )
                         .labelsHidden()
-                        Button { edit(["plannedOn": NSNull()]) } label: { Image(systemName: "xmark.circle") }
+                        Button { host.plan([DayMove(id: task.id, day: nil)]) } label: { Image(systemName: "xmark.circle") }
                             .buttonStyle(.plain)
-                            .disabled(task.plannedOn == nil)
+                            .disabled(f.day(of: task) == nil)
                             .help("Bỏ ngày dự kiến")
                             .accessibilityLabel("Bỏ ngày dự kiến")
                     }
+                }
+                Picker("Dự án", selection: Binding(get: { task.area }, set: { edit(["area": $0 ?? NSNull()]) })) {
+                    Text(task.area == nil ? "Tự động (\(f.area(of: task)?.name ?? String(localized: "chưa có")))" : "Tự động").tag(Int?.none)
+                    Text("Không thuộc dự án nào").tag(Int?.some(0))
+                    ForEach(f.allAreas) { Text($0.name).tag(Int?.some($0.id)) }
                 }
                 Picker("Thuộc", selection: Binding(get: { task.parentId }, set: { edit(["parentId": $0 ?? NSNull()]) })) {
                     Text("Không (task gốc)").tag(Int?.none)

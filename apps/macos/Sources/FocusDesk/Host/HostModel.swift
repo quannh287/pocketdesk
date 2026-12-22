@@ -76,7 +76,9 @@ final class HostModel {
     private(set) var demoSheet: String?
 
     // Navigation lives here because the menu bar extra opens pages of the main window.
-    var page: Page = Page(rawValue: ProcessInfo.processInfo.environment["FOCUS_PAGE"] ?? "") ?? .tasks
+    var page: Page = Page(rawValue: ProcessInfo.processInfo.environment["FOCUS_PAGE"] ?? "") ?? .today
+    /// A place picked by hand on Today or Week; the office hours take over again at `until`.
+    private var placePick: (place: Place?, until: Date)?
     var pairing = ProcessInfo.processInfo.environment["FOCUS_PAIR"] != nil
 
     var isConnected: Bool { !connected.isEmpty }
@@ -149,6 +151,34 @@ final class HostModel {
                 self.error = String(localized: "Không chạy được \(action): \(HostErrors.text(error))")
             }
         }
+    }
+
+    /// Core cap on one `batch`.
+    private static let batchMax = 50
+
+    /// Every op names its final day, so a plan longer than one batch still ends up right.
+    func plan(_ wanted: [DayMove]) {
+        let ops = focus.moves(wanted).map { m -> [String: Any] in
+            ["action": "editTask", "args": ["taskId": m.id, "plannedOn": m.day ?? NSNull()] as [String: Any]]
+        }
+        for i in stride(from: 0, to: ops.count, by: Self.batchMax) {
+            send("batch", ["ops": Array(ops[i..<min(i + Self.batchMax, ops.count)])])
+        }
+    }
+
+    /// nil shows both places.
+    func place(at now: Date) -> Place? {
+        if let pick = placePick, now < pick.until { return pick.place }
+        return focus.hours.place(at: now)
+    }
+
+    func pickPlace(_ place: Place?, at now: Date) {
+        placePick = (place, focus.hours.nextSwitch(after: now))
+    }
+
+    /// FOCUS_NOW=HH:mm shows the office-hours screens at another time of day.
+    static func now() -> Date {
+        ProcessInfo.processInfo.environment["FOCUS_NOW"].map { OfficeHours.time($0, on: .now) } ?? .now
     }
 
     var agentToken: String { host?.agentToken() ?? "" }
@@ -368,13 +398,30 @@ final class HostModel {
             ("addTask", #"{"title":"Mua cà phê","parentId":5,"priority":3}"#),
             ("addTask", #"{"title":"Đọc ADR 0004 về bảo mật","priority":2}"#),
             ("addTask", #"{"title":"Chọn tên sản phẩm","priority":2}"#),
+            ("addArea", #"{"name":"Pocketdesk","place":"office"}"#),
+            ("addArea", #"{"name":"KAI","place":"office","match":"KAI"}"#),
+            ("addArea", #"{"name":"LeetCode","place":"home","habit":{"days":[1,2,3,4,5,6,7],"unit":"count","target":2,"noun":"bài"}}"#),
+            ("addArea", #"{"name":"Tiếng Anh","place":"home","habit":{"days":[1,2,3,4,5],"unit":"time","target":25}}"#),
+            ("addArea", #"{"name":"Gym","place":"home","habit":{"days":[1,3,5],"unit":"time","target":60}}"#),
+            ("editTask", #"{"taskId":1,"area":1}"#),
+            ("logHabit", #"{"areaId":3,"day":"\#(demoDay(0))","add":2}"#),
+            ("logHabit", #"{"areaId":3,"day":"\#(PlannedDay.key(.now))","add":1}"#),
             ("completeTask", #"{"taskId":8,"on":true}"#),
             ("toggleSelected", #"{"taskId":2}"#),
             ("toggleSelected", #"{"taskId":3}"#),
-        ] + (ProcessInfo.processInfo.environment["FOCUS_DEMO"] == "focus" ? [("startFocus", "{}")] : [])
+        ] + demoSession
         for (action, args) in cmds { try? await host.localCommand(module: "focus", action: action, argsJson: args) }
         try? await host.localCommand(module: "focus", action: "importHistory", argsJson: demoHistory())
         seedDemoJira(host)
+    }
+
+    /// FOCUS_DEMO=focus starts a session on the selected tasks, FOCUS_DEMO=habit on a habit.
+    private var demoSession: [(String, String)] {
+        switch ProcessInfo.processInfo.environment["FOCUS_DEMO"] {
+        case "focus": [("startFocus", "{}")]
+        case "habit": [("startHabit", #"{"areaId":4,"day":"\#(PlannedDay.key(.now))"}"#)]
+        default: []
+        }
     }
 
     /// FOCUS_FAKE=http://127.0.0.1:<port> points the demo's Jira and ADO at a local stand-in server.

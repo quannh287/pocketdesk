@@ -211,6 +211,7 @@ fn as_task(i: &Item) -> Value {
         "parentId": i.parent_id,
         "rev": 0,
         "adoRev": i.ado_rev,
+        "areaHint": i.area_hint(),
     })
 }
 

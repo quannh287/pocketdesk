@@ -47,7 +47,8 @@ Không tham số. Trả `{rev, state}` — `rev` của module (tăng mỗi lện
 
 | Nhóm | Trường |
 | --- | --- |
-| Task | `tasks[]`: `id`, `title`, `type`, `state`, `priority`, `plannedOn` (`yyyy-MM-dd`, ngày dự kiến làm), `parentId`, `notes`, `estimate` (giờ), `completedWork` (giờ), `iteration`, `rev` |
+| Task | `tasks[]`: `id`, `title`, `type`, `state`, `priority`, `plannedOn` (`yyyy-MM-dd`, ngày dự kiến làm), `parentId`, `notes`, `estimate` (giờ), `completedWork` (giờ), `iteration`, `area`, `rev` |
+| Dự án | `areas[]` (kèm `habit`, `log`), `officeHours`, `taskAreas` (id task → id dự án hiệu lực), `currentHabit` |
 | Phiên | `selected[]` (task đã chọn cho phiên), `currentId`, `done[]`, `pomodoros` |
 | Đồng hồ | `mode`, `phase`, `isFocusing`, `isRunning`, `startedAt`, `endsAt`, `remainingMs`, `elapsedMs`, `totalMs`, `round`, `overtime` |
 | Khác | `syncedAt`, `error` |
@@ -60,17 +61,20 @@ Mọi `taskId` ở lệnh sau lấy từ `tasks[].id`. Task chỉ lồng tối �
 
 | Action | `args` |
 | --- | --- |
-| `addTask` | `{title, parentId?, priority? 1-4, notes?, estimate? giờ, plannedOn? "yyyy-MM-dd"}` |
-| `editTask` | `{taskId, title?, parentId?, priority?, notes?, estimate?, plannedOn?, state?}` — ít nhất một trường; `null` để xoá `parentId`/`estimate`/`plannedOn`; `state` là chuỗi tự do để soi gương state của ADO/Jira |
+| `addTask` | `{title, parentId?, priority? 1-4, notes?, estimate? giờ, plannedOn? "yyyy-MM-dd", area?}` |
+| `editTask` | `{taskId, title?, parentId?, priority?, notes?, estimate?, plannedOn?, area?, state?}` — ít nhất một trường; `null` để xoá `parentId`/`estimate`/`plannedOn`, hoặc đưa `area` về tự động (`0` là không thuộc dự án nào); `state` là chuỗi tự do để soi gương state của ADO/Jira |
 | `completeTask` | `{taskId, on: true\|false}` — đặt `state` thành `Done`/`New` |
 | `deleteTask` | `{taskId}` — xoá cả task con; hiện hộp xác nhận trừ khi Settings đã tắt hỏi |
 | `batch` | `{ops: [{action, args}]}` — tối đa 50 op `addTask`/`editTask`/`completeTask`/`deleteTask` |
+| `addArea` · `editArea` | `{name, place: "office"\|"home", match?, habit?}` · `{areaId, …, paused?}` |
+| `setOfficeHours` | `{days: [1-7], from: "HH:mm", to: "HH:mm"}` |
+| `startHabit` · `logHabit` | `{areaId, day}` · `{areaId, day, add?, done?, skip?}` |
 | `selectTask` · `toggleSelected` · `taskDone` | `{taskId}` |
 | `toggleGroup` | `{groupId}` |
 | `selectMode` | `{mode: "pomodoro" \| "timer"}` |
 | `startFocus` · `stopFocus` · `pause` · `resume` | `{}` |
 
-- **`plannedOn` là cột trên board tuần** (xem [flows](flows.md)): một ngày lịch như `"2026-12-11"`, mọi thứ trong tuần đều xếp được. `null` đưa task về cột `Chưa xếp`. `priority` chỉ còn là ưu tiên (1 cao nhất). Sức chứa một ngày là tổng `estimate` của task trong ngày, task cha lấy tổng của con ([ADR 0019](adr/0019-planned-day-on-task.md)).
+- **`plannedOn` là cột trên lưới tuần** (xem [flows](flows.md)): một ngày lịch như `"2026-12-11"`, mọi thứ trong tuần đều xếp được. `null` đưa task về cột `Chưa xếp`. `priority` chỉ còn là ưu tiên (1 cao nhất). Sức chứa một ngày là tổng `estimate` của task trong ngày, task cha lấy tổng của con ([ADR 0019](adr/0019-planned-day-on-task.md)).
 - **`batch` là nguyên tử:** một op hỏng thì không op nào được áp dụng, trả về đúng lỗi của op đó. Chỉ một dòng audit và một `StateChanged`, nên board nhảy một phát — dùng để xếp lịch cả tuần hay dọn cột cuối ngày. Batch có `deleteTask` thì cả batch lên tier High, nên xoá 15 task chỉ hỏi một lần thay vì 15 lần. Action ngoài bốn cái trên và `batch` lồng nhau bị từ chối `BadArgs`: batch không được dùng để né hộp xác nhận.
 - **`rev`:** thêm `rev` (lấy từ task trong `focus_state`) vào `editTask`, `completeTask`, `deleteTask` để host từ chối bằng `Conflict` khi task đã đổi, thay vì ghi đè.
 

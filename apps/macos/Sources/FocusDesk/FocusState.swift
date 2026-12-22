@@ -19,6 +19,8 @@ struct PTask: Codable, Identifiable, Hashable, Sendable {
     var iteration: String?
     /// Absent means the task was made in Focus and a sync never touches it (ADR 0021).
     var ado: AdoLink?
+    /// The area the person chose; absent means automatic, 0 means none on purpose (ADR 0030).
+    var area: Int?
 
     var isDone: Bool { ["Done", "Closed", "Removed"].contains(state) }
 
@@ -47,6 +49,8 @@ struct AdoLink: Codable, Hashable, Sendable {
     /// ADO's `rev` as of the last read or write.
     var remoteRev: Int64?
     var lastSeen: Int64
+    /// What ADO suggests the task's area is called.
+    var areaHint: String?
 }
 
 /// The `focus` module state, same shape as the host's snapshot.
@@ -77,6 +81,12 @@ struct FocusSnapshot: Codable, Sendable {
     var sprintName: String?
     /// Epoch ms of the last successful ADO pull.
     var syncedAt: Int64?
+    var areas: [PArea]?
+    var officeHours: OfficeHours?
+    /// Task id to the area it counts under; the core derives it (ADR 0030).
+    var taskAreas: [String: Int]?
+    /// Area id of the habit being focused; `currentId` is nil meanwhile (ADR 0031).
+    var currentHabit: Int?
 
     var isPomodoro: Bool { mode == "pomodoro" }
 

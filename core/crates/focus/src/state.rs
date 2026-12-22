@@ -1,3 +1,4 @@
+use crate::area::{self, Area, OfficeHours, AREAS_MAX};
 use crate::history::{self, Daily, FocusRun, IMPORT_MAX};
 use crate::{focus_tasks, toggle_group, AdoLink, Mode, Phase, Tick, Timer, WorkItem};
 use pocketdesk_app::{BoxFuture, Module, Tier};
@@ -54,6 +55,10 @@ pub struct FocusModule {
     error: Option<String>,
     /// Hand-typed sprint name for lists whose tasks carry no ADO iteration.
     sprint_name: String,
+    areas: Vec<Area>,
+    office_hours: OfficeHours,
+    /// The habit being focused instead of a task, and the local day it counts for (ADR 0031).
+    habit: Option<(u64, String)>,
 }
 
 #[derive(Serialize)]
@@ -80,6 +85,13 @@ struct View<'a> {
     synced_at: Option<i64>,
     #[serde(skip_serializing_if = "str::is_empty")]
     sprint_name: &'a str,
+    areas: Vec<Area>,
+    office_hours: &'a OfficeHours,
+    /// Task id to the area it counts under, so clients never re-derive it.
+    task_areas: BTreeMap<u64, u64>,
+    /// Area id of the habit being focused; `current_id` is null meanwhile.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    current_habit: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: &'a Option<String>,
 }
@@ -106,6 +118,10 @@ struct Persisted {
     overtime_min: i64,
     #[serde(default = "yes")]
     auto_next: bool,
+    #[serde(default)]
+    areas: Vec<Area>,
+    #[serde(default)]
+    office_hours: OfficeHours,
 }
 
 fn yes() -> bool {
@@ -188,15 +204,7 @@ fn planned_arg(args: &Value) -> Result<Option<Option<String>>, AckError> {
         Some(Value::Null) => return Ok(Some(None)),
         Some(v) => v.as_str().ok_or(AckError::BadArgs)?,
     };
-    let b = d.as_bytes();
-    let num = |r: std::ops::Range<usize>| d[r].parse::<u32>().unwrap_or(0);
-    let shaped = b.len() == 10
-        && b[4] == b'-'
-        && b[7] == b'-'
-        && b.iter()
-            .enumerate()
-            .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit());
-    if !shaped || !(1..=12).contains(&num(5..7)) || !(1..=31).contains(&num(8..10)) {
+    if !area::is_day(d) {
         return Err(AckError::BadArgs);
     }
     Ok(Some(Some(d.to_string())))
@@ -255,6 +263,9 @@ impl FocusModule {
             synced_at: None,
             error: None,
             sprint_name: String::new(),
+            areas: Vec::new(),
+            office_hours: OfficeHours::default(),
+            habit: None,
         }
     }
 
@@ -264,8 +275,29 @@ impl FocusModule {
 
     fn first_focus_task(&self) -> Option<u64> {
         focus_tasks(&self.tasks, &self.selected)
-            .first()
+            .iter()
+            .find(|t| !self.done.contains(&t.id))
             .map(|t| t.id)
+    }
+
+    /// Keeps the clock on a task that is still in the session: focus time goes to `current_id`,
+    /// so a task taken out must stop being it, and a running clock with no task takes the next one.
+    fn follow_selection(&mut self) {
+        let gone = self
+            .current_id
+            .is_some_and(|id| !self.selected.contains(&id));
+        let idle = self.timer.focusing && self.current_id.is_none() && self.habit.is_none();
+        if gone || idle {
+            self.current_id = self.first_focus_task();
+        }
+    }
+
+    fn area_mut(&mut self, args: &Value) -> Result<&mut Area, AckError> {
+        let id = task_id(args, "areaId")?;
+        self.areas
+            .iter_mut()
+            .find(|a| a.id == id)
+            .ok_or(AckError::Unknown)
     }
 
     /// Merges a sync result in. ADO owns the fields it tracks, Focus keeps the hours and the
@@ -283,6 +315,7 @@ impl FocusModule {
                 remote_state: incoming.state.clone(),
                 remote_priority: Some(incoming.priority),
                 remote_rev: incoming.ado_rev,
+                area_hint: incoming.area_hint.clone(),
                 last_seen: now,
             };
             match self.tasks.iter_mut().find(|t| t.id == incoming.id) {
@@ -400,6 +433,8 @@ impl FocusModule {
             sprint_name: self.sprint_name.clone(),
             overtime_min: self.timer.overtime_ms / 60_000,
             auto_next: self.timer.auto_next,
+            areas: self.areas.clone(),
+            office_hours: self.office_hours.clone(),
         };
         serde_json::to_value(p).unwrap_or(Value::Null)
     }
@@ -421,6 +456,8 @@ impl FocusModule {
         self.timer.overtime_ms = p.overtime_min.clamp(0, MAX_OVERTIME_MIN) * 60_000;
         self.timer.auto_next = p.auto_next;
         self.tasks = p.tasks;
+        self.areas = p.areas;
+        self.office_hours = p.office_hours;
         self.rev += 1;
         true
     }
@@ -437,9 +474,24 @@ impl FocusModule {
     /// Adds focus time since the last call to the current task, then re-arms if focus is still running.
     /// Host-owned and does not bump the task's `rev`, so a client editing that task is not refused.
     fn settle(&mut self, now: i64) {
-        if let (Some(since), Some(id)) = (self.credited_at, self.current_id) {
-            if let Some(t) = self.tasks.iter_mut().find(|t| t.id == id) {
-                t.completed_work += (now - since).max(0) as f64 / 3_600_000.0;
+        let habit = self.habit.as_ref().map(|(id, _)| *id);
+        if let (Some(since), true) = (
+            self.credited_at,
+            self.current_id.is_some() || habit.is_some(),
+        ) {
+            let spent = (now - since).max(0);
+            if let Some((id, day)) = &self.habit {
+                if let Some(a) = self.areas.iter_mut().find(|a| a.id == *id) {
+                    if spent > 0 {
+                        a.add_ms(day, spent);
+                    }
+                }
+            } else if let Some(t) = self
+                .tasks
+                .iter_mut()
+                .find(|t| Some(t.id) == self.current_id)
+            {
+                t.completed_work += spent as f64 / 3_600_000.0;
             }
             history::push(
                 &mut self.history,
@@ -447,7 +499,8 @@ impl FocusModule {
                 FocusRun {
                     from: since,
                     to: now,
-                    task: id,
+                    task: self.current_id.unwrap_or(0),
+                    area: habit,
                     seq: self.run_seq,
                     mode: self.timer.mode,
                     done: false,
@@ -485,9 +538,12 @@ impl FocusModule {
                     .ok_or(AckError::Failed)
             }
             "startFocus" => {
-                let first = self.first_focus_task().ok_or(AckError::Failed)?;
+                if focus_tasks(&self.tasks, &self.selected).is_empty() {
+                    return Err(AckError::Failed);
+                }
                 self.done.clear();
-                self.current_id = Some(first);
+                self.habit = None;
+                self.current_id = self.first_focus_task();
                 self.run_seq += 1;
                 self.timer.start(now);
                 Ok(true)
@@ -497,6 +553,7 @@ impl FocusModule {
                 if was {
                     self.timer.stop();
                 }
+                self.habit = None;
                 // Done in a session is undoable until it ends (selectTask revives it); ending makes it the task's state.
                 let finished = std::mem::take(&mut self.done);
                 for &id in &finished {
@@ -530,6 +587,7 @@ impl FocusModule {
                     return Ok(false);
                 }
                 self.done.remove(&id);
+                self.habit = None;
                 self.current_id = Some(id);
                 Ok(true)
             }
@@ -543,10 +601,7 @@ impl FocusModule {
                 }
                 self.done.insert(id);
                 if self.current_id == Some(id) {
-                    self.current_id = focus_tasks(&self.tasks, &self.selected)
-                        .iter()
-                        .find(|t| !self.done.contains(&t.id))
-                        .map(|t| t.id);
+                    self.current_id = self.first_focus_task();
                 }
                 Ok(true)
             }
@@ -584,13 +639,109 @@ impl FocusModule {
                 if !self.selected.remove(&id) {
                     self.selected.insert(id);
                 }
+                self.follow_selection();
                 Ok(true)
             }
             "toggleGroup" => {
                 let id = task_id(args, "groupId")?;
                 let before = self.selected.clone();
                 toggle_group(&self.tasks, &mut self.selected, id);
+                self.follow_selection();
                 Ok(before != self.selected)
+            }
+            "addArea" => {
+                if self.areas.len() >= AREAS_MAX {
+                    return Err(AckError::BadArgs);
+                }
+                let a = Area {
+                    // Areas are never deleted, so the next id is always unused.
+                    id: self.areas.iter().map(|a| a.id).max().unwrap_or(0) + 1,
+                    name: area::name_arg(args)?.ok_or(AckError::BadArgs)?,
+                    place: area::place_arg(args)?.ok_or(AckError::BadArgs)?,
+                    paused: false,
+                    hint: area::match_arg(&self.areas, args, None)?.flatten(),
+                    habit: area::habit_arg(args)?.flatten(),
+                    log: BTreeMap::new(),
+                };
+                self.areas.push(a);
+                Ok(true)
+            }
+            "editArea" => {
+                let id = task_id(args, "areaId")?;
+                let name = area::name_arg(args)?;
+                let place = area::place_arg(args)?;
+                let hint = area::match_arg(&self.areas, args, Some(id))?;
+                let habit = area::habit_arg(args)?;
+                let paused = match args.get("paused") {
+                    None => None,
+                    Some(v) => Some(v.as_bool().ok_or(AckError::BadArgs)?),
+                };
+                let a = self.area_mut(args)?;
+                let before = a.clone();
+                a.name = name.unwrap_or_else(|| before.name.clone());
+                a.place = place.unwrap_or(before.place);
+                a.hint = hint.unwrap_or_else(|| before.hint.clone());
+                a.habit = habit.unwrap_or_else(|| before.habit.clone());
+                a.paused = paused.unwrap_or(before.paused);
+                let (changed, closed) = (*a != before, a.paused || a.habit.is_none());
+                if closed && self.habit.as_ref().is_some_and(|h| h.0 == id) {
+                    self.habit = None;
+                }
+                if paused == Some(true) {
+                    let of = area::effective(&self.tasks, &self.areas);
+                    self.selected.retain(|t| of.get(t) != Some(&id));
+                    self.follow_selection();
+                }
+                Ok(changed)
+            }
+            "setOfficeHours" => {
+                let h = area::hours_arg(args)?;
+                Ok(std::mem::replace(&mut self.office_hours, h) != self.office_hours)
+            }
+            "logHabit" => {
+                let day = area::day_arg(args)?;
+                let add = match args.get("add") {
+                    None => None,
+                    Some(v) => Some(
+                        v.as_i64()
+                            .filter(|n| (-1_000..=1_000).contains(n))
+                            .ok_or(AckError::BadArgs)?,
+                    ),
+                };
+                let flag = |key: &str| match args.get(key) {
+                    None => Ok(None),
+                    Some(v) => v.as_bool().map(Some).ok_or(AckError::BadArgs),
+                };
+                let (done, skip) = (flag("done")?, flag("skip")?);
+                if add.is_none() && done.is_none() && skip.is_none() {
+                    return Err(AckError::BadArgs);
+                }
+                let a = self.area_mut(args)?;
+                if a.habit.is_none() {
+                    return Err(AckError::BadArgs);
+                }
+                Ok(a.log_day(day, add, done, skip))
+            }
+            "startHabit" => {
+                let day = area::day_arg(args)?.to_string();
+                let a = self.area_mut(args)?;
+                if a.habit.is_none() || a.paused {
+                    return Err(AckError::Failed);
+                }
+                let id = a.id;
+                if self.timer.focusing {
+                    // The running session keeps the day it started on, past midnight too.
+                    if self.habit.as_ref().is_some_and(|h| h.0 == id) {
+                        return Ok(false);
+                    }
+                } else {
+                    self.done.clear();
+                    self.run_seq += 1;
+                    self.timer.start(now);
+                }
+                self.current_id = None;
+                self.habit = Some((id, day));
+                Ok(true)
             }
             "addTask" => {
                 let title = title_arg(args)?.ok_or(AckError::BadArgs)?;
@@ -611,9 +762,11 @@ impl FocusModule {
                     notes: notes_arg(args)?.unwrap_or_default(),
                     estimate: estimate_arg(args)?.flatten(),
                     planned_on: planned_arg(args)?.flatten(),
+                    area: area::area_arg(&self.areas, args)?.flatten(),
                     rev: 0,
                     ado: None,
                     ado_rev: 0,
+                    area_hint: None,
                 });
                 self.next_id += 1;
                 Ok(true)
@@ -625,6 +778,7 @@ impl FocusModule {
                 let notes = notes_arg(args)?;
                 let estimate = estimate_arg(args)?;
                 let planned = planned_arg(args)?;
+                let area = area::area_arg(&self.areas, args)?;
                 let state = state_arg(args)?;
                 let parent = parent_arg(&self.tasks, args, Some(id))?;
                 if title.is_none()
@@ -632,6 +786,7 @@ impl FocusModule {
                     && notes.is_none()
                     && estimate.is_none()
                     && planned.is_none()
+                    && area.is_none()
                     && state.is_none()
                     && parent.is_none()
                 {
@@ -658,6 +813,9 @@ impl FocusModule {
                 }
                 if let Some(d) = planned {
                     t.planned_on = d;
+                }
+                if let Some(a) = area {
+                    t.area = a;
                 }
                 if let Some(s) = state {
                     t.state = s;
@@ -815,6 +973,8 @@ impl FocusModule {
                         serde_json::from_value(v.clone()).map_err(|_| AckError::BadArgs)?;
                     // The host decides the source; it never trusts a field the phone sent.
                     r.src = Some("device".into());
+                    // Area ids are the host's own; the phone's would name some other area here.
+                    r.area = None;
                     if r.to <= r.from || !known.insert((r.from, r.seq)) {
                         continue;
                     }
@@ -884,7 +1044,14 @@ impl FocusModule {
 
     /// The numbers behind the macOS Stats page; `tz_ms` is the viewer's UTC offset.
     pub fn stats(&self, tz_ms: i64) -> Value {
-        history::stats(&self.history, &self.daily, &self.tasks, self.now(), tz_ms)
+        history::stats(
+            &self.history,
+            &self.daily,
+            &self.tasks,
+            &self.areas,
+            self.now(),
+            tz_ms,
+        )
     }
 
     /// Runs this engine has not pushed to a host yet, capped to one batch.
@@ -932,6 +1099,10 @@ impl Module for FocusModule {
             synced_at: self.synced_at,
             sprint_name: &self.sprint_name,
             error: &self.error,
+            areas: self.areas.iter().map(Area::shown).collect(),
+            office_hours: &self.office_hours,
+            task_areas: area::effective(&self.tasks, &self.areas),
+            current_habit: self.habit.as_ref().map(|(id, _)| *id),
         };
         (self.rev, serde_json::to_value(view).unwrap_or(json!({})))
     }
@@ -946,7 +1117,8 @@ impl Module for FocusModule {
             "selectMode" | "startFocus" | "stopFocus" | "pause" | "resume" | "selectTask"
             | "taskDone" | "toggleSelected" | "toggleGroup" | "addTask" | "editTask"
             | "setSprint" | "setTimer" | "completeTask" | "importHistory" | "markExported"
-            | "setCompletedWork" | "batch" => Some(Tier::Low),
+            | "setCompletedWork" | "batch" | "addArea" | "editArea" | "setOfficeHours"
+            | "logHabit" | "startHabit" => Some(Tier::Low),
             _ => None,
         }
     }

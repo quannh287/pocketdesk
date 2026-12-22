@@ -1,6 +1,6 @@
 # ADR 0019 — Ngày dự kiến là field trên task; priority thôi làm cột board
 
-**Trạng thái:** Accepted. **Ngày:** 2026-12-09. Sửa [ADR 0010](0010-todo-item-fields.md) (đã loại ngày khỏi task) và thay bước 1 của [ADR 0012](0012-weekly-planner.md).
+**Trạng thái:** Accepted; phần board được [ADR 0030](0030-areas-today-and-office-hours.md) thay bằng lưới dự án × ngày. **Ngày:** 2026-12-09. Sửa [ADR 0010](0010-todo-item-fields.md) (đã loại ngày khỏi task) và thay bước 1 của [ADR 0012](0012-weekly-planner.md).
 
 ## Bối cảnh
 

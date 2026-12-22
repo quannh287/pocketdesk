@@ -7,8 +7,9 @@ struct FocusStats: Codable {
     struct Split: Codable { var pomodoro = 0, timer = 0 }
     struct Source: Codable { var host = 0, device = 0 }
     struct Task: Codable, Identifiable {
-        var taskId: Int, ms: Int, title: String, estimate: Double?
-        var id: Int { taskId }
+        var taskId: Int, areaId: Int?, ms: Int, title: String, estimate: Double?
+        /// A habit has no task: its `taskId` is 0 and `areaId` names it.
+        var id: String { "\(taskId)/\(areaId ?? 0)" }
     }
 
     var todayMs = 0, weekMs = 0, totalMs = 0, streakDays = 0
