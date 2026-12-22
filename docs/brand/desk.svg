@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect id="bg-tile" width="1024" height="1024" rx="230" fill="#16213D"/>
+  <path d="M400 640H520V742H400Z" fill="#5478CF"/>
+  <rect x="300" y="722" width="320" height="56" rx="28" fill="#7AA2FF"/>
+  <rect x="150" y="256" width="620" height="410" rx="72" fill="#7AA2FF"/>
+  <path d="M250 372H520M250 462H430" stroke="#16213D" stroke-width="44" stroke-linecap="round"/>
+  <rect x="574" y="374" width="312" height="476" rx="96" fill="#16213D"/>
+  <rect x="610" y="410" width="240" height="404" rx="62" fill="#F1F4FC"/>
+  <circle cx="730" cy="612" r="62" fill="none" stroke="#B9C6E8" stroke-width="32"/>
+  <path d="M730 550A62 62 0 1 1 668 612" fill="none" stroke="#2F5BD0" stroke-width="32" stroke-linecap="round"/>
+</svg>

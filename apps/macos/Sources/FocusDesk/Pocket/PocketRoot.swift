@@ -114,6 +114,7 @@ struct PocketSettings: View {
                         .accessibilityIdentifier("settings.pair")
                 }
                 Section("Giao diện") { ThemePicker().pickerStyle(.navigationLink) }
+                Section("Biểu tượng app") { AppIconPicker() }
             }
             .font(.app(15))
             .foregroundStyle(Color.fg)

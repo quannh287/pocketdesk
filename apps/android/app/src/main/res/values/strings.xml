@@ -94,6 +94,12 @@
     <string name="settings_pair_sub">Dán lời mời từ Mac</string>
     <string name="settings_section_appearance">Giao diện</string>
     <string name="settings_theme">Chủ đề màu</string>
+    <string name="settings_icon">Biểu tượng app</string>
+    <string name="icon_clay">Clay 3D</string>
+    <string name="icon_flat">Vòng giờ</string>
+    <string name="icon_pocket">Túi</string>
+    <string name="icon_dial">Mặt số</string>
+    <string name="icon_desk">Bàn</string>
 
     <string name="host_none">Chưa ghép với Mac nào.</string>
     <string name="host_id">Host id</string>

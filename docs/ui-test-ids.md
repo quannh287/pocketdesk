@@ -18,7 +18,7 @@ Stable ids so agents and UI tests can drive the phone app without reading pixels
 - **Focus:** `focus.clock` (label is `mm:ss`, state running/paused), `focus.mode`, `focus.pause`, `focus.done`, `focus.end`, `focus.wholeProject` (only while one task of a project session has the clock), `focus.tasks`, `focus.task.<id>` (current/done/queued).
 - **Sound (Mac source, host has a player):** `focus.sound` (label is the preset, state playing/off), `sound.preset` (label is the preset name), `sound.master`, `sound.tick`, `sound.hush` (on/off), `sound.shuffle`, `sound.stop`.
 - **Link:** `link.banner` (waiting or lost; absent when connected).
-- **Settings:** `settings.close`, `settings.back`, `settings.host`, `settings.pair`, `pair.invite`, `pair.paste`, `pair.submit`, `host.forget`, `host.forget.confirm`, `host.forget.cancel`.
+- **Settings:** `settings.close`, `settings.back`, `settings.host`, `settings.pair`, `settings.icon.<clay|flat|pocket|dial|desk>`, `pair.invite`, `pair.paste`, `pair.submit`, `host.forget`, `host.forget.confirm`, `host.forget.cancel`.
 
 ## Driving it
 
