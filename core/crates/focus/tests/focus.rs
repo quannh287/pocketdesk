@@ -20,6 +20,8 @@ fn item(id: u64, state: &str, priority: u32, parent: Option<u64>) -> WorkItem {
         notes: String::new(),
         estimate: None,
         planned_on: None,
+        area: None,
+        area_hint: None,
         rev: 0,
         ado: None,
         ado_rev: 0,

@@ -202,6 +202,26 @@ async fn a_pull_lands_in_focus_and_a_token_without_a_project_never_leaves_the_ma
 }
 
 #[tokio::test]
+async fn a_pull_asks_for_the_area_path_and_files_the_task_under_its_area() {
+    let mut reply: Value = serde_json::from_str(&items(&[(10, "Active", 0.0, 1)])).unwrap();
+    reply["value"][0]["fields"]["System.AreaPath"] = json!("Org\\Team\\KAI");
+    let fake = Fake::default()
+        .route("wiql", &[(200, &wiql(&[10]))])
+        .route("ids=10", &[(200, &reply.to_string())])
+        .arc();
+    let (h, _d) = host(Some(fake.clone())).await;
+    h.set_ado_config(&configured(), "pat").unwrap();
+    h.ado_sync().await.unwrap();
+    assert!(fake.urls().iter().any(|u| u.contains("System.AreaPath")));
+    assert_eq!(tasks(&h).await[0]["ado"]["areaHint"], json!("KAI"));
+
+    let area = json!({"name": "KAI", "place": "office", "match": "KAI"});
+    h.local_command("focus", "addArea", area).await.unwrap();
+    let state = h.snapshot("focus").await.unwrap().1;
+    assert_eq!(state["taskAreas"], json!({"10": 1}));
+}
+
+#[tokio::test]
 async fn the_saved_settings_never_carry_the_token_back_out() {
     let (h, dir) = host(None).await;
     h.set_ado_config(&configured(), "super-secret").unwrap();

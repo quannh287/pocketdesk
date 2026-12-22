@@ -22,6 +22,8 @@ fn ado(id: u64, state: &str, hours: f64) -> WorkItem {
         notes: String::new(),
         estimate: None,
         planned_on: None,
+        area: None,
+        area_hint: None,
         rev: 0,
         ado: None,
         ado_rev: 0,

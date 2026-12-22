@@ -114,5 +114,18 @@
   "autoNext": true,
   "pomodoros": {},
   "syncedAt": 900,
-  "totalMs": 1500000
+  "totalMs": 1500000,
+  "areas": [],
+  "officeHours": {
+    "days": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "from": "08:00",
+    "to": "17:30"
+  },
+  "taskAreas": {}
 }

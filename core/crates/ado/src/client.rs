@@ -35,7 +35,7 @@ pub mod field {
     /// those are somebody else's planning layer, not a thing you sit down and work on.
     pub const TYPES: [&str; 4] = ["Product Backlog Item", "User Story", "Bug", "Task"];
 
-    pub const READ: [&str; 7] = [
+    pub const READ: [&str; 8] = [
         TITLE,
         KIND,
         STATE,
@@ -43,6 +43,7 @@ pub mod field {
         PARENT,
         PRIORITY,
         COMPLETED_WORK,
+        AREA_PATH,
     ];
 }
 
@@ -112,6 +113,8 @@ pub struct Item {
     pub completed_work: f64,
     pub iteration: String,
     pub parent_id: Option<u64>,
+    /// `System.AreaPath`.
+    pub area_path: String,
     /// ADO's own revision counter. Named apart from `focus::WorkItem.rev` (that one counts local
     /// edits) — a write's `test /rev` op rejects the whole patch if this moved since it was read.
     pub ado_rev: u64,
@@ -132,6 +135,22 @@ pub struct Detail {
 }
 
 impl Item {
+    /// The project this item looks to belong to: the area's own node, or a `[X]` title prefix
+    /// for items filed at the root of the team project (ADR 0030).
+    pub fn area_hint(&self) -> Option<&str> {
+        let node = self.area_path.rsplit_once('\\').map(|(_, last)| last);
+        let tag = || {
+            Some(
+                self.title
+                    .trim_start()
+                    .strip_prefix('[')?
+                    .split_once(']')?
+                    .0,
+            )
+        };
+        node.or_else(tag).map(str::trim).filter(|h| !h.is_empty())
+    }
+
     pub fn is_active(&self) -> bool {
         ["Active", "In Progress", "Doing", "Committed"].contains(&self.state.as_str())
     }
@@ -663,6 +682,7 @@ fn item(raw: &Value) -> Item {
         completed_work: f[field::COMPLETED_WORK].as_f64().unwrap_or(0.0),
         iteration: f[field::ITERATION].as_str().unwrap_or_default().into(),
         parent_id: f[field::PARENT].as_u64(),
+        area_path: f[field::AREA_PATH].as_str().unwrap_or_default().into(),
         ado_rev: raw["rev"].as_u64().unwrap_or(0),
     }
 }
