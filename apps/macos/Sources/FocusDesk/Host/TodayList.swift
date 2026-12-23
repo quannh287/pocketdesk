@@ -5,6 +5,7 @@ import SwiftUI
 struct TodayList: View {
     @Environment(HostModel.self) private var host
     let place: Place?
+    let only: Int?
     let query: String
     let now: Date
     @Binding var picked: Int?
@@ -18,6 +19,7 @@ struct TodayList: View {
         let queue = f.queue(today: today).filter { t in t.matches(query) || f.parent(of: t)?.matches(query) == true }
         let shown = queue.filter { f.shows(f.area(of: $0), in: place) }
         let lanes = f.lanes(shown, place: place, today: now, projects: query.isEmpty)
+            .filter { only == nil || ($0.area?.id ?? 0) == only }
         List(selection: $picked) {
             doing(today)
             Section {
