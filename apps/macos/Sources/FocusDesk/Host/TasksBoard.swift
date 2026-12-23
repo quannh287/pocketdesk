@@ -6,6 +6,7 @@ import SwiftUI
 struct TasksBoard: View {
     @Environment(HostModel.self) private var host
     let place: Place?
+    let only: Int?
     let query: String
     let now: Date
     @Binding var picked: Int?
@@ -24,9 +25,11 @@ struct TasksBoard: View {
 
     var body: some View {
         let f = host.focus
-        let tasks = f.leaves.filter { t in t.matches(query) || f.parent(of: t)?.matches(query) == true }
+        let tasks = f.leaves
+            .filter { t in t.matches(query) || f.parent(of: t)?.matches(query) == true }
+            .filter { only == nil || (f.area(of: $0)?.id ?? 0) == only }
         let byArea = Dictionary(grouping: tasks) { f.area(of: $0)?.id ?? 0 }
-        let rows = f.shownAreas(in: place)
+        let rows = f.shownAreas(in: place).filter { only == nil || $0.id == only }
         GeometryReader { geo in
             let columns = CGFloat(days.count + 1)
             let fits = (geo.size.width - Self.gutter) / columns >= Self.minColumn
@@ -35,7 +38,7 @@ struct TasksBoard: View {
                     Section {
                         ForEach(rows) { a in areaRow(a, byArea[a.id] ?? [], fits) }
                         // Always reachable: a task in no area must not vanish from the week.
-                        if rows.isEmpty || byArea[0] != nil { areaRow(nil, byArea[0] ?? [], fits) }
+                        if only == nil || only == 0, rows.isEmpty || byArea[0] != nil { areaRow(nil, byArea[0] ?? [], fits) }
                     } header: {
                         row(fits) { Color.clear } cell: { header($0, shown(tasks)) }
                             .background(Color.graphite)

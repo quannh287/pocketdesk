@@ -25,8 +25,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%@ (iCloud)",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%@ (iCloud)"
           }
         }
       }
@@ -953,8 +953,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Bản trên iCloud",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Bản trên iCloud"
           }
         }
       }
@@ -963,8 +963,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Bản trên iCloud do một phiên bản PocketDesk mới hơn ghi. Cập nhật app trên Mac này.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Bản trên iCloud do một phiên bản PocketDesk mới hơn ghi. Cập nhật app trên Mac này."
           }
         }
       }
@@ -1013,8 +1013,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Bật dùng chung qua iCloud",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Bật dùng chung qua iCloud"
           }
         }
       }
@@ -1786,6 +1786,16 @@
         }
       }
     },
+    "Chỉ hiện task của một dự án" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Chỉ hiện task của một dự án",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Chỉ kêu khi đồng hồ chạy" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2072,8 +2082,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Có bản mới từ Mac khác, sẽ nhận khi phiên focus kết thúc.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Có bản mới từ Mac khác, sẽ nhận khi phiên focus kết thúc."
           }
         }
       }
@@ -2367,8 +2377,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Dùng chung task với các Mac khác của bạn",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Dùng chung task với các Mac khác của bạn"
           }
         }
       }
@@ -2838,8 +2848,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Giữ bản của Mac này",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Giữ bản của Mac này"
           }
         }
       }
@@ -2848,8 +2858,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Giữ bản này",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Giữ bản này"
           }
         }
       }
@@ -2858,8 +2868,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Giữ bản trên Mac",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Giữ bản trên Mac"
           }
         }
       }
@@ -2868,8 +2878,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Giữ bản trên iCloud",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Giữ bản trên iCloud"
           }
         }
       }
@@ -2989,8 +2999,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Hai Mac đã sửa khác nhau. Chọn một bản để giữ; bản kia được sao lưu trên Mac này.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Hai Mac đã sửa khác nhau. Chọn một bản để giữ; bản kia được sao lưu trên Mac này."
           }
         }
       }
@@ -2999,8 +3009,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Hai Mac đã sửa task khác nhau",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Hai Mac đã sửa task khác nhau"
           }
         }
       }
@@ -3919,8 +3929,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không đọc hoặc ghi được bản trên iCloud Drive",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không đọc hoặc ghi được bản trên iCloud Drive"
           }
         }
       }
@@ -4275,8 +4285,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Lấy bản của %@",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Lấy bản của %@"
           }
         }
       }
@@ -4285,8 +4295,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Lấy bản này",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Lấy bản này"
           }
         }
       }
@@ -4428,6 +4438,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lọc"
+          }
+        }
+      }
+    },
+    "Lọc dự án" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Lọc dự án",
+            "state" : "translated"
           }
         }
       }
@@ -5052,8 +5072,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Nhận bản từ iCloud",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Nhận bản từ iCloud"
           }
         }
       }
@@ -5884,6 +5904,16 @@
         }
       }
     },
+    "Task mới vào" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Task mới vào",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Task từ ADO" : {
       "localizations" : {
         "vi" : {
@@ -5918,8 +5948,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Task, dự án, thói quen và lịch sử nằm trong thư mục Pocketdesk trên iCloud Drive của bạn, gồm cả tiêu đề và ghi chú task từ ADO. Token và thiết bị đã ghép không được đưa lên. Dùng mỗi lúc một Mac: sửa trên cả hai khi chưa đồng bộ thì bạn phải chọn giữ một bản.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Task, dự án, thói quen và lịch sử nằm trong thư mục Pocketdesk trên iCloud Drive của bạn, gồm cả tiêu đề và ghi chú task từ ADO. Token và thiết bị đã ghép không được đưa lên. Dùng mỗi lúc một Mac: sửa trên cả hai khi chưa đồng bộ thì bạn phải chọn giữ một bản."
           }
         }
       }
@@ -6818,6 +6848,16 @@
         }
       }
     },
+    "Tất cả dự án" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Tất cả dự án",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Tắt" : {
       "localizations" : {
         "vi" : {
@@ -6832,8 +6872,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tắt dùng chung qua iCloud",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tắt dùng chung qua iCloud"
           }
         }
       }
@@ -7515,8 +7555,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "iCloud Drive",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "iCloud Drive"
           }
         }
       }
@@ -7525,8 +7565,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "iCloud Drive chưa bật trên Mac này. Bật trong Cài đặt Hệ thống, mục tài khoản Apple.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "iCloud Drive chưa bật trên Mac này. Bật trong Cài đặt Hệ thống, mục tài khoản Apple."
           }
         }
       }
@@ -8309,8 +8349,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đã khớp với iCloud",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đã khớp với iCloud"
           }
         }
       }

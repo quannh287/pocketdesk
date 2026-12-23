@@ -207,6 +207,8 @@ struct TasksPage: View {
     @State private var query = ProcessInfo.processInfo.environment["FOCUS_SEARCH"] ?? ""
     /// Area a new task goes to; nil leaves it automatic.
     @State private var draftArea: Int?
+    /// Project the Today and Week pages are narrowed to; nil shows all, 0 is the tasks in no project.
+    @State private var onlyArea: Int?
     @State private var now = HostModel.now()
 
     private var list: some View {
@@ -253,8 +255,8 @@ struct TasksPage: View {
         let f = host.focus
         return Group {
             switch page {
-            case .today: TodayList(place: host.place(at: now), query: query, now: now, picked: $picked) { AnyView(menu($0)) }
-            case .week: TasksBoard(place: host.place(at: now), query: query, now: now, picked: $picked) { AnyView(menu($0)) }
+            case .today: TodayList(place: host.place(at: now), only: onlyArea, query: query, now: now, picked: $picked) { AnyView(menu($0)) }
+            case .week: TasksBoard(place: host.place(at: now), only: onlyArea, query: query, now: now, picked: $picked) { AnyView(menu($0)) }
             default: list
             }
         }
@@ -332,11 +334,19 @@ struct TasksPage: View {
     @ViewBuilder private var filters: some View {
         let f = host.focus
         if page != .tasks, !f.allAreas.isEmpty {
-            Picker("Dự án", selection: $draftArea) {
-                Text("Chưa có dự án").tag(Int?.none)
+            Image(systemName: "line.3.horizontal.decrease.circle").foregroundStyle(.secondary)
+            Picker("Lọc dự án", selection: $onlyArea) {
+                Text("Tất cả dự án").tag(Int?.none)
+                Text("Chưa có dự án").tag(Int?.some(0))
                 ForEach(f.shownAreas(in: nil)) { Text($0.name).tag(Int?.some($0.id)) }
             }
             .labelsHidden().fixedSize()
+            .help("Chỉ hiện task của một dự án")
+            Picker("Task mới vào", selection: $draftArea) {
+                Text("Chưa có dự án").tag(Int?.none)
+                ForEach(f.shownAreas(in: nil)) { Text($0.name).tag(Int?.some($0.id)) }
+            }
+            .fixedSize()
             .help("Dự án của task mới")
         }
         if page != .tasks {
