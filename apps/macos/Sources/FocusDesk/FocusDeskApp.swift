@@ -44,7 +44,8 @@ struct FocusDeskApp: App {
         MenuBarExtra {
             PhoneMenu().environment(host)
         } label: {
-            Image(systemName: host.menuBarStatus.symbol).accessibilityLabel(host.menuBarStatus.text)
+            (host.menuBarStatus.symbol.map { Image(systemName: $0) } ?? Image(nsImage: .pocketMark))
+                .accessibilityLabel(host.menuBarStatus.text)
                 .task { host.openWindow = { openWindow.toFront($0) } }
         }
         #else

@@ -89,15 +89,15 @@ final class HostModel {
     var isConnected: Bool { !connected.isEmpty }
     var isReady: Bool { host != nil }
 
-    /// Menu bar icon and its VoiceOver text: the session wins, then an error, then the phone link.
-    var menuBarStatus: (symbol: String, text: String) {
+    /// Menu bar icon (nil: the Pocket mark) and its VoiceOver text: the session wins, then an error, then the phone link.
+    var menuBarStatus: (symbol: String?, text: String) {
         if focus.isFocusing {
             return (focus.phaseSymbol, focus.isRunning ? focus.phaseLabel : String(localized: "\(focus.phaseLabel) · tạm dừng"))
         }
         if let error { return ("exclamationmark.triangle.fill", error) }
         return isConnected
             ? ("iphone.radiowaves.left.and.right", String(localized: "Điện thoại đang kết nối"))
-            : ("iphone", String(localized: "Chưa có điện thoại kết nối"))
+            : (nil, String(localized: "Chưa có điện thoại kết nối"))
     }
     let isDemo = ProcessInfo.processInfo.environment["FOCUS_DEMO"] != nil
 

@@ -1,6 +1,6 @@
 # Pocketdesk
 
-<img src="docs/brand/clay.svg" width="128" alt="Pocketdesk icon">
+<img src="docs/brand/3d/pocket-hero.png" width="320" alt="A phone with a focus ring on its screen, tucked into a stitched green pocket">
 
 **Pocketdesk** is a desktop admin app you drive from your phone; the design lives in [docs/README.md](docs/README.md) (written in Vietnamese). The first module is **Focus**: a todo list plus Pomodoro/Timer. The phone works on its own; paired with a Mac (SwiftUI, macOS 26), the Mac becomes one more data source ([ADR 0009](docs/adr/0009-phone-standalone-sources.md)).
 
