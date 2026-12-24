@@ -467,12 +467,14 @@ impl Client {
     }
 
     /// Adds a comment to the work item's discussion, returning its new id (ADR 0027).
+    /// Unlike the work item itself, comments answer 404 without the project in the path.
     pub fn add_comment(&self, id: u64, text: &str) -> Result<u64, Error> {
         let v = self.send(Request {
             method: "POST",
             url: format!(
-                "{}/_apis/wit/workItems/{id}/comments?api-version=7.1-preview.3",
-                self.base()
+                "{}/{}/_apis/wit/workItems/{id}/comments?api-version=7.1-preview.3",
+                self.base(),
+                esc(&self.cfg.project)
             ),
             body: Some(json!({ "text": text }).to_string().into_bytes()),
             content_type: "application/json",
@@ -486,8 +488,9 @@ impl Client {
         self.send(Request {
             method: "PATCH",
             url: format!(
-                "{}/_apis/wit/workItems/{id}/comments/{comment_id}?api-version=7.1-preview.3",
-                self.base()
+                "{}/{}/_apis/wit/workItems/{id}/comments/{comment_id}?api-version=7.1-preview.3",
+                self.base(),
+                esc(&self.cfg.project)
             ),
             body: Some(json!({ "text": text }).to_string().into_bytes()),
             content_type: "application/json",
