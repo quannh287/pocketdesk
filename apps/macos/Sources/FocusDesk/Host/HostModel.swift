@@ -76,6 +76,8 @@ final class HostModel {
     private(set) var jiraErrorDetail: String?
     /// Demo only: the sheet FOCUS_SHEET asked for, offered once the demo connection exists.
     private(set) var demoSheet: String?
+    /// Another page asked for a scan; the Jira page starts it when it opens.
+    var jiraScanWanted = false
 
     // Navigation lives here because the menu bar extra opens pages of the main window.
     var page: Page = Page(rawValue: ProcessInfo.processInfo.environment["FOCUS_PAGE"] ?? "") ?? .today
@@ -360,16 +362,10 @@ final class HostModel {
         reloadJira()
     }
 
-    /// Throws the core's error so the sheet can say what failed instead of "nothing to import".
-    func jiraPreview() async throws -> [JiraPreviewRow] {
-        guard let host else { return [] }
-        return try await host.jiraPreview()
-    }
-
     /// A refused or failed run still comes back as results, one failed row per key.
-    func jiraApply(_ keys: [String], dryRun: Bool = false) async -> JiraApplyResult {
+    func jiraApply(_ keys: [String]) async -> JiraApplyResult {
         guard let host else { return JiraApplyResult(runId: 0, results: []) }
-        return (try? await host.jiraApply(keys: keys, dryRun: dryRun)) ?? JiraApplyResult(runId: 0, results: [])
+        return (try? await host.jiraApply(keys: keys, dryRun: false)) ?? JiraApplyResult(runId: 0, results: [])
     }
 
     func jiraRetryFailed(_ runId: UInt64) async -> JiraApplyResult {
@@ -388,10 +384,6 @@ final class HostModel {
 
     func jiraProgress() -> JiraProgress {
         host?.jiraProgress() ?? .idle
-    }
-
-    func jiraPreviewProgress() -> JiraProgress {
-        host?.jiraPreviewProgress() ?? .idle
     }
 
     func jiraCancel() {

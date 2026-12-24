@@ -7,8 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0402155B3AF8A46E12D11F18 /* JiraImportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E39A86A2EB443CE6B157156 /* JiraImportSheet.swift */; };
-		11680884C1EFA32EEE6A244B /* JiraLiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6408D792395EE07E5566B1A /* JiraLiveView.swift */; };
+		11680884C1EFA32EEE6A244B /* JiraTicketDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6408D792395EE07E5566B1A /* JiraTicketDetail.swift */; };
 		17495A8106326972A465ECBD /* JiraSyncPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B66A741C18117CC74DB31C49 /* JiraSyncPage.swift */; };
 		1CCB1B5DAC6C85D893AD2D97 /* PairView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9604F5643A736F1705B05B1 /* PairView.swift */; };
 		28C8F04F773560EE66CC479B /* FocusSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F7BD0D7438255E32A56572D /* FocusSound.swift */; };
@@ -68,7 +67,6 @@
 		1B8CE167DF2E6239DC18BE1A /* PocketFocusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketFocusView.swift; sourceTree = "<group>"; };
 		21D290FC2A4430591D7A140B /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		2906964B2F8EB005451646E2 /* PhoneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneView.swift; sourceTree = "<group>"; };
-		2E39A86A2EB443CE6B157156 /* JiraImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JiraImportSheet.swift; sourceTree = "<group>"; };
 		3136A3EEBE909ADC799ABABB /* AreasPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AreasPage.swift; sourceTree = "<group>"; };
 		33BA4604A93267D80A7F87A6 /* AdminView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminView.swift; sourceTree = "<group>"; };
 		38BAA10922EAD2E859D2AE79 /* TodayList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayList.swift; sourceTree = "<group>"; };
@@ -93,7 +91,7 @@
 		891C07024289D80DE4D65A21 /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
 		8F47F3AEEC62BEF7217D7B93 /* DayText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayText.swift; sourceTree = "<group>"; };
 		8F7BD0D7438255E32A56572D /* FocusSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSound.swift; sourceTree = "<group>"; };
-		A6408D792395EE07E5566B1A /* JiraLiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JiraLiveView.swift; sourceTree = "<group>"; };
+		A6408D792395EE07E5566B1A /* JiraTicketDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JiraTicketDetail.swift; sourceTree = "<group>"; };
 		A8A3294360ACFD308B9FCC28 /* TimerAlarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerAlarm.swift; sourceTree = "<group>"; };
 		AB95A9BBC59445B7BF3E815C /* AgentControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentControl.swift; sourceTree = "<group>"; };
 		ADE9C57B0A13BC3E7508AC23 /* AppIconStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconStyle.swift; sourceTree = "<group>"; };
@@ -129,9 +127,8 @@
 				CAD76C0ECD2837132DB568CE /* FocusWindow.swift */,
 				F587F14413F9E521589DB175 /* HostErrors.swift */,
 				66C8FF280B0FCCB8CDB9D7A5 /* HostModel.swift */,
-				2E39A86A2EB443CE6B157156 /* JiraImportSheet.swift */,
 				62A35F8B1E7737087992D53F /* JiraItemHistoryView.swift */,
-				A6408D792395EE07E5566B1A /* JiraLiveView.swift */,
+				A6408D792395EE07E5566B1A /* JiraTicketDetail.swift */,
 				4BE2C1DF5CBBB633768C89BB /* JiraMappingsSection.swift */,
 				B66A741C18117CC74DB31C49 /* JiraSyncPage.swift */,
 				6570487DC4E549F464226377 /* JiraText.swift */,
@@ -303,9 +300,8 @@
 				90E22CF7A3CC62FD6B02A2D8 /* FocusWindow.swift in Sources */,
 				E61F291444AFAF7801AA558A /* HostErrors.swift in Sources */,
 				5EB3EFA1A5509AB32B7038EE /* HostModel.swift in Sources */,
-				0402155B3AF8A46E12D11F18 /* JiraImportSheet.swift in Sources */,
 				C1C7814DE1B34A75710AEB26 /* JiraItemHistoryView.swift in Sources */,
-				11680884C1EFA32EEE6A244B /* JiraLiveView.swift in Sources */,
+				11680884C1EFA32EEE6A244B /* JiraTicketDetail.swift in Sources */,
 				DF76FA0E3CD4962410C31697 /* JiraMappingsSection.swift in Sources */,
 				17495A8106326972A465ECBD /* JiraSyncPage.swift in Sources */,
 				4F32BB2F522C177B7491FC76 /* JiraText.swift in Sources */,

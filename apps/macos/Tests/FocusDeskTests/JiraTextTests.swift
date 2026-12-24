@@ -31,6 +31,41 @@ struct JiraTextTests {
         #expect(JiraText.display("title", "<p>kept</p>") == "<p>kept</p>")
     }
 
+    @Test func datesHoursAndPriorityReadAsWords() {
+        #expect(JiraText.display("completedWork", "3.5") == "3,5 giờ")
+        #expect(JiraText.display("priority", "1") == "P1")
+        #expect(JiraText.display("targetDate", "2020-02-03").contains("2020"))
+        #expect(JiraText.display("targetDate", "soon") == "soon")
+        #expect(JiraText.display("remainingWork", "") == "")
+    }
+
+    @Test func aRowLeadsWithTheChangeThatMovesTheWork() {
+        func changed(_ names: String...) -> String? {
+            var t = ticket("A-1")
+            t.changes = names.map { JiraFieldDiff(name: $0, from: "a", to: "b") }
+            return JiraText.headline(t)?.name
+        }
+        #expect(changed("description", "targetDate", "state") == "state")
+        #expect(changed("description", "targetDate") == "targetDate")
+        #expect(changed("description") == "description")
+        #expect(changed() == nil)
+    }
+
+    @Test func aRunIsSummedUpAndLostCommentsAreCounted() {
+        var failed = ticket("A-1"); failed.outcome = .failed
+        var held = ticket("A-2"); held.outcome = .skipped
+        #expect(JiraText.summary([ticket("A-3"), failed, held]) == "1 cập nhật · 1 giữ nguyên · 1 hỏng")
+        var late = ticket("A-4"); late.notes = [JiraNote(code: "commentsFailed", args: ["2"])]
+        #expect(JiraText.failedComments(late) == 2)
+        #expect(JiraText.failedComments(held) == 0)
+    }
+
+    @Test func aRejectedTokenHidesTheEnglishDetailButAPathStays() {
+        #expect(JiraText.failure(.adoUnauthorized, "Azure DevOps rejected the token") == HostErrors.text(JiraErrorKind.adoUnauthorized))
+        #expect(JiraText.failure(.areaMissing, "KAI\\Gone").hasSuffix("KAI\\Gone"))
+        #expect(JiraText.fixedInSettings(.areaMissing) && !JiraText.fixedInSettings(.adoNetwork))
+    }
+
     @Test func fieldIdsAreNeverShownRaw() {
         for id in ["type", "title", "state", "priority", "iteration", "description", "startDate",
                    "targetDate", "originalEstimate", "remainingWork", "completedWork", "parent"] {

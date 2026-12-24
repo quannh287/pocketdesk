@@ -200,7 +200,6 @@ struct TasksPage: View {
     @State private var showsDone = false
     @State private var deleting: PTask?
     @State private var closing = ProcessInfo.processInfo.environment["FOCUS_CLOSE"] != nil
-    @State private var jiraImporting = false
     @FocusState private var adding: Bool
     @Environment(\.undoManager) private var undo
     // FOCUS_SEARCH seeds the field for screenshots, like FOCUS_TASK and FOCUS_PAGE.
@@ -291,8 +290,7 @@ struct TasksPage: View {
         .navigationSubtitle(page == .today ? viToday(now) : String(localized: "\(f.openTasks.count) việc · \(f.selected.count) đã chọn"))
         .toolbar { toolbar }
         .sheet(isPresented: $closing) { AdoCloseSheet().sheetSurface() }
-        .sheet(isPresented: $jiraImporting) { JiraImportSheet().sheetSurface() }
-        .task(id: host.demoSheet) { if host.demoSheet == "import" { jiraImporting = true }; if host.demoSheet == "close" { closing = true } }
+        .task(id: host.demoSheet) { if host.demoSheet == "close" { closing = true } }
         .onChange(of: picked) { _, id in if id != nil { showsInspector = true } }
         .inspector(isPresented: $showsInspector) {
             Group {
@@ -411,8 +409,11 @@ struct TasksPage: View {
         }
         if page == .tasks, host.jiraConnected {
             ToolbarItem {
-                Button("Nhập từ Jira", systemImage: "square.and.arrow.down.on.square") { jiraImporting = true }
-                    .help("Xem bản xem trước rồi tạo/cập nhật work item ADO từ Jira")
+                Button("Nhập từ Jira", systemImage: "square.and.arrow.down.on.square") {
+                    host.jiraScanWanted = true
+                    host.page = .jira
+                }
+                .help("Mở trang Jira và quét; chưa ghi gì lên ADO")
             }
         }
         if page == .tasks {
@@ -861,7 +862,7 @@ private struct JiraSection: View {
             Label("Jira", systemImage: "arrow.triangle.branch")
         } footer: {
             Text(host.jiraConnected
-                 ? "Dry Run, Sync và lịch sử mọi lần chạy nằm ở trang “Jira”. Sync luôn cho xem trước rồi mới tạo/cập nhật work item ADO."
+                 ? "Quét, ghi lên ADO và lịch sử mọi lần chạy nằm ở trang “Jira”. Chỉ ghi sau khi bạn chọn và xác nhận."
                  : "Nhập site Jira, email và một API token. Token nằm trong Keychain, không ghi ra file.")
         }
         .task { reset() }
