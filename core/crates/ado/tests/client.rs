@@ -475,7 +475,7 @@ fn add_comment_posts_text_and_returns_the_new_id() {
     assert_eq!(seen[0].method, "POST");
     assert_eq!(
         seen[0].url,
-        "https://ado.test/my%20org/_apis/wit/workItems/42/comments?api-version=7.1-preview.3"
+        "https://ado.test/my%20org/kai/_apis/wit/workItems/42/comments?api-version=7.1-preview.3"
     );
     assert_eq!(seen[0].body, r#"{"text":"hello"}"#);
 }
@@ -491,7 +491,7 @@ fn update_comment_patches_the_existing_comment_by_id() {
     assert_eq!(seen[0].method, "PATCH");
     assert_eq!(
         seen[0].url,
-        "https://ado.test/my%20org/_apis/wit/workItems/42/comments/9?api-version=7.1-preview.3"
+        "https://ado.test/my%20org/kai/_apis/wit/workItems/42/comments/9?api-version=7.1-preview.3"
     );
     assert_eq!(seen[0].body, r#"{"text":"edited"}"#);
 }
