@@ -19,6 +19,24 @@ extension View {
     }
 }
 
+/// The one accent button of a card, with a label that stays readable on every theme's accent.
+struct PrimaryButton: View {
+    @Environment(\.controlActiveState) private var controlActive
+    @Environment(\.isEnabled) private var enabled
+    let title: LocalizedStringKey
+    let icon: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            // An inactive or disabled button drops the accent fill, and `onAccent` alone is unreadable.
+            Label(title, systemImage: icon)
+                .foregroundStyle(!enabled ? Color.fg2 : controlActive == .inactive ? Color.fg : Color.onAccent)
+        }
+        .buttonStyle(.borderedProminent)
+    }
+}
+
 struct PriorityTag: View {
     let priority: Int
     var dim = false

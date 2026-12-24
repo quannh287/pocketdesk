@@ -8,8 +8,8 @@ enum JiraText {
     /// `nil` is a preview, which has no kind of its own.
     static func kind(_ k: JiraRunKind?) -> String {
         switch k {
-        case .sync: String(localized: "Đồng bộ")
-        case .dryRun: String(localized: "Dry Run")
+        case .sync: String(localized: "Ghi lên ADO")
+        case .dryRun: String(localized: "Quét")
         case .retry: String(localized: "Thử lại")
         case nil: String(localized: "Xem trước")
         }
@@ -33,9 +33,89 @@ enum JiraText {
         }
     }
 
-    /// What a field's value reads as in a preview: descriptions arrive as HTML, shown as plain text.
+    static func outcome(_ o: JiraOutcome, planned: Bool) -> String {
+        switch o {
+        case .created: planned ? String(localized: "Sẽ tạo") : String(localized: "Đã tạo")
+        case .updated: planned ? String(localized: "Sẽ cập nhật") : String(localized: "Đã cập nhật")
+        case .skipped: String(localized: "Giữ nguyên")
+        case .failed: String(localized: "Hỏng")
+        }
+    }
+
+    static func symbol(_ o: JiraOutcome, planned: Bool) -> String {
+        switch o {
+        case .created: planned ? "plus.circle" : "checkmark"
+        case .updated: planned ? "arrow.triangle.2.circlepath" : "checkmark"
+        case .skipped: "lock"
+        case .failed: "exclamationmark.triangle.fill"
+        }
+    }
+
+    /// A whole run's failure, with the core's detail only where it names a path or a status.
+    static func failure(_ e: JiraErrorKind, _ detail: String?) -> String {
+        guard let detail, !detail.isEmpty else { return HostErrors.text(e) }
+        switch e {
+        case .notConfigured, .unauthorized, .adoNotConfigured, .adoUnauthorized, .denied, .busy: return HostErrors.text(e)
+        default: return "\(HostErrors.text(e)): \(detail)"
+        }
+    }
+
+    /// Whether the Sources page is where this failure gets fixed; the rest only need another try.
+    static func fixedInSettings(_ e: JiraErrorKind) -> Bool {
+        switch e {
+        case .notConfigured, .unauthorized, .adoNotConfigured, .adoUnauthorized, .areaMissing, .iterationMissing: true
+        case .network, .http, .adoNetwork, .adoHttp, .missing, .changed, .denied, .busy: false
+        }
+    }
+
+    /// The one change a list row has room for: what moves the work forward comes before dates and text.
+    static func headline(_ t: JiraTicket) -> JiraFieldDiff? {
+        for name in ["state", "priority", "remainingWork", "completedWork", "targetDate", "title"] {
+            if let c = t.changes.first(where: { $0.name == name }) { return c }
+        }
+        return t.changes.first
+    }
+
+    /// A note worth seeing without opening the issue; `nil` when the inspector is soon enough.
+    static func brief(_ n: JiraNote) -> String? {
+        switch n.code {
+        case "unmappedStatus": String(localized: "Trạng thái chưa map")
+        case "parentMissing": String(localized: "Chưa gắn được cha")
+        case "keptAdo": String(localized: "Giữ một giá trị ADO")
+        case "outsideSprint": String(localized: "Ngoài sprint này")
+        case "doneHeld": String(localized: "Chưa đóng được")
+        default: nil
+        }
+    }
+
+    static func failedComments(_ t: JiraTicket) -> Int {
+        t.notes.first { $0.code == "commentsFailed" }.flatMap { $0.args.first }.flatMap(Int.init) ?? 0
+    }
+
+    static func summary(_ tickets: [JiraTicket]) -> String {
+        let n = { (o: JiraOutcome) in tickets.count { $0.outcome == o } }
+        var parts: [String] = []
+        if n(.created) > 0 { parts.append(String(localized: "\(n(.created)) tạo")) }
+        if n(.updated) > 0 { parts.append(String(localized: "\(n(.updated)) cập nhật")) }
+        if n(.skipped) > 0 { parts.append(String(localized: "\(n(.skipped)) giữ nguyên")) }
+        if n(.failed) > 0 { parts.append(String(localized: "\(n(.failed)) hỏng")) }
+        return parts.isEmpty ? String(localized: "Không có thay đổi") : parts.joined(separator: " · ")
+    }
+
+    /// What a field's value reads as: dates and hours in words, descriptions (HTML) as plain text.
     static func display(_ field: String, _ value: String) -> String {
-        guard field == "description" else { return value }
+        switch field {
+        case "priority": return "P\(value)"
+        case "startDate", "targetDate":
+            guard let d = PlannedDay.date(String(value.prefix(10))) else { return value }
+            let style = Date.FormatStyle(locale: Locale(identifier: "vi_VN")).day().month(.abbreviated)
+            return d.formatted(Calendar.current.isDate(d, equalTo: .now, toGranularity: .year) ? style : style.year())
+        case "originalEstimate", "remainingWork", "completedWork":
+            guard let h = Double(value) else { return value }
+            return String(localized: "\(h.formatted(.number.locale(Locale(identifier: "vi_VN")))) giờ")
+        case "description": break
+        default: return value
+        }
         let text = value.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
             .replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">")
             .replacingOccurrences(of: "&quot;", with: "\"").replacingOccurrences(of: "&amp;", with: "&")
@@ -49,7 +129,7 @@ enum JiraText {
         case "doneOnAdo": return String(localized: "Đã \(arg(0)) trên ADO — không ghi đè, chỉ báo Jira có thay đổi")
         case "unmappedStatus": return String(localized: "Trạng thái Jira “\(arg(0))” chưa có mapping — giữ nguyên trạng thái ADO")
         case "outsideSprint": return String(localized: "Nằm ngoài sprint hiện tại: \(arg(0))")
-        case "keptAdo": return String(localized: "Giữ giá trị ADO cho \(field(arg(0))): ADO \(arg(1)) — Jira \(arg(2))")
+        case "keptAdo": return String(localized: "Giữ giá trị ADO cho \(field(arg(0))): ADO \(display(arg(0), arg(1))) — Jira \(display(arg(0), arg(2)))")
         case "completedFromEstimate": return String(localized: "Giờ đã làm lấy từ ước lượng gốc (\(arg(0))h)")
         case "doneHeld": return String(localized: "Chưa đóng: chưa có giờ đã làm lẫn ước lượng — ghi giờ trong Jira")
         case "parentMissing": return String(localized: "Chưa thấy \(arg(0)) trên ADO nên chưa gắn cha")

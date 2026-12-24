@@ -53,6 +53,7 @@
 - [0036 — Nhập Jira giữ nguyên sprint đang đặt trên ADO (sửa 0028)](adr/0036-ado-owns-the-sprint.md) (Accepted)
 - [0037 — Cửa sổ chính trên Mac theo chủ đề màu, phiên focus đứng đầu trang Hôm nay (sửa 0011)](adr/0037-themed-main-window.md) (Accepted)
 - [0038 — Nhiều Mac dùng chung task qua một file trên iCloud Drive (bổ sung 0003)](adr/0038-icloud-drive-handoff.md) (Accepted)
+- [0039 — Quét, chọn và ghi Jira trên cùng một trang (sửa 0024, 0027, 0035)](adr/0039-jira-one-page.md) (Accepted)
 
 ## Quy ước
 
