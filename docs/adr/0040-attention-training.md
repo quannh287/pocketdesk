@@ -10,7 +10,7 @@
 
 - **Cờ `attention` trên `habit`**, chỉ cho `unit: "time"`; lõi bỏ cờ nếu đổi sang `count`.
 - **Cửa sổ "Tập chú ý" trên Mac:** một chấm, không hiện đồng hồ, hết giờ thì kêu một tiếng. Phím cách là "vừa lơ đãng", vì nhận ra rồi quay lại mới là phần được tập.
-- **Hình ảnh nói về sự chú ý:** sóng lặng quanh chấm và động lên khi lơ đãng; nút và con trỏ tự ẩn khi tập. Xong buổi, vòng tròn bị ngắt ở từng lần lơ đãng, đoạn liền dài nhất mang màu nhấn. Reduce Motion thì sóng và chấm đứng yên. Thời điểm từng lần lơ đãng không được lưu, chỉ giữ đoạn dài nhất của ngày (`HabitDay.bestMs`).
+- **Hình ảnh nói về sự chú ý:** sóng lặng quanh chấm và động lên khi lơ đãng; bấm Bắt đầu thì vào toàn màn hình, nút và con trỏ tự ẩn khi tập. Xong buổi, vòng tròn bị ngắt ở từng lần lơ đãng, đoạn liền dài nhất mang màu nhấn. Reduce Motion thì sóng và chấm đứng yên. Thời điểm từng lần lơ đãng không được lưu, chỉ giữ đoạn dài nhất của ngày (`HabitDay.bestMs`).
 - **Đồng hồ của buổi nằm ở cửa sổ, không ở lõi:** không đụng Pomodoro, không tính vào số liệu phiên focus. Không mở được từ Hôm nay khi đang có phiên focus.
 - **Ghi một lần khi kết thúc:** `logHabit {ms, add}`. `HabitDay.count` của thói quen này là số lần lơ đãng, không ảnh hưởng `done`. Dưới một phút thì không ghi.
 - **Báo cáo ở trang Thống kê:** đoạn liền mạch dài nhất theo ngày trong 30 ngày là chỉ số chính; kèm số lần lơ đãng mỗi phút và số ngày tập, 7 ngày qua so với 7 ngày trước đó. Tính ở client từ 60 ngày nhật ký trong snapshot, nên kỷ lục là "gần đây". Số do người tập tự bấm, và lơ đãng tăng lúc đầu có thể là nhận ra giỏi hơn, nên không chấm tốt hay xấu.
