@@ -41,6 +41,13 @@ struct FocusDeskApp: App {
         .defaultSize(width: 960, height: 440)
         .defaultLaunchBehavior(.suppressed)
 
+        Window("Tập chú ý", id: "attention") {
+            AttentionView().environment(host)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 960, height: 600)
+        .defaultLaunchBehavior(.suppressed)
+
         MenuBarExtra {
             PhoneMenu().environment(host)
         } label: {

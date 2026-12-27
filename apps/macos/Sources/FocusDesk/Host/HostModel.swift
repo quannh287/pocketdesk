@@ -85,8 +85,16 @@ final class HostModel {
     private var placePick: (place: Place?, until: Date)?
     var pairing = ProcessInfo.processInfo.environment["FOCUS_PAIR"] != nil
 
-    /// Set by the menu bar item, the one scene that is always alive; `main` or `focus`.
+    /// Set by the menu bar item, the one scene that is always alive; `main`, `focus` or `attention`.
     @ObservationIgnored var openWindow: (String) -> Void = { _ in }
+
+    /// The habit the Attention window trains.
+    private(set) var attentionId: Int?
+
+    func startAttention(_ id: Int) {
+        attentionId = id
+        openWindow("attention")
+    }
 
     var isConnected: Bool { !connected.isEmpty }
     var isReady: Bool { host != nil }
@@ -492,16 +500,26 @@ final class HostModel {
             ("addArea", #"{"name":"LeetCode","place":"home","habit":{"days":[1,2,3,4,5,6,7],"unit":"count","target":2,"noun":"bài"}}"#),
             ("addArea", #"{"name":"Tiếng Anh","place":"home","habit":{"days":[1,2,3,4,5],"unit":"time","target":25}}"#),
             ("addArea", #"{"name":"Gym","place":"home","habit":{"days":[1,3,5],"unit":"time","target":60}}"#),
+            ("addArea", #"{"name":"Tập chú ý","place":"home","habit":{"days":[1,2,3,4,5,6,7],"unit":"time","target":5,"attention":true}}"#),
             ("editTask", #"{"taskId":1,"area":1}"#),
             ("logHabit", #"{"areaId":3,"day":"\#(demoDay(0))","add":2}"#),
             ("logHabit", #"{"areaId":3,"day":"\#(PlannedDay.key(.now))","add":1}"#),
             ("completeTask", #"{"taskId":8,"on":true}"#),
             ("toggleSelected", #"{"taskId":2}"#),
             ("toggleSelected", #"{"taskId":3}"#),
-        ] + demoSession
+        ] + demoAttention + demoSession
         for (action, args) in cmds { try? await host.localCommand(module: "focus", action: action, argsJson: args) }
         try? await host.localCommand(module: "focus", action: "importHistory", argsJson: demoHistory())
         seedDemoJira(host)
+    }
+
+    /// Four full days, so finishing one demo session earns the offer of a longer one.
+    private var demoAttention: [(String, String)] {
+        [(1, 6), (2, 7), (3, 9), (4, 11)].compactMap { ago, lapses in
+            Calendar.current.date(byAdding: .day, value: -ago, to: .now).map {
+                ("logHabit", #"{"areaId":6,"day":"\#(PlannedDay.key($0))","ms":300000,"add":\#(lapses)}"#)
+            }
+        }
     }
 
     /// FOCUS_DEMO=focus starts a session on the selected tasks, FOCUS_DEMO=habit on a habit, FOCUS_DEMO=project on a project.
@@ -570,6 +588,7 @@ final class HostModel {
         }
         if Self.fake != nil { syncAdo() }
         demoSheet = ProcessInfo.processInfo.environment["FOCUS_SHEET"]
+        if demoSheet == "attention" { startAttention(6) }
     }
 
     /// Weekday `i` of the shown week as a `plannedOn` key, so demo cards land on the board.

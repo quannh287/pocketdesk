@@ -469,3 +469,45 @@ async fn project_time_waits_until_it_is_given_to_tasks() {
         Err(AckError::Failed)
     );
 }
+
+/// Lapses share the day with the minutes but never finish it, and a counted habit cannot train.
+#[tokio::test]
+async fn an_attention_session_logs_its_minutes_and_lapses_in_one_command() {
+    let (_t, mut m) = module();
+    let habit = |unit: &str| json!({"days": [1], "unit": unit, "target": 5, "attention": true});
+    ok(
+        &mut m,
+        "addArea",
+        json!({"name": "a", "place": "home", "habit": habit("time")}),
+    )
+    .await;
+    let log = |ms: i64, add: i64| json!({"areaId": 1, "day": DAY, "ms": ms, "add": add});
+    ok(&mut m, "logHabit", log(2 * MIN, 9)).await;
+    let day = |m: &FocusModule| state(m)["areas"][0]["log"][DAY].clone();
+    assert_eq!(day(&m)["done"], false);
+    ok(&mut m, "logHabit", log(3 * MIN, 0)).await;
+    let d = day(&m);
+    assert_eq!(
+        (&d["ms"], &d["count"], &d["done"]),
+        (&json!(5 * MIN), &json!(9), &json!(true))
+    );
+    for ms in [json!(0), json!(-1), json!(86_400_001), json!("5")] {
+        assert_eq!(
+            run(
+                &mut m,
+                "logHabit",
+                json!({"areaId": 1, "day": DAY, "ms": ms})
+            )
+            .await,
+            Err(AckError::BadArgs)
+        );
+    }
+    assert_eq!(state(&m)["areas"][0]["habit"]["attention"], true);
+    ok(
+        &mut m,
+        "editArea",
+        json!({"areaId": 1, "habit": habit("count")}),
+    )
+    .await;
+    assert_eq!(state(&m)["areas"][0]["habit"].get("attention"), None);
+}

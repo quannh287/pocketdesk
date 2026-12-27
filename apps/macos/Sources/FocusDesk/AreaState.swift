@@ -13,6 +13,8 @@ struct Habit: Codable, Hashable, Sendable {
     var unit: Unit
     var target: Int
     var noun: String?
+    /// Trained in the Attention window; `HabitDay.count` then holds the lapses noticed (ADR 0040).
+    var attention: Bool?
 
     var isDaily: Bool { days.count == 7 }
 
@@ -82,6 +84,25 @@ struct PArea: Codable, Identifiable, Hashable, Sendable {
     func isDue(_ today: Date) -> Bool {
         guard let habit else { return false }
         return habit.days.contains(WeekDay.iso(today)) || day(PlannedDay.key(today)).done || owed(today: today) != nil
+    }
+}
+
+/// Attention training (ADR 0040). Read from the log alone, so raising the target restarts the count.
+extension PArea {
+    static let attentionCap = 13
+
+    /// A longer session to offer once the current one is a routine: five of the last seven days, or every planned one.
+    func nextAttentionTarget(today: Date) -> Int? {
+        guard let habit, habit.attention == true, habit.target < Self.attentionCap else { return nil }
+        let full = (0..<7).count { i in
+            Calendar.current.date(byAdding: .day, value: -i, to: today).map { got(PlannedDay.key($0)) >= habit.target } ?? false
+        }
+        return full >= min(5, habit.days.count) ? min(habit.target + 3, Self.attentionCap) : nil
+    }
+
+    /// The latest trained day before `key`.
+    func lastTrained(before key: String) -> HabitDay? {
+        (log ?? [:]).filter { $0.key < key && $0.value.ms > 0 }.max { $0.key < $1.key }?.value
     }
 }
 
