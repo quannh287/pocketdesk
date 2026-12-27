@@ -780,19 +780,30 @@ impl FocusModule {
                             .ok_or(AckError::BadArgs)?,
                     ),
                 };
+                let ms = match args.get("ms") {
+                    None => None,
+                    Some(v) => Some(
+                        v.as_i64()
+                            .filter(|n| (1..=86_400_000).contains(n))
+                            .ok_or(AckError::BadArgs)?,
+                    ),
+                };
                 let flag = |key: &str| match args.get(key) {
                     None => Ok(None),
                     Some(v) => v.as_bool().map(Some).ok_or(AckError::BadArgs),
                 };
                 let (done, skip) = (flag("done")?, flag("skip")?);
-                if add.is_none() && done.is_none() && skip.is_none() {
+                if add.is_none() && ms.is_none() && done.is_none() && skip.is_none() {
                     return Err(AckError::BadArgs);
                 }
                 let a = self.area_mut(args)?;
                 if a.habit.is_none() {
                     return Err(AckError::BadArgs);
                 }
-                Ok(a.log_day(day, add, done, skip))
+                if let Some(ms) = ms {
+                    a.add_ms(day, ms);
+                }
+                Ok(a.log_day(day, add, done, skip) || ms.is_some())
             }
             "startHabit" | "startArea" => {
                 let day = area::day_arg(args)?.to_string();

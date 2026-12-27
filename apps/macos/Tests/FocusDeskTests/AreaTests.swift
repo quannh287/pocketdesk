@@ -175,3 +175,35 @@ struct TodayVectorTests {
         }
     }
 }
+
+@Suite("Tập chú ý")
+struct AttentionTests {
+    private let today = PlannedDay.date("2026-12-22")!
+
+    private func area(target: Int, days: [Int] = Array(1...7), minutes: [String: Int]) -> PArea {
+        PArea(id: 1, name: "Tập", place: .home, habit: Habit(days: days, unit: .time, target: target, attention: true),
+              log: minutes.mapValues { HabitDay(ms: Int64($0) * 60_000, count: $0) })
+    }
+
+    @Test func aLongerSessionIsOfferedAfterFiveFullDaysInSeven() {
+        var log = ["2026-12-15": 5, "2026-12-16": 5, "2026-12-18": 5, "2026-12-19": 5, "2026-12-21": 4, "2026-12-22": 5]
+        #expect(area(target: 5, minutes: log).nextAttentionTarget(today: today) == nil)
+        log["2026-12-21"] = 5
+        #expect(area(target: 5, minutes: log).nextAttentionTarget(today: today) == 8)
+        // The raise itself restarts the count: those days are short of the new target.
+        #expect(area(target: 8, minutes: log).nextAttentionTarget(today: today) == nil)
+    }
+
+    @Test func theOfferStopsAtTheCapAndFollowsThePlannedDays() {
+        let log = ["2026-12-18": 13, "2026-12-21": 13]
+        #expect(area(target: 12, days: [1, 5], minutes: log).nextAttentionTarget(today: today) == 13)
+        #expect(area(target: 13, days: [1, 5], minutes: log).nextAttentionTarget(today: today) == nil)
+    }
+
+    @Test func thePreviousDaySkipsTodayAndDaysWithoutTraining() {
+        var a = area(target: 5, minutes: ["2026-12-19": 3, "2026-12-20": 5, "2026-12-22": 4])
+        a.log?["2026-12-21"] = HabitDay(done: true)
+        #expect(a.lastTrained(before: "2026-12-22")?.count == 5)
+        #expect(a.lastTrained(before: "2026-12-19") == nil)
+    }
+}

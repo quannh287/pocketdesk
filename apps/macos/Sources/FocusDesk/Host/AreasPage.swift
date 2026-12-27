@@ -129,6 +129,7 @@ struct AreaEditor: View {
     @State private var unit: Habit.Unit
     @State private var target: Int?
     @State private var noun: String
+    @State private var attention: Bool
 
     init(draft: AreasPage.Draft) {
         area = draft.area
@@ -142,6 +143,7 @@ struct AreaEditor: View {
         // Empty on purpose: the app never suggests a personal target (ADR 0031).
         _target = State(initialValue: habit?.target)
         _noun = State(initialValue: habit?.noun ?? "")
+        _attention = State(initialValue: habit?.attention ?? false)
     }
 
     private var clash: Bool {
@@ -172,6 +174,12 @@ struct AreaEditor: View {
                     }
                     TextField(unit == .time ? "Số phút mỗi buổi" : "Số lượng mỗi buổi", value: $target, format: .number)
                     if unit == .count { TextField("Đơn vị", text: $noun, prompt: Text("bài, trang, km")) }
+                    if unit == .time {
+                        Toggle(isOn: $attention) {
+                            Text("Bài tập chú ý")
+                            Text("Nhìn một điểm trên màn hình trống, tự hết giờ. Nên bắt đầu từ 5 phút.")
+                        }
+                    }
                 }
             } footer: {
                 if isHabit { Text("Đổi đơn vị hoặc chỉ tiêu không làm thay đổi những ngày đã xong.") }
@@ -194,6 +202,7 @@ struct AreaEditor: View {
         if isHabit, let target {
             var habit: [String: Any] = ["days": days, "unit": unit.rawValue, "target": target]
             if unit == .count, !noun.trimmed.isEmpty { habit["noun"] = noun.trimmed }
+            if unit == .time, attention { habit["attention"] = true }
             args["habit"] = habit
         } else {
             args["habit"] = NSNull()

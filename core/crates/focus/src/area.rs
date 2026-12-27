@@ -44,6 +44,9 @@ pub struct Habit {
     pub target: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub noun: Option<String>,
+    /// Trained in short timed sessions; `HabitDay::count` then holds the lapses noticed (ADR 0040).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub attention: bool,
 }
 
 /// `done` is latched when the target is met, so a later change of unit or target leaves it alone.
@@ -273,6 +276,8 @@ pub(crate) fn habit_arg(args: &Value) -> Result<Option<Option<Habit>>, AckError>
     {
         return Err(AckError::BadArgs);
     }
+    // A counted habit needs `count` for its own target.
+    h.attention &= h.unit == Unit::Time;
     h.noun = h
         .noun
         .map(|n| n.trim().chars().take(NOUN_MAX).collect::<String>())

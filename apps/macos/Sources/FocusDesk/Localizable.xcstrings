@@ -990,6 +990,16 @@
         }
       }
     },
+    "Bài tập chú ý" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bài tập chú ý"
+          }
+        }
+      }
+    },
     "Bàn" : {
       "localizations" : {
         "vi" : {
@@ -1016,6 +1026,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Báo trạng thái âm thanh"
+          }
+        }
+      }
+    },
+    "Bạn đã tập đều ở mức %lld phút." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn đã tập đều ở mức %lld phút."
           }
         }
       }
@@ -2637,6 +2657,16 @@
         }
       }
     },
+    "Dừng sau %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dừng sau %lld phút"
+          }
+        }
+      }
+    },
     "Dữ liệu gửi vào không hợp lệ" : {
       "localizations" : {
         "vi" : {
@@ -3711,6 +3741,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Khi bắt đầu focus"
+          }
+        }
+      }
+    },
+    "Khi nhận ra mình đang nghĩ chuyện khác, bấm phím cách rồi nhìn lại. Cứ chớp mắt bình thường." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi nhận ra mình đang nghĩ chuyện khác, bấm phím cách rồi nhìn lại. Cứ chớp mắt bình thường."
           }
         }
       }
@@ -5413,6 +5453,16 @@
         }
       }
     },
+    "Ngày tập trước: %lld lần trong %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngày tập trước: %1$lld lần trong %2$lld phút"
+          }
+        }
+      }
+    },
     "Ngày đích" : {
       "localizations" : {
         "vi" : {
@@ -5439,6 +5489,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ngủ"
+          }
+        }
+      }
+    },
+    "Nhìn một điểm trong %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhìn một điểm trong %lld phút"
+          }
+        }
+      }
+    },
+    "Nhìn một điểm trên màn hình trống, tự hết giờ. Nên bắt đầu từ 5 phút." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Nhìn một điểm trên màn hình trống, tự hết giờ. Nên bắt đầu từ 5 phút.",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Nhìn vào chấm này trong %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhìn vào chấm này trong %lld phút"
           }
         }
       }
@@ -5479,6 +5559,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nhận lịch sử từ điện thoại"
+          }
+        }
+      }
+    },
+    "Nhận ra lơ đãng %lld lần" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhận ra lơ đãng %lld lần"
           }
         }
       }
@@ -7277,6 +7367,16 @@
         }
       }
     },
+    "Tăng lên %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tăng lên %lld phút"
+          }
+        }
+      }
+    },
     "Tạm dừng" : {
       "localizations" : {
         "vi" : {
@@ -7395,6 +7495,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tất cả dự án"
+          }
+        }
+      }
+    },
+    "Tập" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tập"
+          }
+        }
+      }
+    },
+    "Tập chú ý" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tập chú ý"
           }
         }
       }
@@ -7690,6 +7810,16 @@
         }
       }
     },
+    "Vừa lơ đãng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vừa lơ đãng"
+          }
+        }
+      }
+    },
     "Work item đã bị Removed trên ADO" : {
       "localizations" : {
         "vi" : {
@@ -7848,6 +7978,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Xong"
+          }
+        }
+      }
+    },
+    "Xong %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xong %lld phút"
           }
         }
       }
