@@ -52,6 +52,7 @@ struct AttentionSession: View {
     /// Seconds from the start of the run.
     @State private var lapses: [Double] = []
     @State private var stirred: Date?
+    @State private var window: NSWindow?
     /// During a run the controls show only after the pointer moves.
     @State private var pointerMoves = 0
     @State private var controlsShown = true
@@ -99,6 +100,7 @@ struct AttentionSession: View {
             NSSound(named: "Glass")?.play()
         }
         .onDisappear { finish(full: false) }
+        .background(WindowReader { window = $0 })
     }
 
     // MARK: - Dial
@@ -205,7 +207,17 @@ struct AttentionSession: View {
         .controlSize(.large)
     }
 
+    /// The whole screen, menu bar and Dock included: whatever stays in view pulls at the eyes.
+    private func fillScreen() {
+        guard let window, !window.styleMask.contains(.fullScreen) else { return }
+        // SwiftUI marks every window but the main one auxiliary, which refuses full screen.
+        window.collectionBehavior.remove(.fullScreenAuxiliary)
+        window.collectionBehavior.insert(.fullScreenPrimary)
+        window.toggleFullScreen(nil)
+    }
+
     private func start() {
+        fillScreen()
         withAnimation(still ? nil : .smooth(duration: 0.8)) {
             run = Run(day: PlannedDay.key(HostModel.now()), minutes: habit.target)
         }
@@ -243,6 +255,28 @@ struct AttentionSession: View {
             "days": habit.days, "unit": habit.unit.rawValue, "target": target, "attention": true,
         ]])
     }
+}
+
+/// Hands over the window the view landed in.
+private struct WindowReader: NSViewRepresentable {
+    let found: (NSWindow?) -> Void
+
+    final class Probe: NSView {
+        var found: (NSWindow?) -> Void = { _ in }
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            // Next turn: writing SwiftUI state during a view update is refused.
+            DispatchQueue.main.async { [weak self] in self?.found(self?.window) }
+        }
+    }
+
+    func makeNSView(context: Context) -> Probe {
+        let probe = Probe()
+        probe.found = found
+        return probe
+    }
+
+    func updateNSView(_ view: Probe, context: Context) {}
 }
 
 /// Light around the dot, swelling about six times a minute during a run.
