@@ -206,4 +206,29 @@ struct AttentionTests {
         #expect(a.lastTrained(before: "2026-12-22")?.count == 5)
         #expect(a.lastTrained(before: "2026-12-19") == nil)
     }
+
+    @Test func lapsesCutTheSessionIntoStretches() {
+        let trace = AttentionTrace(lapses: [100, 20], length: 300)
+        #expect(trace.stretches == [0...20, 20...100, 100...300])
+        #expect(trace.longest == 100...300)
+        #expect(AttentionTrace(lapses: [], length: 60).longest == 0...60)
+        // A key pressed as the session ends may land past it.
+        #expect(AttentionTrace(lapses: [61], length: 60).stretches == [0...60, 60...60])
+    }
+
+    @Test func theReportComparesWeeksAndSkipsUnmeasuredDays() throws {
+        var a = area(target: 5, minutes: [:])
+        #expect(AttentionReport(a, today: today) == nil)
+        a.log = [
+            "2026-12-22": HabitDay(ms: 300_000, count: 5, bestMs: 120_000),
+            "2026-12-16": HabitDay(ms: 300_000, count: 10, bestMs: 60_000),
+            "2026-12-15": HabitDay(ms: 60_000, count: 4, bestMs: 30_000),
+            "2026-12-20": HabitDay(ms: 1_500_000),
+        ]
+        let r = try #require(AttentionReport(a, today: today))
+        #expect(r.week == .init(days: 2, bestMs: 90_000, lapsesPerMinute: 1.5))
+        #expect(r.weekBefore == .init(days: 1, bestMs: 30_000, lapsesPerMinute: 4))
+        #expect(r.days.count == 30 && r.days.last?.bestMs == 120_000 && r.days[27].bestMs == 0)
+        #expect(r.recordMs == 120_000)
+    }
 }

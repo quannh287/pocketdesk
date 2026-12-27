@@ -511,3 +511,20 @@ async fn an_attention_session_logs_its_minutes_and_lapses_in_one_command() {
     .await;
     assert_eq!(state(&m)["areas"][0]["habit"].get("attention"), None);
 }
+
+#[tokio::test]
+async fn the_day_keeps_its_longest_stretch() {
+    let (_t, mut m) = module();
+    habit(&mut m, "time", 5).await;
+    let log = |ms: i64, best: i64| json!({"areaId": 1, "day": DAY, "ms": ms, "bestMs": best});
+    ok(&mut m, "logHabit", log(5 * MIN, 2 * MIN)).await;
+    ok(&mut m, "logHabit", log(5 * MIN, MIN)).await;
+    assert_eq!(state(&m)["areas"][0]["log"][DAY]["bestMs"], 2 * MIN);
+    for bad in [
+        log(MIN, 2 * MIN),
+        log(MIN, 0),
+        json!({"areaId": 1, "day": DAY, "bestMs": 5}),
+    ] {
+        assert_eq!(run(&mut m, "logHabit", bad).await, Err(AckError::BadArgs));
+    }
+}

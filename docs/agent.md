@@ -76,7 +76,7 @@ Mọi `taskId` ở lệnh sau lấy từ `tasks[].id`. Task chỉ lồng tối �
 | `addArea` · `editArea` | `{name, place: "office"\|"home", match?, habit?}` · `{areaId, …, paused?}` |
 | `setOfficeHours` | `{days: [1-7], from: "HH:mm", to: "HH:mm"}` |
 | `startArea` · `assignTime` | `{areaId, day, taskId?}` focus cả dự án, không cần chọn task · `{areaId, day, taskId, ms?}` ghi giờ trong `log[day].looseMs` vào một task; `taskId: null` là không ghi ([ADR 0034](adr/0034-focus-by-project.md)) |
-| `startHabit` · `logHabit` | `{areaId, day}` · `{areaId, day, add?, ms?, done?, skip?}` — `add` chỉ tính cho thói quen đếm số (với bài tập chú ý là số lần lơ đãng); thói quen theo phút tính giờ bằng `startHabit` hoặc cộng `ms`, hoặc đánh dấu bằng `done` |
+| `startHabit` · `logHabit` | `{areaId, day}` · `{areaId, day, add?, ms?, bestMs?, done?, skip?}` — `add` chỉ tính cho thói quen đếm số (với bài tập chú ý là số lần lơ đãng); thói quen theo phút tính giờ bằng `startHabit` hoặc cộng `ms`, hoặc đánh dấu bằng `done` |
 | `selectTask` · `toggleSelected` · `taskDone` | `{taskId}` |
 | `toggleGroup` | `{groupId}` |
 | `selectMode` | `{mode: "pomodoro" \| "timer"}` |

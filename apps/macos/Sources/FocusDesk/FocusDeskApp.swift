@@ -45,7 +45,7 @@ struct FocusDeskApp: App {
             AttentionView().environment(host)
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 960, height: 600)
+        .defaultSize(width: 960, height: 680)
         .defaultLaunchBehavior(.suppressed)
 
         MenuBarExtra {
