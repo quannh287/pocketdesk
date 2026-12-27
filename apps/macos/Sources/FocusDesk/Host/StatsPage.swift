@@ -33,8 +33,28 @@ struct StatsPage: View {
 
     var body: some View {
         let s = host.stats
+        let now = HostModel.now()
+        let trained = host.focus.allAreas.compactMap { a in AttentionReport(a, today: now).map { (area: a, report: $0) } }
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                if s.totalMs > 0 { focus(s) }
+                ForEach(trained, id: \.area.id) { attention($0.area, $0.report) }
+            }
+            .padding(20)
+        }
+        .overlay {
+            if s.totalMs == 0, trained.isEmpty {
+                ContentUnavailableView("Chưa có phiên focus nào", systemImage: "chart.bar",
+                                       description: Text("Chạy một phiên focus rồi quay lại; số liệu chỉ nằm trên máy này."))
+            }
+        }
+        .navigationTitle("Thống kê")
+        .navigationSubtitle(s.totalMs == 0 ? "Chưa có phiên nào" : "Tổng \(hm(s.totalMs))")
+        .toolbar { Button("Làm mới", systemImage: "arrow.clockwise") { Task { await host.reloadStats() } } }
+        .task { await host.reloadStats() }
+    }
+
+    @ViewBuilder private func focus(_ s: FocusStats) -> some View {
                 HStack(spacing: 12) {
                     StatTile(title: "Hôm nay", value: hm(s.todayMs), tint: .accent)
                     StatTile(title: "7 ngày", value: hm(s.weekMs))
@@ -59,20 +79,53 @@ struct StatsPage: View {
                         }
                     }
                 }
+    }
+
+    // MARK: - Attention training (ADR 0040)
+
+    private func attention(_ area: PArea, _ r: AttentionReport) -> some View {
+        section("\(area.name) · đoạn chú ý liền mạch dài nhất mỗi ngày") {
+            // Whole minutes on the axis, three lines at most.
+            let step = Double(max(1, (r.recordMs / 60_000 + 3) / 3))
+            Chart(r.days) { d in
+                BarMark(x: .value("Khi nào", d.date, unit: .day), y: .value("Phút", Double(d.bestMs) / 60_000))
+                    .foregroundStyle(Color.accent.opacity(d.bestMs == r.recordMs ? 1 : 0.45))
+                    .cornerRadius(3)
             }
-            .padding(20)
-        }
-        .opacity(s.totalMs == 0 ? 0 : 1)
-        .overlay {
-            if s.totalMs == 0 {
-                ContentUnavailableView("Chưa có phiên focus nào", systemImage: "chart.bar",
-                                       description: Text("Chạy một phiên focus rồi quay lại; số liệu chỉ nằm trên máy này."))
+            .chartXAxis {
+                AxisMarks(values: .stride(by: .day, count: 5)) { _ in
+                    AxisValueLabel(format: .dateTime.day().month(.defaultDigits).locale(Locale(identifier: "vi_VN"))).foregroundStyle(Color.fg2)
+                }
             }
+            .chartYAxis {
+                AxisMarks(values: .stride(by: step)) { v in
+                    AxisGridLine().foregroundStyle(Color.fg.opacity(0.08))
+                    AxisValueLabel { if let m = v.as(Double.self) { Text(verbatim: AttentionSession.clock(m * 60)).foregroundStyle(Color.fg2) } }
+                }
+            }
+            .frame(height: 140)
+            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 10) {
+                GridRow {
+                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                    Text("7 ngày qua").gridColumnAlignment(.trailing)
+                    Text("7 ngày trước đó").gridColumnAlignment(.trailing)
+                }
+                .font(.caption).foregroundStyle(Color.fg2)
+                compare("Đoạn dài nhất, trung bình", r) { AttentionSession.clock(Double($0.bestMs) / 1000) }
+                compare("Lơ đãng mỗi phút", r) { $0.lapsesPerMinute.formatted(.number.precision(.fractionLength(1))) }
+                compare("Số ngày tập", r) { "\($0.days)" }
+            }
+            Text("Lơ đãng tăng lúc mới tập thường là do bạn nhận ra nhiều hơn, không hẳn là kém đi.")
+                .font(.caption).foregroundStyle(Color.fg2)
         }
-        .navigationTitle("Thống kê")
-        .navigationSubtitle(s.totalMs == 0 ? "Chưa có phiên nào" : "Tổng \(hm(s.totalMs))")
-        .toolbar { Button("Làm mới", systemImage: "arrow.clockwise") { Task { await host.reloadStats() } } }
-        .task { await host.reloadStats() }
+    }
+
+    private func compare(_ label: LocalizedStringKey, _ r: AttentionReport, _ value: (AttentionReport.Week) -> String) -> some View {
+        GridRow {
+            Text(label).foregroundStyle(Color.fg2).frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: r.week.days == 0 ? "—" : value(r.week)).monospacedDigit()
+            Text(verbatim: r.weekBefore.days == 0 ? "—" : value(r.weekBefore)).monospacedDigit().foregroundStyle(Color.fg2)
+        }
     }
 
     private struct Bar: Identifiable {

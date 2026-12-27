@@ -34,6 +34,8 @@ struct HabitDay: Codable, Hashable, Sendable {
     var skip = false
     /// The part of `ms` spent on a whole project that no task has been given yet (ADR 0034).
     var looseMs: Int64?
+    /// Longest stretch without a lapse in the day's attention sessions.
+    var bestMs: Int64?
 }
 
 /// A project or a habit, and where it happens (ADR 0030).
@@ -91,18 +93,88 @@ struct PArea: Codable, Identifiable, Hashable, Sendable {
 extension PArea {
     static let attentionCap = 13
 
-    /// A longer session to offer once the current one is a routine: five of the last seven days, or every planned one.
-    func nextAttentionTarget(today: Date) -> Int? {
-        guard let habit, habit.attention == true, habit.target < Self.attentionCap else { return nil }
+    /// Days of the last seven that met the target, and how many earn a longer session: five, or every planned one.
+    func attentionStreak(today: Date) -> (full: Int, need: Int) {
+        guard let habit else { return (0, 0) }
         let full = (0..<7).count { i in
             Calendar.current.date(byAdding: .day, value: -i, to: today).map { got(PlannedDay.key($0)) >= habit.target } ?? false
         }
-        return full >= min(5, habit.days.count) ? min(habit.target + 3, Self.attentionCap) : nil
+        return (full, min(5, habit.days.count))
     }
+
+    /// The session length after this one; nil at the cap.
+    var attentionStep: Int? {
+        guard let habit, habit.attention == true, habit.target < Self.attentionCap else { return nil }
+        return min(habit.target + 3, Self.attentionCap)
+    }
+
+    /// A longer session to offer once the current one is a routine.
+    func nextAttentionTarget(today: Date) -> Int? {
+        let streak = attentionStreak(today: today)
+        return streak.full >= streak.need ? attentionStep : nil
+    }
+
+    /// Longest stretch in the days a snapshot carries, so a recent record rather than an all-time one.
+    var recordMs: Int64 { (log ?? [:]).values.compactMap(\.bestMs).max() ?? 0 }
 
     /// The latest trained day before `key`.
     func lastTrained(before key: String) -> HabitDay? {
         (log ?? [:]).filter { $0.key < key && $0.value.ms > 0 }.max { $0.key < $1.key }?.value
+    }
+}
+
+/// How attention training goes over time. Only days with a measured stretch count.
+struct AttentionReport {
+    struct Day: Identifiable, Equatable {
+        let date: Date
+        let bestMs: Int64
+        var id: Date { date }
+    }
+
+    struct Week: Equatable {
+        var days = 0
+        /// Mean of each day's longest stretch.
+        var bestMs: Int64 = 0
+        var lapsesPerMinute = 0.0
+    }
+
+    /// The last 30 days, oldest first; 0 where nothing was trained.
+    let days: [Day]
+    let week: Week
+    let weekBefore: Week
+    let recordMs: Int64
+
+    init?(_ area: PArea, today: Date) {
+        guard area.habit?.attention == true, area.recordMs > 0 else { return nil }
+        let cal = Calendar.current
+        let end = cal.startOfDay(for: today)
+        func date(_ ago: Int) -> Date { cal.date(byAdding: .day, value: -ago, to: end) ?? end }
+        func week(_ ago: Range<Int>) -> Week {
+            let logs = ago.map { area.day(PlannedDay.key(date($0))) }.filter { ($0.bestMs ?? 0) > 0 && $0.ms > 0 }
+            guard !logs.isEmpty else { return Week() }
+            return Week(days: logs.count, bestMs: logs.reduce(0) { $0 + ($1.bestMs ?? 0) } / Int64(logs.count),
+                        lapsesPerMinute: Double(logs.reduce(0) { $0 + $1.count }) * 60_000 / Double(logs.reduce(0) { $0 + $1.ms }))
+        }
+        days = (0..<30).reversed().map { Day(date: date($0), bestMs: area.day(PlannedDay.key(date($0))).bestMs ?? 0) }
+        self.week = week(0..<7)
+        weekBefore = week(7..<14)
+        recordMs = area.recordMs
+    }
+}
+
+/// One finished attention session, in seconds from its start.
+struct AttentionTrace: Equatable {
+    let lapses: [Double]
+    let length: Double
+
+    /// The unbroken stretches between lapses, in order.
+    var stretches: [ClosedRange<Double>] {
+        let cuts = [0] + lapses.map { min(max($0, 0), length) }.sorted() + [length]
+        return zip(cuts, cuts.dropFirst()).map { $0...$1 }
+    }
+
+    var longest: ClosedRange<Double> {
+        stretches.max { $0.upperBound - $0.lowerBound < $1.upperBound - $1.lowerBound } ?? 0...0
     }
 }
 

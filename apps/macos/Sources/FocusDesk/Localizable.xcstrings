@@ -196,6 +196,16 @@
         }
       }
     },
+    "%@ · đoạn chú ý liền mạch dài nhất mỗi ngày" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "%@ · đoạn chú ý liền mạch dài nhất mỗi ngày",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "%@, %@" : {
       "localizations" : {
         "vi" : {
@@ -693,6 +703,16 @@
         }
       }
     },
+    "%lld/%lld ngày đủ để lên %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld ngày đủ để lên %3$lld phút"
+          }
+        }
+      }
+    },
     "%lld/%lld selected" : {
       "localizations" : {
         "vi" : {
@@ -791,6 +811,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "7 ngày"
+          }
+        }
+      }
+    },
+    "7 ngày qua" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "7 ngày qua",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "7 ngày trước đó" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "7 ngày trước đó",
+            "state" : "translated"
           }
         }
       }
@@ -2657,12 +2697,12 @@
         }
       }
     },
-    "Dừng sau %lld phút" : {
+    "Dừng sớm vẫn được ghi lại." : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dừng sau %lld phút"
+            "value" : "Dừng sớm vẫn được ghi lại.",
+            "state" : "translated"
           }
         }
       }
@@ -4541,6 +4581,26 @@
         }
       }
     },
+    "Kỷ lục gần đây: %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Kỷ lục gần đây: %@",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Kỷ lục mới, trước đó là %@" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Kỷ lục mới, trước đó là %@",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Log đầy đủ: mở Console.app, lọc subsystem FocusDesk." : {
       "localizations" : {
         "vi" : {
@@ -4617,6 +4677,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Làm việc"
+          }
+        }
+      }
+    },
+    "Lơ đãng mỗi phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Lơ đãng mỗi phút",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Lơ đãng tăng lúc mới tập thường là do bạn nhận ra nhiều hơn, không hẳn là kém đi." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Lơ đãng tăng lúc mới tập thường là do bạn nhận ra nhiều hơn, không hẳn là kém đi.",
+            "state" : "translated"
           }
         }
       }
@@ -5453,16 +5533,6 @@
         }
       }
     },
-    "Ngày tập trước: %lld lần trong %lld phút" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ngày tập trước: %1$lld lần trong %2$lld phút"
-          }
-        }
-      }
-    },
     "Ngày đích" : {
       "localizations" : {
         "vi" : {
@@ -5559,16 +5629,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nhận lịch sử từ điện thoại"
-          }
-        }
-      }
-    },
-    "Nhận ra lơ đãng %lld lần" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nhận ra lơ đãng %lld lần"
           }
         }
       }
@@ -6298,6 +6358,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Số lần"
+          }
+        }
+      }
+    },
+    "Số ngày tập" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Số ngày tập",
+            "state" : "translated"
           }
         }
       }
@@ -7982,16 +8052,6 @@
         }
       }
     },
-    "Xong %lld phút" : {
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xong %lld phút"
-          }
-        }
-      }
-    },
     "Xong hôm nay" : {
       "localizations" : {
         "vi" : {
@@ -8139,6 +8199,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bài, trang, km"
+          }
+        }
+      }
+    },
+    "chú ý liền mạch nhất" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "chú ý liền mạch nhất",
+            "state" : "translated"
           }
         }
       }
@@ -8400,6 +8470,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "lần cuối %@"
+          }
+        }
+      }
+    },
+    "lần lơ đãng" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "lần lơ đãng",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "lần, ngày trước (%lld phút)" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "lần, ngày trước (%lld phút)",
+            "state" : "translated"
           }
         }
       }
@@ -9027,6 +9117,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đo được"
+          }
+        }
+      }
+    },
+    "Đoạn dài nhất, trung bình" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Đoạn dài nhất, trung bình",
+            "state" : "translated"
           }
         }
       }

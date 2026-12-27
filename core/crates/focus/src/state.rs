@@ -772,22 +772,18 @@ impl FocusModule {
             }
             "logHabit" => {
                 let day = area::day_arg(args)?;
-                let add = match args.get("add") {
-                    None => None,
-                    Some(v) => Some(
-                        v.as_i64()
-                            .filter(|n| (-1_000..=1_000).contains(n))
-                            .ok_or(AckError::BadArgs)?,
-                    ),
+                let int = |key: &str, range: std::ops::RangeInclusive<i64>| match args.get(key) {
+                    None => Ok(None),
+                    Some(v) => v
+                        .as_i64()
+                        .filter(|n| range.contains(n))
+                        .map(Some)
+                        .ok_or(AckError::BadArgs),
                 };
-                let ms = match args.get("ms") {
-                    None => None,
-                    Some(v) => Some(
-                        v.as_i64()
-                            .filter(|n| (1..=86_400_000).contains(n))
-                            .ok_or(AckError::BadArgs)?,
-                    ),
-                };
+                let add = int("add", -1_000..=1_000)?;
+                let ms = int("ms", 1..=86_400_000)?;
+                // A stretch is part of the session it came from.
+                let best = int("bestMs", 1..=ms.unwrap_or(0))?;
                 let flag = |key: &str| match args.get(key) {
                     None => Ok(None),
                     Some(v) => v.as_bool().map(Some).ok_or(AckError::BadArgs),
@@ -802,6 +798,9 @@ impl FocusModule {
                 }
                 if let Some(ms) = ms {
                     a.add_ms(day, ms);
+                }
+                if let Some(best) = best {
+                    a.note_best(day, best);
                 }
                 Ok(a.log_day(day, add, done, skip) || ms.is_some())
             }

@@ -61,6 +61,9 @@ pub struct HabitDay {
     /// The part of `ms` spent on a project as a whole and not yet given to a task (ADR 0034).
     #[serde(skip_serializing_if = "is_zero")]
     pub loose_ms: i64,
+    /// Longest stretch without a lapse in the day's attention sessions (ADR 0040).
+    #[serde(skip_serializing_if = "is_zero")]
+    pub best_ms: i64,
 }
 
 fn is_zero(n: &i64) -> bool {
@@ -107,6 +110,12 @@ impl Area {
             d.loose_ms += ms;
         }
         drop_oldest(&mut self.log, LOG_MAX);
+    }
+
+    pub(crate) fn note_best(&mut self, day: &str, ms: i64) {
+        if let Some(d) = self.log.get_mut(day) {
+            d.best_ms = d.best_ms.max(ms);
+        }
     }
 
     /// Takes up to `want` (all when `None`) of the day's loose time; returns what was there to take.

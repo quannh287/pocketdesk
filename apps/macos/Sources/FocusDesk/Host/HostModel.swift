@@ -513,11 +513,12 @@ final class HostModel {
         seedDemoJira(host)
     }
 
-    /// Four full days, so finishing one demo session earns the offer of a longer one.
+    /// Four full days this week, so finishing one demo session earns the offer of a longer one.
     private var demoAttention: [(String, String)] {
-        [(1, 6), (2, 7), (3, 9), (4, 11)].compactMap { ago, lapses in
+        [(1, 6, 118), (2, 7, 96), (3, 9, 104), (4, 11, 71), (8, 10, 64), (9, 12, 77), (10, 13, 52), (12, 14, 45),
+         (13, 12, 58), (16, 15, 38), (17, 17, 41), (19, 16, 30), (21, 19, 26)].compactMap { ago, lapses, best in
             Calendar.current.date(byAdding: .day, value: -ago, to: .now).map {
-                ("logHabit", #"{"areaId":6,"day":"\#(PlannedDay.key($0))","ms":300000,"add":\#(lapses)}"#)
+                ("logHabit", #"{"areaId":6,"day":"\#(PlannedDay.key($0))","ms":300000,"bestMs":\#(best * 1000),"add":\#(lapses)}"#)
             }
         }
     }
