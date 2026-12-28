@@ -17,8 +17,8 @@ struct AttentionView: View {
         }
         .frame(minWidth: 480, minHeight: 560)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.ink)
-        .preferredColorScheme(.app)
+        .background(Color.black)
+        .preferredColorScheme(.dark)
     }
 }
 
@@ -51,7 +51,6 @@ struct AttentionSession: View {
     @State private var result: Result?
     /// Seconds from the start of the run.
     @State private var lapses: [Double] = []
-    @State private var stirred: Date?
     @State private var window: NSWindow?
     /// During a run the controls show only after the pointer moves.
     @State private var pointerMoves = 0
@@ -59,7 +58,7 @@ struct AttentionSession: View {
 
     var body: some View {
         GeometryReader { geo in
-            let size = min(geo.size.width * 0.5, geo.size.height * 0.42, 380)
+            let size = min(geo.size.width * 0.5, geo.size.height * 0.42, 520)
             let gap = size * 0.12
             VStack(spacing: gap) {
                 dial(size, width: geo.size.width)
@@ -100,6 +99,14 @@ struct AttentionSession: View {
             NSSound(named: "Glass")?.play()
         }
         .onDisappear { finish(full: false) }
+        .background {
+            ZStack {
+                // Dimmer behind text.
+                MilkyWay().opacity(run == nil ? 0.5 : 1)
+                StarrySky()
+            }
+            .ignoresSafeArea()
+        }
         .background(WindowReader { window = $0 })
     }
 
@@ -108,18 +115,17 @@ struct AttentionSession: View {
     private func dial(_ size: CGFloat, width: CGFloat) -> some View {
         ZStack {
             if let result {
-                Circle().strokeBorder(Color.fg.opacity(0.1), lineWidth: 1)
+                Circle().strokeBorder(Night.fg.opacity(0.1), lineWidth: 1)
                 TraceRing(trace: result.trace, planned: result.planned, line: max(5, size * 0.022))
                 VStack(spacing: 2) {
-                    Text(verbatim: "\(result.minutes)").font(.app(size * 0.34, .ultraLight)).monospacedDigit().foregroundStyle(Color.fg)
-                    Text("phút").font(.callout).foregroundStyle(Color.fg2)
+                    Text(verbatim: "\(result.minutes)").font(.app(size * 0.34, .ultraLight)).monospacedDigit().foregroundStyle(Night.fg)
+                    Text("phút").font(.callout).foregroundStyle(Night.fg2)
                 }
                 .transition(.opacity)
             } else {
-                // Wider than the dial on purpose; the overlay keeps it out of the layout.
-                Color.clear.overlay { Waves(stirred: stirred).frame(width: width, height: size) }.transition(.opacity)
                 Glow(size: size * 0.9, breathing: run != nil)
-                Circle().fill(Color.accent).frame(width: 14, height: 14)
+                // Wider than the dial on purpose; the overlay keeps it out of the layout.
+                Color.clear.overlay { SolarSystem(size: size, lapses: run.map { r in lapses.map(r.start.addingTimeInterval) } ?? []).frame(width: width, height: size * 2) }.transition(.opacity)
             }
         }
         .frame(width: size, height: size)
@@ -131,9 +137,9 @@ struct AttentionSession: View {
 
     @ViewBuilder private var intro: some View {
         VStack(spacing: 10) {
-            Text("Nhìn vào chấm này trong \(habit.target) phút").font(.title.weight(.medium)).foregroundStyle(Color.fg)
+            Text("Nhìn vào chấm này trong \(habit.target) phút").font(.title.weight(.medium)).foregroundStyle(Night.fg)
             Text("Khi nhận ra mình đang nghĩ chuyện khác, bấm phím cách rồi nhìn lại. Cứ chớp mắt bình thường.")
-                .font(.title3).foregroundStyle(Color.fg2)
+                .font(.title3).foregroundStyle(Night.fg2)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: 500)
@@ -142,11 +148,11 @@ struct AttentionSession: View {
             HStack(spacing: 10) {
                 HStack(spacing: 5) {
                     ForEach(0..<streak.need, id: \.self) { i in
-                        Capsule().fill(i < streak.full ? Color.fg : Color.fg.opacity(0.16)).frame(width: 18, height: 3)
+                        Capsule().fill(i < streak.full ? Night.fg : Night.fg.opacity(0.16)).frame(width: 18, height: 3)
                     }
                 }
                 .accessibilityHidden(true)
-                Text("\(min(streak.full, streak.need))/\(streak.need) ngày đủ để lên \(next) phút").foregroundStyle(Color.fg2)
+                Text("\(min(streak.full, streak.need))/\(streak.need) ngày đủ để lên \(next) phút").foregroundStyle(Night.fg2)
             }
         }
     }
@@ -154,7 +160,7 @@ struct AttentionSession: View {
     @ViewBuilder private func summary(_ result: Result) -> some View {
         let longest = result.trace.longest
         HStack(alignment: .top, spacing: 44) {
-            stat(Self.clock(longest.upperBound - longest.lowerBound), "chú ý liền mạch nhất", tint: .accent)
+            stat(Self.clock(longest.upperBound - longest.lowerBound), "chú ý liền mạch nhất", tint: Night.accent)
             stat("\(result.trace.lapses.count)", "lần lơ đãng")
             if let last = area.lastTrained(before: result.day) {
                 stat("\(last.count)", "lần, ngày trước (\(Int(last.ms / 60_000)) phút)")
@@ -162,25 +168,25 @@ struct AttentionSession: View {
         }
         if result.record > 0 {
             if longest.upperBound - longest.lowerBound > result.record {
-                Label("Kỷ lục mới, trước đó là \(Self.clock(result.record))", systemImage: "sparkles").foregroundStyle(Color.fg)
+                Label("Kỷ lục mới, trước đó là \(Self.clock(result.record))", systemImage: "sparkles").foregroundStyle(Night.fg)
             } else {
-                Text("Kỷ lục gần đây: \(Self.clock(result.record))").foregroundStyle(Color.fg2)
+                Text("Kỷ lục gần đây: \(Self.clock(result.record))").foregroundStyle(Night.fg2)
             }
         }
         if result.full, let next = area.nextAttentionTarget(today: HostModel.now()) {
             HStack(spacing: 14) {
-                Text("Bạn đã tập đều ở mức \(habit.target) phút.").foregroundStyle(Color.fg2)
+                Text("Bạn đã tập đều ở mức \(habit.target) phút.").foregroundStyle(Night.fg2)
                 Button("Tăng lên \(next) phút") { raise(to: next) }
             }
         } else if !result.full {
-            Text("Dừng sớm vẫn được ghi lại.").foregroundStyle(Color.fg2)
+            Text("Dừng sớm vẫn được ghi lại.").foregroundStyle(Night.fg2)
         }
     }
 
-    private func stat(_ value: String, _ label: LocalizedStringKey, tint: Color = .fg) -> some View {
+    private func stat(_ value: String, _ label: LocalizedStringKey, tint: Color = Night.fg) -> some View {
         VStack(spacing: 4) {
             Text(verbatim: value).font(.app(30, .light)).monospacedDigit().foregroundStyle(tint)
-            Text(label).font(.callout).foregroundStyle(Color.fg2)
+            Text(label).font(.callout).foregroundStyle(Night.fg2)
         }
         .accessibilityElement(children: .combine)
     }
@@ -225,7 +231,6 @@ struct AttentionSession: View {
 
     private func lapse(_ run: Run) {
         lapses.append(Date.now.timeIntervalSince(run.start))
-        stirred = .now
     }
 
     private func stop() {
@@ -286,7 +291,7 @@ private struct Glow: View {
     let breathing: Bool
 
     var body: some View {
-        let halo = Circle().fill(RadialGradient(colors: [Color.accent.opacity(0.32), Color.accent.opacity(0.08), .clear],
+        let halo = Circle().fill(RadialGradient(colors: [Color.sun.opacity(0.42), Color.sun.opacity(0.1), .clear],
                                                 center: .center, startRadius: 0, endRadius: size / 2))
             .frame(width: size, height: size)
         if breathing, !still {
@@ -299,48 +304,14 @@ private struct Glow: View {
     }
 }
 
-/// Water around the dot: flat where the eyes rest, swelling to the sides. A lapse stirs it and it settles.
-private struct Waves: View {
-    @Environment(\.accessibilityReduceMotion) private var still
-    let stirred: Date?
-    @State private var born = Date.now
-
-    var body: some View {
-        // 30 fps: the waves are slow, and a session runs for minutes on battery.
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { ctx in
-            let t = still ? 0 : ctx.date.timeIntervalSince(born)
-            let stir = still ? 0 : stirred.map { Self.stir(ctx.date.timeIntervalSince($0)) } ?? 0
-            Canvas { gc, size in
-                for layer in 0..<4 { draw(layer, t, stir, gc, size) }
-            }
-        }
-        .mask {
-            LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.25),
-                                   .init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
-                           startPoint: .leading, endPoint: .trailing)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    /// Rises in half a second, then dies away over about four.
-    static func stir(_ s: Double) -> Double { s < 0 ? 0 : min(s / 0.5, 1) * exp(-s / 1.4) }
-
-    private func draw(_ layer: Int, _ t: Double, _ stir: Double, _ gc: GraphicsContext, _ size: CGSize) {
-        let k = Double(layer)
-        let mid = size.height / 2
-        let height = size.height * (0.05 + 0.03 * k) * (1 + 1.6 * stir)
-        var path = Path()
-        for x in stride(from: 0, through: size.width, by: 4) {
-            let u = (x - size.width / 2) / (size.width / 2)
-            let calm = 1 - exp(-pow(u / 0.32, 2))
-            let phase = u * (5 + 0.9 * k)
-            // Two sines at unrelated speeds, so the pattern never visibly repeats.
-            let y = sin(phase - t * (0.5 + 0.07 * k) + k * 0.8) * 0.7 + sin(phase * 1.7 + t * 0.31 + k) * 0.3
-            let point = CGPoint(x: x, y: mid + y * height * calm)
-            if x == 0 { path.move(to: point) } else { path.addLine(to: point) }
-        }
-        gc.stroke(path, with: .color(Color.accent.opacity((0.6 - 0.12 * k) * (1 + 0.8 * stir))), lineWidth: 1.5)
+/// Text over the sky, which is black in every theme; Paper's own text is too dark for it.
+@MainActor private enum Night {
+    static var fg: Color { color(3) }
+    static var fg2: Color { color(4) }
+    static var accent: Color { color(6) }
+    private static func color(_ i: Int) -> Color {
+        let theme = ThemeStore.shared.theme
+        return (theme == .paper ? .lumen : theme).color(i)
     }
 }
 
@@ -363,7 +334,7 @@ private struct TraceRing: View {
                 if to > from {
                     Circle().inset(by: line / 2)
                         .trim(from: min(from, drawn), to: min(to, drawn))
-                        .stroke(s == longest ? Color.accent : Color.fg.opacity(0.38), style: StrokeStyle(lineWidth: line))
+                        .stroke(s == longest ? Night.accent : Night.fg.opacity(0.38), style: StrokeStyle(lineWidth: line))
                 }
             }
         }
