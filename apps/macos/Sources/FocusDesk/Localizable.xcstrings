@@ -7589,6 +7589,16 @@
         }
       }
     },
+    "Tập tiếp" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Tập tiếp",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Tắt" : {
       "localizations" : {
         "vi" : {

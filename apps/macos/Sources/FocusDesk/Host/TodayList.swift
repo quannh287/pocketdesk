@@ -290,7 +290,7 @@ struct HabitRow: View {
                     Button("+\(habit.amount(1))") { log(key, ["add": 1]) }
                 }
                 if habit.attention == true {
-                    if !day.done, !live {
+                    if !live {
                         Button("Tập", systemImage: "eye") { host.startAttention(area.id) }
                             .disabled(host.focus.isFocusing)
                             .help("Nhìn một điểm trong \(habit.target) phút")
