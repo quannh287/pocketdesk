@@ -67,9 +67,32 @@ struct SolarSystem: View {
                 for planet in Self.planets where planet.isNear(t) { ball(planet, t, shakes, gc) }
             }
         }
+        // Outside the timeline, so the blur is drawn once instead of 30 times a second.
+        .background { Canvas { gc, canvas in heliotail(gc, canvas) } }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task { skins = await Task.detached(priority: .userInitiated) { Surface.paintAll() }.value }
+    }
+
+    /// Solar wind swept back by the gas the sun ploughs through. Invisible in reality; kept faint, or the sun reads as a comet.
+    private func heliotail(_ gc: GraphicsContext, _ canvas: CGSize) {
+        let r = radius(earths: 109), end = -canvas.width * 0.45
+        var gc = gc
+        gc.translateBy(x: canvas.width / 2, y: canvas.height / 2)
+        gc.rotate(by: Self.course)
+        gc.addFilter(.blur(radius: r * 0.3))
+        let fade = Gradient(stops: [.init(color: .sun.opacity(0.13), location: 0), .init(color: .sun.opacity(0.07), location: 0.45), .init(color: .sun.opacity(0), location: 1)])
+        // Nested fans, so the light thins out evenly towards the sides.
+        for share in [0.25, 0.5, 0.75, 1] {
+            let wide = r * 3.6 * share
+            let fan = Path { p in
+                p.move(to: .zero)
+                p.addQuadCurve(to: CGPoint(x: end, y: -wide), control: CGPoint(x: end * 0.5, y: -wide * 0.25))
+                p.addLine(to: CGPoint(x: end, y: wide))
+                p.addQuadCurve(to: .zero, control: CGPoint(x: end * 0.5, y: wide * 0.25))
+            }
+            gc.fill(fan, with: .linearGradient(fade, startPoint: .zero, endPoint: CGPoint(x: end, y: 0)))
+        }
     }
 
     /// Swells within about a second, then dies away over about five; starts flat, so the trail bends instead of breaking.
@@ -104,6 +127,7 @@ struct SolarSystem: View {
         var globe = gc
         globe.rotate(by: .radians(.pi / 2 - Self.tilt) + .degrees(p.axis))
         if p.surface == .saturn { rings(r, globe, front: false) }
+        if p.surface == .earth { moon(r, t, gc, front: false) }
         skin(p.surface, p.color, disk, r, Self.spin(t, day: p.day), globe)
 
         // Lambert shading along the line to the sun. Light from behind the planet is mostly
@@ -120,6 +144,16 @@ struct SolarSystem: View {
         gc.fill(disk, with: .linearGradient(Gradient(stops: stops), startPoint: CGPoint(x: -toSun.x, y: -toSun.y), endPoint: toSun))
         if p.surface == .earth { gc.stroke(disk, with: .color(.sky(0x9CCBFF).opacity(0.45)), lineWidth: 0.8) }
         if p.surface == .saturn { rings(r, globe, front: true) }
+        if p.surface == .earth { moon(r, t, gc, front: true) }
+    }
+
+    /// At its real share of Earth's width but far closer than the real 60 radii, which would reach past Neptune.
+    private func moon(_ earth: Double, _ t: Double, _ gc: GraphicsContext, front: Bool) {
+        let angle = -Self.spin(t, day: 27.3) * 2 * .pi
+        guard (sin(angle) > 0) == front else { return }
+        let side = 2.4 * earth * cos(angle), deep = 2.4 * earth * Self.lean * sin(angle), r = 0.27 * earth
+        let c = CGPoint(x: side * sin(Self.tilt) + deep * cos(Self.tilt), y: side * cos(Self.tilt) - deep * sin(Self.tilt))
+        gc.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(.sky(0xBDB9B2)))
     }
 
     /// The surface slides across the disk: half of it shows at a time.
