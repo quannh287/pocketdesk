@@ -54,37 +54,22 @@ enum AppIconStyle: String, CaseIterable, Identifiable {
 
 #if os(macOS)
 extension NSImage {
-    /// docs/brand/pocket.svg simplified for the 18 pt menu bar: phone with its ring, pocket with its seam.
+    /// The pocket of docs/brand/pocket.svg for the 18 pt menu bar. Straight edges sit on whole points to stay sharp at 1x.
     @MainActor static let pocketMark: NSImage = {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
             NSColor.black.set()
-
-            // Solid, not outlined: an outlined phone over the pocket reads as a padlock.
-            let phone = NSBezierPath()
-            phone.move(to: NSPoint(x: 4.5, y: 7.8))
-            phone.line(to: NSPoint(x: 4.5, y: 2.5))
-            phone.curve(to: NSPoint(x: 6.5, y: 0.5), controlPoint1: NSPoint(x: 4.5, y: 1.4), controlPoint2: NSPoint(x: 5.4, y: 0.5))
-            phone.line(to: NSPoint(x: 11.5, y: 0.5))
-            phone.curve(to: NSPoint(x: 13.5, y: 2.5), controlPoint1: NSPoint(x: 12.6, y: 0.5), controlPoint2: NSPoint(x: 13.5, y: 1.4))
-            phone.line(to: NSPoint(x: 13.5, y: 7.8))
-            phone.close()
-            for r in [2.4, 1.2] { phone.appendOval(in: NSRect(x: 9 - r, y: 4.4 - r, width: 2 * r, height: 2 * r)) }
-            phone.windingRule = .evenOdd
-            phone.fill()
+            NSRect(x: 2, y: 1, width: 14, height: 3).fill()
 
             let pocket = NSBezierPath()
-            pocket.move(to: NSPoint(x: 2.5, y: 9.3))
-            pocket.line(to: NSPoint(x: 15.5, y: 9.3))
-            pocket.line(to: NSPoint(x: 15.5, y: 14))
-            pocket.curve(to: NSPoint(x: 14.3, y: 15.6), controlPoint1: NSPoint(x: 15.5, y: 14.9), controlPoint2: NSPoint(x: 15.1, y: 15.3))
-            pocket.line(to: NSPoint(x: 9, y: 17.2))
-            pocket.line(to: NSPoint(x: 3.7, y: 15.6))
-            pocket.curve(to: NSPoint(x: 2.5, y: 14), controlPoint1: NSPoint(x: 2.9, y: 15.3), controlPoint2: NSPoint(x: 2.5, y: 14.9))
+            pocket.move(to: NSPoint(x: 2, y: 5))
+            pocket.line(to: NSPoint(x: 16, y: 5))
+            pocket.line(to: NSPoint(x: 16, y: 13))
+            pocket.curve(to: NSPoint(x: 14.4, y: 15.4), controlPoint: NSPoint(x: 16, y: 14.8))
+            pocket.line(to: NSPoint(x: 9, y: 17.5))
+            pocket.line(to: NSPoint(x: 3.6, y: 15.4))
+            pocket.curve(to: NSPoint(x: 2, y: 13), controlPoint: NSPoint(x: 2, y: 14.8))
             pocket.close()
-            pocket.lineWidth = 1
-            pocket.lineJoinStyle = .round
-            pocket.stroke()
-            pocket.appendRect(NSRect(x: 4, y: 11, width: 10, height: 1))
+            pocket.appendOval(in: NSRect(x: 7, y: 8, width: 4, height: 4))
             pocket.windingRule = .evenOdd
             pocket.fill()
             return true
