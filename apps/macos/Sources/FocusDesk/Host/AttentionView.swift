@@ -200,6 +200,8 @@ struct AttentionSession: View {
     private var controls: some View {
         HStack(spacing: 12) {
             if result != nil {
+                // No space key: a lapse pressed as the time runs out would start another session.
+                Button("Tập tiếp", action: start)
                 Button("Đóng") { dismissWindow(id: "attention") }.keyboardShortcut(.cancelAction)
             } else if let run {
                 Button("Vừa lơ đãng") { lapse(run) }.keyboardShortcut(.space, modifiers: [])
@@ -225,6 +227,8 @@ struct AttentionSession: View {
     private func start() {
         fillScreen()
         withAnimation(still ? nil : .smooth(duration: 0.8)) {
+            result = nil
+            lapses = []
             run = Run(day: PlannedDay.key(HostModel.now()), minutes: habit.target)
         }
     }
