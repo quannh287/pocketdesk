@@ -18,6 +18,9 @@
 - **Đề nghị tăng 3 phút, tối đa 13**, khi 5 trong 7 ngày gần nhất đạt chỉ tiêu (hoặc đủ số buổi mỗi tuần nếu ít hơn 5). Tính từ `ms` trong nhật ký nên tăng xong là đếm lại từ đầu. Đây là ngoại lệ của "không đặt sẵn chỉ tiêu" ở ADR 0031: chỉ đề nghị, người dùng bấm mới đổi.
 - **Cảnh nền theo thiên văn thật, trừ tỉ lệ:** nhìn về tâm thiên hà nên đường bay chạy dọc dải Ngân Hà và lõi nằm sau mặt trời; mặt phẳng hành tinh lệch khoảng [60°](https://en.wikipedia.org/wiki/Ecliptic) nên hành tinh có lúc vượt trước, không chỉ [kéo theo sau](https://slate.com/technology/2013/03/vortex-motion-viral-video-showing-suns-motion-through-galaxy-is-wrong.html); lõi vàng, nhánh xanh, trung bình là [trắng](https://www.universetoday.com/articles/what-color-is-the-milky-way-white-as-snow-not-milk); khe tối là [Great Rift](https://en.wikipedia.org/wiki/Great_Rift_(astronomy)). Dải này vẽ một lần và đứng yên. Kích thước, khoảng cách và chu kỳ nén từ số thật bằng hàm mũ; mặt trời và hành tinh có bề mặt riêng, tự xoay theo độ nghiêng trục thật, nửa xa mặt trời thì tối.
 
+- **Vẽ bằng Metal, không bằng `Canvas` (2026-12-29):** cùng cảnh này chạy làm hình nền trên ba màn hình thì `Canvas` giữ luồng chính bận 43%, Metal còn khoảng 8%, và bóng, khí quyển, nhật hoa tính được theo từng điểm ảnh. Shader là chuỗi biên dịch lúc chạy vì `swift build` bản cũ không biên dịch file `.metal`; test `shaderCompiles` bắt lỗi thay trình biên dịch.
+- **Màn tập không có thứ xuất hiện đột ngột:** [bắt đầu chuyển động thì hút chú ý](https://pubmed.ncbi.nlm.nih.gov/12930472/), nên sao chổi và sao lấp lánh chỉ có ở hình nền.
+
 ## Bằng chứng
 
 - **Thiền chú ý:** hiệu ứng nhỏ lên chú ý bền vững, g ≈ 0,21 ([111 RCT](https://www.researchgate.net/publication/373041373_Mindfulness_Enhances_Cognitive_Functioning_A_Meta-Analysis_of_111_Randomized_Controlled_Trials)); 13 phút/ngày có lợi ở tuần 8, chưa có ở tuần 4 ([Basso 2019](https://www.sciencedirect.com/science/article/abs/pii/S016643281830322X)).

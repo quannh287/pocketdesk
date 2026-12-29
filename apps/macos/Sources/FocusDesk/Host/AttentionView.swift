@@ -100,12 +100,8 @@ struct AttentionSession: View {
         }
         .onDisappear { finish(full: false) }
         .background {
-            ZStack {
-                // Dimmer behind text.
-                MilkyWay().opacity(run == nil ? 0.5 : 1)
-                StarrySky()
-            }
-            .ignoresSafeArea()
+            // Dimmer behind text.
+            SkyView(parts: .sky, galaxy: run == nil ? 0.5 : 1).ignoresSafeArea().accessibilityHidden(true)
         }
         .background(WindowReader { window = $0 })
     }
@@ -125,7 +121,7 @@ struct AttentionSession: View {
             } else {
                 Glow(size: size * 0.9, breathing: run != nil)
                 // Wider than the dial on purpose; the overlay keeps it out of the layout.
-                Color.clear.overlay { SolarSystem(size: size, lapses: run.map { r in lapses.map(r.start.addingTimeInterval) } ?? []).frame(width: width, height: size * 2) }.transition(.opacity)
+                Color.clear.overlay { SkyView(parts: .system, size: size, lapses: run.map { r in lapses.map(r.start.addingTimeInterval) } ?? []).frame(width: width, height: size * 2) }.transition(.opacity)
             }
         }
         .frame(width: size, height: size)
@@ -289,7 +285,7 @@ private struct WindowReader: NSViewRepresentable {
 }
 
 /// Light around the dot, swelling about six times a minute during a run.
-struct Glow: View {
+private struct Glow: View {
     @Environment(\.accessibilityReduceMotion) private var still
     let size: CGFloat
     let breathing: Bool

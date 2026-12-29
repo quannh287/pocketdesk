@@ -1,5 +1,4 @@
 #if os(macOS)
-import CoreGraphics
 import Foundation
 
 /// Maps of the Sun and planets, painted once: longitude across, height on the disk down. Features follow the
@@ -9,36 +8,40 @@ enum Surface: CaseIterable {
 
     private typealias RGB = SIMD3<Double>
 
-    static func paintAll() -> [Surface: CGImage] {
-        Dictionary(uniqueKeysWithValues: allCases.compactMap { s in s.paint().map { (s, $0) } })
-    }
+    static let width = 256, height = 128
 
-    private func paint() -> CGImage? {
-        let w = 192, h = 96
-        guard let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
-              let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
-        for y in 0..<h {
-            for x in 0..<w {
-                let color = color(Double(x) / Double(w), 1 - 2 * (Double(y) + 0.5) / Double(h))
-                for c in 0..<3 { pixels[(y * w + x) * 4 + c] = UInt8(min(255, max(0, color[c] * 255))) }
+    /// RGBA rows from the north down. Alpha is 1 except where city lights show at night.
+    func paint() -> [UInt8] {
+        var pixels = [UInt8](repeating: 255, count: Self.width * Self.height * 4)
+        for y in 0..<Self.height {
+            for x in 0..<Self.width {
+                let u = Double(x) / Double(Self.width), v = 1 - 2 * (Double(y) + 0.5) / Double(Self.height)
+                let color = color(u, v), at = (y * Self.width + x) * 4
+                for c in 0..<3 { pixels[at + c] = UInt8(min(255, max(0, color[c] * 255))) }
+                if self == .earth { pixels[at + 3] = UInt8(255 * (1 - cities(u, v))) }
             }
         }
-        return context.makeImage()
+        return pixels
+    }
+
+    private func land(_ u: Double, _ v: Double) -> Double { step(noise(u, v, 5, 2.6, 37), 0.51, 0.55) }
+
+    /// People live on land, away from the poles, in clusters.
+    private func cities(_ u: Double, _ v: Double) -> Double {
+        land(u, v) * step(noise(u, v, 26, 13, 141), 0.5, 0.66) * step(abs(v), 0.85, 0.65)
     }
 
     /// `u` is longitude 0..<1, `v` the sine of the latitude, north at 1.
     private func color(_ u: Double, _ v: Double) -> RGB {
         switch self {
         case .sun:
-            // Sunspots gather in groups 10 to 30 degrees either side of the equator.
-            let grain = noise(u, v, 24, 6, 3)
+            // Only the spots; the shader boils the rest. They gather in groups 10 to 30 degrees either side of the equator.
             var spots = 0.0
             for (x, y, size) in [(0.06, 0.31, 1.0), (0.085, 0.27, 0.6), (0.10, 0.33, 0.45), (0.38, -0.36, 0.8), (0.41, -0.31, 0.5),
                                  (0.63, 0.21, 0.55), (0.65, 0.24, 0.35), (0.84, -0.22, 0.7), (0.87, -0.25, 0.45)] {
                 spots = max(spots, spot(u, v, x, y, 0.02 * size, 0.07 * size))
             }
-            return mix(mix(rgb(0xFFE0A6), rgb(0xFFFFF6), step(grain, 0.36, 0.56)), rgb(0x8A4A1C), spots * 0.75)
+            return RGB(repeating: spots)
         case .mercury:
             let rough = noise(u, v, 14, 7, 11)
             return mix(rgb(0x5E5955), rgb(0xC2BBB2), step(rough, 0.3, 0.7))
@@ -47,7 +50,7 @@ enum Surface: CaseIterable {
             let streak = noise(u + 0.12 * abs(v), v, 4, 9, 23)
             return mix(rgb(0xC9A968), rgb(0xFBF1D4), step(streak, 0.3, 0.65))
         case .earth:
-            let land = step(noise(u, v, 5, 2.6, 37), 0.51, 0.55)
+            let land = land(u, v)
             let dry = step(abs(abs(v) - 0.4), 0.22, 0.05)
             let ground = mix(rgb(0x3F7A3A), rgb(0xC2A468), dry)
             let ice = step(abs(v) + 0.1 * noise(u, v, 8, 4, 5), 0.93, 0.98)

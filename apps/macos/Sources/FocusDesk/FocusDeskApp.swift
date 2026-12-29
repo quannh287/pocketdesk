@@ -55,6 +55,7 @@ struct FocusDeskApp: App {
                 .accessibilityLabel(host.menuBarStatus.text)
                 .task {
                     host.openWindow = { openWindow.toFront($0) }
+                    LiveWallpaper.shared.energy = { host.focus.sunEnergy(now: Int64(HostModel.now().timeIntervalSince1970 * 1000)) }
                     LiveWallpaper.shared.apply()
                 }
         }

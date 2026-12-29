@@ -1,34 +1,14 @@
 #if os(macOS)
-import SwiftUI
+import CoreGraphics
+import Foundation
 
 /// The band of the galaxy seen from inside, toward its centre: that way the Sun's path runs along the band
-/// and the bulge sits behind it. It is too far away to move, so it is painted once.
-struct MilkyWay: View {
-    /// Image pixels per computed cloud pixel; 4 makes 1920 x 1200.
-    var scale = 4
-    @State private var image: CGImage?
-
-    var body: some View {
-        Color.clear
-            .overlay {
-                if let image {
-                    Image(decorative: image, scale: 1).resizable().scaledToFill().transition(.opacity)
-                }
-            }
-            .clipped()
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .task {
-                let course = SolarSystem.course.radians, scale = scale
-                let painted = await Task.detached(priority: .userInitiated) { Self.paint(course: course, scale: scale) }.value
-                withAnimation(.easeIn(duration: 1.5)) { image = painted }
-            }
-    }
-
+/// and the bulge sits behind it. It is too far away to change, so it is painted once.
+enum MilkyWay {
     private typealias RGB = SIMD3<Double>
 
-    /// Clouds are soft, so they are computed small and scaled up; the unresolved stars are drawn at full size.
-    nonisolated private static func paint(course: Double, scale: Int) -> CGImage? {
+    /// `scale` is image pixels per computed cloud pixel; 4 makes 1920 x 1200. Clouds are soft, so they are computed small and scaled up; the unresolved stars are drawn at full size.
+    static func paint(course: Double, scale: Int) -> CGImage? {
         let w = 480, h = 300
         let space = CGColorSpace(name: CGColorSpace.sRGB)!
         let info = CGImageAlphaInfo.noneSkipLast.rawValue
@@ -62,11 +42,11 @@ struct MilkyWay: View {
     }
 
     /// Ionised hydrogen along the band: where, how far off the middle, how wide.
-    nonisolated private static let nebulae: [(along: Double, across: Double, radius: Double)] = [
+    private static let nebulae: [(along: Double, across: Double, radius: Double)] = [
         (-0.62, 0.035, 0.018), (-0.36, -0.06, 0.010), (0.21, 0.075, 0.014), (0.40, -0.03, 0.008), (0.66, 0.04, 0.019),
     ]
 
-    nonisolated private static func glow(along: Double, across: Double) -> RGB {
+    private static func glow(along: Double, across: Double) -> RGB {
         let b = across + 0.09 * (Noise.clouds(along * 2, 3.1) - 0.5)
         let bulge = exp(-pow(along / 0.38, 2) - pow(b / 0.17, 2))
         let disk = exp(-pow(b / 0.13, 2))
