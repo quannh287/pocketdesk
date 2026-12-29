@@ -56,7 +56,7 @@ private struct NowPlaying: View {
         HStack(spacing: 14) {
             Image(systemName: playing ? "waveform" : ticker.enabled ? "metronome" : "speaker.slash")
                 .font(.title2).foregroundStyle(playing || ticker.enabled ? Color.accent : Color.fg3)
-                .symbolEffect(.variableColor.iterative, isActive: playing && !mixer.hushed)
+                .opacity(playing && mixer.hushed ? 0.55 : 1)
                 .frame(width: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: playing ? mixer.playingName ?? String(localized: "Mix riêng")

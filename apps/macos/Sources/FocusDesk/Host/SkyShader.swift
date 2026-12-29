@@ -9,10 +9,16 @@ enum SkyShader {
     // Same layout as the Swift structs in SkyRenderer.swift.
     struct Scene { float2 size; float2 course; float2 drift; float scale; float galaxy; float2 mapSize; };
     struct Mark { float2 at; float half_; float soft; float4 color; };
+    struct Trail { float4 color; float radius, angle, turn, wave, speed, start, tail, size, sun, step; uint near, lapses; };
+    struct Star { float4 color; float along, across, near, beat, slow, fast; };
+    struct Rock { float4 color; float orbit, angle, rate, off, half_; };
+    struct Drift { float time, span, size, alpha; uint twinkling, part; };
     struct Globe { float2 at; float radius; float angle; float4 light; float4 air; float map; float spin; float rings; float alpha; };
     struct Sun { float radius; float angle; float spin; float time; float energy; float alpha; };
 
     constant float LEAN = 0.36, UPRIGHT = 0.93295;
+    // Sine and cosine of SolarSystem.tilt.
+    constant float2 TILT = float2(0.5, 0.8660254);
     // A globe's axis and the direction square to it, leaning out of the screen as the rings do.
     constant float3 POLE = float3(0, -UPRIGHT, LEAN), SQUARE = float3(0, LEAN, UPRIGHT);
 
@@ -55,18 +61,74 @@ enum SkyShader {
     // MARK: dots and strips
 
     struct Ink { float4 position [[position]]; float2 at; float half_; float soft; float4 color; };
-    vertex Ink dotVertex(uint id [[vertex_id]], uint i [[instance_id]], constant Scene &s [[buffer(0)]], const device Mark *marks [[buffer(1)]]) {
-        Mark m = marks[i];
+    static Ink dotCorner(Mark m, uint id, constant Scene &s) {
         float2 p = (float2(id & 1, id >> 1) * 2 - 1) * (m.half_ + 1);
         return { project(m.at + p, s), p, m.half_, m.soft, m.color };
     }
-    vertex Ink stripVertex(uint id [[vertex_id]], constant Scene &s [[buffer(0)]], const device Mark *marks [[buffer(1)]], constant uint &count [[buffer(2)]]) {
-        uint i = id / 2;
-        Mark m = marks[i];
-        float2 along = marks[min(i + 1, count - 1)].at - marks[i == 0 ? 0 : i - 1].at;
+    static Ink stripEdge(Mark m, float2 before, float2 after, uint id, constant Scene &s) {
+        float2 along = after - before;
         float2 across = float2(-along.y, along.x) / max(length(along), 1e-4);
         float edge = (id & 1 ? 1 : -1) * (m.half_ + 1);
         return { project(m.at + across * edge, s), float2(edge, 0), m.half_, m.soft, m.color };
+    }
+    vertex Ink dotVertex(uint id [[vertex_id]], uint i [[instance_id]], constant Scene &s [[buffer(0)]], const device Mark *marks [[buffer(1)]]) {
+        return dotCorner(marks[i], id, s);
+    }
+    vertex Ink stripVertex(uint id [[vertex_id]], constant Scene &s [[buffer(0)]], const device Mark *marks [[buffer(1)]], constant uint &count [[buffer(2)]]) {
+        uint i = id / 2;
+        return stripEdge(marks[i], marks[i == 0 ? 0 : i - 1].at, marks[min(i + 1, count - 1)].at, id, s);
+    }
+
+    // MARK: orbits
+
+    // The same as SolarSystem.spot: x, y, depth toward the viewer and zoom.
+    static float4 spot(float radius, float angle, float size) {
+        float side = radius * cos(angle), deep = radius * sin(angle), z = deep * UPRIGHT, zoom = 1 / (1 - z / (size * 1.5));
+        return float4((side * TILT.x + deep * LEAN * TILT.y) * zoom, (side * TILT.y - deep * LEAN * TILT.x) * zoom, z, zoom);
+    }
+    // Where the planet was when the sun was `behind` points back. `ages` are seconds since each lapse.
+    static float4 wake(float behind, constant Trail &t, constant float *ages) {
+        float ago = behind / t.speed, shake = 0;
+        for (uint i = 0; i < t.lapses; i++) {
+            float s = ages[i] - ago;
+            if (s > 0) { shake += (1 - exp(-s * s * 2)) * exp(-s / 1.6); }
+        }
+        float4 at = spot(t.radius * (1 + 0.3 * min(1.0, shake) * sin(t.wave - ago * 3)), t.angle + behind * t.turn, t.size);
+        at.x -= behind;
+        return at;
+    }
+    vertex Ink trailVertex(uint id [[vertex_id]], constant Scene &s [[buffer(0)]], constant Trail &t [[buffer(1)]], constant float *ages [[buffer(2)]]) {
+        float behind = (id / 2) * t.step;
+        float4 at = wake(behind, t, ages);
+        float gone = saturate((t.start - at.x) / (t.start + t.tail));
+        float fade = gone < 0.5 ? 0.7 - 0.96 * gone : 0.44 * (1 - gone);
+        // Only the stretch around the sun can pass in front of it.
+        float front = behind > t.size * 0.6 ? 0 : saturate(0.5 + at.z / (t.sun * 0.6));
+        float shown = min(1.0, fade * pow(at.w, 1.5)) * (t.near ? front : 1 - front);
+        Mark m = { at.xy, 0.6 * pow(at.w, 1.6), 0, float4(t.color.rgb, t.color.a * shown) };
+        return stripEdge(m, wake(max(0.0, behind - t.step), t, ages).xy, wake(behind + t.step, t, ages).xy, id, s);
+    }
+    vertex Ink rockVertex(uint id [[vertex_id]], uint i [[instance_id]], constant Scene &s [[buffer(0)]], const device Rock *rocks [[buffer(1)]], constant Drift &d [[buffer(2)]]) {
+        Rock r = rocks[i];
+        float4 at = spot(d.size * r.orbit, r.angle - d.time * r.rate, d.size);
+        // Off the plane, along its normal.
+        Mark m = { at.xy + r.off * d.size * float2(TILT.y, -TILT.x), r.half_ * at.w, 0, float4(r.color.rgb, r.color.a * min(1.3, at.w * at.w) * d.alpha) };
+        Ink out = dotCorner(m, id, s);
+        if ((at.z >= 0) != (d.part == 1)) { out.position = float4(2, 2, 0, 1); }
+        return out;
+    }
+    vertex Ink starVertex(uint id [[vertex_id]], uint i [[instance_id]], constant Scene &s [[buffer(0)]], const device Star *stars [[buffer(1)]], constant Drift &d [[buffer(2)]]) {
+        Star star = stars[i];
+        float along = fmod(star.along - d.time * (4 + 22 * star.near), d.span);
+        Mark m = { float2((along < 0 ? along + d.span : along) - d.span / 2, star.across), 0.5 + 0.9 * star.near, 0, float4(star.color.rgb, 0.3 + 0.7 * star.near) };
+        bool shimmers = d.twinkling && star.near > 0.6;
+        // Two beats that never line up read as shimmer rather than blinking.
+        float light = shimmers ? 0.72 + 0.16 * sin(star.slow + d.time * (1.1 + star.beat)) + 0.12 * sin(star.fast + d.time * (2.3 + 1.7 * star.beat)) : 1;
+        m.color.a *= light;
+        if (d.part == 1) { m.half_ *= 6; m.soft = 2; m.color.a = 0.42 * light * star.near; }
+        Ink out = dotCorner(m, id, s);
+        if (d.part == 1 && !shimmers) { out.position = float4(2, 2, 0, 1); }
+        return out;
     }
     fragment float4 inkFragment(Ink in [[stage_in]], constant Scene &s [[buffer(0)]]) {
         float d = length(in.at), a;

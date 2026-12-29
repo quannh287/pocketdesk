@@ -19,7 +19,6 @@ struct FocusSoundPill: View {
                 HStack(spacing: 5) {
                     if playing {
                         Image(systemName: "waveform").foregroundStyle(Color.accent)
-                            .symbolEffect(.variableColor.iterative, isActive: !mixer.hushed)
                         Text(verbatim: mixer.playingName ?? String(localized: "Mix riêng"))
                     } else if ticker.enabled {
                         Text("Tích tắc")

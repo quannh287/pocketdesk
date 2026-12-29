@@ -90,13 +90,12 @@ struct FocusView: View {
                 .font(label(u)).tracking(1.6).textCase(.uppercase).foregroundStyle(Color.fg)
                 .lineLimit(1).minimumScaleFactor(0.6)
 
+            // No animation on what changes every second: rolling digits or a gliding ring redraw the window nonstop, a third of a core.
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 Button(action: togglePause) {
                     Text(verbatim: f.clockText(now: nowMs(ctx.date)))
                         .font(.app(34 * u, .ultraLight))
                         .monospacedDigit()
-                        .contentTransition(.numericText(countsDown: f.isPomodoro))
-                        .animation(.smooth(duration: 0.4), value: f.clockText(now: nowMs(ctx.date)))
                         .foregroundStyle(f.isRunning ? Color.fg : Color.fg2)
                 }
                 .buttonStyle(.plain)
@@ -203,7 +202,6 @@ struct RoundDots: View {
                                 .trim(from: 0, to: progress)
                                 .stroke(Color.accent, style: StrokeStyle(lineWidth: line, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
-                                .animation(.linear(duration: 1), value: progress)
                             Circle().fill(Color.accent).frame(width: size * 0.3, height: size * 0.3)
                         }
                     }

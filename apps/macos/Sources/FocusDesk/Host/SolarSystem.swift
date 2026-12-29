@@ -76,28 +76,27 @@ struct SolarSystem {
                     y: (side * cos(Self.tilt) - deep * Self.lean * sin(Self.tilt)) * zoom, z: z, zoom: zoom)
     }
 
-    /// Where the planet was when the sun was `behind` points back.
-    private func place(_ p: Planet, _ t: Double, _ behind: Double, _ shakes: [Double]) -> Spot {
-        let at = t - behind / (size * 0.14)
-        let shake = shakes.isEmpty ? 0 : min(1, shakes.reduce(0) { $0 + Self.stir(at - $1) })
-        var s = spot(size * p.orbit * (1 + 0.3 * shake * sin(at * 3 + p.phase)), p.angle(at))
-        s.x -= behind
-        return s
+    /// Points the sun covers in a second.
+    private var speed: Double { size * 0.14 }
+
+    private func place(_ p: Planet, _ t: Double, _ shakes: [Double]) -> Spot {
+        let shake = shakes.isEmpty ? 0 : min(1, shakes.reduce(0) { $0 + Self.stir(t - $1) })
+        return spot(size * p.orbit * (1 + 0.3 * shake * sin(t * 3 + p.phase)), p.angle(t))
     }
 
     func draw(at t: Double) -> [SkyCall] {
         guard size > 0 else { return [] }
         let tail = width * 0.5, sun = radius(earths: 109)
-        let recent = shakes.filter { t - $0 < tail / (size * 0.14) + 8 }
+        // Metal takes at most 4 KB of them inline.
+        let recent = Array(shakes.filter { t - $0 < tail / speed + 8 }.suffix(1000))
         var back: [SkyCall] = [heliotail(sun)], front: [SkyCall] = []
         for planet in Self.planets {
             let (far, near) = trail(planet, t, recent, tail, sun)
-            back.append(.strip(far))
-            front.append(.strip(near))
+            back.append(.trail(far))
+            front.append(.trail(near))
         }
-        let (farRocks, nearRocks) = belt(t)
-        back.append(.dots(farRocks))
-        front.append(.dots(nearRocks))
+        back.append(.rocks(near: false))
+        front.append(.rocks(near: true))
 
         var bodies: [(z: Double, call: SkyCall)] = Self.planets.flatMap { globe($0, t, recent) }
         if events, let comet = Comet.at(t, size: size) { comet.isNear ? front.append(contentsOf: comet.calls) : back.append(contentsOf: comet.calls) }
@@ -118,30 +117,19 @@ struct SolarSystem {
         })
     }
 
-    /// The part of the trail behind the sun, and the part in front of it.
-    private func trail(_ p: Planet, _ t: Double, _ shakes: [Double], _ tail: Double, _ sun: Double) -> (far: [Mark], near: [Mark]) {
-        var far: [Mark] = [], near: [Mark] = []
-        let start = size * p.orbit * 0.6
-        for behind in stride(from: 0, through: tail, by: 5) {
-            let s = place(p, t, behind, shakes)
-            let gone = min(1, max(0, (start - s.x) / (start + tail)))
-            let fade = gone < 0.5 ? 0.7 - 0.96 * gone : 0.44 * (1 - gone)
-            var mark = Mark(at: s.mark, half: Float(0.6 * pow(s.zoom, 1.6)), color: .sky(p.color, min(1, fade * pow(s.zoom, 1.5))))
-            // Only the stretch around the sun can pass in front of it.
-            let front = behind > size * 0.6 ? 0 : min(1, max(0, 0.5 + s.z / (sun * 0.6)))
-            let whole = mark.color.w
-            mark.color.w = whole * Float(1 - front)
-            far.append(mark)
-            if behind <= size * 0.6 + 5 {
-                mark.color.w = whole * Float(front)
-                near.append(mark)
-            }
-        }
+    /// The part of the trail behind the sun, and the part in front of it. The shader finds the points.
+    private func trail(_ p: Planet, _ t: Double, _ shakes: [Double], _ tail: Double, _ sun: Double) -> (far: Trail, near: Trail) {
+        let circle = 2 * Double.pi
+        let far = Trail(color: .sky(p.color), radius: Float(size * p.orbit), angle: Float(p.angle(t).remainder(dividingBy: circle)),
+                        turn: Float(circle / p.period / speed), wave: Float((t * 3 + p.phase).remainder(dividingBy: circle)), speed: Float(speed),
+                        start: Float(size * p.orbit * 0.6), tail: Float(tail), size: Float(size), sun: Float(sun), ages: shakes.map { Float(t - $0) })
+        var near = far
+        near.isNear = true
         return (far, near)
     }
 
     private func globe(_ p: Planet, _ t: Double, _ shakes: [Double]) -> [(z: Double, call: SkyCall)] {
-        let c = place(p, t, 0, shakes)
+        let c = place(p, t, shakes)
         let r = radius(earths: p.earths) * c.zoom
         let turn = .pi / 2 - Self.tilt + Angle.degrees(p.axis).radians
         // Light from behind the planet is mostly ignored: true to life, half of each orbit would be a black disk.
@@ -172,23 +160,14 @@ struct SolarSystem {
 
     // MARK: - Rocks between Mars and Jupiter
 
-    private struct Rock { let au, phase, year: Double; let off, half: Double; let color: SIMD4<Float> }
-    private static let rocks: [Rock] = (0..<420).map { i in
-        let au = 2.15 + 1.1 * (Noise.hash(i, 21) + Noise.hash(i, 22)) / 2
-        return Rock(au: au, phase: Noise.hash(i, 23) * 2 * .pi, year: pow(au, 1.5), off: (Noise.hash(i, 24) - 0.5) * 0.02, half: 0.35 + 0.4 * pow(Noise.hash(i, 25), 3),
-                    color: .sky(Noise.hash(i, 26) < 0.7 ? 0xA79C8E : 0x8E8A88, 0.22 + 0.4 * Noise.hash(i, 27)))
-    }
-
-    private func belt(_ t: Double) -> (far: [Mark], near: [Mark]) {
-        var far: [Mark] = [], near: [Mark] = []
-        for rock in Self.rocks {
-            let s = spot(size * 0.137 * pow(rock.au, 0.35), rock.phase - t / (6.9 * pow(rock.year, 0.3)) * 2 * .pi)
-            // Off the plane, along its normal.
-            let mark = Mark(at: SIMD2(Float(s.x + rock.off * size * cos(Self.tilt)), Float(s.y - rock.off * size * sin(Self.tilt))),
-                            half: Float(rock.half * s.zoom), color: rock.color * SIMD4(1, 1, 1, Float(min(1.3, s.zoom * s.zoom))))
-            if s.z < 0 { far.append(mark) } else { near.append(mark) }
+    /// At time `t`; the shader takes them on from there.
+    static func rocks(at t: Double) -> [Rock] {
+        (0..<420).map { i in
+            let au = 2.15 + 1.1 * (Noise.hash(i, 21) + Noise.hash(i, 22)) / 2, rate = 2 * .pi / (6.9 * pow(au, 0.45))
+            return Rock(color: .sky(Noise.hash(i, 26) < 0.7 ? 0xA79C8E : 0x8E8A88, 0.22 + 0.4 * Noise.hash(i, 27)), orbit: Float(0.137 * pow(au, 0.35)),
+                        angle: Float((Noise.hash(i, 23) * 2 * .pi - t * rate).remainder(dividingBy: 2 * .pi)), rate: Float(rate),
+                        off: Float((Noise.hash(i, 24) - 0.5) * 0.02), half: Float(0.35 + 0.4 * pow(Noise.hash(i, 25), 3)))
         }
-        return (far, near)
     }
 }
 
@@ -243,34 +222,21 @@ struct Comet {
     }
 }
 
-/// Stars over the whole view, sliding back past the sun; bright ones are rare, near and faster.
-struct Stars {
-    private struct Star { let along, across, near, beat: Double; let color: SIMD4<Float> }
-    private var all: [Star] = []
+/// A star over the view, sliding back past the sun; bright ones are rare, near and faster. Same layout as in the shader.
+struct Star: BitwiseCopyable {
+    var color: SIMD4<Float>
+    var along, across, near, beat: Float
+    /// Where its two beats are.
+    var slow, fast: Float
 
-    mutating func draw(in size: CGSize, at t: Double, twinkling: Bool) -> [SkyCall] {
-        // The diagonal covers the turned view, so stars wrap around out of sight.
-        let span = hypot(size.width, size.height) + 8
-        let count = Int(max(1, span * span / 4500))
-        if all.count != count {
-            all = (1...count).map { i in
-                Star(along: Self.noise(i, 1), across: Self.noise(i, 2) - 0.5, near: pow(Self.noise(i, 3), 5), beat: Self.noise(i, 4), color: Self.colors[i % Self.colors.count])
-            }
+    /// At time `t`; the shader takes them on from there. `span` covers the turned view, so stars wrap around out of sight.
+    static func all(span: Double, at t: Double) -> [Star] {
+        (1...Int(max(1, span * span / 4500))).map { i in
+            let near = pow(noise(i, 3), 5), beat = noise(i, 4), circle = 2 * Double.pi
+            return Star(color: colors[i % colors.count], along: Float((noise(i, 1) * span - t * (4 + 22 * near)).truncatingRemainder(dividingBy: span)),
+                        across: Float((noise(i, 2) - 0.5) * span), near: Float(near), beat: Float(beat),
+                        slow: Float((t * (1.1 + beat) + beat * 40).remainder(dividingBy: circle)), fast: Float((t * (2.3 + 1.7 * beat) + beat * 90).remainder(dividingBy: circle)))
         }
-        var halos: [Mark] = []
-        let dots = all.map { star in
-            let along = (star.along * span - t * (4 + 22 * star.near)).truncatingRemainder(dividingBy: span)
-            var mark = Mark(at: SIMD2(Float((along < 0 ? along + span : along) - span / 2), Float(star.across * span)), half: Float(0.5 + 0.9 * star.near), color: star.color)
-            mark.color.w = Float(0.3 + 0.7 * star.near)
-            if twinkling, star.near > 0.6 {
-                // Two beats that never line up read as shimmer rather than blinking.
-                let light = 0.72 + 0.16 * sin(t * (1.1 + star.beat) + star.beat * 40) + 0.12 * sin(t * (2.3 + 1.7 * star.beat) + star.beat * 90)
-                mark.color.w *= Float(light)
-                halos.append(Mark(at: mark.at, half: mark.half * 6, soft: 2, color: star.color * SIMD4(1, 1, 1, Float(0.42 * light * star.near))))
-            }
-            return mark
-        }
-        return [.dots(halos), .dots(dots)]
     }
 
     /// Blue-white, white, yellow and orange, as hot to cool stars look.
