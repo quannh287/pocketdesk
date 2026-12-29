@@ -219,7 +219,7 @@ final class HostModel {
 
     /// FOCUS_NOW=HH:mm shows the office-hours screens at another time of day.
     static func now() -> Date {
-        ProcessInfo.processInfo.environment["FOCUS_NOW"].map { OfficeHours.time($0, on: .now) } ?? .now
+        demoTime.map { OfficeHours.time($0, on: .now) } ?? .now
     }
 
     var agentToken: String { host?.agentToken() ?? "" }
@@ -227,6 +227,8 @@ final class HostModel {
     // MARK: - iCloud Drive
 
     /// FOCUS_ICLOUD=<folder> stands in for iCloud Drive; two demo runs given the same one share their tasks.
+    /// Read once: `environment` builds a dictionary of every variable, and the wallpaper asks for the time on every frame.
+    private static let demoTime = ProcessInfo.processInfo.environment["FOCUS_NOW"]
     private static let demoDrive = ProcessInfo.processInfo.environment["FOCUS_ICLOUD"].map { URL(filePath: $0) }
 
     /// The demo never reaches the real iCloud Drive: without a stand-in it points where nothing exists.

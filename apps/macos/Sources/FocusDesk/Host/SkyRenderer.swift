@@ -10,6 +10,42 @@ struct Mark {
     var color: SIMD4<Float>
 }
 
+/// What the shader needs to find a planet's trail by itself.
+struct Trail {
+    static let step: Float = 5
+
+    var color: SIMD4<Float>
+    /// Radius of the orbit, where the planet is on it now, and how far it turns per point of trail.
+    var radius, angle, turn: Float
+    /// Phase of the ripple a lapse leaves.
+    var wave: Float
+    var speed, start, tail, size, sun: Float
+    var isNear = false
+    /// Seconds since each lapse.
+    var ages: [Float]
+
+    var count: Int { Int((isNear ? min(tail, size * 0.6 + Self.step) : tail) / Self.step) + 1 }
+}
+
+/// A trail as the shader reads it.
+struct Wake {
+    var color: SIMD4<Float>
+    var radius, angle, turn, wave, speed, start, tail, size, sun, step: Float
+    var near, lapses: UInt32
+
+    init(_ t: Trail, alpha: Float = 1) {
+        color = t.color * SIMD4(1, 1, 1, alpha)
+        (radius, angle, turn, wave, speed) = (t.radius, t.angle, t.turn, t.wave, t.speed)
+        (start, tail, size, sun, step) = (t.start, t.tail, t.size, t.sun, Trail.step)
+        (near, lapses) = (t.isNear ? 1 : 0, UInt32(t.ages.count))
+    }
+}
+
+struct Rock: BitwiseCopyable {
+    var color: SIMD4<Float>
+    var orbit, angle, rate, off, half: Float
+}
+
 struct Globe {
     var at: SIMD2<Float>
     var radius: Float
@@ -35,14 +71,7 @@ struct SunLook {
 
 /// One step of a frame; a frame is drawn back to front.
 enum SkyCall {
-    case dots([Mark]), strip([Mark]), globe(Globe), sun(SunLook)
-
-    var marks: [Mark] {
-        switch self {
-        case .dots(let marks), .strip(let marks): marks
-        case .globe, .sun: []
-        }
-    }
+    case dots([Mark]), strip([Mark]), trail(Trail), rocks(near: Bool), globe(Globe), sun(SunLook)
 }
 
 extension SIMD4<Float> {
@@ -56,7 +85,7 @@ extension SIMD4<Float> {
     static let shared = try? SkyKit()
 
     let queue: MTLCommandQueue
-    let galaxy, dots, strip, globe, sun: MTLRenderPipelineState
+    let galaxy, dots, strip, trail, rocks, stars, globe, sun: MTLRenderPipelineState
     private(set) var maps: MTLTexture?
     private var loading: Task<Void, Never>?
 
@@ -80,6 +109,9 @@ extension SIMD4<Float> {
         galaxy = try pipeline("galaxyVertex", "galaxyFragment")
         dots = try pipeline("dotVertex", "inkFragment")
         strip = try pipeline("stripVertex", "inkFragment")
+        trail = try pipeline("trailVertex", "inkFragment")
+        rocks = try pipeline("rockVertex", "inkFragment")
+        stars = try pipeline("starVertex", "inkFragment")
         globe = try pipeline("globeVertex", "globeFragment")
         sun = try pipeline("sunVertex", "sunFragment")
     }
@@ -142,9 +174,10 @@ struct SkyView: NSViewRepresentable {
         view.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
         view.layer?.isOpaque = parts.contains(.sky)
         view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: parts.contains(.sky) ? 1 : 0)
-        // The motion is slow, and it runs for hours.
-        view.preferredFramesPerSecond = 30
+        // MTKView's own timer wakes at the display's full rate whatever rate it draws at.
+        view.isPaused = true
         view.delegate = context.coordinator
+        context.coordinator.start(view)
         context.coordinator.load(view, galaxy: parts.contains(.sky) ? (displayScale > 1 ? 8 : 4) : nil)
         return view
     }
@@ -152,13 +185,32 @@ struct SkyView: NSViewRepresentable {
     func updateNSView(_ view: MTKView, context: Context) {
         context.coordinator.look = self
         context.coordinator.still = still
-        view.isPaused = paused || still
+        context.coordinator.link?.isPaused = paused || still
         view.enableSetNeedsDisplay = still
         if still { view.needsDisplay = true }
     }
 
+    static func dismantleNSView(_ view: MTKView, coordinator: SkyRenderer) { coordinator.link?.invalidate() }
+
     private final class ClickThrough: MTKView {
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+}
+
+/// Things the shader moves by itself from a moment they were laid out at. Laid out again now and then: its 32-bit time gets coarse.
+struct Laid<Thing: BitwiseCopyable> {
+    private var since = 0.0, span = 0.0
+    private(set) var things: MTLBuffer?
+    private(set) var count = 0
+
+    /// Seconds since they were laid out.
+    mutating func age(at t: Double, span: Double = 0, _ device: MTLDevice, lay: () -> [Thing]) -> Float {
+        if things == nil || span != self.span || t - since > 600 {
+            let all = lay()
+            things = device.makeBuffer(bytes: all, length: all.count * MemoryLayout<Thing>.stride)
+            (since, self.span, count) = (t, span, all.count)
+        }
+        return Float(t - since)
     }
 }
 
@@ -172,14 +224,32 @@ struct SkyView: NSViewRepresentable {
         var mapSize: SIMD2<Float>
     }
 
+    /// Same layout as in the shader.
+    private struct Drift {
+        var time: Float, span: Float = 0, size: Float = 0, alpha: Float = 1
+        var twinkling: UInt32 = 0, part: UInt32 = 0
+    }
+
     var look: SkyView?
     var still = false
+    private(set) var link: CADisplayLink?
+    private weak var view: MTKView?
     private var image: MTLTexture?
-    private var stars = Stars()
+    private var stars = Laid<Star>(), rocks = Laid<Rock>()
     /// Seconds shown so far; stands still while paused, so nothing jumps on the way back.
     private var clock = ProcessInfo.processInfo.environment["FOCUS_SKY"].flatMap(Double.init) ?? 0
     private var last: CFTimeInterval?
     private var systemAlpha = 0.0, imageAlpha = 0.0, galaxy: Double?, energy: Double?
+
+    func start(_ view: MTKView) {
+        self.view = view
+        link = view.displayLink(target: self, selector: #selector(tick))
+        // The motion is slow, and it runs for hours.
+        link?.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 30, preferred: 30)
+        link?.add(to: .main, forMode: .common)
+    }
+
+    @objc private func tick() { view?.draw() }
 
     func load(_ view: MTKView, galaxy scale: Int?) {
         Task { [weak self, weak view] in
@@ -221,75 +291,79 @@ struct SkyView: NSViewRepresentable {
         encoder.setVertexBytes(&scene, length: MemoryLayout<Scene>.stride, index: 0)
         encoder.setFragmentBytes(&scene, length: MemoryLayout<Scene>.stride, index: 0)
 
-        var calls: [SkyCall] = []
         if look.parts.contains(.sky) {
             if let image {
                 encoder.setRenderPipelineState(kit.galaxy)
                 encoder.setFragmentTexture(image, index: 0)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             }
-            calls += stars.draw(in: view.bounds.size, at: clock, twinkling: look.parts.contains(.events) && !still)
+            let span = hypot(view.bounds.width, view.bounds.height) + 8, twinkling = look.parts.contains(.events) && !still
+            let age = stars.age(at: clock, span: span, kit.queue.device) { Star.all(span: span, at: clock) }
+            // Halos under the stars.
+            for part: UInt32 in twinkling ? [1, 0] : [0] {
+                draw(stars, Drift(time: age, span: Float(span), twinkling: twinkling ? 1 : 0, part: part), kit.stars, encoder)
+            }
         }
         if look.parts.contains(.system), let maps = kit.maps {
             encoder.setFragmentTexture(maps, index: 0)
             let wall = Date.now
             let shakes = still ? [] : look.lapses.map { clock - wall.timeIntervalSince($0) }
             let system = SolarSystem(size: look.size, width: view.bounds.width, shakes: shakes, energy: energy!, events: look.parts.contains(.events) && !still)
-            calls += system.draw(at: clock).map(faded)
-        }
-        // One buffer for every dot and strip: allocating one each took a quarter of the frame.
-        var marks: [Mark] = []
-        for call in calls { marks += call.marks }
-        if let ink = marks.isEmpty ? nil : kit.queue.device.makeBuffer(bytes: marks, length: marks.count * MemoryLayout<Mark>.stride) {
-            var from = 0
-            for call in calls { encode(call, encoder, kit, ink, &from) }
+            for call in system.draw(at: clock) { encode(call, encoder, kit) }
         }
         encoder.endEncoding()
         if let drawable = view.currentDrawable { buffer.present(drawable) }
         buffer.commit()
     }
 
-    private func encode(_ call: SkyCall, _ encoder: MTLRenderCommandEncoder, _ kit: SkyKit, _ ink: MTLBuffer, _ from: inout Int) {
+    private func draw<Thing: BitwiseCopyable>(_ laid: Laid<Thing>, _ drift: Drift, _ pipeline: MTLRenderPipelineState, _ encoder: MTLRenderCommandEncoder) {
+        var drift = drift
+        encoder.setRenderPipelineState(pipeline)
+        encoder.setVertexBuffer(laid.things, offset: 0, index: 1)
+        encoder.setVertexBytes(&drift, length: MemoryLayout<Drift>.stride, index: 2)
+        encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: laid.count)
+    }
+
+    /// The system appears gently once its maps are ready, so everything takes `systemAlpha`.
+    private func encode(_ call: SkyCall, _ encoder: MTLRenderCommandEncoder, _ kit: SkyKit) {
+        let alpha = Float(systemAlpha)
         func use(_ marks: [Mark]) {
-            encoder.setVertexBuffer(ink, offset: from * MemoryLayout<Mark>.stride, index: 1)
-            from += marks.count
+            let marks = alpha < 1 ? marks.map { var m = $0; m.color.w *= alpha; return m } : marks
+            encoder.setVertexBytes(marks, length: marks.count * MemoryLayout<Mark>.stride, index: 1)
         }
         switch call {
         case .dots(let marks):
-            guard !marks.isEmpty else { return }
             use(marks)
             encoder.setRenderPipelineState(kit.dots)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: marks.count)
         case .strip(let marks):
             use(marks)
-            guard marks.count > 1 else { return }
             var count = UInt32(marks.count)
             encoder.setVertexBytes(&count, length: 4, index: 2)
             encoder.setRenderPipelineState(kit.strip)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: marks.count * 2)
+        case .trail(let t):
+            let ages = t.ages.isEmpty ? [0] : t.ages
+            var wake = Wake(t, alpha: alpha)
+            encoder.setVertexBytes(&wake, length: MemoryLayout<Wake>.stride, index: 1)
+            encoder.setVertexBytes(ages, length: ages.count * 4, index: 2)
+            encoder.setRenderPipelineState(kit.trail)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: t.count * 2)
+        case .rocks(let near):
+            let age = rocks.age(at: clock, kit.queue.device) { SolarSystem.rocks(at: clock) }
+            draw(rocks, Drift(time: age, size: Float(look?.size ?? 0), alpha: alpha, part: near ? 1 : 0), kit.rocks, encoder)
         case .globe(var globe):
+            globe.alpha = alpha
             encoder.setVertexBytes(&globe, length: MemoryLayout<Globe>.stride, index: 1)
             encoder.setFragmentBytes(&globe, length: MemoryLayout<Globe>.stride, index: 1)
             encoder.setRenderPipelineState(kit.globe)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         case .sun(var sun):
+            sun.alpha = alpha
             encoder.setVertexBytes(&sun, length: MemoryLayout<SunLook>.stride, index: 1)
             encoder.setFragmentBytes(&sun, length: MemoryLayout<SunLook>.stride, index: 1)
             encoder.setRenderPipelineState(kit.sun)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
-        }
-    }
-
-    /// The system appears gently once its maps are ready.
-    private func faded(_ call: SkyCall) -> SkyCall {
-        guard systemAlpha < 1 else { return call }
-        let alpha = Float(systemAlpha)
-        func fade(_ marks: [Mark]) -> [Mark] { marks.map { var m = $0; m.color.w *= alpha; return m } }
-        switch call {
-        case .dots(let marks): return .dots(fade(marks))
-        case .strip(let marks): return .strip(fade(marks))
-        case .globe(var globe): globe.alpha = alpha; return .globe(globe)
-        case .sun(var sun): sun.alpha = alpha; return .sun(sun)
         }
     }
 }
