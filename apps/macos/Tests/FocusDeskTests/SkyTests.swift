@@ -58,6 +58,27 @@ struct SkyTests {
         #expect(scene(t + 100, shakes).trails.allSatisfy { $0.ages.isEmpty })
     }
 
+    @Test func lightBendsAroundTheHole() {
+        // Far out it turns by twice the horizon's radius over the distance it passes at.
+        let far = BlackHole.path(offset: 20)
+        let out = Double(far.firstIndex { $0 < 0 }!) / Double(BlackHole.columns - 1) * 2 * .pi
+        #expect(abs(out - .pi - 2 / 20) < 0.03)
+        #expect(BlackHole.path(offset: BlackHole.shadow * 1.02).allSatisfy { $0 < 1 })
+        #expect(BlackHole.path(offset: BlackHole.shadow * 0.98).last! > 1)
+        #expect(BlackHole.paths().count == BlackHole.rows * BlackHole.columns)
+    }
+
+    @Test func holeOpensOnlyDuringAFocusRound() {
+        var f = FocusSnapshot.empty
+        #expect(!f.isInFocusRound)
+        f.isFocusing = true
+        #expect(f.isInFocusRound)
+        f.phase = "break"
+        #expect(!f.isInFocusRound)
+        #expect(WallpaperScene.allCases.map { $0.showsHole(focusing: true) } == [true, false, true])
+        #expect(WallpaperScene.allCases.map { $0.showsHole(focusing: false) } == [false, false, true])
+    }
+
     @Test func sunFollowsTheFocusSession() {
         var f = FocusSnapshot.empty
         let idle = f.sunEnergy(now: 0)

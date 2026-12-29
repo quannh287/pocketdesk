@@ -7,13 +7,15 @@ enum SkyShader {
     using namespace metal;
 
     // Same layout as the Swift structs in SkyRenderer.swift.
-    struct Scene { float2 size; float2 course; float2 drift; float scale; float galaxy; float2 mapSize; };
+    struct Scene { float2 size; float2 course; float2 drift; float scale; float galaxy; float2 mapSize; float lens; };
     struct Mark { float2 at; float half_; float soft; float4 color; };
     struct Trail { float4 color; float radius, angle, turn, wave, speed, start, tail, size, sun, step; uint near, lapses; };
     struct Star { float4 color; float along, across, near, beat, slow, fast; };
     struct Rock { float4 color; float orbit, angle, rate, off, half_; };
     struct Drift { float time, span, size, alpha; uint twinkling, part; };
     struct Globe { float2 at; float radius; float angle; float4 light; float4 air; float map; float spin; float rings; float alpha; };
+    struct Hole { float2 seeds, shares; float unit, energy, shake, wave, alpha; };
+    struct Crumb { float4 color; float way, rate, from, angle, lean, node, half_; };
     struct Sun { float radius; float angle; float spin; float time; float energy; float alpha; };
 
     constant float LEAN = 0.36, UPRIGHT = 0.93295;
@@ -54,7 +56,10 @@ enum SkyShader {
     fragment float4 galaxyFragment(Flat in [[stage_in]], constant Scene &s [[buffer(0)]], texture2d<float> image [[texture(0)]]) {
         constexpr sampler linear(filter::linear);
         float fill = max(s.size.x / s.mapSize.x, s.size.y / s.mapSize.y) * 1.05;
-        float2 uv = in.at * s.size / (s.mapSize * fill) + 0.5 + s.drift;
+        float2 at = in.at * s.size;
+        // A hole in the middle bends what is behind it: each spot shows light from closer in, and from the far side near the hole.
+        at *= 1 - s.lens * s.lens / max(dot(at, at), 0.1 * s.lens * s.lens + 1e-3);
+        float2 uv = at / (s.mapSize * fill) + 0.5 + s.drift;
         return float4(max(0.0, image.sample(linear, uv).rgb * s.galaxy + dither(in.position.xy)), 1);
     }
 
@@ -77,6 +82,12 @@ enum SkyShader {
     vertex Ink stripVertex(uint id [[vertex_id]], constant Scene &s [[buffer(0)]], const device Mark *marks [[buffer(1)]], constant uint &count [[buffer(2)]]) {
         uint i = id / 2;
         return stripEdge(marks[i], marks[i == 0 ? 0 : i - 1].at, marks[min(i + 1, count - 1)].at, id, s);
+    }
+
+    // Where something behind the hole is seen; `ring` is the square of the radius it would show as when right behind.
+    static float2 aside(float2 p, float ring) {
+        float d = max(length(p), 1e-3);
+        return p * (d + sqrt(d * d + 4 * ring)) / (2 * d);
     }
 
     // MARK: orbits
@@ -121,6 +132,7 @@ enum SkyShader {
         Star star = stars[i];
         float along = fmod(star.along - d.time * (4 + 22 * star.near), d.span);
         Mark m = { float2((along < 0 ? along + d.span : along) - d.span / 2, star.across), 0.5 + 0.9 * star.near, 0, float4(star.color.rgb, 0.3 + 0.7 * star.near) };
+        m.at = aside(m.at, s.lens * s.lens);
         bool shimmers = d.twinkling && star.near > 0.6;
         // Two beats that never line up read as shimmer rather than blinking.
         float light = shimmers ? 0.72 + 0.16 * sin(star.slow + d.time * (1.1 + star.beat)) + 0.12 * sin(star.fast + d.time * (2.3 + 1.7 * star.beat)) : 1;
@@ -244,6 +256,135 @@ enum SkyShader {
             out = float4(rgb, 1) * cover + out * (1 - cover);
         }
         return out * sun.alpha;
+    }
+
+    // MARK: black hole
+
+    // Sine and cosine of how far the eye is above the disk: much higher and the arch becomes a plain ring.
+    constant float2 RISE = float2(0.2079, 0.9781);
+    constant float SHADOW = 2.598076, REACH = 24, INNER = 2.35, OUTER = 20, WIDE = 21;
+
+    vertex Ball holeVertex(uint id [[vertex_id]], constant Scene &s [[buffer(0)]], constant Hole &h [[buffer(1)]]) {
+        float2 p = (float2(id & 1, id >> 1) * 2 - 1) * WIDE;
+        return { project(p * h.unit, s), float2(p.x, -p.y) };
+    }
+
+    // `noise` from a table: hashing it for every pixel doubles the GPU time of the hole.
+    static float grit(texture3d<float> grain, float3 p) {
+        constexpr sampler around(filter::linear, address::repeat);
+        float3 f = fract(p);
+        return grain.sample(around, (floor(p) + f * f * (3 - 2 * f) + 0.5) / float(grain.get_width())).r;
+    }
+
+    // Gas `r` from the centre at `angle`: light, and how much it covers. Detail finer than `blur`, the distance one pixel spans, would crawl.
+    // `facing` is 1 on the side toward the eye, -1 behind the hole.
+    static float4 gas(float r, float angle, float facing, float blur, constant Hole &h, texture3d<float> grain) {
+        r *= 1 + 0.07 * h.shake * sin(h.wave - r * 1.6);
+        float4 light = 0;
+        float3 keep = 1 - smoothstep(0.4, 1.3, blur * float3(3.4, 9, 22));
+        for (int i = 0; i < 2; i++) {
+            float age = (h.shares[i] - 0.5) * 26, seed = h.seeds[i];
+            float around = angle - age * 2.2 * pow(r, -1.5) + 1.6 * log(r);
+            float2 dir = float2(cos(around), sin(around));
+            // Drifts inward with age.
+            float along = r + age * 0.05;
+            float broad = grit(grain, float3(dir * 1.9, along * 0.9 + seed * 31));
+            // Further out rings give way to billows: the same gas, pushed about by slower gas.
+            float loose = smoothstep(3.0, 7.0, r), push = (broad - 0.5) * 1.6 * loose;
+            float rings = mix(0.5, grit(grain, float3(dir * 2.6, along * 3.4 + push + seed * 17)), keep.x) * 0.4
+                + mix(0.5, grit(grain, float3(dir * 5.5, along * 9 + push * 3 + seed * 13)), keep.y) * 0.35 + mix(0.5, grit(grain, float3(dir * 11, along * 22 + push * 5 + seed * 7)), keep.z) * 0.25;
+            float2 flat = dir * r;
+            float puff = grit(grain, float3(flat * 0.8 + push, seed * 5)) * 0.4 + grit(grain, float3(flat * 2.1 + push * 2, seed * 3)) * 0.3
+                + mix(0.5, grit(grain, float3(flat * 5.3 + push * 3, seed * 9)), keep.x) * 0.2 + mix(0.5, grit(grain, float3(flat * 12.0, seed * 11)), keep.y) * 0.1;
+            light += float4(broad, rings, puff, 0) * (1 - abs(2 * h.shares[i] - 1));
+        }
+        float loose = smoothstep(3.0, 7.5, r);
+        float streak = smoothstep(0.28, 0.72, mix(light.x * 0.2 + light.y * 0.8, light.y * 0.45 + light.z * 0.55, loose));
+        float billow = smoothstep(0.34, 0.64, light.z);
+        // How far out the gas still glows; past that it is smoke that only dims what is behind.
+        float lit = 1 - smoothstep(6.5, 17.0, r + 6 * (light.z - 0.5) + 2.5 * (light.x - 0.5));
+        float thick = 1 - smoothstep(8.0, OUTER, r + 9 * (light.z - 0.5));
+        float shown = smoothstep(INNER, INNER + max(0.12, 2 * blur), r) * thick;
+        float heat = 1 - smoothstep(INNER, 9.0, r + 2 * (light.x - 0.5));
+        // The far side shows its hot inner face; the near side is seen through its own cooler gas.
+        float shade = smoothstep(-0.1, 0.75, facing) * smoothstep(2.6, 4.6, r);
+        float3 rgb = mix(float3(0.52, 0.17, 0.07), float3(1.0, 0.55, 0.29), saturate(heat * 0.65 + streak * 0.55 - shade * 0.25));
+        rgb = mix(rgb, float3(1, 0.91, 0.82), saturate(heat * 1.3 - 0.45 + 0.6 * (streak - 0.5) - shade * 0.75));
+        rgb = mix(rgb, float3(0.90, 0.88, 0.96), smoothstep(4.0, INNER, r) * 0.6);
+        float bright = (0.10 + 0.95 * streak + 0.30 * heat * heat) * mix(1.0, 0.25 + 0.75 * billow, loose) * (0.55 + 0.55 * heat) * lit * (1 + 0.25 * shade);
+        bright *= (0.85 + 0.4 * h.energy) * (1 - 0.3 * h.shake);
+        float cover = saturate(mix(0.45 + 0.5 * streak + 0.3 * heat, 0.25 + 0.75 * billow, loose));
+        return float4(saturate(rgb * bright) * min(1.0, cover + 0.15), cover) * shown;
+    }
+
+    // 1/distance of a ray after it has turned this far around the hole.
+    static float ray(texture2d<float> paths, float turned, float row) {
+        constexpr sampler table(filter::linear, address::clamp_to_edge);
+        float2 cells = float2(paths.get_width(), paths.get_height());
+        return paths.sample(table, float2(mix(0.5, cells.x - 0.5, turned / (2 * M_PI_F)), row) / cells).r;
+    }
+
+    fragment float4 holeFragment(Ball in [[stage_in]], constant Scene &s [[buffer(0)]], constant Hole &h [[buffer(1)]], texture2d<float> paths [[texture(1)]], texture3d<float> grain [[texture(2)]]) {
+        float2 p = in.at;
+        float b = max(length(p), 1e-3), pixel = 1 / (h.unit * s.scale);
+        // The eye, and where this ray passes the centre; the disk lies flat, y up.
+        float3 eye = float3(0, RISE.x, RISE.y), side = float3(p.x, p.y * RISE.y, -p.y * RISE.x) / b;
+        float across = b < SHADOW ? 0.5 - 0.5 * sqrt(1 - b / SHADOW) : 0.5 + 0.5 * sqrt(min(1.0, (b - SHADOW) / (REACH - SHADOW)));
+        float rows = paths.get_height(), row = b < SHADOW ? mix(0.5, rows / 2 - 0.5, across * 2) : mix(rows / 2 + 0.5, rows - 0.5, across * 2 - 1);
+        float4 out = 0;
+        // Every ray meets the disk's plane each half turn: first the top, then, bent right around, the underside.
+        for (int i = 0; i < 2; i++) {
+            float turned = atan2(RISE.x, -side.y) + i * M_PI_F;
+            float near = ray(paths, turned, row);
+            float3 hit = eye * cos(turned) + side * sin(turned);
+            // Far out the gas is not flat: look again where the plane would be at its height there.
+            float r0 = 1 / clamp(near, 0.05, 1.0);
+            float high = 0.085 * r0 * smoothstep(3.0, 9.0, r0) * (grit(grain, float3(hit.xz * r0 * 0.55, 3)) + 0.5 * grit(grain, float3(hit.xz * r0 * 1.5, 9)) - 0.75);
+            turned = atan2(RISE.x - high / r0, -side.y) + i * M_PI_F;
+            near = ray(paths, turned, row);
+            hit = eye * cos(turned) + side * sin(turned);
+            float blur = fwidth(near) / max(near * near, 1e-4);
+            if (near < 1 / (OUTER + 4) || near > 1 / INNER) { continue; }
+            out = over(out, gas(1 / near, atan2(hit.z, hit.x), hit.z, blur, h, grain));
+        }
+        float front = out.a, dark = saturate((SHADOW - b) / pixel + 0.5);
+        out = over(out, float4(0, 0, 0, dark));
+        // Light that circled the hole before it left.
+        float line = max(0.03, 0.8 * pixel), off = (b - SHADOW - line) / line;
+        float ring = exp(-off * off) * (0.55 + 0.25 * h.energy) * (1 - 0.85 * front);
+        out += float4(float3(1, 0.88, 0.76) * ring, ring);
+        float glow = (0.10 + 0.10 * h.energy) * exp(-max(0.0, length(p * float2(0.62, 1)) - 3.2) / 1.9) * (1 - smoothstep(8.0, 11.0, b)) * (1 - dark);
+        out.rgb += float3(1, 0.66, 0.44) * glow + dither(in.position.xy) * step(0.003, glow);
+        out.a = saturate(out.a + glow * 0.5);
+        return saturate(out) * h.alpha;
+    }
+
+    // Falls faster and turns faster the closer it is; `way` runs 0...1. xy as seen, z toward the eye, w the distance left.
+    static float4 fall(Crumb c, float way, constant Hole &h) {
+        float left = sqrt(saturate(1 - way));
+        float r = mix(INNER + 0.6, c.from, left) * (1 + 0.14 * h.shake * sin(h.wave + c.angle));
+        float angle = c.angle + 2.3 * log(c.from / r), lean = c.lean * smoothstep(5.0, 24.0, r);
+        float3 q = float3(cos(angle), sin(angle - c.node) * sin(lean), sin(angle)) * r;
+        float2 seen = float2(q.x, q.y * RISE.y - q.z * RISE.x);
+        float z = q.z * RISE.y + q.y * RISE.x;
+        return float4(aside(seen, 2 * max(0.0, -z)) * float2(1, -1) * h.unit, z, r);
+    }
+    vertex Ink crumbVertex(uint id [[vertex_id]], uint i [[instance_id]], constant Scene &s [[buffer(0)]], const device Crumb *crumbs [[buffer(1)]], constant Hole &h [[buffer(2)]], constant Drift &d [[buffer(3)]]) {
+        Crumb c = crumbs[i];
+        float way = fract(c.way + d.time * c.rate);
+        // Pulled into a longer thread the closer it gets.
+        float step_ = 0.0002 + 0.005 * way * way * way, back = (id / 2) * step_;
+        float4 head = fall(c, way, h), at = fall(c, max(0.0, way - back), h);
+        float warm = 1 - smoothstep(6.0, 15.0, at.w);
+        float shown = smoothstep(0.0, 0.12, way) * (1 - smoothstep(0.965, 1.0, way)) * pow(saturate(1 - back / (step_ * 23)), 1.5) * (1 - 0.4 * h.shake);
+        // The dark middle is where the eyes rest.
+        shown *= smoothstep(SHADOW * 1.05, SHADOW * 1.7, length(at.xy) / h.unit);
+        // Round in front, thin at the end.
+        float round_ = back == 0 ? 0 : min(1.0, sqrt(length(at.xy - head.xy) / c.half_));
+        Mark m = { at.xy, c.half_ * round_ * (1 - 0.8 * back / (step_ * 23)), 0, float4(mix(c.color.rgb, float3(1, 0.74, 0.5), warm), c.color.a * shown * h.alpha) };
+        Ink out = stripEdge(m, fall(c, max(0.0, way - back + step_ * 0.5), h).xy, fall(c, max(0.0, way - back - step_ * 0.5), h).xy, id, s);
+        if ((head.z >= 0) != (d.part == 1)) { out.position = float4(2, 2, 0, 1); }
+        return out;
     }
     """
 }

@@ -55,6 +55,7 @@
 - [0038 — Nhiều Mac dùng chung task qua một file trên iCloud Drive (bổ sung 0003)](adr/0038-icloud-drive-handoff.md) (Accepted)
 - [0039 — Quét, chọn và ghi Jira trên cùng một trang (sửa 0024, 0027, 0035)](adr/0039-jira-one-page.md) (Accepted)
 - [0040 — Tập chú ý là một thói quen theo phút có cửa sổ riêng (bổ sung 0031)](adr/0040-attention-training.md) (Accepted)
+- [0041 — A black hole for focus: a second attention scene, and the wallpaper during a round (extends 0040)](adr/0041-black-hole-sky.md) (Accepted)
 
 ## Quy ước
 

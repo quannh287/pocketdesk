@@ -71,7 +71,7 @@ struct SunLook {
 
 /// One step of a frame; a frame is drawn back to front.
 enum SkyCall {
-    case dots([Mark]), strip([Mark]), trail(Trail), rocks(near: Bool), globe(Globe), sun(SunLook)
+    case dots([Mark]), strip([Mark]), trail(Trail), rocks(near: Bool), globe(Globe), sun(SunLook), hole(HoleLook), crumbs(HoleLook, near: Bool)
 }
 
 extension SIMD4<Float> {
@@ -85,7 +85,11 @@ extension SIMD4<Float> {
     static let shared = try? SkyKit()
 
     let queue: MTLCommandQueue
-    let galaxy, dots, strip, trail, rocks, stars, globe, sun: MTLRenderPipelineState
+    let galaxy, dots, strip, trail, rocks, stars, globe, sun, hole, crumbs: MTLRenderPipelineState
+    /// How light bends around a black hole; a couple of milliseconds to work out, once.
+    lazy var paths = bend()
+    /// Random values the hole's gas is made of.
+    lazy var grain = scatter()
     private(set) var maps: MTLTexture?
     private var loading: Task<Void, Never>?
 
@@ -114,6 +118,26 @@ extension SIMD4<Float> {
         stars = try pipeline("starVertex", "inkFragment")
         globe = try pipeline("globeVertex", "globeFragment")
         sun = try pipeline("sunVertex", "sunFragment")
+        hole = try pipeline("holeVertex", "holeFragment")
+        crumbs = try pipeline("crumbVertex", "inkFragment")
+    }
+
+    private func scatter() -> MTLTexture? {
+        let side = 64, d = MTLTextureDescriptor()
+        d.textureType = .type3D
+        d.pixelFormat = .r8Unorm
+        (d.width, d.height, d.depth) = (side, side, side)
+        let texture = queue.device.makeTexture(descriptor: d)
+        let values = (0..<side * side * side).map { _ in UInt8.random(in: 0...255) }
+        texture?.replace(region: MTLRegionMake3D(0, 0, 0, side, side, side), mipmapLevel: 0, slice: 0, withBytes: values, bytesPerRow: side, bytesPerImage: side * side)
+        return texture
+    }
+
+    private func bend() -> MTLTexture? {
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r32Float, width: BlackHole.columns, height: BlackHole.rows, mipmapped: false)
+        let texture = queue.device.makeTexture(descriptor: d)
+        texture?.replace(region: MTLRegionMake2D(0, 0, d.width, d.height), mipmapLevel: 0, withBytes: BlackHole.paths(), bytesPerRow: d.width * 4)
+        return texture
     }
 
     func loadMaps() async {
@@ -165,6 +189,10 @@ struct SkyView: NSViewRepresentable {
     var galaxy = 1.0
     /// How active the sun looks, 0...1, asked for on every frame.
     var energy: @MainActor () -> Double = { 0.5 }
+    /// A black hole in the sun's place; one fades into the other.
+    var hole = false
+    /// Size of the hole next to what suits the space the solar system takes.
+    var holeZoom = 1.0
 
     func makeCoordinator() -> SkyRenderer { SkyRenderer() }
 
@@ -222,6 +250,7 @@ struct Laid<Thing: BitwiseCopyable> {
         var scale: Float
         var galaxy: Float
         var mapSize: SIMD2<Float>
+        var lens: Float
     }
 
     /// Same layout as in the shader.
@@ -235,18 +264,23 @@ struct Laid<Thing: BitwiseCopyable> {
     private(set) var link: CADisplayLink?
     private weak var view: MTKView?
     private var image: MTLTexture?
-    private var stars = Laid<Star>(), rocks = Laid<Rock>()
+    private var stars = Laid<Star>(), rocks = Laid<Rock>(), crumbs = Laid<Crumb>()
     /// Seconds shown so far; stands still while paused, so nothing jumps on the way back.
     private var clock = ProcessInfo.processInfo.environment["FOCUS_SKY"].flatMap(Double.init) ?? 0
     private var last: CFTimeInterval?
-    private var systemAlpha = 0.0, imageAlpha = 0.0, galaxy: Double?, energy: Double?
+    private var systemAlpha = 0.0, imageAlpha = 0.0, galaxy: Double?, energy: Double?, hole: Double?
 
     func start(_ view: MTKView) {
         self.view = view
         link = view.displayLink(target: self, selector: #selector(tick))
-        // The motion is slow, and it runs for hours.
-        link?.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 30, preferred: 30)
+        pace(30)
         link?.add(to: .main, forMode: .common)
+    }
+
+    /// The motion is slow, and it runs for hours.
+    private func pace(_ rate: Float) {
+        guard let link, link.preferredFrameRateRange.preferred != rate else { return }
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
     }
 
     @objc private func tick() { view?.draw() }
@@ -279,6 +313,11 @@ struct Laid<Thing: BitwiseCopyable> {
         }
         galaxy = ease(galaxy, look.galaxy, 0.5)
         energy = ease(energy, look.energy(), 4)
+        let step = dt / 4, target = look.hole ? 1.0 : 0
+        hole = still ? target : hole.map { $0 + min(step, max(-step, target - $0)) } ?? target
+        let turned = hole! * hole! * (3 - 2 * hole!)
+        // The hole's gas costs the GPU three times the solar system, and moves slower.
+        pace(turned == 1 ? 20 : 30)
         imageAlpha = still ? 1 : min(1, imageAlpha + (image == nil ? 0 : dt / 1.5))
         systemAlpha = still ? 1 : min(1, systemAlpha + (kit.maps == nil ? 0 : dt / 0.6))
 
@@ -287,7 +326,8 @@ struct Laid<Thing: BitwiseCopyable> {
         // The sun circles the galaxy too slowly to see; this much sway only gives the band some depth.
         let drift = still ? .zero : SIMD2(Float(sin(clock / 190) * 0.018), Float(sin(clock / 260) * 0.010))
         var scene = Scene(size: SIMD2(Float(view.bounds.width), Float(view.bounds.height)), course: SIMD2(Float(cos(course)), Float(sin(course))), drift: drift,
-                          scale: Float(scale), galaxy: Float(galaxy! * imageAlpha), mapSize: image.map { SIMD2(Float($0.width), Float($0.height)) } ?? .one)
+                          scale: Float(scale), galaxy: Float(galaxy! * imageAlpha * (1 - 0.55 * turned)), mapSize: image.map { SIMD2(Float($0.width), Float($0.height)) } ?? .one,
+                          lens: Float(BlackHole(size: look.size * look.holeZoom).lens * turned))
         encoder.setVertexBytes(&scene, length: MemoryLayout<Scene>.stride, index: 0)
         encoder.setFragmentBytes(&scene, length: MemoryLayout<Scene>.stride, index: 0)
 
@@ -308,8 +348,16 @@ struct Laid<Thing: BitwiseCopyable> {
             encoder.setFragmentTexture(maps, index: 0)
             let wall = Date.now
             let shakes = still ? [] : look.lapses.map { clock - wall.timeIntervalSince($0) }
-            let system = SolarSystem(size: look.size, width: view.bounds.width, shakes: shakes, energy: energy!, events: look.parts.contains(.events) && !still)
-            for call in system.draw(at: clock) { encode(call, encoder, kit) }
+            let energy = energy!, alpha = Float(systemAlpha)
+            if turned < 1 {
+                let system = SolarSystem(size: look.size, width: view.bounds.width, shakes: shakes, energy: energy, events: look.parts.contains(.events) && !still)
+                for call in system.draw(at: clock) { encode(call, alpha * Float(1 - turned), encoder, kit) }
+            }
+            if turned > 0 {
+                encoder.setFragmentTexture(kit.paths, index: 1)
+                encoder.setFragmentTexture(kit.grain, index: 2)
+                for call in BlackHole(size: look.size * look.holeZoom, shakes: shakes, energy: energy).draw(at: clock) { encode(call, alpha * Float(turned), encoder, kit) }
+            }
         }
         encoder.endEncoding()
         if let drawable = view.currentDrawable { buffer.present(drawable) }
@@ -324,9 +372,8 @@ struct Laid<Thing: BitwiseCopyable> {
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: laid.count)
     }
 
-    /// The system appears gently once its maps are ready, so everything takes `systemAlpha`.
-    private func encode(_ call: SkyCall, _ encoder: MTLRenderCommandEncoder, _ kit: SkyKit) {
-        let alpha = Float(systemAlpha)
+    /// The system appears gently once its maps are ready, so everything takes an alpha.
+    private func encode(_ call: SkyCall, _ alpha: Float, _ encoder: MTLRenderCommandEncoder, _ kit: SkyKit) {
         func use(_ marks: [Mark]) {
             let marks = alpha < 1 ? marks.map { var m = $0; m.color.w *= alpha; return m } : marks
             encoder.setVertexBytes(marks, length: marks.count * MemoryLayout<Mark>.stride, index: 1)
@@ -364,6 +411,20 @@ struct Laid<Thing: BitwiseCopyable> {
             encoder.setFragmentBytes(&sun, length: MemoryLayout<SunLook>.stride, index: 1)
             encoder.setRenderPipelineState(kit.sun)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        case .hole(var hole):
+            hole.alpha = alpha
+            encoder.setVertexBytes(&hole, length: MemoryLayout<HoleLook>.stride, index: 1)
+            encoder.setFragmentBytes(&hole, length: MemoryLayout<HoleLook>.stride, index: 1)
+            encoder.setRenderPipelineState(kit.hole)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        case .crumbs(var hole, let near):
+            hole.alpha = alpha
+            var drift = Drift(time: crumbs.age(at: clock, kit.queue.device) { Crumb.all(at: clock) }, part: near ? 1 : 0)
+            encoder.setVertexBuffer(crumbs.things, offset: 0, index: 1)
+            encoder.setVertexBytes(&hole, length: MemoryLayout<HoleLook>.stride, index: 2)
+            encoder.setVertexBytes(&drift, length: MemoryLayout<Drift>.stride, index: 3)
+            encoder.setRenderPipelineState(kit.crumbs)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: Crumb.points * 2, instanceCount: crumbs.count)
         }
     }
 }

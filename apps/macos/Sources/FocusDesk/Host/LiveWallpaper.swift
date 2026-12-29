@@ -20,6 +20,9 @@ import SwiftUI
     /// Asked on every frame; the app points it at the focus session.
     var energy: @MainActor () -> Double = { 0.5 }
 
+    /// Whether a focus round is running. Read in a view body, so it has to come from something observable.
+    var focusing: @MainActor () -> Bool = { false }
+
     func apply() {
         let wanted = UserDefaults.standard.bool(forKey: Self.key) ? NSScreen.screens.map(\.frame) : []
         // Moving the Dock posts the same notification; rebuilding then would restart the sky.
@@ -41,23 +44,43 @@ import SwiftUI
         window.isExcludedFromWindowsMenu = true
         window.animationBehavior = .none
         window.backgroundColor = .black
-        window.contentView = NSHostingView(rootView: WallpaperSky(window: window, energy: { shared.energy() }))
+        window.contentView = NSHostingView(rootView: WallpaperSky(window: window, energy: { shared.energy() }, focusing: { shared.focusing() }))
         window.setFrame(frame, display: true)
         window.orderFront(nil)
         return window
     }
 }
 
+enum WallpaperScene: String, CaseIterable {
+    static let key = "wallpaperScene"
+    static var current: Self { UserDefaults.standard.string(forKey: key).flatMap(Self.init) ?? .followFocus }
+
+    /// The black hole during a focus round, the solar system otherwise.
+    case followFocus, solarSystem, blackHole
+
+    var label: LocalizedStringKey {
+        switch self {
+        case .followFocus: "Theo phiên tập trung"
+        case .solarSystem: "Hệ Mặt Trời"
+        case .blackHole: "Gargantua"
+        }
+    }
+
+    func showsHole(focusing: Bool) -> Bool { self == .blackHole || self == .followFocus && focusing }
+}
+
 private struct WallpaperSky: View {
     weak var window: NSWindow?
     let energy: @MainActor () -> Double
+    let focusing: @MainActor () -> Bool
+    @AppStorage(WallpaperScene.key) private var scene = WallpaperScene.followFocus
     @State private var covered = false
     @State private var saving = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     var body: some View {
         GeometryReader { geo in
             let size = min(geo.size.width * 0.5, geo.size.height * 0.42)
-            SkyView(parts: [.sky, .system, .events], size: size, paused: covered || saving, energy: energy)
+            SkyView(parts: [.sky, .system, .events], size: size, paused: covered || saving, energy: energy, hole: scene.showsHole(focusing: focusing()), holeZoom: 1.4)
         }
         .background(.black)
         .ignoresSafeArea()
@@ -75,17 +98,29 @@ private struct WallpaperSky: View {
 
 struct LiveWallpaperToggle: View {
     @AppStorage(LiveWallpaper.key) private var on = false
+    @AppStorage(WallpaperScene.key) private var scene = WallpaperScene.followFocus
 
     var body: some View {
         Toggle(isOn: $on) {
             Text("Hình nền động")
-            Text("Hệ Mặt Trời của bài tập chú ý trên mọi màn hình. Tạm dừng khi bị che kín hoặc ở Chế độ nguồn điện thấp.")
+            Text("Bầu trời chuyển động trên mọi màn hình. Tạm dừng khi bị che kín hoặc ở Chế độ nguồn điện thấp.")
         }
         .onChange(of: on) { LiveWallpaper.shared.apply() }
+        if on {
+            Picker(selection: $scene) {
+                ForEach(WallpaperScene.allCases, id: \.self) { Text($0.label) }
+            } label: {
+                Text("Cảnh nền")
+                if scene == .followFocus { Text("Gargantua trong vòng tập trung, Hệ Mặt Trời khi nghỉ hoặc hết phiên.") }
+            }
+        }
     }
 }
 
 extension FocusSnapshot {
+    /// Not on a break.
+    var isInFocusRound: Bool { isFocusing && phase == "focus" }
+
     /// 0...1: the sun wakes up over a focus round and calms down for the break.
     func sunEnergy(now: Int64) -> Double {
         guard isFocusing else { return 0.4 }

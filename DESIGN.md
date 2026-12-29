@@ -57,7 +57,7 @@ Pocketdesk's design system. The user picks one of the four themes below in Setti
 - **Android:** `Theme` + `C` in `Theme.kt`. `C.fg`, ... read a Compose state, so switching recomposes; `PocketTheme` rebuilds the Material scheme and system bar icons.
 - **Saved per device:** `UserDefaults` key `theme` on Apple, the `pocketdesk` SharedPreferences on Android.
 - **No hard-coded white/black** for UI: dividers use `fg` at 7%, and text on `accent` uses `onAccent`. The pairing QR keeps its white background so it stays scannable.
-- **Attention training is the exception:** its window is a black sky in every theme, and the sun, planets and stars keep their real colors (`SolarSystem.swift`, maps in `Surface.swift`, sun and shading in `SkyShader.swift`). The live wallpaper (`LiveWallpaper.swift`) shows the same sky and adds what starts and stops: comets and twinkling stars (`SkyView.Parts.events`). Attention training never gets those, because sudden motion pulls the eye away from the sun.
+- **Attention training is the exception:** its window is a black sky in every theme, and the sun, planets and stars keep their real colors (`SolarSystem.swift`, maps in `Surface.swift`, sun and shading in `SkyShader.swift`). The live wallpaper (`LiveWallpaper.swift`) shows the same sky and adds what starts and stops: comets and twinkling stars (`SkyView.Parts.events`). Attention training never gets those, because sudden motion pulls the eye away from the sun. Its other scene, and the wallpaper during a focus round, is a black hole (`BlackHole.swift`, [ADR 0041](docs/adr/0041-black-hole-sky.md)) with its own real colors.
 
 ## Unverified
 
