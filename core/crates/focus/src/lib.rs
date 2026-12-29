@@ -18,6 +18,6 @@ pub use model::{sorted_for_focus, AdoLink, WorkItem};
 pub use state::{Clock, FocusModule};
 pub use timer::{
     Mode, Phase, Tick, Timer, FOCUS_MS, LONG_BREAK_MS, OVERTIME_MS, ROUNDS_BEFORE_LONG,
-    SHORT_BREAK_MS,
+    SHORT_BREAK_MS, STALE_MS,
 };
 pub use today::{plan_days, today_view, DayMove};

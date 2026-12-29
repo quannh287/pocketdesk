@@ -10,6 +10,8 @@ pub const LONG_BREAK_MS: i64 = 15 * 60_000;
 pub const OVERTIME_MS: i64 = 5 * 60_000;
 /// A long break follows every Nth focus round.
 pub const ROUNDS_BEFORE_LONG: u32 = 4;
+/// A break that ends this much before the tick arrives means nobody was watching (ADR 0042).
+pub const STALE_MS: i64 = 60_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -64,7 +66,8 @@ pub struct Timer {
     pub overtime: bool,
     /// How long a finished round may count up before the break starts by itself; 0 = no overtime.
     pub overtime_ms: i64,
-    /// A finished break starts the next focus round instead of waiting for a tap.
+    /// A finished break starts the next focus round instead of waiting for a tap; never after a long break
+    /// or a late tick, so a forgotten session stops (ADR 0042).
     pub auto_next: bool,
 }
 
@@ -253,9 +256,11 @@ impl Timer {
         } else {
             let deadline = self.ends_at.unwrap_or(now);
             self.phase = Phase::Focus;
+            let set_done = self.round.is_multiple_of(ROUNDS_BEFORE_LONG);
+            let woke_late = now - deadline > STALE_MS;
             self.round += 1;
             self.remaining_ms = FOCUS_MS;
-            if self.auto_next {
+            if self.auto_next && !set_done && !woke_late {
                 self.started_at = Some(deadline);
                 self.ends_at = Some(deadline + FOCUS_MS);
                 self.remaining_ms = 0;

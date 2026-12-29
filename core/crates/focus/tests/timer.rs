@@ -208,3 +208,38 @@ fn default_goes_straight_to_the_break_and_back_to_focus() {
         "a late tick does not shift the round"
     );
 }
+
+#[test]
+fn auto_next_stops_after_the_long_break() {
+    let mut t = Timer::default();
+    t.start(0);
+    let mut now = 0;
+    for round in 1..=ROUNDS_BEFORE_LONG {
+        now += FOCUS_MS;
+        assert_eq!(t.tick(now), Tick::FocusDone);
+        now += if round < ROUNDS_BEFORE_LONG {
+            SHORT_BREAK_MS
+        } else {
+            LONG_BREAK_MS
+        };
+        assert_eq!(t.tick(now), Tick::Advanced);
+        assert_eq!(t.running, round < ROUNDS_BEFORE_LONG, "round {round}");
+    }
+    assert_eq!(
+        (t.phase, t.ends_at),
+        (Phase::Focus, None),
+        "waits for a tap"
+    );
+}
+
+#[test]
+fn auto_next_waits_when_the_tick_comes_late() {
+    let mut t = Timer::default();
+    t.start(0);
+    t.tick(FOCUS_MS);
+    assert_eq!(
+        t.tick(FOCUS_MS + SHORT_BREAK_MS + STALE_MS + 1),
+        Tick::Advanced
+    );
+    assert!(!t.running, "the machine slept through the break");
+}
