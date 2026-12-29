@@ -1155,8 +1155,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Bầu trời chuyển động trên mọi màn hình. Tạm dừng khi bị che kín hoặc ở Chế độ nguồn điện thấp.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Bầu trời chuyển động trên mọi màn hình. Tạm dừng khi bị che kín hoặc ở Chế độ nguồn điện thấp."
           }
         }
       }
@@ -2367,6 +2367,7 @@
       }
     },
     "Công việc" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -2421,8 +2422,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Cảnh nền",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Cảnh nền"
           }
         }
       }
@@ -2901,8 +2902,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Gargantua",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Gargantua"
           }
         }
       }
@@ -2911,8 +2912,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Gargantua trong vòng tập trung, Hệ Mặt Trời khi nghỉ hoặc hết phiên.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Gargantua trong vòng tập trung, Hệ Mặt Trời khi nghỉ hoặc hết phiên."
           }
         }
       }
@@ -3681,6 +3682,7 @@
       }
     },
     "Hệ thống" : {
+      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -6757,8 +6759,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Theo phiên tập trung",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Theo phiên tập trung"
           }
         }
       }
@@ -7221,6 +7223,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toàn màn hình khi focus"
+          }
+        }
+      }
+    },
+    "Trang" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Trang",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Trang khác" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Trang khác",
+            "state" : "translated"
           }
         }
       }
@@ -7946,6 +7968,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vượt %lld việc, trả bớt về hàng chờ để tập trung"
+          }
+        }
+      }
+    },
+    "Về Cài đặt" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Về Cài đặt",
+            "state" : "translated"
           }
         }
       }

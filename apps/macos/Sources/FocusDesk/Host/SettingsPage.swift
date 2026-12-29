@@ -7,6 +7,9 @@ struct SettingsPage: View {
 
     var body: some View {
         Form {
+            Section("Trang khác") {
+                ForEach(Page.settings.siblings.filter { $0 != .settings }) { PageLink(page: $0) }
+            }
             Section("Giao diện") {
                 ThemeCards()
                 AppIconPicker()
@@ -35,6 +38,28 @@ struct SettingsPage: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Cài đặt")
+    }
+}
+
+/// One page that lives behind Settings; the whole row opens it.
+private struct PageLink: View {
+    @Environment(HostModel.self) private var host
+    let page: Page
+
+    var body: some View {
+        Button { host.page = page } label: {
+            HStack {
+                Label { Text(page.title) } icon: { Image(systemName: page.icon).foregroundStyle(.secondary) }
+                Spacer()
+                if page == .devices, !host.connected.isEmpty {
+                    Text("\(host.connected.count) đang nối").foregroundStyle(.secondary)
+                }
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary).accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings.page.\(page.rawValue)")
     }
 }
 

@@ -6,6 +6,20 @@ enum Page: String, CaseIterable, Identifiable {
     case today, week, tasks, areas, stats, sounds, sources, devices, jira, activity, settings
     var id: Self { self }
 
+    static let sidebar: [Page] = [.today, .sources, .settings]
+
+    /// The sidebar row this page is reached from.
+    var home: Page {
+        switch self {
+        case .today, .week, .tasks: .today
+        case .sources, .jira: .sources
+        case .settings, .areas, .stats, .sounds, .devices, .activity: .settings
+        }
+    }
+
+    /// The pages behind the same sidebar row, this one included.
+    var siblings: [Page] { Page.allCases.filter { $0.home == home } }
+
     var title: String {
         switch self {
         case .today: String(localized: "Hôm nay")
@@ -39,39 +53,39 @@ enum Page: String, CaseIterable, Identifiable {
     }
 }
 
-/// The main window: Focus first, then the admin pages, with one connection status at the bottom.
+/// Switches between the pages behind one sidebar row, at the top of each of them.
+struct PageTabs: View {
+    @Environment(HostModel.self) private var host
+
+    var body: some View {
+        @Bindable var host = host
+        Picker("Trang", selection: $host.page) {
+            ForEach(host.page.siblings) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented).labelsHidden().fixedSize()
+        .accessibilityIdentifier("page.tabs")
+        .frame(maxWidth: .infinity)
+        .padding(.top, 10)
+    }
+}
+
+/// The main window: three sidebar rows with the rest of the pages behind them (ADR 0043).
 struct AdminView: View {
     @Environment(HostModel.self) private var host
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        let page = Binding<Page?>(get: { host.page }, set: { if let p = $0 { host.page = p } })
+        let page = Binding<Page?>(get: { host.page.home }, set: { if let p = $0 { host.page = p } })
         NavigationSplitView {
             List(selection: page) {
-                Section("Công việc") {
-                    row(.today)
-                    row(.week)
-                    row(.tasks, badge: host.focus.openTasks.count)
-                    row(.areas)
-                }
-                Section("Focus") {
-                    row(.stats)
-                    row(.sounds)
-                }
-                Section("Hệ thống") {
-                    row(.sources)
-                    row(.devices, badge: host.connected.count)
-                    if host.jiraConnected { row(.jira) }
-                    row(.activity)
-                    row(.settings)
-                }
+                ForEach(Page.sidebar) { row($0, badge: $0 == .today ? host.focus.openTasks.count : 0) }
             }
             .pageSurface(.ink)
             .navigationSplitViewColumnWidth(min: 190, ideal: 210)
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {
-                    if host.focus.isFocusing, host.page != .today { SidebarSession() }
-                    status
+                    if host.focus.isFocusing, host.page != .today { SidebarSession().padding(.bottom, host.devices.isEmpty ? 10 : 0) }
+                    if !host.devices.isEmpty { status }
                 }
                 .background(Color.ink)
             }
@@ -93,6 +107,14 @@ struct AdminView: View {
             .pageSurface()
             .alternatingRowBackgrounds(.disabled)
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+            .toolbar {
+                // The sidebar row is already selected here, so clicking it again does nothing.
+                if host.page.home == .settings, host.page != .settings {
+                    ToolbarItem(placement: .navigation) {
+                        Button("Về Cài đặt", systemImage: "chevron.left") { host.page = .settings }.help("Về Cài đặt")
+                    }
+                }
+            }
             .overlay(alignment: .top) { errorBanner }
             .overlay {
                 if !host.isReady, host.error == nil {
@@ -129,7 +151,7 @@ struct AdminView: View {
 
     private var statusText: String {
         if let d = host.devices.first(where: { host.connected.contains($0.fp) }) { return String(localized: "\(d.name) · đang nối") }
-        return host.devices.isEmpty ? String(localized: "Chưa ghép điện thoại") : String(localized: "Điện thoại chưa nối")
+        return String(localized: "Điện thoại chưa nối")
     }
 
     @ViewBuilder private var errorBanner: some View {
@@ -264,6 +286,7 @@ struct TasksPage: View {
         // Outside the List: a row inside it never takes focus from ⌘N.
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
+                PageTabs()
                 if page == .today { SessionCard().padding(.horizontal, 18).padding(.top, 12) }
                 // Two rows once the inspector squeezes the page, or the field shrinks to nothing.
                 ViewThatFits(in: .horizontal) {
@@ -714,6 +737,9 @@ struct SourcesPage: View {
             }
         }
         .formStyle(.grouped)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if host.jiraConnected { PageTabs().background(Color.graphite) }
+        }
         .navigationTitle("Nguồn")
     }
 }

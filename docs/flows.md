@@ -134,12 +134,13 @@ Client agent --stdio MCP--> deskctl mcp --IPC cục bộ--> Host: app
 
 ## 10. App Mac ([ADR 0011](adr/0011-macos-admin-window.md))
 
-- **Mở app:** cửa sổ chính, trang Hôm nay. Chưa có task thì hiện hướng dẫn "Thêm task…"; chân sidebar báo "Chưa ghép điện thoại", bấm vào sang trang Thiết bị.
+- **Mở app:** cửa sổ chính, trang Hôm nay. Chưa có task thì hiện hướng dẫn "Thêm task…"; chân sidebar báo trạng thái điện thoại khi đã ghép ít nhất một máy, bấm vào sang trang Thiết bị.
+- **Chuyển trang:** sidebar có Hôm nay, Nguồn, Cài đặt. Hôm nay có nút chuyển Hôm nay / Tuần / Danh sách; Nguồn có nút chuyển Nguồn / Jira khi đã nối Jira; Cài đặt › Trang khác mở Dự án & thói quen, Thống kê, Âm thanh, Thiết bị, Hoạt động, mỗi trang có nút quay lại ([ADR 0043](adr/0043-three-item-sidebar.md)).
 - **Focus theo dự án ([ADR 0034](adr/0034-focus-by-project.md)):** bấm `Focus` ở dòng dự án trong Hôm nay, không cần chọn việc. Cửa sổ Focus liệt kê việc hôm nay của dự án: bấm một việc để đồng hồ chạy cho riêng nó, `Cả dự án` hoặc `Xong` để quay ra; vòng đang chạy không bị ngắt.
 - **Ghi giờ dự án vào việc:** giờ chạy ở mức dự án chờ trong sheet `Chốt giờ`, theo dự án và ngày. Lúc nào tiện (thường là cuối ngày) thì chọn việc, ghi hết hoặc một phần; việc đó hiện ngay bên dưới để ghi lên ADO.
 - **Focus theo việc:** tick task → chọn Pomodoro/Timer trên thẻ phiên ở đầu Hôm nay, hoặc trên toolbar của Tuần và Danh sách (đổi được cả khi đang chạy, trừ lúc nghỉ) → Bắt đầu focus → mở cửa sổ Focus; menu bar hiện pha và giờ còn lại. Điện thoại đã ghép thấy cùng phiên.
 - **Phiên đang chạy:** thẻ phiên ở đầu Hôm nay hiện đồng hồ và việc đang làm, có `Tạm dừng` và `Mở Focus`; ở các trang khác, đồng hồ và nút tạm dừng nằm ở chân sidebar, bấm vào để về Hôm nay.
-- **Cài đặt:** trang `Cài đặt` trong sidebar (mục Hệ thống), không có cửa sổ riêng; ⌘, và mục `Cài đặt…` trên menu bar đều chuyển cửa sổ chính sang trang này.
+- **Cài đặt:** trang `Cài đặt` trong sidebar, không có cửa sổ riêng; ⌘, và mục `Cài đặt…` trên menu bar đều chuyển cửa sổ chính sang trang này.
 - **Chỉ thanh menu:** Cài đặt › Hiển thị › `Chỉ thanh menu` ẩn icon Dock và không mở cửa sổ chính lúc khởi động. Mở cửa sổ, Focus và Cài đặt từ icon trên thanh menu; icon này luôn có ở cả hai chế độ.
 - **Thêm task:** ⌘N (File › Task mới) đưa con trỏ vào ô "Thêm task…", Return để thêm.
 - **Hôm nay** ([ADR 0030](adr/0030-areas-today-and-office-hours.md)): `Đang làm` (task trong phiên focus, nhắc khi quá 3 việc), rồi mỗi dự án một dòng (số việc chờ, số việc trễ, giờ chưa ghi vào việc), bấm để mở danh sách việc của hôm nay và việc trễ; chỉ hiện task lá, tên task cha là nhãn. Bấm vòng tròn để đưa việc vào hoặc trả về hàng chờ; đang focus thì `Chuyển sang` đổi việc mà không dừng đồng hồ. Task thêm ở đây nhận ngày hôm nay.
