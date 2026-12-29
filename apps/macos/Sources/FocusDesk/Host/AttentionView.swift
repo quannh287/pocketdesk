@@ -22,6 +22,21 @@ struct AttentionView: View {
     }
 }
 
+/// What the eyes rest on during attention training.
+enum AttentionScene: String, CaseIterable {
+    static let key = "attentionScene"
+    static var current: Self { UserDefaults.standard.string(forKey: key).flatMap(Self.init) ?? .solarSystem }
+
+    case solarSystem, blackHole
+
+    var label: LocalizedStringKey {
+        switch self {
+        case .solarSystem: "Hệ Mặt Trời"
+        case .blackHole: "Gargantua"
+        }
+    }
+}
+
 struct AttentionSession: View {
     private static let textHeight: CGFloat = 170
     private static let controlsHeight: CGFloat = 80
@@ -47,6 +62,7 @@ struct AttentionSession: View {
     @Environment(\.accessibilityReduceMotion) private var still
     let area: PArea
     let habit: Habit
+    @AppStorage(AttentionScene.key) private var scene = AttentionScene.solarSystem
     @State private var run: Run?
     @State private var result: Result?
     /// Seconds from the start of the run.
@@ -56,9 +72,11 @@ struct AttentionSession: View {
     @State private var pointerMoves = 0
     @State private var controlsShown = true
 
+    private static func dialSize(_ window: CGSize) -> CGFloat { min(window.width * 0.5, window.height * 0.42, 520) }
+
     var body: some View {
         GeometryReader { geo in
-            let size = min(geo.size.width * 0.5, geo.size.height * 0.42, 520)
+            let size = Self.dialSize(geo.size)
             let gap = size * 0.12
             VStack(spacing: gap) {
                 dial(size, width: geo.size.width)
@@ -100,8 +118,11 @@ struct AttentionSession: View {
         }
         .onDisappear { finish(full: false) }
         .background {
-            // Dimmer behind text.
-            SkyView(parts: .sky, galaxy: run == nil ? 0.5 : 1).ignoresSafeArea().accessibilityHidden(true)
+            // Dimmer behind text. It bends around the hole only during a run, when the hole is in the middle of the window.
+            GeometryReader { geo in
+                SkyView(parts: .sky, size: Self.dialSize(geo.size), galaxy: run == nil ? 0.5 : 1, hole: scene == .blackHole && run != nil)
+            }
+            .ignoresSafeArea().accessibilityHidden(true)
         }
         .background(WindowReader { window = $0 })
     }
@@ -119,9 +140,9 @@ struct AttentionSession: View {
                 }
                 .transition(.opacity)
             } else {
-                Glow(size: size * 0.9, breathing: run != nil)
+                if scene == .solarSystem { Glow(size: size * 0.9, breathing: run != nil).transition(.opacity) }
                 // Wider than the dial on purpose; the overlay keeps it out of the layout.
-                Color.clear.overlay { SkyView(parts: .system, size: size, lapses: run.map { r in lapses.map(r.start.addingTimeInterval) } ?? []).frame(width: width, height: size * 2) }.transition(.opacity)
+                Color.clear.overlay { SkyView(parts: .system, size: size, lapses: run.map { r in lapses.map(r.start.addingTimeInterval) } ?? [], hole: scene == .blackHole).frame(width: width, height: size * 2) }.transition(.opacity)
             }
         }
         .frame(width: size, height: size)
@@ -133,7 +154,7 @@ struct AttentionSession: View {
 
     @ViewBuilder private var intro: some View {
         VStack(spacing: 10) {
-            Text("Nhìn vào chấm này trong \(habit.target) phút").font(.title.weight(.medium)).foregroundStyle(Night.fg)
+            Text(scene == .blackHole ? "Nhìn vào hố đen này trong \(habit.target) phút" : "Nhìn vào chấm này trong \(habit.target) phút").font(.title.weight(.medium)).foregroundStyle(Night.fg)
             Text("Khi nhận ra mình đang nghĩ chuyện khác, bấm phím cách rồi nhìn lại. Cứ chớp mắt bình thường.")
                 .font(.title3).foregroundStyle(Night.fg2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -205,6 +226,10 @@ struct AttentionSession: View {
             } else {
                 Button("Bắt đầu", action: start)
                     .keyboardShortcut(.space, modifiers: [])
+                Picker("Cảnh", selection: $scene.animation(.smooth(duration: 2))) {
+                    ForEach(AttentionScene.allCases, id: \.self) { Text($0.label) }
+                }
+                .pickerStyle(.segmented).labelsHidden().fixedSize()
                 FocusSoundPill().fixedSize()
             }
         }

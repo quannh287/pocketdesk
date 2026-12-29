@@ -59,7 +59,7 @@ struct SolarSystem {
     /// Turns made by `t`; Earth takes 16 s, Jupiter 12.
     private static func spin(_ t: Double, day: Double) -> Double { t / (16 * pow(day, 0.3)) }
     /// Swells within about a second, then dies away over about five; starts flat, so the trail bends instead of breaking.
-    private static func stir(_ s: Double) -> Double { s < 0 ? 0 : (1 - exp(-s * s * 2)) * exp(-s / 1.6) }
+    static func stir(_ s: Double) -> Double { s < 0 ? 0 : (1 - exp(-s * s * 2)) * exp(-s / 1.6) }
 
     /// Where something is around the sun, z toward the viewer.
     private struct Spot {

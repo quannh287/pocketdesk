@@ -1151,6 +1151,16 @@
         }
       }
     },
+    "Bầu trời chuyển động trên mọi màn hình. Tạm dừng khi bị che kín hoặc ở Chế độ nguồn điện thấp." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Bầu trời chuyển động trên mọi màn hình. Tạm dừng khi bị che kín hoặc ở Chế độ nguồn điện thấp.",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Bật dùng chung qua iCloud" : {
       "localizations" : {
         "vi" : {
@@ -2397,6 +2407,26 @@
         }
       }
     },
+    "Cảnh" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cảnh"
+          }
+        }
+      }
+    },
+    "Cảnh nền" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Cảnh nền",
+            "state" : "translated"
+          }
+        }
+      }
+    },
     "Cần cập nhật ứng dụng" : {
       "localizations" : {
         "vi" : {
@@ -2863,6 +2893,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Focus việc này"
+          }
+        }
+      }
+    },
+    "Gargantua" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Gargantua",
+            "state" : "translated"
+          }
+        }
+      }
+    },
+    "Gargantua trong vòng tập trung, Hệ Mặt Trời khi nghỉ hoặc hết phiên." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Gargantua trong vòng tập trung, Hệ Mặt Trời khi nghỉ hoặc hết phiên.",
+            "state" : "translated"
           }
         }
       }
@@ -3620,12 +3670,12 @@
         }
       }
     },
-    "Hệ Mặt Trời của bài tập chú ý trên mọi màn hình. Tạm dừng khi bị che kín hoặc ở Chế độ nguồn điện thấp." : {
+    "Hệ Mặt Trời" : {
       "localizations" : {
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hệ Mặt Trời của bài tập chú ý trên mọi màn hình. Tạm dừng khi bị che kín hoặc ở Chế độ nguồn điện thấp."
+            "value" : "Hệ Mặt Trời"
           }
         }
       }
@@ -5613,6 +5663,16 @@
         }
       }
     },
+    "Nhìn vào hố đen này trong %lld phút" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhìn vào hố đen này trong %lld phút"
+          }
+        }
+      }
+    },
     "Nhận" : {
       "localizations" : {
         "vi" : {
@@ -6689,6 +6749,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Theo giờ trong ngày · toàn bộ lịch sử"
+          }
+        }
+      }
+    },
+    "Theo phiên tập trung" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "value" : "Theo phiên tập trung",
+            "state" : "translated"
           }
         }
       }
