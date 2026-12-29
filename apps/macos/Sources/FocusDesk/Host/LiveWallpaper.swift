@@ -20,7 +20,7 @@ import SwiftUI
     /// Asked on every frame; the app points it at the focus session.
     var energy: @MainActor () -> Double = { 0.5 }
 
-    /// How far the focus round has come; asked on every frame.
+    /// How far the focus round has come, none outside one; asked on every frame.
     var ship: @MainActor () -> Double? = { nil }
     /// Whether a focus round is running. Read in a view body, so it has to come from something observable.
     var focusing: @MainActor () -> Bool = { false }
@@ -132,7 +132,7 @@ extension FocusSnapshot {
         return min(1, max(0, share))
     }
 
-    /// Where the ship is on its way over the hole; none outside a focus round.
+    /// Where the ship is on its way over the hole; none outside a focus round, when it waits.
     func shipWay(now: Int64) -> Double? { isInFocusRound ? roundShare(now: now) : nil }
 
     /// 0...1: the sun wakes up over a focus round and calms down for the break.

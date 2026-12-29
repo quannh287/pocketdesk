@@ -14,7 +14,7 @@
 - **Only seven rocks fall in.** Hundreds of dust grains read as scratches and pulled the eyes off the hole. None crosses the dark middle.
 - **Light paths are worked out once:** a hole that does not spin bends light the same way in every plane, so one 512×512 table of distance by ray offset and angle serves every size and screen. Each frame looks it up instead of tracing rays. The film's hole spins at 0.6, which would need a table per view for a barely different outline.
 - **The gas is worked out once too:** its rings and billows are a 2048×2048 map of angle by distance. A frame only winds the map up and pulls it inward, in two layers of 26 seconds that take turns. Each round of a layer starts turned another way, so the repeat does not show.
-- **A ship shows how far the round has come:** in the wallpaper a ring-shaped ship crosses over the hole from left to right during one focus round (25 minutes for a timer, which has no end). It stops while the session is paused and is gone on a break. It is our own design, not the film's model. Attention training has no ship: a familiar shape moving nearby would pull the eyes off the hole.
+- **A ship shows how far the round has come:** in the wallpaper a ring-shaped ship crosses over the hole from left to right during one focus round (25 minutes for a timer, which has no end). It stops while the session is paused. Outside a round, when the wallpaper is held on the black hole, it waits at the left end of the disk, smaller and with its ring at rest: a moving ship always means a round is running. It is our own design, not the film's model. Attention training has no ship: a familiar shape moving nearby would pull the eyes off the hole.
 
 ## Consequences
 

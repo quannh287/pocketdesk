@@ -200,7 +200,7 @@ struct SkyView: NSViewRepresentable {
     var energy: @MainActor () -> Double = { 0.5 }
     /// A black hole in the sun's place; one fades into the other.
     var hole = false
-    /// How far the ship above the hole has come, 0...1; none, no ship. Asked for on every frame.
+    /// How far the ship above the hole has come, 0...1; none while it waits. Asked for on every frame, and flown only with `events`.
     var ship: @MainActor () -> Double? = { nil }
     /// Size of the hole next to what suits the space the solar system takes.
     var holeZoom = 1.0
@@ -279,7 +279,7 @@ struct Laid<Thing: BitwiseCopyable> {
     /// Seconds shown so far; stands still while paused, so nothing jumps on the way back.
     private var clock = ProcessInfo.processInfo.environment["FOCUS_SKY"].flatMap(Double.init) ?? 0
     private var last: CFTimeInterval?
-    private var systemAlpha = 0.0, imageAlpha = 0.0, galaxy: Double?, energy: Double?, hole: Double?, shipAlpha: Double?, shipWay = 0.0
+    private var systemAlpha = 0.0, imageAlpha = 0.0, galaxy: Double?, energy: Double?, hole: Double?, shipAlpha: Double?, shipWay: Double?, shipNear: Double?, shipSpin = 0.0
 
     func start(_ view: MTKView) {
         self.view = view
@@ -324,9 +324,16 @@ struct Laid<Thing: BitwiseCopyable> {
         }
         galaxy = ease(galaxy, look.galaxy, 0.5)
         energy = ease(energy, look.energy(), 4)
-        let way = look.ship()
-        shipAlpha = ease(shipAlpha, way == nil ? 0 : 1, 1)
-        shipWay = way ?? shipWay
+        let sailing = look.ship(), way = sailing ?? 0
+        // Back to where it waits: it fades out here and in again there.
+        let jumps = !still && abs(way - (shipWay ?? way)) > 0.02 && (shipAlpha ?? 0) > 0.02
+        if !jumps {
+            if abs(way - (shipWay ?? way)) > 0.02 { shipNear = nil }
+            shipWay = way
+            shipNear = ease(shipNear, sailing == nil ? 0 : 1, 3)
+        }
+        shipAlpha = ease(shipAlpha, jumps ? 0 : 1, 0.8)
+        shipSpin += dt / 40 * shipNear!
         let step = dt / 4, target = look.hole ? 1.0 : 0
         hole = still ? target : hole.map { $0 + min(step, max(-step, target - $0)) } ?? target
         let turned = hole! * hole! * (3 - 2 * hole!)
@@ -372,8 +379,8 @@ struct Laid<Thing: BitwiseCopyable> {
                 encoder.setFragmentTexture(kit.gas, index: 2)
                 let black = BlackHole(size: look.size * look.holeZoom, shakes: shakes, energy: energy)
                 for call in black.draw(at: clock) { encode(call, alpha * Float(turned), encoder, kit) }
-                if shipAlpha! > 0.004 {
-                    encode(.ship(black.ship(way: shipWay, at: clock, width: view.bounds.width)), alpha * Float(turned * shipAlpha!), encoder, kit)
+                if look.parts.contains(.events) {
+                    encode(.ship(black.ship(way: shipWay!, near: shipNear!, spin: shipSpin, at: clock, width: view.bounds.width)), alpha * Float(turned * shipAlpha!), encoder, kit)
                 }
             }
         }

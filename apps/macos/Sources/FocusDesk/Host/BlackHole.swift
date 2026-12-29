@@ -29,12 +29,12 @@ struct BlackHole {
         return [.crumbs(look, near: false), .hole(look), .crumbs(look, near: true)]
     }
 
-    /// The ship crosses over the hole from left to right, high enough to clear the bright arch.
-    func ship(way: Double, at t: Double, width: Double) -> ShipLook {
-        let radius = 0.85, wide = min(11, width / 2 / unit - 1.5), turn = Double.pi * min(1, max(0, way))
+    /// The ship crosses over the hole from left to right, high enough to clear the bright arch. While it waits, `near` is 0: small, at the far end of the disk.
+    func ship(way: Double, near: Double = 1, spin: Double = 0, at t: Double, width: Double) -> ShipLook {
+        let radius = 0.85 * (0.6 + 0.4 * near), wide = min(11, width / 2 / unit - 1.5), turn = Double.pi * min(1, max(0, way))
         func wrap(_ x: Double) -> Float { Float(x.remainder(dividingBy: 2 * .pi)) }
         return ShipLook(at: SIMD2(Float(-cos(turn) * wide * unit), Float(-(2.1 + 4.7 * sin(turn)) * unit)), radius: Float(radius * unit),
-                        spin: wrap(t * 2 * .pi / 40), sway: Float(sin(t / 23) * 2))
+                        spin: wrap(spin * 2 * .pi), sway: Float(sin(t / 23) * 2))
     }
 
     // MARK: - Bent light

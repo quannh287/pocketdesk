@@ -83,6 +83,7 @@ struct SkyTests {
         func at(_ way: Double, width: Double = 1920) -> SIMD2<Float> { hole.ship(way: way, at: 0, width: width).at }
         #expect(at(0).x < 0 && abs(at(0.5).x) < 0.01 && at(1).x > 0)
         #expect(-at(0.5).y > Float(BlackHole.shadow * hole.unit * 2))
+        #expect(hole.ship(way: 0, near: 0, at: 0, width: 1920).radius < hole.ship(way: 0, at: 0, width: 1920).radius)
         // On a narrow display it stays in view.
         #expect(abs(at(0, width: 1080).x) + hole.ship(way: 0, at: 0, width: 1080).radius < 540)
     }
