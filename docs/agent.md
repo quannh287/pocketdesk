@@ -132,6 +132,7 @@ Khoá của `app.set` (giá trị hiện tại nằm trong `app.state` › `sett
 | --- | --- |
 | `theme` · `appIcon` · `appPresence` | `lumen`, `midnight`, `everforest`, `paper` · `clay`, `flat`, `pocket`, `dial`, `desk` · `dock`, `menuBar` |
 | `openAtLogin` | bật/tắt; chỉ với bản trong `/Applications` |
+| `liveWallpaper` | bật/tắt hình nền động trên mọi màn hình |
 | `place` · `boardWeekend` | `auto`, `all`, `office`, `home` · hiện T7 và CN trên lưới tuần |
 | `pinOnFocus` · `pinWholeDisplay` · `pinFullScreen` | bật/tắt |
 | `pinMode` · `pinIntensity` · `pinNudgeSeconds` | `dim`, `blur` · 0.2–1 · 0–600, 0 là tắt |

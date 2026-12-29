@@ -113,6 +113,7 @@ enum AgentControl {
             "theme": ThemeStore.shared.theme.rawValue,
             "appIcon": AppIconStyle.current.rawValue,
             "appPresence": AppPresence.current.rawValue,
+            "liveWallpaper": UserDefaults.standard.bool(forKey: LiveWallpaper.key),
             "openAtLogin": SMAppService.mainApp.status == .enabled,
             "place": host.isPlaceAuto ? "auto" : host.place(at: HostModel.now())?.rawValue ?? "all",
             "boardWeekend": UserDefaults.standard.bool(forKey: boardWeekendKey),
@@ -159,6 +160,9 @@ enum AgentControl {
         case "appPresence":
             let p: AppPresence = try choice(v, key)
             return { UserDefaults.standard.set(p.rawValue, forKey: AppPresence.key); p.apply() }
+        case "liveWallpaper":
+            let on = try flag(v, key)
+            return { UserDefaults.standard.set(on, forKey: LiveWallpaper.key); LiveWallpaper.shared.apply() }
         case "openAtLogin":
             let on = try flag(v, key)
             guard LoginItem.isAvailable else { throw Refused(code: "notInstalled") }

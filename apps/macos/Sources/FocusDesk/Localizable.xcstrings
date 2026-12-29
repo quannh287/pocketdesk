@@ -57,8 +57,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%@ giờ",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%@ giờ"
           }
         }
       }
@@ -97,8 +97,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%@ là issue cha, không có trong danh sách này",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%@ là issue cha, không có trong danh sách này"
           }
         }
       }
@@ -200,8 +200,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%@ · đoạn chú ý liền mạch dài nhất mỗi ngày",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%@ · đoạn chú ý liền mạch dài nhất mỗi ngày"
           }
         }
       }
@@ -323,8 +323,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%lld comment chưa sang",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%lld comment chưa sang"
           }
         }
       }
@@ -435,8 +435,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%lld lời gọi HTTP",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%lld lời gọi HTTP"
           }
         }
       }
@@ -545,8 +545,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%lld trường",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%lld trường"
           }
         }
       }
@@ -665,8 +665,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%lld đã chọn",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%lld đã chọn"
           }
         }
       }
@@ -758,8 +758,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "%u đã khớp",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "%u đã khớp"
           }
         }
       }
@@ -819,8 +819,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "7 ngày qua",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "7 ngày qua"
           }
         }
       }
@@ -829,8 +829,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "7 ngày trước đó",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "7 ngày trước đó"
           }
         }
       }
@@ -1510,8 +1510,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chưa chọn issue",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chưa chọn issue"
           }
         }
       }
@@ -1520,8 +1520,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chưa chọn issue nào",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chưa chọn issue nào"
           }
         }
       }
@@ -1671,8 +1671,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chưa ghi được",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chưa ghi được"
           }
         }
       }
@@ -1701,8 +1701,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chưa gắn được cha",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chưa gắn được cha"
           }
         }
       }
@@ -1792,8 +1792,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chưa quét lần nào",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chưa quét lần nào"
           }
         }
       }
@@ -1842,8 +1842,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chưa đóng được",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chưa đóng được"
           }
         }
       }
@@ -2118,8 +2118,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Chọn tất cả",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Chọn tất cả"
           }
         }
       }
@@ -2239,8 +2239,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Comment của %@ chưa sang ADO",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Comment của %@ chưa sang ADO"
           }
         }
       }
@@ -2249,8 +2249,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Comment của %lld issue chưa sang ADO",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Comment của %lld issue chưa sang ADO"
           }
         }
       }
@@ -2310,8 +2310,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Các trường sẽ ghi và ghi chú hiện ở đây.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Các trường sẽ ghi và ghi chú hiện ở đây."
           }
         }
       }
@@ -2411,8 +2411,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Cần ghi",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Cần ghi"
           }
         }
       }
@@ -2701,8 +2701,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Dừng sớm vẫn được ghi lại.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Dừng sớm vẫn được ghi lại."
           }
         }
       }
@@ -2871,8 +2871,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Ghi %@",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Ghi %@"
           }
         }
       }
@@ -2881,8 +2881,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Ghi %lld issue lên ADO",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Ghi %lld issue lên ADO"
           }
         }
       }
@@ -2891,8 +2891,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Ghi %lld issue lên ADO?",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Ghi %lld issue lên ADO?"
           }
         }
       }
@@ -3213,8 +3213,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Giữ một giá trị ADO",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Giữ một giá trị ADO"
           }
         }
       }
@@ -3233,8 +3233,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Giữ nguyên trên ADO",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Giữ nguyên trên ADO"
           }
         }
       }
@@ -3243,8 +3243,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Giữ nguyên vì đã Done trên ADO",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Giữ nguyên vì đã Done trên ADO"
           }
         }
       }
@@ -3480,6 +3480,16 @@
         }
       }
     },
+    "Hình nền động" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hình nền động"
+          }
+        }
+      }
+    },
     "Hôm nay" : {
       "localizations" : {
         "vi" : {
@@ -3610,6 +3620,16 @@
         }
       }
     },
+    "Hệ Mặt Trời của bài tập chú ý trên mọi màn hình. Tạm dừng khi bị che kín hoặc ở Chế độ nguồn điện thấp." : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hệ Mặt Trời của bài tập chú ý trên mọi màn hình. Tạm dừng khi bị che kín hoặc ở Chế độ nguồn điện thấp."
+          }
+        }
+      }
+    },
     "Hệ thống" : {
       "localizations" : {
         "vi" : {
@@ -3665,8 +3685,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Issue cần ghi sẽ hiện ở đây",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Issue cần ghi sẽ hiện ở đây"
           }
         }
       }
@@ -3871,8 +3891,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Khác nhau, không ghi",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Khác nhau, không ghi"
           }
         }
       }
@@ -3981,8 +4001,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không có gì cần ghi",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không có gì cần ghi"
           }
         }
       }
@@ -4012,8 +4032,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không có issue nào được giao",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không có issue nào được giao"
           }
         }
       }
@@ -4135,8 +4155,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không ghi được",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không ghi được"
           }
         }
       }
@@ -4205,8 +4225,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Không quét được",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Không quét được"
           }
         }
       }
@@ -4545,8 +4565,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Kết quả lần quét trước vẫn còn",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Kết quả lần quét trước vẫn còn"
           }
         }
       }
@@ -4585,8 +4605,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Kỷ lục gần đây: %@",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Kỷ lục gần đây: %@"
           }
         }
       }
@@ -4595,8 +4615,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Kỷ lục mới, trước đó là %@",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Kỷ lục mới, trước đó là %@"
           }
         }
       }
@@ -4685,8 +4705,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Lơ đãng mỗi phút",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Lơ đãng mỗi phút"
           }
         }
       }
@@ -4695,8 +4715,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Lơ đãng tăng lúc mới tập thường là do bạn nhận ra nhiều hơn, không hẳn là kém đi.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Lơ đãng tăng lúc mới tập thường là do bạn nhận ra nhiều hơn, không hẳn là kém đi."
           }
         }
       }
@@ -4878,8 +4898,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Lịch sử",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Lịch sử"
           }
         }
       }
@@ -4899,8 +4919,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Lịch sử chạy",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Lịch sử chạy"
           }
         }
       }
@@ -5316,8 +5336,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Mở trang Jira và quét; chưa ghi gì lên ADO",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Mở trang Jira và quét; chưa ghi gì lên ADO"
           }
         }
       }
@@ -5427,8 +5447,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Ngoài sprint này",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Ngoài sprint này"
           }
         }
       }
@@ -5577,8 +5597,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Nhìn một điểm trên màn hình trống, tự hết giờ. Nên bắt đầu từ 5 phút.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Nhìn một điểm trên màn hình trống, tự hết giờ. Nên bắt đầu từ 5 phút."
           }
         }
       }
@@ -5771,8 +5791,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Nội dung gửi và nhận",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Nội dung gửi và nhận"
           }
         }
       }
@@ -5942,8 +5962,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Quét",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Quét"
           }
         }
       }
@@ -5952,8 +5972,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Quét Jira",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Quét Jira"
           }
         }
       }
@@ -5962,8 +5982,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Quét chỉ đọc Jira và ADO, chưa ghi gì.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Quét chỉ đọc Jira và ADO, chưa ghi gì."
           }
         }
       }
@@ -5972,8 +5992,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Quét lại",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Quét lại"
           }
         }
       }
@@ -5982,8 +6002,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Quét lại khi Jira có thay đổi.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Quét lại khi Jira có thay đổi."
           }
         }
       }
@@ -6002,8 +6022,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Quét để so các issue được giao cho bạn với ADO, rồi chọn issue muốn ghi.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Quét để so các issue được giao cho bạn với ADO, rồi chọn issue muốn ghi."
           }
         }
       }
@@ -6012,8 +6032,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Quét, ghi lên ADO và lịch sử mọi lần chạy nằm ở trang “Jira”. Chỉ ghi sau khi bạn chọn và xác nhận.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Quét, ghi lên ADO và lịch sử mọi lần chạy nằm ở trang “Jira”. Chỉ ghi sau khi bạn chọn và xác nhận."
           }
         }
       }
@@ -6153,8 +6173,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "So Jira với ADO, chưa ghi gì",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "So Jira với ADO, chưa ghi gì"
           }
         }
       }
@@ -6295,8 +6315,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Sẽ ghi lên ADO",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Sẽ ghi lên ADO"
           }
         }
       }
@@ -6366,8 +6386,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Số ngày tập",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Số ngày tập"
           }
         }
       }
@@ -6446,8 +6466,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Sửa mapping ở trang Nguồn",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Sửa mapping ở trang Nguồn"
           }
         }
       }
@@ -6636,8 +6656,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Thao tác khác",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Thao tác khác"
           }
         }
       }
@@ -7048,8 +7068,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Thử lại %lld issue hỏng",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Thử lại %lld issue hỏng"
           }
         }
       }
@@ -7241,8 +7261,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Trạng thái chưa map",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Trạng thái chưa map"
           }
         }
       }
@@ -7472,8 +7492,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tạo %@ mới",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tạo %@ mới"
           }
         }
       }
@@ -7593,8 +7613,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Tập tiếp",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Tập tiếp"
           }
         }
       }
@@ -7703,8 +7723,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Từng issue được so lại với ADO ngay trước khi ghi. Jira không thay đổi.",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Từng issue được so lại với ADO ngay trước khi ghi. Jira không thay đổi."
           }
         }
       }
@@ -7864,8 +7884,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Về lần mới nhất",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Về lần mới nhất"
           }
         }
       }
@@ -7955,8 +7975,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Xem kết quả đó",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Xem kết quả đó"
           }
         }
       }
@@ -7965,8 +7985,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Xem lại các lần quét và ghi trước",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Xem lại các lần quét và ghi trước"
           }
         }
       }
@@ -8046,8 +8066,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Xem đầy đủ một issue",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Xem đầy đủ một issue"
           }
         }
       }
@@ -8177,8 +8197,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Xuất JSON lần chạy này",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Xuất JSON lần chạy này"
           }
         }
       }
@@ -8217,8 +8237,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "chú ý liền mạch nhất",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "chú ý liền mạch nhất"
           }
         }
       }
@@ -8398,8 +8418,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "issue cần ghi lên ADO",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "issue cần ghi lên ADO"
           }
         }
       }
@@ -8408,8 +8428,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "issue cần ghi, Jira và ADO đã khớp",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "issue cần ghi, Jira và ADO đã khớp"
           }
         }
       }
@@ -8418,8 +8438,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "issue đã ghi lên ADO",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "issue đã ghi lên ADO"
           }
         }
       }
@@ -8428,8 +8448,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "issue đã ghi, %lld hỏng",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "issue đã ghi, %lld hỏng"
           }
         }
       }
@@ -8488,8 +8508,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "lần lơ đãng",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "lần lơ đãng"
           }
         }
       }
@@ -8498,8 +8518,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "lần, ngày trước (%lld phút)",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "lần, ngày trước (%lld phút)"
           }
         }
       }
@@ -8555,7 +8575,6 @@
       }
     },
     "phút" : {
-      "extractionState" : "stale",
       "localizations" : {
         "vi" : {
           "stringUnit" : {
@@ -8619,8 +8638,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "thành",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "thành"
           }
         }
       }
@@ -8659,8 +8678,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "và %lld trường khác",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "và %lld trường khác"
           }
         }
       }
@@ -9135,8 +9154,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đoạn dài nhất, trung bình",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đoạn dài nhất, trung bình"
           }
         }
       }
@@ -9195,8 +9214,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đã cập nhật",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đã cập nhật"
           }
         }
       }
@@ -9236,8 +9255,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đã dừng giữa chừng nên mới so được một phần",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đã dừng giữa chừng nên mới so được một phần"
           }
         }
       }
@@ -9316,8 +9335,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đã tạo",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đã tạo"
           }
         }
       }
@@ -9326,8 +9345,8 @@
       "localizations" : {
         "vi" : {
           "stringUnit" : {
-            "value" : "Đã tạo %@",
-            "state" : "translated"
+            "state" : "translated",
+            "value" : "Đã tạo %@"
           }
         }
       }

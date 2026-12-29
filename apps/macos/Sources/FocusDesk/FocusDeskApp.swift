@@ -53,7 +53,11 @@ struct FocusDeskApp: App {
         } label: {
             (host.menuBarStatus.symbol.map { Image(systemName: $0) } ?? Image(nsImage: .pocketMark))
                 .accessibilityLabel(host.menuBarStatus.text)
-                .task { host.openWindow = { openWindow.toFront($0) } }
+                .task {
+                    host.openWindow = { openWindow.toFront($0) }
+                    LiveWallpaper.shared.energy = { host.focus.sunEnergy(now: Int64(HostModel.now().timeIntervalSince1970 * 1000)) }
+                    LiveWallpaper.shared.apply()
+                }
         }
         #else
         // iPhone app: a thin client of the Mac (docs/adr/0002); it no longer talks to ADO itself
