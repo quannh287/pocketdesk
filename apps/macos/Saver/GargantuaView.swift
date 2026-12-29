@@ -21,7 +21,7 @@ import SwiftUI
         let start = Date.now
         let host = NSHostingView(rootView: GeometryReader { geo in
             SkyView(parts: [.sky, .system, .events], size: min(geo.size.width * 0.5, geo.size.height * 0.42), hole: true,
-                    ship: { (Date.now.timeIntervalSince(start) / Self.crossing).truncatingRemainder(dividingBy: 1) }, holeZoom: 1.4)
+                    ship: { (Date.now.timeIntervalSince(start) / Self.crossing).truncatingRemainder(dividingBy: 1) }, holeZoom: 1.4, inSaver: true)
         }.background(.black).ignoresSafeArea())
         host.frame = bounds
         host.autoresizingMask = [.width, .height]

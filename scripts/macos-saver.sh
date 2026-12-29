@@ -35,4 +35,6 @@ DEST="$HOME/Library/Screen Savers"
 mkdir -p "$DEST"
 rm -rf "$DEST/Gargantua.saver"
 ditto "$SAVER" "$DEST/Gargantua.saver"
+# It outlives the screen saver with the old code still loaded.
+pkill -x legacyScreenSaver || true
 echo "Installed $DEST/Gargantua.saver; choose it in System Settings > Wallpaper > Screen Saver"

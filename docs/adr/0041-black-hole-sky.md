@@ -18,7 +18,8 @@
 
 ## Consequences
 
-- **GPU cost:** drawn back to back at 3456×2234 on the same Mac, a frame of the hole takes 1.6 ms, down from 2.9 ms before the gas map, and the ship 0.3 ms. The black hole runs at 20 frames a second; the solar system and the fade between them at 30.
+- **GPU cost:** drawn back to back at 3456×2234 on the same Mac, a frame of the hole takes 1.6 ms, down from 2.9 ms before the gas map, and the ship 0.3 ms. The black hole runs at 20 frames a second, 60 in the screen saver, where the ship flies about 8 times faster and 20 looks jerky; the solar system and the fade between them at 30.
+- **Screen saver:** `Gargantua.saver` draws into IOSurfaces instead of Metal drawables. In the full-screen screen saver macOS holds drawables back, each wait blocks the main thread for up to a second, and the picture fell to 2–5 frames a second; with IOSurfaces it holds 60 on three displays.
 - **Memory:** the gas map takes about 21 MB of GPU memory once a black hole has been shown.
 - With Reduce Motion the scenes switch at once and stand still.
 - In attention training the stars behind bend only during a run, when the hole is in the middle of the window.
