@@ -68,6 +68,25 @@ struct SkyTests {
         #expect(BlackHole.paths().count == BlackHole.rows * BlackHole.columns)
     }
 
+    @Test func shipCrossesTheHoleOverAFocusRound() {
+        var f = FocusSnapshot.empty
+        #expect(f.shipWay(now: 0) == nil)
+        f.isFocusing = true
+        f.remainingMs = f.totalMs
+        #expect(f.shipWay(now: 0) == 0)
+        f.remainingMs = f.totalMs / 2
+        #expect(abs(f.shipWay(now: 0)! - 0.5) < 0.01)
+        f.phase = "break"
+        #expect(f.shipWay(now: 0) == nil)
+
+        let hole = BlackHole(size: 600)
+        func at(_ way: Double, width: Double = 1920) -> SIMD2<Float> { hole.ship(way: way, at: 0, width: width).at }
+        #expect(at(0).x < 0 && abs(at(0.5).x) < 0.01 && at(1).x > 0)
+        #expect(-at(0.5).y > Float(BlackHole.shadow * hole.unit * 2))
+        // On a narrow display it stays in view.
+        #expect(abs(at(0, width: 1080).x) + hole.ship(way: 0, at: 0, width: 1080).radius < 540)
+    }
+
     @Test func holeOpensOnlyDuringAFocusRound() {
         var f = FocusSnapshot.empty
         #expect(!f.isInFocusRound)

@@ -13,9 +13,12 @@
 - **Shaped like Gargantua, drawn by us:** the film's look is documented in [James et al. 2015](https://arxiv.org/abs/1502.03808): even brightness on both sides, a round shadow, pale warm gas. The eye sits higher (12° against the film's 3°), so the near side shows as rust-coloured clouds that cover part of the lower arc. The paper's figures are CC BY-NC-ND and fan wallpapers have unknown licences, so nothing from them ships.
 - **Only seven rocks fall in.** Hundreds of dust grains read as scratches and pulled the eyes off the hole. None crosses the dark middle.
 - **Light paths are worked out once:** a hole that does not spin bends light the same way in every plane, so one 512×512 table of distance by ray offset and angle serves every size and screen. Each frame looks it up instead of tracing rays. The film's hole spins at 0.6, which would need a table per view for a barely different outline.
+- **The gas is worked out once too:** its rings and billows are a 2048×2048 map of angle by distance. A frame only winds the map up and pulls it inward, in two layers of 26 seconds that take turns. Each round of a layer starts turned another way, so the repeat does not show.
+- **A ship shows how far the round has come:** in the wallpaper a ring-shaped ship crosses over the hole from left to right during one focus round (25 minutes for a timer, which has no end). It stops while the session is paused and is gone on a break. It is our own design, not the film's model. Attention training has no ship: a familiar shape moving nearby would pull the eyes off the hole.
 
 ## Consequences
 
-- **GPU cost:** on a Retina built-in display a frame takes about 5.7 ms with the black hole and 1.7 ms with the solar system. The black hole therefore runs at 20 frames a second, the solar system and the fade between them at 30. The gas reads its noise from a table; hashing it per pixel took 11.8 ms.
+- **GPU cost:** drawn back to back at 3456×2234 on the same Mac, a frame of the hole takes 1.6 ms, down from 2.9 ms before the gas map, and the ship 0.3 ms. The black hole runs at 20 frames a second; the solar system and the fade between them at 30.
+- **Memory:** the gas map takes about 21 MB of GPU memory once a black hole has been shown.
 - With Reduce Motion the scenes switch at once and stand still.
 - In attention training the stars behind bend only during a run, when the hole is in the middle of the window.

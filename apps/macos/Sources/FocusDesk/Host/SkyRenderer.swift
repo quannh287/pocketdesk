@@ -71,7 +71,7 @@ struct SunLook {
 
 /// One step of a frame; a frame is drawn back to front.
 enum SkyCall {
-    case dots([Mark]), strip([Mark]), trail(Trail), rocks(near: Bool), globe(Globe), sun(SunLook), hole(HoleLook), crumbs(HoleLook, near: Bool)
+    case dots([Mark]), strip([Mark]), trail(Trail), rocks(near: Bool), globe(Globe), sun(SunLook), hole(HoleLook), crumbs(HoleLook, near: Bool), ship(ShipLook)
 }
 
 extension SIMD4<Float> {
@@ -85,11 +85,12 @@ extension SIMD4<Float> {
     static let shared = try? SkyKit()
 
     let queue: MTLCommandQueue
-    let galaxy, dots, strip, trail, rocks, stars, globe, sun, hole, crumbs: MTLRenderPipelineState
+    let galaxy, dots, strip, trail, rocks, stars, globe, sun, hole, crumbs, ship: MTLRenderPipelineState
+    private let gasMap: MTLComputePipelineState
     /// How light bends around a black hole; a couple of milliseconds to work out, once.
     lazy var paths = bend()
-    /// Random values the hole's gas is made of.
-    lazy var grain = scatter()
+    /// The gas around a black hole, unrolled.
+    lazy var gas = brew()
     private(set) var maps: MTLTexture?
     private var loading: Task<Void, Never>?
 
@@ -120,16 +121,24 @@ extension SIMD4<Float> {
         sun = try pipeline("sunVertex", "sunFragment")
         hole = try pipeline("holeVertex", "holeFragment")
         crumbs = try pipeline("crumbVertex", "inkFragment")
+        ship = try pipeline("shipVertex", "shipFragment")
+        guard let brew = library.makeFunction(name: "gasMap") else { throw CocoaError(.featureUnsupported) }
+        gasMap = try device.makeComputePipelineState(function: brew)
     }
 
-    private func scatter() -> MTLTexture? {
-        let side = 64, d = MTLTextureDescriptor()
-        d.textureType = .type3D
-        d.pixelFormat = .r8Unorm
-        (d.width, d.height, d.depth) = (side, side, side)
-        let texture = queue.device.makeTexture(descriptor: d)
-        let values = (0..<side * side * side).map { _ in UInt8.random(in: 0...255) }
-        texture?.replace(region: MTLRegionMake3D(0, 0, 0, side, side, side), mipmapLevel: 0, slice: 0, withBytes: values, bytesPerRow: side, bytesPerImage: side * side)
+    private func brew() -> MTLTexture? {
+        let side = 2048, d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: side, height: side, mipmapped: true)
+        d.usage = [.shaderRead, .shaderWrite]
+        d.storageMode = .private
+        guard let texture = queue.device.makeTexture(descriptor: d), let buffer = queue.makeCommandBuffer(), let compute = buffer.makeComputeCommandEncoder() else { return nil }
+        compute.setComputePipelineState(gasMap)
+        compute.setTexture(texture, index: 0)
+        compute.dispatchThreads(MTLSize(width: side, height: side, depth: 1), threadsPerThreadgroup: MTLSize(width: 16, height: 16, depth: 1))
+        compute.endEncoding()
+        guard let blit = buffer.makeBlitCommandEncoder() else { return nil }
+        blit.generateMipmaps(for: texture)
+        blit.endEncoding()
+        buffer.commit()
         return texture
     }
 
@@ -191,6 +200,8 @@ struct SkyView: NSViewRepresentable {
     var energy: @MainActor () -> Double = { 0.5 }
     /// A black hole in the sun's place; one fades into the other.
     var hole = false
+    /// How far the ship above the hole has come, 0...1; none, no ship. Asked for on every frame.
+    var ship: @MainActor () -> Double? = { nil }
     /// Size of the hole next to what suits the space the solar system takes.
     var holeZoom = 1.0
 
@@ -268,7 +279,7 @@ struct Laid<Thing: BitwiseCopyable> {
     /// Seconds shown so far; stands still while paused, so nothing jumps on the way back.
     private var clock = ProcessInfo.processInfo.environment["FOCUS_SKY"].flatMap(Double.init) ?? 0
     private var last: CFTimeInterval?
-    private var systemAlpha = 0.0, imageAlpha = 0.0, galaxy: Double?, energy: Double?, hole: Double?
+    private var systemAlpha = 0.0, imageAlpha = 0.0, galaxy: Double?, energy: Double?, hole: Double?, shipAlpha: Double?, shipWay = 0.0
 
     func start(_ view: MTKView) {
         self.view = view
@@ -313,10 +324,13 @@ struct Laid<Thing: BitwiseCopyable> {
         }
         galaxy = ease(galaxy, look.galaxy, 0.5)
         energy = ease(energy, look.energy(), 4)
+        let way = look.ship()
+        shipAlpha = ease(shipAlpha, way == nil ? 0 : 1, 1)
+        shipWay = way ?? shipWay
         let step = dt / 4, target = look.hole ? 1.0 : 0
         hole = still ? target : hole.map { $0 + min(step, max(-step, target - $0)) } ?? target
         let turned = hole! * hole! * (3 - 2 * hole!)
-        // The hole's gas costs the GPU three times the solar system, and moves slower.
+        // The hole costs the GPU more than the solar system, and moves slower.
         pace(turned == 1 ? 20 : 30)
         imageAlpha = still ? 1 : min(1, imageAlpha + (image == nil ? 0 : dt / 1.5))
         systemAlpha = still ? 1 : min(1, systemAlpha + (kit.maps == nil ? 0 : dt / 0.6))
@@ -355,8 +369,12 @@ struct Laid<Thing: BitwiseCopyable> {
             }
             if turned > 0 {
                 encoder.setFragmentTexture(kit.paths, index: 1)
-                encoder.setFragmentTexture(kit.grain, index: 2)
-                for call in BlackHole(size: look.size * look.holeZoom, shakes: shakes, energy: energy).draw(at: clock) { encode(call, alpha * Float(turned), encoder, kit) }
+                encoder.setFragmentTexture(kit.gas, index: 2)
+                let black = BlackHole(size: look.size * look.holeZoom, shakes: shakes, energy: energy)
+                for call in black.draw(at: clock) { encode(call, alpha * Float(turned), encoder, kit) }
+                if shipAlpha! > 0.004 {
+                    encode(.ship(black.ship(way: shipWay, at: clock, width: view.bounds.width)), alpha * Float(turned * shipAlpha!), encoder, kit)
+                }
             }
         }
         encoder.endEncoding()
@@ -416,6 +434,12 @@ struct Laid<Thing: BitwiseCopyable> {
             encoder.setVertexBytes(&hole, length: MemoryLayout<HoleLook>.stride, index: 1)
             encoder.setFragmentBytes(&hole, length: MemoryLayout<HoleLook>.stride, index: 1)
             encoder.setRenderPipelineState(kit.hole)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        case .ship(var ship):
+            ship.alpha *= alpha
+            encoder.setVertexBytes(&ship, length: MemoryLayout<ShipLook>.stride, index: 1)
+            encoder.setFragmentBytes(&ship, length: MemoryLayout<ShipLook>.stride, index: 1)
+            encoder.setRenderPipelineState(kit.ship)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         case .crumbs(var hole, let near):
             hole.alpha = alpha

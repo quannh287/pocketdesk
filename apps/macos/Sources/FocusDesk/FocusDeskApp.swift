@@ -56,6 +56,7 @@ struct FocusDeskApp: App {
                 .task {
                     host.openWindow = { openWindow.toFront($0) }
                     LiveWallpaper.shared.energy = { host.focus.sunEnergy(now: Int64(HostModel.now().timeIntervalSince1970 * 1000)) }
+                    LiveWallpaper.shared.ship = { host.focus.shipWay(now: Int64(HostModel.now().timeIntervalSince1970 * 1000)) }
                     LiveWallpaper.shared.focusing = { host.focus.isInFocusRound }
                     LiveWallpaper.shared.apply()
                 }

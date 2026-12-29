@@ -29,6 +29,14 @@ struct BlackHole {
         return [.crumbs(look, near: false), .hole(look), .crumbs(look, near: true)]
     }
 
+    /// The ship crosses over the hole from left to right, high enough to clear the bright arch.
+    func ship(way: Double, at t: Double, width: Double) -> ShipLook {
+        let radius = 0.85, wide = min(11, width / 2 / unit - 1.5), turn = Double.pi * min(1, max(0, way))
+        func wrap(_ x: Double) -> Float { Float(x.remainder(dividingBy: 2 * .pi)) }
+        return ShipLook(at: SIMD2(Float(-cos(turn) * wide * unit), Float(-(2.1 + 4.7 * sin(turn)) * unit)), radius: Float(radius * unit),
+                        spin: wrap(t * 2 * .pi / 40), sway: Float(sin(t / 23) * 2))
+    }
+
     // MARK: - Bent light
 
     /// Height of the table and its width.
@@ -70,6 +78,13 @@ struct HoleLook: BitwiseCopyable {
 
     var seeds, shares: SIMD2<Float>
     var unit, energy, shake, wave: Float
+    var alpha: Float = 1
+}
+
+/// Same layout as `Ship` in the shader.
+struct ShipLook: BitwiseCopyable {
+    var at: SIMD2<Float>
+    var radius, spin, sway: Float
     var alpha: Float = 1
 }
 
