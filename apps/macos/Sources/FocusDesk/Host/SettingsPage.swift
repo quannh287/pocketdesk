@@ -10,6 +10,7 @@ struct SettingsPage: View {
             Section("Giao diện") {
                 ThemeCards()
                 AppIconPicker()
+                LiveWallpaperToggle()
             }
             Section("Pomodoro") { PomodoroRules() }
             Section {

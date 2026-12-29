@@ -50,6 +50,7 @@
 
 ## Tiến độ
 
+- **Hình nền động trên Mac (2026-12-29):** bầu trời của bài tập chú ý chạy dưới icon desktop trên mọi màn hình, bật ở Cài đặt → Giao diện (mặc định tắt); tạm dừng khi bị che kín hoặc ở Chế độ nguồn điện thấp. Chỉ có khi app đang chạy; màn hình khóa vẫn dùng hình nền của macOS.
 - **Tập chú ý trên Mac (2026-12-27):** thói quen theo phút bật được "Bài tập chú ý": cửa sổ có mặt trời để nhìn vào, các hành tinh và dải Ngân Hà quanh nó, phím cách ghi lần lơ đãng, tự hết giờ, đề nghị tăng phút khi đã tập đều, tập thêm được khi đã xong hôm nay, báo cáo 30 ngày ở trang Thống kê ([ADR 0040](adr/0040-attention-training.md)). Đã chạy trọn một buổi trên dữ liệu demo. Còn lại: màn tập trên điện thoại.
 - **Focus theo dự án trên Mac (2026-12-22):** Hôm nay thu mỗi dự án về một dòng có nút Focus; trong phiên thu hẹp về một việc rồi quay ra được; giờ của cả dự án chờ trong sheet Chốt giờ để ghi vào việc sau ([ADR 0034](adr/0034-focus-by-project.md)). Đã xem trên dữ liệu demo với ADO giả. Hôm nay và màn Focus trên Android, iOS cũng theo dự án; đã kiểm Android trên máy ảo nối host demo, iOS qua Mac Catalyst với lệnh giả, chưa kiểm máy thật. Còn lại: Kindle.
 - **Dự án, Hôm nay, Tuần và thói quen trên Mac (2026-12-22):** dự án nhận task ADO theo Area Path; Hôm nay là trang mặc định; Tuần là lưới dự án × ngày; khung giờ chọn bộ lọc Văn phòng/Ở nhà; thói quen theo phút hoặc số lượng, focus được mà không cần task ([ADR 0030](adr/0030-areas-today-and-office-hours.md), [ADR 0031](adr/0031-habits.md)). Sửa kèm: gác task đang chạy thì giờ thôi cộng vào nó.

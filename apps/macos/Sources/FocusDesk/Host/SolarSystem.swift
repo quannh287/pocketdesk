@@ -7,6 +7,7 @@ struct SolarSystem: View {
     @Environment(\.accessibilityReduceMotion) private var still
     let size: CGFloat
     let lapses: [Date]
+    var paused = false
     @State private var born = Date.now
     @State private var skins: [Surface: CGImage] = [:]
 
@@ -55,7 +56,7 @@ struct SolarSystem: View {
 
     var body: some View {
         // 30 fps: the motion is slow, and a session runs for minutes on battery.
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { ctx in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: still || paused)) { ctx in
             let t = still ? 0 : ctx.date.timeIntervalSince(born)
             let shakes = still ? [] : lapses.map { $0.timeIntervalSince(born) }
             Canvas { gc, canvas in
@@ -197,10 +198,11 @@ struct SolarSystem: View {
 /// Stars over the whole window, sliding back past the sun; bright ones are rare, near and faster.
 struct StarrySky: View {
     @Environment(\.accessibilityReduceMotion) private var still
+    var paused = false
     @State private var born = Date.now
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { ctx in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: still || paused)) { ctx in
             let t = still ? 0 : ctx.date.timeIntervalSince(born)
             Canvas { gc, canvas in
                 gc.translateBy(x: canvas.width / 2, y: canvas.height / 2)

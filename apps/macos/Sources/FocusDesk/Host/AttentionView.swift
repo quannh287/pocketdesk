@@ -289,7 +289,7 @@ private struct WindowReader: NSViewRepresentable {
 }
 
 /// Light around the dot, swelling about six times a minute during a run.
-private struct Glow: View {
+struct Glow: View {
     @Environment(\.accessibilityReduceMotion) private var still
     let size: CGFloat
     let breathing: Bool

@@ -57,7 +57,7 @@ Pocketdesk's design system. The user picks one of the four themes below in Setti
 - **Android:** `Theme` + `C` in `Theme.kt`. `C.fg`, ... read a Compose state, so switching recomposes; `PocketTheme` rebuilds the Material scheme and system bar icons.
 - **Saved per device:** `UserDefaults` key `theme` on Apple, the `pocketdesk` SharedPreferences on Android.
 - **No hard-coded white/black** for UI: dividers use `fg` at 7%, and text on `accent` uses `onAccent`. The pairing QR keeps its white background so it stays scannable.
-- **Attention training is the exception:** its window is a black sky in every theme, and the sun, planets and stars keep their real colors (`Color.sky` in `SolarSystem.swift`, maps in `Surface.swift`).
+- **Attention training is the exception:** its window is a black sky in every theme, and the sun, planets and stars keep their real colors (`Color.sky` in `SolarSystem.swift`, maps in `Surface.swift`). The live wallpaper (`LiveWallpaper.swift`) shows the same sky.
 
 ## Unverified
 
