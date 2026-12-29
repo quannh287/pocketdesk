@@ -36,6 +36,7 @@
 - [0019 — Ngày dự kiến là field trên task; priority thôi làm cột board](adr/0019-planned-day-on-task.md)
 - [0020 — Mặc định tự chuyển pha; quá giờ và tự chạy vòng kế chỉnh được ở Cài đặt (điều chỉnh 0016)](adr/0020-auto-advance-by-default.md)
 - [0042 — Tự chuyển pha tối đa một bộ 4 vòng (điều chỉnh 0020)](adr/0042-auto-advance-one-set.md)
+- [0043 — Sidebar Mac còn ba mục](adr/0043-three-item-sidebar.md)
 - [0021 — Đồng bộ Azure DevOps bằng PAT (thay 0008)](adr/0021-ado-sync-with-a-pat.md)
 - [0022 — Gộp SoundBar: Âm thanh và ghim cửa sổ thành module của app Mac](adr/0022-soundbar-merged.md)
 - [0023 — Ghi Priority lên ADO; chặn ghi đè bằng `rev` (sửa 0021)](adr/0023-ado-priority-pushback.md) (Proposed)

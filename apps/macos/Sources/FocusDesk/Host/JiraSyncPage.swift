@@ -46,6 +46,7 @@ struct JiraSyncPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            PageTabs()
             card.padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 6)
             if busy { liveList } else { list }
         }
