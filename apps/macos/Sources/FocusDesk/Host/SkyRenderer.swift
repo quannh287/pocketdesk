@@ -204,6 +204,8 @@ struct SkyView: NSViewRepresentable {
     var ship: @MainActor () -> Double? = { nil }
     /// Size of the hole next to what suits the space the solar system takes.
     var holeZoom = 1.0
+    /// Drawn by the screen saver: through `SkySurfaces`, and smoother.
+    var inSaver = false
 
     func makeCoordinator() -> SkyRenderer { SkyRenderer() }
 
@@ -253,6 +255,57 @@ struct Laid<Thing: BitwiseCopyable> {
     }
 }
 
+/// Puts frames on screen without drawables: in the full-screen screen saver macOS holds on to those, and each wait for one blocks the main thread for a second.
+@MainActor final class SkySurfaces {
+    typealias Canvas = (surface: IOSurface, pass: MTLRenderPassDescriptor)
+    private var canvases: [Canvas] = [], turn = 0, drawing = 0
+    private let layer = CALayer()
+
+    /// None while the GPU is behind: of the three, one is on screen and one may be about to be.
+    func next(size: CGSize, _ device: MTLDevice) -> Canvas? {
+        guard drawing < 2 else { return nil }
+        let width = Int(size.width), height = Int(size.height)
+        if canvases.first?.surface.width != width || canvases.first?.surface.height != height {
+            canvases = (0..<3).compactMap { _ in canvas(width, height, device) }
+        }
+        guard canvases.count == 3 else { return nil }
+        turn = (turn + 1) % 3
+        return canvases[turn]
+    }
+
+    private func canvas(_ width: Int, _ height: Int, _ device: MTLDevice) -> Canvas? {
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        d.usage = .renderTarget
+        guard let surface = IOSurface(properties: [.width: width, .height: height, .bytesPerElement: 4, .pixelFormat: kCVPixelFormatType_32BGRA]),
+              let texture = device.makeTexture(descriptor: d, iosurface: surface, plane: 0) else { return nil }
+        if let space = CGColorSpace(name: CGColorSpace.sRGB)?.copyPropertyList() { IOSurfaceSetValue(surface, kIOSurfaceColorSpace, space) }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = texture
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        return (surface, pass)
+    }
+
+    func show(_ canvas: Canvas, in view: NSView, after buffer: MTLCommandBuffer) {
+        drawing += 1
+        let surface = canvas.surface
+        buffer.addCompletedHandler { [weak self, weak view] _ in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self, let view else { return }
+                    self.drawing -= 1
+                    CATransaction.begin()
+                    CATransaction.setDisableActions(true)
+                    if self.layer.superlayer == nil { view.layer?.addSublayer(self.layer) }
+                    self.layer.frame = view.bounds
+                    self.layer.contents = surface
+                    CATransaction.commit()
+                }
+            }
+        }
+    }
+}
+
 @MainActor final class SkyRenderer: NSObject, MTKViewDelegate {
     private struct Scene {
         var size: SIMD2<Float>
@@ -274,6 +327,7 @@ struct Laid<Thing: BitwiseCopyable> {
     var still = false
     private(set) var link: CADisplayLink?
     private weak var view: MTKView?
+    private let surfaces = SkySurfaces()
     private var image: MTLTexture?
     private var stars = Laid<Star>(), rocks = Laid<Rock>(), crumbs = Laid<Crumb>()
     /// Seconds shown so far; stands still while paused, so nothing jumps on the way back.
@@ -311,7 +365,9 @@ struct Laid<Thing: BitwiseCopyable> {
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
     func draw(in view: MTKView) {
-        guard let kit = SkyKit.shared, let look, view.bounds.width > 0, let pass = view.currentRenderPassDescriptor,
+        guard let kit = SkyKit.shared, let look, view.bounds.width > 0 else { return }
+        let canvas = look.inSaver ? surfaces.next(size: view.drawableSize, kit.queue.device) : nil
+        guard let pass = look.inSaver ? canvas?.pass : view.currentRenderPassDescriptor,
               let buffer = kit.queue.makeCommandBuffer(), let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         let now = CACurrentMediaTime()
         // The cap swallows the time spent paused.
@@ -337,8 +393,8 @@ struct Laid<Thing: BitwiseCopyable> {
         let step = dt / 4, target = look.hole ? 1.0 : 0
         hole = still ? target : hole.map { $0 + min(step, max(-step, target - $0)) } ?? target
         let turned = hole! * hole! * (3 - 2 * hole!)
-        // The hole costs the GPU more than the solar system, and moves slower.
-        pace(turned == 1 ? 20 : 30)
+        // The hole costs the GPU more than the solar system, and the wallpaper runs for hours.
+        pace(look.inSaver ? 60 : turned == 1 ? 20 : 30)
         imageAlpha = still ? 1 : min(1, imageAlpha + (image == nil ? 0 : dt / 1.5))
         systemAlpha = still ? 1 : min(1, systemAlpha + (kit.maps == nil ? 0 : dt / 0.6))
 
@@ -385,7 +441,7 @@ struct Laid<Thing: BitwiseCopyable> {
             }
         }
         encoder.endEncoding()
-        if let drawable = view.currentDrawable { buffer.present(drawable) }
+        if let canvas { surfaces.show(canvas, in: view, after: buffer) } else if let drawable = view.currentDrawable { buffer.present(drawable) }
         buffer.commit()
     }
 
