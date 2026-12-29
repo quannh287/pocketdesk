@@ -16,6 +16,7 @@ enum SkyShader {
     struct Globe { float2 at; float radius; float angle; float4 light; float4 air; float map; float spin; float rings; float alpha; };
     struct Hole { float2 seeds, shares; float unit, energy, shake, wave, alpha; };
     struct Crumb { float4 color; float way, rate, from, angle, lean, node, half_; };
+    struct Ship { float2 at; float radius, spin, sway, alpha; };
     struct Sun { float radius; float angle; float spin; float time; float energy; float alpha; };
 
     constant float LEAN = 0.36, UPRIGHT = 0.93295;
@@ -269,34 +270,38 @@ enum SkyShader {
         return { project(p * h.unit, s), float2(p.x, -p.y) };
     }
 
-    // `noise` from a table: hashing it for every pixel doubles the GPU time of the hole.
-    static float grit(texture3d<float> grain, float3 p) {
-        constexpr sampler around(filter::linear, address::repeat);
-        float3 f = fract(p);
-        return grain.sample(around, (floor(p) + f * f * (3 - 2 * f) + 0.5) / float(grain.get_width())).r;
+    // The gas unrolled: once around across, distance from the centre down. Broad patches, rings, billows, and how high the plane is there.
+    // Worked out once; a frame only winds it up and pulls it in.
+    constant float LOW = 1.2, SPAN = 21.5;
+    kernel void gasMap(uint2 cell [[thread_position_in_grid]], texture2d<float, access::write> map [[texture(0)]]) {
+        float2 at = (float2(cell) + 0.5) / float2(map.get_width(), map.get_height());
+        float along = LOW + at.y * SPAN;
+        float2 dir = float2(cos(at.x * 2 * M_PI_F), sin(at.x * 2 * M_PI_F)), flat = dir * along;
+        float broad = noise(float3(dir * 1.9, along * 0.9));
+        // Further out rings give way to billows: the same gas, pushed about by slower gas.
+        float push = (broad - 0.5) * 1.6 * smoothstep(3.0, 7.0, along);
+        float rings = noise(float3(dir * 2.6, along * 3.4 + push + 40)) * 0.4 + noise(float3(dir * 5.5, along * 9 + push * 3 + 90)) * 0.35
+            + noise(float3(dir * 11, along * 22 + push * 5 + 160)) * 0.25;
+        float puff = noise(float3(flat * 0.8 + push, 5)) * 0.4 + noise(float3(flat * 2.1 + push * 2, 13)) * 0.3
+            + noise(float3(flat * 5.3 + push * 3, 29)) * 0.2 + noise(float3(flat * 12.0, 47)) * 0.1;
+        float high = (noise(float3(flat * 0.55, 3)) + 0.5 * noise(float3(flat * 1.5, 9))) / 1.5;
+        map.write(float4(broad, rings, puff, high), cell);
     }
 
-    // Gas `r` from the centre at `angle`: light, and how much it covers. Detail finer than `blur`, the distance one pixel spans, would crawl.
+    // Gas `r` from the centre at `angle`: light, and how much it covers. `blur` and `wide` are what one pixel spans outward and around.
     // `facing` is 1 on the side toward the eye, -1 behind the hole.
-    static float4 gas(float r, float angle, float facing, float blur, constant Hole &h, texture3d<float> grain) {
+    static float4 gas(float r, float angle, float facing, float blur, float wide, constant Hole &h, texture2d<float> map) {
+        constexpr sampler wound(filter::linear, mip_filter::linear, s_address::repeat, t_address::clamp_to_edge, max_anisotropy(8));
         r *= 1 + 0.07 * h.shake * sin(h.wave - r * 1.6);
-        float4 light = 0;
-        float3 keep = 1 - smoothstep(0.4, 1.3, blur * float3(3.4, 9, 22));
+        float3 light = 0;
         for (int i = 0; i < 2; i++) {
-            float age = (h.shares[i] - 0.5) * 26, seed = h.seeds[i];
-            float around = angle - age * 2.2 * pow(r, -1.5) + 1.6 * log(r);
-            float2 dir = float2(cos(around), sin(around));
-            // Drifts inward with age.
-            float along = r + age * 0.05;
-            float broad = grit(grain, float3(dir * 1.9, along * 0.9 + seed * 31));
-            // Further out rings give way to billows: the same gas, pushed about by slower gas.
-            float loose = smoothstep(3.0, 7.0, r), push = (broad - 0.5) * 1.6 * loose;
-            float rings = mix(0.5, grit(grain, float3(dir * 2.6, along * 3.4 + push + seed * 17)), keep.x) * 0.4
-                + mix(0.5, grit(grain, float3(dir * 5.5, along * 9 + push * 3 + seed * 13)), keep.y) * 0.35 + mix(0.5, grit(grain, float3(dir * 11, along * 22 + push * 5 + seed * 7)), keep.z) * 0.25;
-            float2 flat = dir * r;
-            float puff = grit(grain, float3(flat * 0.8 + push, seed * 5)) * 0.4 + grit(grain, float3(flat * 2.1 + push * 2, seed * 3)) * 0.3
-                + mix(0.5, grit(grain, float3(flat * 5.3 + push * 3, seed * 9)), keep.x) * 0.2 + mix(0.5, grit(grain, float3(flat * 12.0, seed * 11)), keep.y) * 0.1;
-            light += float4(broad, rings, puff, 0) * (1 - abs(2 * h.shares[i] - 1));
+            float age = (h.shares[i] - 0.5) * 26, spun = age * 2.2 * pow(r, -1.5);
+            // Each layer starts turned another way, so the loop does not show.
+            float around = angle - spun + 1.6 * log(r) + h.seeds[i] * 2.39996;
+            float twist = (1.5 * spun + 1.6) / r;
+            float2 at = float2(around / (2 * M_PI_F), (r + age * 0.05 - LOW) / SPAN);
+            float2 outward = blur * float2(twist / (2 * M_PI_F), 1 / SPAN);
+            light += map.sample(wound, at, gradient2d(float2(wide / (2 * M_PI_F), 0), outward)).xyz * (1 - abs(2 * h.shares[i] - 1));
         }
         float loose = smoothstep(3.0, 7.5, r);
         float streak = smoothstep(0.28, 0.72, mix(light.x * 0.2 + light.y * 0.8, light.y * 0.45 + light.z * 0.55, loose));
@@ -324,13 +329,14 @@ enum SkyShader {
         return paths.sample(table, float2(mix(0.5, cells.x - 0.5, turned / (2 * M_PI_F)), row) / cells).r;
     }
 
-    fragment float4 holeFragment(Ball in [[stage_in]], constant Scene &s [[buffer(0)]], constant Hole &h [[buffer(1)]], texture2d<float> paths [[texture(1)]], texture3d<float> grain [[texture(2)]]) {
+    fragment float4 holeFragment(Ball in [[stage_in]], constant Scene &s [[buffer(0)]], constant Hole &h [[buffer(1)]], texture2d<float> paths [[texture(1)]], texture2d<float> map [[texture(2)]]) {
         float2 p = in.at;
         float b = max(length(p), 1e-3), pixel = 1 / (h.unit * s.scale);
         // The eye, and where this ray passes the centre; the disk lies flat, y up.
         float3 eye = float3(0, RISE.x, RISE.y), side = float3(p.x, p.y * RISE.y, -p.y * RISE.x) / b;
         float across = b < SHADOW ? 0.5 - 0.5 * sqrt(1 - b / SHADOW) : 0.5 + 0.5 * sqrt(min(1.0, (b - SHADOW) / (REACH - SHADOW)));
         float rows = paths.get_height(), row = b < SHADOW ? mix(0.5, rows / 2 - 0.5, across * 2) : mix(rows / 2 + 0.5, rows - 0.5, across * 2 - 1);
+        constexpr sampler level_(filter::linear, mip_filter::nearest, s_address::repeat, t_address::clamp_to_edge);
         float4 out = 0;
         // Every ray meets the disk's plane each half turn: first the top, then, bent right around, the underside.
         for (int i = 0; i < 2; i++) {
@@ -339,13 +345,17 @@ enum SkyShader {
             float3 hit = eye * cos(turned) + side * sin(turned);
             // Far out the gas is not flat: look again where the plane would be at its height there.
             float r0 = 1 / clamp(near, 0.05, 1.0);
-            float high = 0.085 * r0 * smoothstep(3.0, 9.0, r0) * (grit(grain, float3(hit.xz * r0 * 0.55, 3)) + 0.5 * grit(grain, float3(hit.xz * r0 * 1.5, 9)) - 0.75);
-            turned = atan2(RISE.x - high / r0, -side.y) + i * M_PI_F;
-            near = ray(paths, turned, row);
-            hit = eye * cos(turned) + side * sin(turned);
+            if (near > 0.045 && r0 > 3) {
+                float high = 0.085 * smoothstep(3.0, 9.0, r0) * 1.5 * (map.sample(level_, float2(atan2(hit.z, hit.x) / (2 * M_PI_F), (r0 - LOW) / SPAN), level(1)).w - 0.5);
+                turned = atan2(RISE.x - high, -side.y) + i * M_PI_F;
+                near = ray(paths, turned, row);
+                hit = eye * cos(turned) + side * sin(turned);
+            }
             float blur = fwidth(near) / max(near * near, 1e-4);
+            float2 turnX = dfdx(hit.xz), turnY = dfdy(hit.xz);
+            float wide = length(float2(determinant(float2x2(hit.xz, turnX)), determinant(float2x2(hit.xz, turnY)))) / max(dot(hit.xz, hit.xz), 1e-4);
             if (near < 1 / (OUTER + 4) || near > 1 / INNER) { continue; }
-            out = over(out, gas(1 / near, atan2(hit.z, hit.x), hit.z, blur, h, grain));
+            out = over(out, gas(1 / near, atan2(hit.z, hit.x), hit.z, blur, wide, h, map));
         }
         float front = out.a, dark = saturate((SHADOW - b) / pixel + 0.5);
         out = over(out, float4(0, 0, 0, dark));
@@ -385,6 +395,62 @@ enum SkyShader {
         Ink out = stripEdge(m, fall(c, max(0.0, way - back + step_ * 0.5), h).xy, fall(c, max(0.0, way - back - step_ * 0.5), h).xy, id, s);
         if ((head.z >= 0) != (d.part == 1)) { out.position = float4(2, 2, 0, 1); }
         return out;
+    }
+
+    // MARK: ship
+
+    static float box(float3 p, float3 half_, float round_) {
+        float3 q = abs(p) - half_ + round_;
+        return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - round_;
+    }
+    // A ring of twelve cabins around a hub with a lander on it; the ring's radius is 1, its axis z.
+    static float hull(float3 p) {
+        float r = length(p.xy), sector = M_PI_F / 6, a = atan2(p.y, p.x), n = round(a / sector);
+        float2 local = float2(r * cos(a - n * sector) - 1, r * sin(a - n * sector));
+        bool big = (int(n) + 12) % 3 == 0;
+        float cabin = box(float3(local, p.z), big ? float3(0.125, 0.165, 0.17) : float3(0.09, 0.185, 0.10), 0.025);
+        float tank = big ? box(float3(local, abs(p.z) - 0.19), float3(0.07, 0.07, 0.05), 0.02) : 1;
+        float tube = length(float2(r - 1, p.z)) - 0.05;
+        float spokes = min(box(p, float3(0.98, 0.028, 0.028), 0.01), box(p, float3(0.028, 0.98, 0.028), 0.01));
+        float hub = min(box(p, float3(0.15, 0.15, 0.13), 0.04), length(float2(length(p.xy), max(abs(p.z) - 0.27, 0.0))) - 0.07);
+        float lander = box(p - float3(0, 0, 0.33), float3(0.10, 0.22 - 0.25 * abs(p.x), 0.045), 0.02);
+        return min(min(min(cabin, tank), tube), min(spokes, min(hub, lander)));
+    }
+    static float3 swing(float3 p, constant Ship &ship) {
+        p.yz = turn(p.yz, 0.95 + 0.10 * sin(ship.sway));
+        p.xz = turn(p.xz, 0.42 + 0.08 * cos(ship.sway * 0.7));
+        p.xy = turn(p.xy, ship.spin);
+        return p;
+    }
+
+    vertex Ball shipVertex(uint id [[vertex_id]], constant Scene &s [[buffer(0)]], constant Ship &ship [[buffer(1)]]) {
+        float2 p = (float2(id & 1, id >> 1) * 2 - 1) * 1.35;
+        return { project(ship.at + p * ship.radius, s), float2(p.x, -p.y) };
+    }
+    fragment float4 shipFragment(Ball in [[stage_in]], constant Scene &s [[buffer(0)]], constant Ship &ship [[buffer(1)]]) {
+        float pixel = 1 / (ship.radius * s.scale), far = 0, closest = 1, best = 0;
+        for (int i = 0; i < 48 && far < 2.8; i++) {
+            float d = hull(swing(float3(in.at, 1.4 - far), ship));
+            if (d < closest) { closest = d; best = far; }
+            if (d < 0.002) { break; }
+            far += d * 0.85;
+        }
+        float cover = saturate(1 - closest / pixel);
+        if (cover <= 0) { return 0; }
+        float3 p = float3(in.at, 1.4 - best);
+        float2 e = float2(max(0.004, pixel * 0.5), 0);
+        float3 n = normalize(float3(hull(swing(p + e.xyy, ship)) - hull(swing(p - e.xyy, ship)), hull(swing(p + e.yxy, ship)) - hull(swing(p - e.yxy, ship)),
+                                    hull(swing(p + e.yyx, ship)) - hull(swing(p - e.yyx, ship))) + 1e-6);
+        // The disk is the lamp; a little cool starlight from the other side keeps the hull readable.
+        float3 lamp = normalize(float3(-ship.at.x, ship.at.y, ship.radius * 0.8)), stars = normalize(float3(-lamp.x * 0.6, 0.7, 0.7));
+        float shadow = 1;
+        for (int i = 1; i <= 6; i++) { shadow = min(shadow, saturate(0.25 + 9 * hull(swing(p + n * 0.02 + lamp * 0.11 * i, ship)) / i)); }
+        float3 q = swing(p, ship);
+        float panels = 0.72 + 0.28 * noise(floor(q * float3(13, 13, 9)) * 1.7 + 0.5);
+        float3 rgb = panels * (float3(1.0, 0.68, 0.44) * 1.35 * saturate(dot(n, lamp)) * shadow + float3(0.50, 0.60, 0.78) * (0.16 + 0.55 * saturate(dot(n, stars))));
+        rgb += float3(1, 0.80, 0.62) * 0.35 * pow(1 - saturate(n.z), 3) * saturate(dot(n, lamp) + 0.3);
+        cover *= ship.alpha;
+        return float4(saturate(rgb) * cover, cover);
     }
     """
 }

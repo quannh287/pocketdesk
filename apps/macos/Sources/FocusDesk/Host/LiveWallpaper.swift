@@ -20,6 +20,8 @@ import SwiftUI
     /// Asked on every frame; the app points it at the focus session.
     var energy: @MainActor () -> Double = { 0.5 }
 
+    /// How far the focus round has come; asked on every frame.
+    var ship: @MainActor () -> Double? = { nil }
     /// Whether a focus round is running. Read in a view body, so it has to come from something observable.
     var focusing: @MainActor () -> Bool = { false }
 
@@ -44,7 +46,7 @@ import SwiftUI
         window.isExcludedFromWindowsMenu = true
         window.animationBehavior = .none
         window.backgroundColor = .black
-        window.contentView = NSHostingView(rootView: WallpaperSky(window: window, energy: { shared.energy() }, focusing: { shared.focusing() }))
+        window.contentView = NSHostingView(rootView: WallpaperSky(window: window, energy: { shared.energy() }, ship: { shared.ship() }, focusing: { shared.focusing() }))
         window.setFrame(frame, display: true)
         window.orderFront(nil)
         return window
@@ -72,6 +74,7 @@ enum WallpaperScene: String, CaseIterable {
 private struct WallpaperSky: View {
     weak var window: NSWindow?
     let energy: @MainActor () -> Double
+    let ship: @MainActor () -> Double?
     let focusing: @MainActor () -> Bool
     @AppStorage(WallpaperScene.key) private var scene = WallpaperScene.followFocus
     @State private var covered = false
@@ -80,7 +83,7 @@ private struct WallpaperSky: View {
     var body: some View {
         GeometryReader { geo in
             let size = min(geo.size.width * 0.5, geo.size.height * 0.42)
-            SkyView(parts: [.sky, .system, .events], size: size, paused: covered || saving, energy: energy, hole: scene.showsHole(focusing: focusing()), holeZoom: 1.4)
+            SkyView(parts: [.sky, .system, .events], size: size, paused: covered || saving, energy: energy, hole: scene.showsHole(focusing: focusing()), ship: ship, holeZoom: 1.4)
         }
         .background(.black)
         .ignoresSafeArea()
@@ -121,14 +124,22 @@ extension FocusSnapshot {
     /// Not on a break.
     var isInFocusRound: Bool { isFocusing && phase == "focus" }
 
+    /// 0...1 over a focus round.
+    private func roundShare(now: Int64) -> Double {
+        if overtime { return 1 }
+        // A timer has no end, so it takes 25 minutes to fill.
+        let share = isPomodoro ? 1 - Double(remainingMs(now: now)) / Double(max(1, totalMs)) : Double(elapsedMs(now: now)) / 1_500_000
+        return min(1, max(0, share))
+    }
+
+    /// Where the ship is on its way over the hole; none outside a focus round.
+    func shipWay(now: Int64) -> Double? { isInFocusRound ? roundShare(now: now) : nil }
+
     /// 0...1: the sun wakes up over a focus round and calms down for the break.
     func sunEnergy(now: Int64) -> Double {
         guard isFocusing else { return 0.4 }
         guard phase == "focus" else { return 0.15 }
-        if overtime { return 1 }
-        // A timer has no end, so it takes 25 minutes to fill.
-        let share = isPomodoro ? 1 - Double(remainingMs(now: now)) / Double(max(1, totalMs)) : Double(elapsedMs(now: now)) / 1_500_000
-        return 0.5 + 0.5 * min(1, max(0, share))
+        return 0.5 + 0.5 * roundShare(now: now)
     }
 }
 #endif
